@@ -2,7 +2,7 @@
   "file": "mike-a.xlsx",
   "path": "/Users/shannon.chu/Code/tax/backend/sheet-extractor/tests/input/mike-a.xlsx",
   "backend": "openai",
-  "created_at": "2026-06-26T22:09:36",
+  "created_at": "2026-06-26T23:00:11",
   "phase": "2_schema",
   "sheets": [
     {
@@ -44,7 +44,10 @@
             "D9"
           ]
         },
-        "period_anchors": []
+        "period_anchors": [],
+        "dimension_labels": [
+          "A1"
+        ]
       },
       "schema": {
         "sheet": "Income",
@@ -52,7 +55,7 @@
         "tables": [
           {
             "title": {
-              "text_from_cell": "A1"
+              "text_from_cell": "A4"
             },
             "ind_var": {
               "header_cells": [],
@@ -61,7 +64,7 @@
             "de_vars": [
               {
                 "header_cells": [],
-                "label": null
+                "label": "Amount"
               }
             ],
             "data_rows": [
@@ -70,10 +73,8 @@
               "B7",
               "B9"
             ],
-            "confidence": 0.6,
-            "warnings": [
-              "Headers for ind_var (column B) and de_var (column D) are not present in the text_anchor_cells."
-            ]
+            "confidence": 0.95,
+            "warnings": []
           }
         ],
         "refused": false,
@@ -91,7 +92,7 @@
           "A": "all_text",
           "C": "all_numeric",
           "B": "all_text",
-          "D": "blank"
+          "D": "all_numeric"
         },
         "text_anchor_cells": [
           "A1",
@@ -134,7 +135,8 @@
             "D14"
           ]
         },
-        "period_anchors": []
+        "period_anchors": [],
+        "dimension_labels": []
       },
       "schema": {
         "sheet": "Expenses",
@@ -168,8 +170,10 @@
               "A12",
               "A13"
             ],
-            "confidence": 0.95,
-            "warnings": []
+            "confidence": 0.85,
+            "warnings": [
+              "No explicit column headers detected; ind_var and de_var columns inferred from data positions and number_format_groups"
+            ]
           },
           {
             "title": null,
@@ -179,19 +183,17 @@
             },
             "de_vars": [
               {
-                "header_cells": [
-                  "B14"
-                ],
+                "header_cells": [],
                 "label": null
               }
             ],
             "data_rows": [
               "A14"
             ],
-            "confidence": 0.8,
+            "confidence": 0.7,
             "warnings": [
-              "Table 2 contains only one data row.",
-              "Column D is profiled as 'blank' but cell D14 has a number format."
+              "Total row separated into its own table because its value (D14) is in a different column from the data values (C2-C13)",
+              "B14 also contains text; total label may reside in B14 instead of A14"
             ]
           }
         ],

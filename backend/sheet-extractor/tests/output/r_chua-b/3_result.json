@@ -1,0 +1,1606 @@
+{
+  "file": "chua-b.xlsx",
+  "path": "/Users/shannon.chu/Code/tax/backend/sheet-extractor/tests/input/chua-b.xlsx",
+  "backend": "openai",
+  "created_at": "2026-06-26T22:56:19",
+  "phase": "3_result",
+  "log": [
+    "[22:55:01] (+  0.0s) [start] chua-b.xlsx  (backend=openai)",
+    "[22:55:01] (+  0.0s) [Part 1] fidelity read (dual-pass openpyxl)\u2026",
+    "[22:55:01] (+  0.0s) [Part 1] read 1 sheet(s): Sheet1",
+    "[22:55:01] (+  0.0s) [Part 2] Sheet1: structural pre-pass (1214 cells)",
+    "[22:55:01] (+  0.0s) [Part 2] Sheet1: relationship schema via 'openai' backend\u2026",
+    "[22:56:19] (+ 78.3s) [Part 2] Sheet1: mapped 1 table(s)",
+    "[22:56:19] (+ 78.3s) [Part 3] Sheet1: executing schema (copy + verify)\u2026",
+    "[22:56:19] (+ 78.3s) [Part 3] Sheet1: done \u2014 29 row(s), 0 warning(s)",
+    "[22:56:19] (+ 78.3s) [Part 4] projecting clean output\u2026",
+    "[22:56:19] (+ 78.3s) [done] saved tests/output/r_chua-b/ (4 phase files)"
+  ],
+  "sheets": [
+    {
+      "sheet": "Sheet1",
+      "status": "ok",
+      "tables": [
+        {
+          "table_title": "Outlet: PAVILION-Harriston Chocolatier Cafe",
+          "ind_var_label": "Business Date",
+          "rows": [
+            {
+              "key": "Sun Feb 01 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "Net Total": {
+                  "value": 2554.1,
+                  "value_formatted": "2554",
+                  "source_cell": "O9"
+                },
+                "AMEX": {
+                  "value": 116.6,
+                  "value_formatted": "117",
+                  "source_cell": "R9"
+                },
+                "CASH": {
+                  "value": 280.2,
+                  "value_formatted": "280",
+                  "source_cell": "T9"
+                },
+                "CV50": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "V9"
+                },
+                "MASTER": {
+                  "value": 677.2,
+                  "value_formatted": "677",
+                  "source_cell": "Z9"
+                },
+                "MYDEBIT": {
+                  "value": 106.4,
+                  "value_formatted": "106",
+                  "source_cell": "AA9"
+                },
+                "ONLINETRANSFER": {
+                  "value": 425,
+                  "value_formatted": "425",
+                  "source_cell": "AC9"
+                },
+                "TNG": {
+                  "value": 120,
+                  "value_formatted": "120",
+                  "source_cell": "AH9"
+                },
+                "VISA": {
+                  "value": 828.7,
+                  "value_formatted": "829",
+                  "source_cell": "AL9"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B9"
+              }
+            },
+            {
+              "key": "Mon Feb 02 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "Net Total": {
+                  "value": 1543.8,
+                  "value_formatted": "1544",
+                  "source_cell": "O10"
+                },
+                "AMEX": {
+                  "value": 101.2,
+                  "value_formatted": "101",
+                  "source_cell": "R10"
+                },
+                "CASH": {
+                  "value": 151.4,
+                  "value_formatted": "151",
+                  "source_cell": "T10"
+                },
+                "CV50": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "V10"
+                },
+                "MASTER": {
+                  "value": 129.8,
+                  "value_formatted": "130",
+                  "source_cell": "Z10"
+                },
+                "MYDEBIT": {
+                  "value": 55,
+                  "value_formatted": "55",
+                  "source_cell": "AA10"
+                },
+                "ONLINETRANSFER": {
+                  "value": 650,
+                  "value_formatted": "650",
+                  "source_cell": "AC10"
+                },
+                "TNG": {
+                  "value": 19.8,
+                  "value_formatted": "20",
+                  "source_cell": "AH10"
+                },
+                "VISA": {
+                  "value": 436.6,
+                  "value_formatted": "437",
+                  "source_cell": "AL10"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B10"
+              }
+            },
+            {
+              "key": "Tue Feb 03 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "Net Total": {
+                  "value": 1155.95,
+                  "value_formatted": "1156",
+                  "source_cell": "O11"
+                },
+                "AMEX": {
+                  "value": 80.3,
+                  "value_formatted": "80",
+                  "source_cell": "R11"
+                },
+                "CASH": {
+                  "value": 83.5,
+                  "value_formatted": "84",
+                  "source_cell": "T11"
+                },
+                "CV50": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "V11"
+                },
+                "MASTER": {
+                  "value": 577.5,
+                  "value_formatted": "578",
+                  "source_cell": "Z11"
+                },
+                "MYDEBIT": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "AA11"
+                },
+                "ONLINETRANSFER": {
+                  "value": 175,
+                  "value_formatted": "175",
+                  "source_cell": "AC11"
+                },
+                "TNG": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "AH11"
+                },
+                "VISA": {
+                  "value": 239.65,
+                  "value_formatted": "240",
+                  "source_cell": "AL11"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B11"
+              }
+            },
+            {
+              "key": "Wed Feb 04 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "Net Total": {
+                  "value": 1231.8,
+                  "value_formatted": "1232",
+                  "source_cell": "O12"
+                },
+                "AMEX": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "R12"
+                },
+                "CASH": {
+                  "value": 134.2,
+                  "value_formatted": "134",
+                  "source_cell": "T12"
+                },
+                "CV50": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "V12"
+                },
+                "MASTER": {
+                  "value": 173.25,
+                  "value_formatted": "173",
+                  "source_cell": "Z12"
+                },
+                "MYDEBIT": {
+                  "value": 39.6,
+                  "value_formatted": "40",
+                  "source_cell": "AA12"
+                },
+                "ONLINETRANSFER": {
+                  "value": 150,
+                  "value_formatted": "150",
+                  "source_cell": "AC12"
+                },
+                "TNG": {
+                  "value": 294.8,
+                  "value_formatted": "295",
+                  "source_cell": "AH12"
+                },
+                "VISA": {
+                  "value": 439.95,
+                  "value_formatted": "440",
+                  "source_cell": "AL12"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B12"
+              }
+            },
+            {
+              "key": "Thu Feb 05 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "Net Total": {
+                  "value": 2590.05,
+                  "value_formatted": "2590",
+                  "source_cell": "O13"
+                },
+                "AMEX": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "R13"
+                },
+                "CASH": {
+                  "value": 313,
+                  "value_formatted": "313",
+                  "source_cell": "T13"
+                },
+                "CV50": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "V13"
+                },
+                "MASTER": {
+                  "value": 328.55,
+                  "value_formatted": "329",
+                  "source_cell": "Z13"
+                },
+                "MYDEBIT": {
+                  "value": 241.35,
+                  "value_formatted": "241",
+                  "source_cell": "AA13"
+                },
+                "ONLINETRANSFER": {
+                  "value": 100,
+                  "value_formatted": "100",
+                  "source_cell": "AC13"
+                },
+                "TNG": {
+                  "value": 97.25,
+                  "value_formatted": "97",
+                  "source_cell": "AH13"
+                },
+                "VISA": {
+                  "value": 1509.9,
+                  "value_formatted": "1510",
+                  "source_cell": "AL13"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B13"
+              }
+            },
+            {
+              "key": "Fri Feb 06 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "Net Total": {
+                  "value": 2151.2,
+                  "value_formatted": "2151",
+                  "source_cell": "O14"
+                },
+                "AMEX": {
+                  "value": 112.2,
+                  "value_formatted": "112",
+                  "source_cell": "R14"
+                },
+                "CASH": {
+                  "value": 100.1,
+                  "value_formatted": "100",
+                  "source_cell": "T14"
+                },
+                "CV50": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "V14"
+                },
+                "MASTER": {
+                  "value": 415,
+                  "value_formatted": "415",
+                  "source_cell": "Z14"
+                },
+                "MYDEBIT": {
+                  "value": 118.8,
+                  "value_formatted": "119",
+                  "source_cell": "AA14"
+                },
+                "ONLINETRANSFER": {
+                  "value": 325,
+                  "value_formatted": "325",
+                  "source_cell": "AC14"
+                },
+                "TNG": {
+                  "value": 277.2,
+                  "value_formatted": "277",
+                  "source_cell": "AH14"
+                },
+                "VISA": {
+                  "value": 802.9,
+                  "value_formatted": "803",
+                  "source_cell": "AL14"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B14"
+              }
+            },
+            {
+              "key": "Sat Feb 07 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "Net Total": {
+                  "value": 2115.15,
+                  "value_formatted": "2115",
+                  "source_cell": "O15"
+                },
+                "AMEX": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "R15"
+                },
+                "CASH": {
+                  "value": 598.25,
+                  "value_formatted": "598",
+                  "source_cell": "T15"
+                },
+                "CV50": {
+                  "value": 200,
+                  "value_formatted": "200",
+                  "source_cell": "V15"
+                },
+                "MASTER": {
+                  "value": 94.6,
+                  "value_formatted": "95",
+                  "source_cell": "Z15"
+                },
+                "MYDEBIT": {
+                  "value": 357.7,
+                  "value_formatted": "358",
+                  "source_cell": "AA15"
+                },
+                "ONLINETRANSFER": {
+                  "value": 50,
+                  "value_formatted": "50",
+                  "source_cell": "AC15"
+                },
+                "TNG": {
+                  "value": 193.5,
+                  "value_formatted": "194",
+                  "source_cell": "AH15"
+                },
+                "VISA": {
+                  "value": 621.1,
+                  "value_formatted": "621",
+                  "source_cell": "AL15"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B15"
+              }
+            },
+            {
+              "key": "Sun Feb 08 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "Net Total": {
+                  "value": 2362,
+                  "value_formatted": "2362",
+                  "source_cell": "O16"
+                },
+                "AMEX": {
+                  "value": 112.1,
+                  "value_formatted": "112",
+                  "source_cell": "R16"
+                },
+                "CASH": {
+                  "value": 221.1,
+                  "value_formatted": "221",
+                  "source_cell": "T16"
+                },
+                "CV50": {
+                  "value": 250,
+                  "value_formatted": "250",
+                  "source_cell": "V16"
+                },
+                "MASTER": {
+                  "value": 455.8,
+                  "value_formatted": "456",
+                  "source_cell": "Z16"
+                },
+                "MYDEBIT": {
+                  "value": 100,
+                  "value_formatted": "100",
+                  "source_cell": "AA16"
+                },
+                "ONLINETRANSFER": {
+                  "value": 285,
+                  "value_formatted": "285",
+                  "source_cell": "AC16"
+                },
+                "TNG": {
+                  "value": 112.2,
+                  "value_formatted": "112",
+                  "source_cell": "AH16"
+                },
+                "VISA": {
+                  "value": 825.8,
+                  "value_formatted": "826",
+                  "source_cell": "AL16"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B16"
+              }
+            },
+            {
+              "key": "Mon Feb 09 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "Net Total": {
+                  "value": 3229.1,
+                  "value_formatted": "3229",
+                  "source_cell": "O17"
+                },
+                "AMEX": {
+                  "value": 120,
+                  "value_formatted": "120",
+                  "source_cell": "R17"
+                },
+                "CASH": {
+                  "value": 16,
+                  "value_formatted": "16",
+                  "source_cell": "T17"
+                },
+                "CV50": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "V17"
+                },
+                "MASTER": {
+                  "value": 1016.9,
+                  "value_formatted": "1017",
+                  "source_cell": "Z17"
+                },
+                "MYDEBIT": {
+                  "value": 660.1,
+                  "value_formatted": "660",
+                  "source_cell": "AA17"
+                },
+                "ONLINETRANSFER": {
+                  "value": 150,
+                  "value_formatted": "150",
+                  "source_cell": "AC17"
+                },
+                "TNG": {
+                  "value": 158.5,
+                  "value_formatted": "158",
+                  "source_cell": "AH17"
+                },
+                "VISA": {
+                  "value": 1107.6,
+                  "value_formatted": "1108",
+                  "source_cell": "AL17"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B17"
+              }
+            },
+            {
+              "key": "Tue Feb 10 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "Net Total": {
+                  "value": 2877.9,
+                  "value_formatted": "2878",
+                  "source_cell": "O18"
+                },
+                "AMEX": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "R18"
+                },
+                "CASH": {
+                  "value": 87.6,
+                  "value_formatted": "88",
+                  "source_cell": "T18"
+                },
+                "CV50": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "V18"
+                },
+                "MASTER": {
+                  "value": 701.8,
+                  "value_formatted": "702",
+                  "source_cell": "Z18"
+                },
+                "MYDEBIT": {
+                  "value": 435,
+                  "value_formatted": "435",
+                  "source_cell": "AA18"
+                },
+                "ONLINETRANSFER": {
+                  "value": 1093.4,
+                  "value_formatted": "1093",
+                  "source_cell": "AC18"
+                },
+                "TNG": {
+                  "value": 103.4,
+                  "value_formatted": "103",
+                  "source_cell": "AH18"
+                },
+                "VISA": {
+                  "value": 456.7,
+                  "value_formatted": "457",
+                  "source_cell": "AL18"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B18"
+              }
+            },
+            {
+              "key": "Wed Feb 11 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "Net Total": {
+                  "value": 2183.8,
+                  "value_formatted": "2184",
+                  "source_cell": "O19"
+                },
+                "AMEX": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "R19"
+                },
+                "CASH": {
+                  "value": 413,
+                  "value_formatted": "413",
+                  "source_cell": "T19"
+                },
+                "CV50": {
+                  "value": 50,
+                  "value_formatted": "50",
+                  "source_cell": "V19"
+                },
+                "MASTER": {
+                  "value": 349.5,
+                  "value_formatted": "350",
+                  "source_cell": "Z19"
+                },
+                "MYDEBIT": {
+                  "value": 446.5,
+                  "value_formatted": "446",
+                  "source_cell": "AA19"
+                },
+                "ONLINETRANSFER": {
+                  "value": 300,
+                  "value_formatted": "300",
+                  "source_cell": "AC19"
+                },
+                "TNG": {
+                  "value": 72.6,
+                  "value_formatted": "73",
+                  "source_cell": "AH19"
+                },
+                "VISA": {
+                  "value": 552.2,
+                  "value_formatted": "552",
+                  "source_cell": "AL19"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B19"
+              }
+            },
+            {
+              "key": "Thu Feb 12 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "Net Total": {
+                  "value": 2303.5,
+                  "value_formatted": "2304",
+                  "source_cell": "O20"
+                },
+                "AMEX": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "R20"
+                },
+                "CASH": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "T20"
+                },
+                "CV50": {
+                  "value": 50,
+                  "value_formatted": "50",
+                  "source_cell": "V20"
+                },
+                "MASTER": {
+                  "value": 417.4,
+                  "value_formatted": "417",
+                  "source_cell": "Z20"
+                },
+                "MYDEBIT": {
+                  "value": 264,
+                  "value_formatted": "264",
+                  "source_cell": "AA20"
+                },
+                "ONLINETRANSFER": {
+                  "value": 300,
+                  "value_formatted": "300",
+                  "source_cell": "AC20"
+                },
+                "TNG": {
+                  "value": 543.9,
+                  "value_formatted": "544",
+                  "source_cell": "AH20"
+                },
+                "VISA": {
+                  "value": 728.2,
+                  "value_formatted": "728",
+                  "source_cell": "AL20"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B20"
+              }
+            },
+            {
+              "key": "Fri Feb 13 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "Net Total": {
+                  "value": 2794.6,
+                  "value_formatted": "2795",
+                  "source_cell": "O21"
+                },
+                "AMEX": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "R21"
+                },
+                "CASH": {
+                  "value": 65.8,
+                  "value_formatted": "66",
+                  "source_cell": "T21"
+                },
+                "CV50": {
+                  "value": 138,
+                  "value_formatted": "138",
+                  "source_cell": "V21"
+                },
+                "MASTER": {
+                  "value": 173.6,
+                  "value_formatted": "174",
+                  "source_cell": "Z21"
+                },
+                "MYDEBIT": {
+                  "value": 72.6,
+                  "value_formatted": "73",
+                  "source_cell": "AA21"
+                },
+                "ONLINETRANSFER": {
+                  "value": 650,
+                  "value_formatted": "650",
+                  "source_cell": "AC21"
+                },
+                "TNG": {
+                  "value": 309.6,
+                  "value_formatted": "310",
+                  "source_cell": "AH21"
+                },
+                "VISA": {
+                  "value": 1385,
+                  "value_formatted": "1385",
+                  "source_cell": "AL21"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B21"
+              }
+            },
+            {
+              "key": "Sat Feb 14 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "Net Total": {
+                  "value": 3361.2,
+                  "value_formatted": "3361",
+                  "source_cell": "O22"
+                },
+                "AMEX": {
+                  "value": 196.2,
+                  "value_formatted": "196",
+                  "source_cell": "R22"
+                },
+                "CASH": {
+                  "value": 375.9,
+                  "value_formatted": "376",
+                  "source_cell": "T22"
+                },
+                "CV50": {
+                  "value": 399,
+                  "value_formatted": "399",
+                  "source_cell": "V22"
+                },
+                "MASTER": {
+                  "value": 94.6,
+                  "value_formatted": "95",
+                  "source_cell": "Z22"
+                },
+                "MYDEBIT": {
+                  "value": 777.8,
+                  "value_formatted": "778",
+                  "source_cell": "AA22"
+                },
+                "ONLINETRANSFER": {
+                  "value": 325,
+                  "value_formatted": "325",
+                  "source_cell": "AC22"
+                },
+                "TNG": {
+                  "value": 116.2,
+                  "value_formatted": "116",
+                  "source_cell": "AH22"
+                },
+                "VISA": {
+                  "value": 1076.5,
+                  "value_formatted": "1076",
+                  "source_cell": "AL22"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B22"
+              }
+            },
+            {
+              "key": "Sun Feb 15 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "Net Total": {
+                  "value": 2744,
+                  "value_formatted": "2744",
+                  "source_cell": "O23"
+                },
+                "AMEX": {
+                  "value": 72.6,
+                  "value_formatted": "73",
+                  "source_cell": "R23"
+                },
+                "CASH": {
+                  "value": 614.3,
+                  "value_formatted": "614",
+                  "source_cell": "T23"
+                },
+                "CV50": {
+                  "value": 48,
+                  "value_formatted": "48",
+                  "source_cell": "V23"
+                },
+                "MASTER": {
+                  "value": 669.7,
+                  "value_formatted": "670",
+                  "source_cell": "Z23"
+                },
+                "MYDEBIT": {
+                  "value": 145.2,
+                  "value_formatted": "145",
+                  "source_cell": "AA23"
+                },
+                "ONLINETRANSFER": {
+                  "value": 550,
+                  "value_formatted": "550",
+                  "source_cell": "AC23"
+                },
+                "TNG": {
+                  "value": 265.8,
+                  "value_formatted": "266",
+                  "source_cell": "AH23"
+                },
+                "VISA": {
+                  "value": 378.4,
+                  "value_formatted": "378",
+                  "source_cell": "AL23"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B23"
+              }
+            },
+            {
+              "key": "Mon Feb 16 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "Net Total": {
+                  "value": 1628.4,
+                  "value_formatted": "1628",
+                  "source_cell": "O24"
+                },
+                "AMEX": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "R24"
+                },
+                "CASH": {
+                  "value": 289.3,
+                  "value_formatted": "289",
+                  "source_cell": "T24"
+                },
+                "CV50": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "V24"
+                },
+                "MASTER": {
+                  "value": 338.8,
+                  "value_formatted": "339",
+                  "source_cell": "Z24"
+                },
+                "MYDEBIT": {
+                  "value": 437.1,
+                  "value_formatted": "437",
+                  "source_cell": "AA24"
+                },
+                "ONLINETRANSFER": {
+                  "value": 100,
+                  "value_formatted": "100",
+                  "source_cell": "AC24"
+                },
+                "TNG": {
+                  "value": 91.8,
+                  "value_formatted": "92",
+                  "source_cell": "AH24"
+                },
+                "VISA": {
+                  "value": 371.4,
+                  "value_formatted": "371",
+                  "source_cell": "AL24"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B24"
+              }
+            },
+            {
+              "key": "Tue Feb 17 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "Net Total": {
+                  "value": 3323.3,
+                  "value_formatted": "3323",
+                  "source_cell": "O25"
+                },
+                "AMEX": {
+                  "value": 50.6,
+                  "value_formatted": "51",
+                  "source_cell": "R25"
+                },
+                "CASH": {
+                  "value": 487.4,
+                  "value_formatted": "487",
+                  "source_cell": "T25"
+                },
+                "CV50": {
+                  "value": 300,
+                  "value_formatted": "300",
+                  "source_cell": "V25"
+                },
+                "MASTER": {
+                  "value": 34.1,
+                  "value_formatted": "34",
+                  "source_cell": "Z25"
+                },
+                "MYDEBIT": {
+                  "value": 526.2,
+                  "value_formatted": "526",
+                  "source_cell": "AA25"
+                },
+                "ONLINETRANSFER": {
+                  "value": 1025,
+                  "value_formatted": "1025",
+                  "source_cell": "AC25"
+                },
+                "TNG": {
+                  "value": 128.7,
+                  "value_formatted": "129",
+                  "source_cell": "AH25"
+                },
+                "VISA": {
+                  "value": 771.3,
+                  "value_formatted": "771",
+                  "source_cell": "AL25"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B25"
+              }
+            },
+            {
+              "key": "Wed Feb 18 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "Net Total": {
+                  "value": 2823.5,
+                  "value_formatted": "2824",
+                  "source_cell": "O26"
+                },
+                "AMEX": {
+                  "value": 30.8,
+                  "value_formatted": "31",
+                  "source_cell": "R26"
+                },
+                "CASH": {
+                  "value": 190.3,
+                  "value_formatted": "190",
+                  "source_cell": "T26"
+                },
+                "CV50": {
+                  "value": 100,
+                  "value_formatted": "100",
+                  "source_cell": "V26"
+                },
+                "MASTER": {
+                  "value": 884,
+                  "value_formatted": "884",
+                  "source_cell": "Z26"
+                },
+                "MYDEBIT": {
+                  "value": 222.1,
+                  "value_formatted": "222",
+                  "source_cell": "AA26"
+                },
+                "ONLINETRANSFER": {
+                  "value": 525,
+                  "value_formatted": "525",
+                  "source_cell": "AC26"
+                },
+                "TNG": {
+                  "value": 141.8,
+                  "value_formatted": "142",
+                  "source_cell": "AH26"
+                },
+                "VISA": {
+                  "value": 729.5,
+                  "value_formatted": "730",
+                  "source_cell": "AL26"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B26"
+              }
+            },
+            {
+              "key": "Thu Feb 19 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "Net Total": {
+                  "value": 3455.9,
+                  "value_formatted": "3456",
+                  "source_cell": "O27"
+                },
+                "AMEX": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "R27"
+                },
+                "CASH": {
+                  "value": 710.7,
+                  "value_formatted": "711",
+                  "source_cell": "T27"
+                },
+                "CV50": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "V27"
+                },
+                "MASTER": {
+                  "value": 276.1,
+                  "value_formatted": "276",
+                  "source_cell": "Z27"
+                },
+                "MYDEBIT": {
+                  "value": 61.6,
+                  "value_formatted": "62",
+                  "source_cell": "AA27"
+                },
+                "ONLINETRANSFER": {
+                  "value": 650,
+                  "value_formatted": "650",
+                  "source_cell": "AC27"
+                },
+                "TNG": {
+                  "value": 1295,
+                  "value_formatted": "1295",
+                  "source_cell": "AH27"
+                },
+                "VISA": {
+                  "value": 462.5,
+                  "value_formatted": "462",
+                  "source_cell": "AL27"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B27"
+              }
+            },
+            {
+              "key": "Fri Feb 20 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "Net Total": {
+                  "value": 1982.6,
+                  "value_formatted": "1983",
+                  "source_cell": "O28"
+                },
+                "AMEX": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "R28"
+                },
+                "CASH": {
+                  "value": 38,
+                  "value_formatted": "38",
+                  "source_cell": "T28"
+                },
+                "CV50": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "V28"
+                },
+                "MASTER": {
+                  "value": 339.6,
+                  "value_formatted": "340",
+                  "source_cell": "Z28"
+                },
+                "MYDEBIT": {
+                  "value": 114.4,
+                  "value_formatted": "114",
+                  "source_cell": "AA28"
+                },
+                "ONLINETRANSFER": {
+                  "value": 725,
+                  "value_formatted": "725",
+                  "source_cell": "AC28"
+                },
+                "TNG": {
+                  "value": 58,
+                  "value_formatted": "58",
+                  "source_cell": "AH28"
+                },
+                "VISA": {
+                  "value": 707.6,
+                  "value_formatted": "708",
+                  "source_cell": "AL28"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B28"
+              }
+            },
+            {
+              "key": "Sat Feb 21 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "Net Total": {
+                  "value": 2953,
+                  "value_formatted": "2953",
+                  "source_cell": "O29"
+                },
+                "AMEX": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "R29"
+                },
+                "CASH": {
+                  "value": 1234.2,
+                  "value_formatted": "1234",
+                  "source_cell": "T29"
+                },
+                "CV50": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "V29"
+                },
+                "MASTER": {
+                  "value": 387.1,
+                  "value_formatted": "387",
+                  "source_cell": "Z29"
+                },
+                "MYDEBIT": {
+                  "value": 41.8,
+                  "value_formatted": "42",
+                  "source_cell": "AA29"
+                },
+                "ONLINETRANSFER": {
+                  "value": 950,
+                  "value_formatted": "950",
+                  "source_cell": "AC29"
+                },
+                "TNG": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "AH29"
+                },
+                "VISA": {
+                  "value": 339.9,
+                  "value_formatted": "340",
+                  "source_cell": "AL29"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B29"
+              }
+            },
+            {
+              "key": "Sun Feb 22 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "Net Total": {
+                  "value": 2345.2,
+                  "value_formatted": "2345",
+                  "source_cell": "O30"
+                },
+                "AMEX": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "R30"
+                },
+                "CASH": {
+                  "value": 248.6,
+                  "value_formatted": "249",
+                  "source_cell": "T30"
+                },
+                "CV50": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "V30"
+                },
+                "MASTER": {
+                  "value": 245.4,
+                  "value_formatted": "245",
+                  "source_cell": "Z30"
+                },
+                "MYDEBIT": {
+                  "value": 129.4,
+                  "value_formatted": "129",
+                  "source_cell": "AA30"
+                },
+                "ONLINETRANSFER": {
+                  "value": 450,
+                  "value_formatted": "450",
+                  "source_cell": "AC30"
+                },
+                "TNG": {
+                  "value": 202.6,
+                  "value_formatted": "203",
+                  "source_cell": "AH30"
+                },
+                "VISA": {
+                  "value": 1069.2,
+                  "value_formatted": "1069",
+                  "source_cell": "AL30"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B30"
+              }
+            },
+            {
+              "key": "Mon Feb 23 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "Net Total": {
+                  "value": 925.7,
+                  "value_formatted": "926",
+                  "source_cell": "O31"
+                },
+                "AMEX": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "R31"
+                },
+                "CASH": {
+                  "value": 176.6,
+                  "value_formatted": "177",
+                  "source_cell": "T31"
+                },
+                "CV50": {
+                  "value": 50,
+                  "value_formatted": "50",
+                  "source_cell": "V31"
+                },
+                "MASTER": {
+                  "value": 244.7,
+                  "value_formatted": "245",
+                  "source_cell": "Z31"
+                },
+                "MYDEBIT": {
+                  "value": 63.8,
+                  "value_formatted": "64",
+                  "source_cell": "AA31"
+                },
+                "ONLINETRANSFER": {
+                  "value": 150,
+                  "value_formatted": "150",
+                  "source_cell": "AC31"
+                },
+                "TNG": {
+                  "value": 83.6,
+                  "value_formatted": "84",
+                  "source_cell": "AH31"
+                },
+                "VISA": {
+                  "value": 157,
+                  "value_formatted": "157",
+                  "source_cell": "AL31"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B31"
+              }
+            },
+            {
+              "key": "Tue Feb 24 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "Net Total": {
+                  "value": 3125.1,
+                  "value_formatted": "3125",
+                  "source_cell": "O32"
+                },
+                "AMEX": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "R32"
+                },
+                "CASH": {
+                  "value": 497.9,
+                  "value_formatted": "498",
+                  "source_cell": "T32"
+                },
+                "CV50": {
+                  "value": 50,
+                  "value_formatted": "50",
+                  "source_cell": "V32"
+                },
+                "MASTER": {
+                  "value": 251,
+                  "value_formatted": "251",
+                  "source_cell": "Z32"
+                },
+                "MYDEBIT": {
+                  "value": 167.2,
+                  "value_formatted": "167",
+                  "source_cell": "AA32"
+                },
+                "ONLINETRANSFER": {
+                  "value": 1430.8,
+                  "value_formatted": "1431",
+                  "source_cell": "AC32"
+                },
+                "TNG": {
+                  "value": 522.5,
+                  "value_formatted": "522",
+                  "source_cell": "AH32"
+                },
+                "VISA": {
+                  "value": 205.7,
+                  "value_formatted": "206",
+                  "source_cell": "AL32"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B32"
+              }
+            },
+            {
+              "key": "Wed Feb 25 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "Net Total": {
+                  "value": 1331.2,
+                  "value_formatted": "1331",
+                  "source_cell": "O33"
+                },
+                "AMEX": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "R33"
+                },
+                "CASH": {
+                  "value": 588.8,
+                  "value_formatted": "589",
+                  "source_cell": "T33"
+                },
+                "CV50": {
+                  "value": 50,
+                  "value_formatted": "50",
+                  "source_cell": "V33"
+                },
+                "MASTER": {
+                  "value": 129.8,
+                  "value_formatted": "130",
+                  "source_cell": "Z33"
+                },
+                "MYDEBIT": {
+                  "value": 53.4,
+                  "value_formatted": "53",
+                  "source_cell": "AA33"
+                },
+                "ONLINETRANSFER": {
+                  "value": 50,
+                  "value_formatted": "50",
+                  "source_cell": "AC33"
+                },
+                "TNG": {
+                  "value": 80.3,
+                  "value_formatted": "80",
+                  "source_cell": "AH33"
+                },
+                "VISA": {
+                  "value": 378.9,
+                  "value_formatted": "379",
+                  "source_cell": "AL33"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B33"
+              }
+            },
+            {
+              "key": "Thu Feb 26 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "Net Total": {
+                  "value": 2195.8,
+                  "value_formatted": "2196",
+                  "source_cell": "O34"
+                },
+                "AMEX": {
+                  "value": 273.8,
+                  "value_formatted": "274",
+                  "source_cell": "R34"
+                },
+                "CASH": {
+                  "value": 344.8,
+                  "value_formatted": "345",
+                  "source_cell": "T34"
+                },
+                "CV50": {
+                  "value": 300,
+                  "value_formatted": "300",
+                  "source_cell": "V34"
+                },
+                "MASTER": {
+                  "value": 100.1,
+                  "value_formatted": "100",
+                  "source_cell": "Z34"
+                },
+                "MYDEBIT": {
+                  "value": 123.2,
+                  "value_formatted": "123",
+                  "source_cell": "AA34"
+                },
+                "ONLINETRANSFER": {
+                  "value": 175,
+                  "value_formatted": "175",
+                  "source_cell": "AC34"
+                },
+                "TNG": {
+                  "value": 72.6,
+                  "value_formatted": "73",
+                  "source_cell": "AH34"
+                },
+                "VISA": {
+                  "value": 806.3,
+                  "value_formatted": "806",
+                  "source_cell": "AL34"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B34"
+              }
+            },
+            {
+              "key": "Fri Feb 27 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "Net Total": {
+                  "value": 840.3,
+                  "value_formatted": "840",
+                  "source_cell": "O35"
+                },
+                "AMEX": {
+                  "value": 150.6,
+                  "value_formatted": "151",
+                  "source_cell": "R35"
+                },
+                "CASH": {
+                  "value": 109.7,
+                  "value_formatted": "110",
+                  "source_cell": "T35"
+                },
+                "CV50": {
+                  "value": 50,
+                  "value_formatted": "50",
+                  "source_cell": "V35"
+                },
+                "MASTER": {
+                  "value": 355.8,
+                  "value_formatted": "356",
+                  "source_cell": "Z35"
+                },
+                "MYDEBIT": {
+                  "value": 22,
+                  "value_formatted": "22",
+                  "source_cell": "AA35"
+                },
+                "ONLINETRANSFER": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "AC35"
+                },
+                "TNG": {
+                  "value": 59.8,
+                  "value_formatted": "60",
+                  "source_cell": "AH35"
+                },
+                "VISA": {
+                  "value": 92.4,
+                  "value_formatted": "92",
+                  "source_cell": "AL35"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B35"
+              }
+            },
+            {
+              "key": "Sat Feb 28 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "Net Total": {
+                  "value": 1804,
+                  "value_formatted": "1804",
+                  "source_cell": "O36"
+                },
+                "AMEX": {
+                  "value": 61.6,
+                  "value_formatted": "62",
+                  "source_cell": "R36"
+                },
+                "CASH": {
+                  "value": 266.8,
+                  "value_formatted": "267",
+                  "source_cell": "T36"
+                },
+                "CV50": {
+                  "value": 100,
+                  "value_formatted": "100",
+                  "source_cell": "V36"
+                },
+                "MASTER": {
+                  "value": 429,
+                  "value_formatted": "429",
+                  "source_cell": "Z36"
+                },
+                "MYDEBIT": {
+                  "value": 113,
+                  "value_formatted": "113",
+                  "source_cell": "AA36"
+                },
+                "ONLINETRANSFER": {
+                  "value": 475,
+                  "value_formatted": "475",
+                  "source_cell": "AC36"
+                },
+                "TNG": {
+                  "value": 136.4,
+                  "value_formatted": "136",
+                  "source_cell": "AH36"
+                },
+                "VISA": {
+                  "value": 222.2,
+                  "value_formatted": "222",
+                  "source_cell": "AL36"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B36"
+              }
+            },
+            {
+              "key": "Subtotal",
+              "values": {
+                "Net Total": {
+                  "value": 63932.15,
+                  "value_formatted": "63,932.15",
+                  "source_cell": "O37"
+                },
+                "AMEX": {
+                  "value": 1478.6,
+                  "value_formatted": "1,478.60",
+                  "source_cell": "R37"
+                },
+                "CASH": {
+                  "value": 8637.45,
+                  "value_formatted": "8,637.45",
+                  "source_cell": "T37"
+                },
+                "CV50": {
+                  "value": 2135,
+                  "value_formatted": "2,135.00",
+                  "source_cell": "V37"
+                },
+                "MASTER": {
+                  "value": 10290.7,
+                  "value_formatted": "10,290.70",
+                  "source_cell": "Z37"
+                },
+                "MYDEBIT": {
+                  "value": 5895.25,
+                  "value_formatted": "5,895.25",
+                  "source_cell": "AA37"
+                },
+                "ONLINETRANSFER": {
+                  "value": 12234.2,
+                  "value_formatted": "12,234.20",
+                  "source_cell": "AC37"
+                },
+                "TNG": {
+                  "value": 5557.85,
+                  "value_formatted": "5,557.85",
+                  "source_cell": "AH37"
+                },
+                "VISA": {
+                  "value": 17703.1,
+                  "value_formatted": "17,703.10",
+                  "source_cell": "AL37"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B37"
+              }
+            }
+          ],
+          "source": {
+            "sheet": "Sheet1",
+            "title_cell": "A8"
+          },
+          "warnings": []
+        }
+      ],
+      "reason": null,
+      "error": null
+    }
+  ]
+}

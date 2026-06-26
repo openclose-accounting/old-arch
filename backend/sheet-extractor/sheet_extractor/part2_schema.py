@@ -69,9 +69,9 @@ Return strict JSON matching this shape:
   "table_count": <int>,
   "tables": [
     {
-      "title": {"text_from_cell": "A1"} | null,
+      "title": {"text_from_cell": "A4"} | null,
       "ind_var": {"header_cells": ["A2"], "label": "Item" | null},
-      "de_vars": [ {"header_cells": ["B1","B2"], "label": null} ],
+      "de_vars": [ {"header_cells": [], "label": "Amount"} ],
       "data_rows": ["A3","A4"],
       "confidence": 0.0-1.0,
       "warnings": ["..."]
@@ -82,16 +82,34 @@ Return strict JSON matching this shape:
 }
 
 Rules:
-- header_cells is ALWAYS a list, top header layer first, leaf last. Flat header = one
-  element. Stacked/merged multi-layer header = many.
+- header_cells is always a list: top header layer first, leaf last. One element for a
+  flat header; multiple for a stacked header. Use [] when the axis has NO column header
+  in the sheet (the executor will infer the column from data-row positions).
 - ind_var is the key axis (independent variable); de_vars are the value series
   (dependent variables). One ind_var, N de_vars per table.
 - The ind_var is the leftmost column whose cells actually contain the row LABELS — this
-  is NOT always column A. If column A is blank and the labels sit in column B, the
-  ind_var column is B. Use the column type profiles + text_anchor_cells to find it.
-- data_rows lists the ind-var (key) CELL addresses, one per data row. EVERY address you
-  list MUST appear in the provided text_anchor_cells (populated label cells). Never
-  invent an address for a blank cell — if a cell isn't in the summary, it's empty.
+  is NOT always column A. If column A has section headers and the row labels sit in
+  column B, the ind_var column is B.
+- de_var header_cells must be in the VALUE column, never in the ind_var column. If the
+  value column has no explicit column header, use header_cells: [] and optionally
+  supply a label. Do NOT reuse ind_var or title cells as de_var header_cells.
+- title should be the standalone section-header cell nearest above the data block
+  (e.g. "INCOME", "RENTAL PROPERTY EXPENSES"). Do NOT pick a cell listed in
+  dimension_labels as the title — those are period/metadata labels (e.g. "YEAR"
+  adjacent to a year number), not section headers.
+- data_rows lists the ind-var (key) CELL addresses, one per data row. Every address
+  you list MUST appear in either text_anchor_cells (text labels) OR period_anchors
+  (date/period cells) — both are valid key cells. Never invent an address for a cell
+  not in either list — if a cell isn't in the summary, it's empty.
+- TOTAL/SUBTOTAL rows belong in the same table as the data rows they summarize, even if
+  separated by a blank separator row, PROVIDED the label cell is in the SAME column as
+  the other data_rows AND the total's numeric value appears in the SAME column family as
+  the other de_var values (visible from number_format_groups). If the total row's label
+  or value is in a DIFFERENT column from the rest, create a separate one-row table for
+  it. In that separate table, use the cell that contains the meaningful label text as
+  the sole data_row. If the ind_var column cell is blank or whitespace and a nearby cell
+  (in the same row) has a meaningful label in text_anchor_cells, use THAT cell as the
+  data_row — never prefer a blank/whitespace cell over a populated label cell.
 - Do NOT emit any value. Even titles are cell references, not text.
 - If you cannot confidently map the sheet, set "refused": true and give a
   "refuse_reason". Refusing is correct and preferred over guessing."""

@@ -112,18 +112,52 @@ fails loud, verifies.
 - [x] **Robust schema parsing** — null `header_cells`/`de_vars`/`data_rows` from the
       model coerced to empty lists (no crash). *(tested)*
 
-## Part 4 — Clean projection  🔜 build now
+## Part 4 — Clean projection  ✅ built
 
-Pure code. Reads the Part 3 artifact and flattens to `{ title : { ind_var : value } }`.
-Decoupled from P3 so the audit trail is preserved and the shape is re-runnable with no
-model call (see ADR 12.1, design §Part 4).
+Pure code. Projects Part 3 records into a nested `{ sheet: { title: { key: value } } }`
+map. See ADR 12.1, 13.1, 13.2.
 
-- [ ] `part4_clean.py` — project Part 3 records → clean map
-- [ ] Single de var → bare number; multiple de vars → nested dict by de var name
-- [ ] Raw numbers by default; `--formatted` flag uses `value_formatted`
-- [ ] Title fallback (ind var label / `table_N`); duplicate key suffixing
-- [ ] Write `tests/output/r_<name>/4_clean.json`; re-runnable from `3_result.json`
-- [ ] Tests: single/multi de var, raw vs formatted, title fallback
+- [x] `part4_clean.py` — project Part 3 records → nested clean map by sheet → title → key
+- [x] Single de var → bare value; multiple de vars → nested dict by de var name
+- [x] Raw numbers by default; `formatted=True` flag uses `value_formatted`
+- [x] Title fallback (ind var label / `table_N`); duplicate key suffixing
+- [x] Write `tests/output/r_<name>/4_clean.json`; re-runnable from `3_result.json`
+      via `reproject_file(path)` — no model call needed to iterate the clean shape
+- [x] Single-row titleless tables promoted to sheet level (ADR 13.2): orphan TOTAL
+      rows appear as `"TOTAL X": value` directly under the sheet, not under `"table_N"`
+- [x] Whitespace keys replaced with source-cell address fallback `"(A14)"` when the
+      blank-key scan in Part 3 doesn't fire (edge case)
+
+## Recent improvements (2026-06-26 iteration)
+
+- [x] **Part 1: =SUM formula evaluation** — formula cells with null cached value now
+      computed from the cell store; TOTAL rows no longer show `null`. (ADR 14.1)
+- [x] **Part 2a: dimension_labels** — text cells adjacent to year numbers in sparse
+      rows flagged so the AI skips them as title candidates ("YEAR " → not a title)
+- [x] **Part 2b: AI prompt hardened** —
+      - `header_cells: []` guidance for de_vars with no column header
+      - `dimension_labels` excluded from title candidates
+      - TOTAL rows kept in same table or separated when column differs (ADR 16 guidance)
+      - Period_anchors allowed as valid data_row addresses (ADR 17.1)
+      - Meaningful label cell preferred over blank/whitespace cell for separate total tables
+- [x] **Part 3: blank-key fallback** — when key cell is whitespace, scans row for
+      better label (e.g. A14=" " → uses B14="TOTAL RENTAL PROPERTY EXPENSES"). (ADR 16.1)
+- [x] **Part 4: sheet-level nesting** — `{ sheet → title → key: value }` (ADR 13.1)
+- [x] **Part 4: single-row promotion** — orphan total rows promoted to sheet level (ADR 13.2)
+
+## Known limitations (to address in future iterations)
+
+- **SUMMARY/MBB sheets in chua-a**: API timeout (HTTP 524) on large complex sheets
+  (6000+ cells). The AI call exceeds the 300s timeout. Mitigation: block segmentation
+  (ADR P1) to break large sheets into smaller regions before the AI call.
+- **SINOPAY refused (period-key tables)**: Fixed in prompt (ADR 17.1) — will be
+  confirmed on next run.
+- **CBSB - CIH 1109 warnings**: Most are empty-cell warnings (many dates have no
+  payment data for some channels). These are structurally correct but noisy. Future
+  improvement: aggregate / summarise empty-column warnings per de_var rather than per row.
+- **JavaScript date strings in chua-b**: Dates stored as text "Sun Feb 01 2026 08:00:00
+  GMT+0800 (Malaysia Time)" — verbatim correct but ugly keys. Future: date normalisation
+  pass in Part 1 for common text-date patterns.
 
 ## Harness — local runner  ✅ built
 

@@ -10,11 +10,14 @@ See docs/design-sheet-extraction.md §Part 1.
 from __future__ import annotations
 
 import datetime as _dt
+import re as _re
 
 import openpyxl
-from openpyxl.utils import get_column_letter
+from openpyxl.utils import column_index_from_string, get_column_letter
 
 from .models import Cell, CellStore
+
+_SUM_RE = _re.compile(r'^=SUM\(([A-Z]+)(\d+):([A-Z]+)(\d+)\)$', _re.I)
 
 
 def _cell_type(value) -> str:
@@ -68,7 +71,36 @@ def read_sheet(path: str, sheet: str) -> CellStore:
                 merged_span=merges.get(addr),
                 is_text_number=(ctype == "text" and _text_number(value) is not None),
             )
+    _eval_sum_formulas(store)
     return store
+
+
+def _eval_sum_formulas(store: CellStore) -> None:
+    """Post-pass: compute =SUM(A1:B5) formulas whose cached value is null.
+    Covers the common case where an xlsx was saved without evaluating formulas.
+    Only evaluates simple single-range SUM — other formulas are left as-is.
+    """
+    for cell in store.cells.values():
+        if cell.value is not None or not cell.formula:
+            continue
+        m = _SUM_RE.match(cell.formula)
+        if not m:
+            continue
+        col1_s, row1, col2_s, row2 = m.group(1), int(m.group(2)), m.group(3), int(m.group(4))
+        c1 = column_index_from_string(col1_s)
+        c2 = column_index_from_string(col2_s)
+        total = 0.0
+        for r in range(min(row1, row2), max(row1, row2) + 1):
+            for c in range(min(c1, c2), max(c1, c2) + 1):
+                peer = store.cells.get(f"{get_column_letter(c)}{r}")
+                if peer and isinstance(peer.value, (int, float)) and not isinstance(peer.value, bool):
+                    total += peer.value
+        # Snap to 2-decimal precision when floating-point accumulation is the
+        # only source of error (difference < 1 μ-unit). Falls back to 10 places.
+        rounded2 = round(total, 2)
+        cell.value = rounded2 if abs(rounded2 - total) < 1e-9 else round(total, 10)
+        cell.type = "number"
+        cell.value_formatted = _format_value(cell.value, cell.number_format)
 
 
 def read_workbook(path: str) -> dict[str, CellStore]:

@@ -354,14 +354,27 @@ human/downstream-friendly shape people actually want to consume:
 
 ```json
 {
-  "INCOME": {
-    "SOCIAL SECURITY": 36400.40,
-    "REAL ESTATE 1099": 31530.00,
-    "RENTAL INCOME": 25163.22,
-    "TOTAL": 93093.62
+  "Income": {
+    "INCOME": {
+      "SOCIAL SECURITY": 36400.40,
+      "REAL ESTATE 1099": 31530.00,
+      "RENTAL INCOME": 25163.22,
+      "TOTAL": 93093.62
+    }
+  },
+  "Expenses": {
+    "RENTAL PROPERTY EXPENSES": {
+      "Repairs, tools and parts": 1727,
+      "Internet and TV": 2234.77
+    },
+    "TOTAL RENTAL PROPERTY EXPENSES": 9519.94
   }
 }
 ```
+
+The nesting is: **sheet/tab name → table title → row key → value**. This gives the
+reader instant source provenance: which file (from the JSON envelope), which tab (first
+nesting level), which table (second level), and which data row (third level).
 
 Pure code, no AI. Reads the Part 3 artifact and **projects** — it does not re-extract.
 
@@ -382,7 +395,7 @@ Welding the clean shape into Part 3 would couple extraction *correctness* to out
 
 ## 4.2 Projection rules
 
-For each table, emit `{ table_title : { ind_var_value : value } }`:
+For each table, emit `{ sheet_name: { table_title : { ind_var_value : value } } }`:
 
 - **Single de var** (Income, Expenses) → the value is the bare number.
 - **Multiple de vars** (Budget/Actual, multi-layer headers) → can't collapse to one
@@ -392,8 +405,13 @@ For each table, emit `{ table_title : { ind_var_value : value } }`:
   `value_formatted` (`"$36,400.40"`). Both already live in Part 3.
 - **Title fallback** — a table with no title is keyed by its ind var label, or
   `table_1`, `table_2`… so nothing is dropped.
+- **Single-row titleless promotion** — a table with no explicit title AND exactly one
+  row is promoted: its row key/value is placed directly in the sheet namespace, not
+  nested under a `table_N` intermediate. Handles orphan TOTAL rows cleanly.
 - **Key collisions** — duplicate ind var values within a table are suffixed (and the
   Part 3 warning that flagged them is preserved upstream).
+- **Whitespace normalisation** — row keys are stripped of leading/trailing whitespace.
+  Sheet names are stripped too. An empty key after stripping falls back to `(source_cell)`.
 
 Output file: `tests/output/r_<name>/4_clean.json`.
 

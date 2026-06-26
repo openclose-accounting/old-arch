@@ -1,0 +1,17 @@
+{
+  "file": "chua-a.xlsx",
+  "path": "/Users/shannon.chu/Code/tax/backend/sheet-extractor/tests/input/chua-a.xlsx",
+  "backend": "openai",
+  "created_at": "2026-06-26T23:14:33",
+  "phase": "2_schema",
+  "sheets": [
+    {
+      "sheet": "SINOPAY MERCHANT STATEMENT",
+      "status": "error",
+      "summary": null,
+      "schema": null,
+      "reason": null,
+      "error": "openai backend failed after 3 attempt(s) (timeout=300.0s): HTTP Error 524: <none>"
+    }
+  ]
+}

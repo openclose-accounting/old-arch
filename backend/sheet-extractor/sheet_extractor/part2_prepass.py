@@ -79,6 +79,26 @@ def build_summary(store: CellStore) -> dict:
         if cells and sum(c.type == "text" for c in cells) / len(cells) >= 0.6
     ]
 
+    # dimension_labels: text cells that sit in the same row as a number in an
+    # immediately adjacent column, and the row has ≤ 3 populated cells total.
+    # These are period/metadata labels (e.g. "YEAR" next to 2024), NOT table
+    # titles or data-row labels. Signal for the AI to skip them as title candidates.
+    dimension_labels: list[str] = []
+    for row_num, row_cells in by_row.items():
+        if len(row_cells) > 3:
+            continue
+        text_in_row = [c for c in row_cells if c.type == "text"]
+        num_in_row = [c for c in row_cells if c.type in ("number", "date")]
+        if not text_in_row or not num_in_row:
+            continue
+        for tc in text_in_row:
+            tc_col_idx = column_index_from_string(split_addr(tc.address)[0])
+            for nc in num_in_row:
+                nc_col_idx = column_index_from_string(split_addr(nc.address)[0])
+                if abs(tc_col_idx - nc_col_idx) == 1:
+                    dimension_labels.append(tc.address)
+                    break
+
     return {
         "sheet": store.sheet,
         "columns": columns,
@@ -89,6 +109,7 @@ def build_summary(store: CellStore) -> dict:
         "merged_anchors": merged_anchors,
         "number_format_groups": {k: v for k, v in fmt_groups.items() if k != "general"},
         "period_anchors": sorted(period_anchors, key=_addr_key),
+        "dimension_labels": sorted(set(dimension_labels), key=_addr_key),
     }
 
 

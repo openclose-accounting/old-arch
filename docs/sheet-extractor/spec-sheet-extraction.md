@@ -50,24 +50,57 @@ tables, footnote cells, formula-only sheets.
 
 ## 2. Output
 
-Every extracted record is a JSON object. Fields:
+### 2.0 Phase outputs
+
+The pipeline writes four JSON files per run under `tests/output/r_<name>/`:
+
+| File | Contents |
+|---|---|
+| `1_fidelity.json` | Verbatim cell store with types, formats, formulas, merged spans |
+| `2_schema.json` | Structural summary + relationship schema (coordinates only) |
+| `3_result.json` | Full records with provenance, warnings, verification results |
+| `4_clean.json` | **Consumable shape** — nested by sheet → table → key → value |
+
+### 2.1 Clean output shape (`4_clean.json`)
+
+The clean output is nested by **file → sheet → table title → key → value**. The file
+name appears in the JSON envelope (`"file": "mike-a.xlsx"`); the data is nested below:
 
 ```json
 {
-  "key":             "Revenue",
-  "section":         "Income",
-  "date":            "Q1 2024",
-  "value":           125000,
-  "value_formatted": "$125,000",
-  "value_type":      "currency",
-  "source": {
-    "sheet":      "Income Statement",
-    "key_cell":   "A3",
-    "value_cell": "B3",
-    "date_cell":  "B1"
+  "file": "mike-a.xlsx",
+  "data": {
+    "Income": {
+      "INCOME": {
+        "SOCIAL SECURITY": 36400.4,
+        "REAL ESTATE 1099": 31530,
+        "RENTAL INCOME": 25163.22,
+        "TOTAL": 93093.62
+      }
+    },
+    "Expenses": {
+      "RENTAL PROPERTY EXPENSES": {
+        "Repairs, tools and parts": 1727,
+        "Internet and TV": 2234.77
+      },
+      "TOTAL RENTAL PROPERTY EXPENSES": 9519.94
+    }
   }
 }
 ```
+
+Source provenance at each level:
+- **File name** — `file` field in the JSON envelope
+- **Tab / sheet name** — first level key inside `data`
+- **Table title** — second level key (the section header from the sheet)
+- **Row key → value** — the extracted data
+
+Single-row titleless tables (e.g. an orphan TOTAL row) are promoted to the sheet
+level, bypassing the `table_N` intermediate key.
+
+### 2.2 Rich record shape (`3_result.json`)
+
+Every extracted record carries full provenance. Fields:
 
 | Field | Always present | Description |
 |---|---|---|

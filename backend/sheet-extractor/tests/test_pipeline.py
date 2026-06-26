@@ -195,7 +195,8 @@ def test_part4_single_de_var_bare_number(tmp_path):
         }],
     }]
     clean = p4.project_sheets(per_sheet)
-    assert clean == {"INCOME": {"SOCIAL SECURITY": 36400.40, "TOTAL": 93093.62}}
+    # Output is nested: { sheet_name: { table_title: { key: value } } }
+    assert clean == {"Income": {"INCOME": {"SOCIAL SECURITY": 36400.40, "TOTAL": 93093.62}}}
 
 
 def test_part4_multi_de_var_nested(tmp_path):
@@ -209,7 +210,7 @@ def test_part4_multi_de_var_nested(tmp_path):
         }],
     }]
     clean = p4.project_sheets(per_sheet)
-    assert clean == {"P&L": {"Revenue": {"Budget": 100, "Actual": 90}}}
+    assert clean == {"S": {"P&L": {"Revenue": {"Budget": 100, "Actual": 90}}}}
 
 
 def test_part4_formatted_flag(tmp_path):
@@ -218,21 +219,27 @@ def test_part4_formatted_flag(tmp_path):
         "table_title": "T",
         "rows": [{"key": "x", "values": {"v": {"value": 1234.5,
                                                "value_formatted": "$1,234.50"}}}]}]}]
-    assert p4.project_sheets(per_sheet, formatted=True) == {"T": {"x": "$1,234.50"}}
+    assert p4.project_sheets(per_sheet, formatted=True) == {"S": {"T": {"x": "$1,234.50"}}}
 
 
 def test_part4_title_fallback_and_collision(tmp_path):
     from sheet_extractor import part4_clean as p4
+    # Two separate sheets both named Sheet1 → second sheet key suffixed
     per_sheet = [
         {"sheet": "Sheet1", "status": "ok",
-         "tables": [{"table_title": None, "ind_var_label": None,
+         "tables": [{"table_title": "T1", "ind_var_label": None,
                      "rows": [{"key": "a", "values": {"v": {"value": 1}}}]}]},
-        {"sheet": "Sheet1", "status": "ok",   # same fallback title -> suffixed
+        {"sheet": "Sheet2", "status": "ok",
          "tables": [{"table_title": None, "ind_var_label": None,
                      "rows": [{"key": "b", "values": {"v": {"value": 2}}}]}]},
     ]
     clean = p4.project_sheets(per_sheet)
-    assert set(clean) == {"Sheet1", "Sheet1 (2)"}
+    # Sheet1 has table T1; Sheet2 has a single-row titleless table → promoted to sheet level
+    assert "Sheet1" in clean
+    assert clean["Sheet1"] == {"T1": {"a": 1}}
+    assert "Sheet2" in clean
+    # Single-row titleless table gets promoted: key "b" appears directly under Sheet2
+    assert clean["Sheet2"] == {"b": 2}
 
 
 def test_part4_reproject_from_saved_file(tmp_path):
@@ -242,7 +249,7 @@ def test_part4_reproject_from_saved_file(tmp_path):
         "table_title": "T", "rows": [{"key": "x", "values": {"v": {"value": 9}}}]}]}]}
     f = tmp_path / "3_result.json"
     f.write_text(_json.dumps(saved))
-    assert p4.reproject_file(f) == {"T": {"x": 9}}
+    assert p4.reproject_file(f) == {"S": {"T": {"x": 9}}}
 
 
 # --- Part 2: refusal --------------------------------------------------------

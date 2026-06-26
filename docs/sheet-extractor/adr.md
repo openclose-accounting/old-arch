@@ -755,3 +755,353 @@ to ind var label / `table_N`; duplicate keys suffixed.
 **Log:**
 
 - 2026-06-26 — Accepted. Part 4 added as a pure-code projection over Part 3.
+
+---
+
+## Topic 13 — Clean Output Structure
+
+### 13.1 Clean output nested by sheet → table → key, not a flat title map
+
+**Status:** accepted
+
+**Context:**
+The original Part 4 clean output was a flat dict keyed by table title:
+`{ "INCOME": { "SOCIAL SECURITY": 36400.4 }, "RENTAL PROPERTY EXPENSES": {...} }`.
+When a workbook has multiple sheets, this loses the tab name and makes it impossible
+to know which sheet a table came from.
+
+**Decision:**
+Part 4 output is nested by sheet/tab name first:
+`{ sheet_name: { table_title: { key: value } } }`.
+
+The top-level `file` field (already present in the JSON envelope) provides the
+workbook name. The second level is the sheet/tab name. The third level is the table
+title. This gives the user file → tab → table provenance in the data shape itself.
+
+**Rationale:**
+Users need to know the source at three levels: file name, tab name, and table title.
+The flat shape required cross-referencing the `file` envelope field with out-of-band
+knowledge of which tables belonged to which sheet.
+
+**Ruled out:**
+- Adding a `sheet` field to each entry in the flat map — more verbose and still not
+  human-scannable. Nesting is more readable.
+
+**Log:**
+- 2026-06-26 — Adopted. `project_sheets` restructured to nest by sheet name.
+
+---
+
+### 13.2 Single-row titleless tables promoted to sheet level
+
+**Status:** accepted
+
+**Context:**
+When a TOTAL row has its label/value in a different column from the main data, Part 2
+creates a separate one-row table for it (no title). Without promotion, this appeared
+as `"table_2": { "TOTAL RENTAL PROPERTY EXPENSES": 9519.94 }` — the `table_2` key is
+meaningless noise.
+
+**Decision:**
+In `project_sheets`, a table that has no explicit title AND contains exactly one row
+is "promoted": its single key/value pair is placed directly in the sheet's namespace,
+bypassing the intermediate table-title key.
+
+**Rationale:**
+The `table_N` fallback exists for disambiguation, not as a permanent label. A
+single-row orphan table is almost always a TOTAL or summary row; its row key
+(e.g. "TOTAL RENTAL PROPERTY EXPENSES") is the meaningful label. Promotion collapses
+the nesting: `{ "TOTAL RENTAL PROPERTY EXPENSES": 9519.94 }` at sheet level instead of
+`{ "table_2": { "TOTAL RENTAL PROPERTY EXPENSES": 9519.94 } }`.
+
+**Log:**
+- 2026-06-26 — Adopted. Part 4 `project_sheets` checks `has_explicit_title and len(rows)==1`.
+
+---
+
+## Topic 14 — Formula Evaluation
+
+### 14.1 Part 1 evaluates uncached =SUM formulas post-read
+
+**Status:** accepted
+
+**Context:**
+`.xlsx` files that were produced or saved without formula recalculation (e.g. some
+Python/openpyxl writes, or exported POS reports) have `value = None` for formula cells
+even though the formula text (pass 1) reads fine. TOTAL rows with `=SUM(...)` formulas
+were returning `null` in the clean output.
+
+**Decision:**
+After the dual-pass fidelity read, a third post-pass evaluates cells that have
+`value == None` and a formula matching `=SUM(col:row:col:row)`. It sums the values
+already in the store, snaps the result to 2 decimal places when floating-point
+accumulation is the only difference (`abs(round2 - total) < 1e-9`), and updates
+`value`, `type`, and `value_formatted` in place.
+
+**Rationale:**
+`=SUM(range)` is the dominant formula type in accounting sheets. Evaluating it in
+pure code is deterministic, dependency-free, and has no hallucination risk. More
+complex formulas (cross-sheet refs, IF, etc.) are left as `null` — an explicit gap
+is better than a wrong computed value.
+
+**Ruled out:**
+- Telling Part 3 to flag formula-cells-with-null as warnings and leave them null —
+  rejected: the user's primary complaint was that TOTAL was null, not that it was
+  unflagged. Evaluating the formula verbatim is strictly more correct.
+- Using `openpyxl`'s formula evaluation library — adds a dependency and is incomplete
+  for complex formulas anyway; not worth it when `=SUM` covers 95 % of the cases.
+
+**Log:**
+- 2026-06-26 — `_eval_sum_formulas` added to `part1_fidelity.py`.
+
+---
+
+## Topic 15 — Pre-Pass Signals
+
+### 15.1 Dimension labels detected in the pre-pass and excluded from title candidates
+
+**Status:** accepted
+
+**Context:**
+In mike-a.xlsx, sheet "Income":
+
+```
+A1  = "YEAR "      (dimension label — "YEAR" next to the tax year number)
+A2  = 2024         (numeric — the actual year value)
+A4  = "INCOME"     (section header — the real table title)
+```
+
+The AI was picking A1 "YEAR " as the table title, producing `"YEAR ": {...}` in
+clean output instead of the correct `"INCOME": {...}`.
+
+**Root cause:**
+The structural pre-pass summary listed A1 as a `text_anchor_cell` with no additional
+signal to distinguish it from a real section header. The AI saw two candidates
+("YEAR " at A1, "INCOME" at A4) with no guidance on which to prefer.
+
+**Attempt 1 — add a prompt rule (insufficient alone):**
+Added to the AI system prompt: "Prefer the first text-only row above the data block
+as the title; do not pick cells that appear to label a numeric/date value (like YEAR
+or PERIOD)." The AI sometimes followed this but was inconsistent — on repeated runs
+it would still pick "YEAR " because it appeared earlier in the sheet and the prompt
+guidance was a soft preference, not a hard structural signal.
+
+**Decision — two-part fix:**
+
+1. **Pre-pass structural signal** (`part2_prepass.py`): detect `dimension_labels` —
+   text cells in a row with ≤ 3 populated cells where at least one other cell in
+   that row is numeric and in an adjacent column. These cells are emitted in the
+   `dimension_labels` list in the summary.
+
+2. **Prompt hard rule** (`part2_schema.py`): "Do NOT pick a title from
+   `dimension_labels`. Those are axis/period labels, not section headers."
+
+The structural detection provides a reliable, values-free signal. The prompt
+rule converts that signal into an explicit exclusion the AI can act on.
+
+**Rationale:**
+A text cell adjacent to a number in a sparse row is structurally distinct from a
+section header above a data block. The detection heuristic (small row + adjacent
+number) is cheap and catches the common pattern (YEAR, DATE, PERIOD, MONTH).
+Giving the AI an explicit exclusion list is more reliable than a soft preference rule.
+
+**Ruled out:**
+- Prompt rule alone — too soft; AI was inconsistent without a structural signal to
+  ground the exclusion (Attempt 1).
+- Hard-coding "YEAR" / "DATE" as excluded keywords — brittle, doesn't generalise.
+
+**Log:**
+- 2026-06-26 — Attempt 1: prompt preference rule added, observed inconsistency.
+- 2026-06-26 — Decision: `dimension_labels` detection added to `build_summary`;
+  AI prompt updated with hard exclusion rule. Both parts needed together.
+
+---
+
+## Topic 16 — Blank-Key Fallback in Execution
+
+### 16.1 Blank ind-var cells fall back to nearest populated text cell in the same row
+
+**Status:** accepted
+
+**Context:**
+In mike-a.xlsx the TOTAL row for "RENTAL PROPERTY EXPENSES" had this layout:
+
+```
+A14 = " " (single space — visually blank)
+B14 = "TOTAL RENTAL PROPERTY EXPENSES"
+D14 = 9519.94  (different column from main data in C)
+```
+
+The AI correctly identified A14 as the ind_var key cell and B14 as a label it was
+aware of (it appeared in `text_anchor_cells`). However the extracted row key came out
+as `" "` — a single space. Part 4 stripped it to empty string and fell back to
+`"(A14)"` as the display key, so the clean output showed `"(A14)": 9519.94` instead
+of `"TOTAL RENTAL PROPERTY EXPENSES": 9519.94`.
+
+**Attempt 1 — AI prompt guidance (insufficient):**
+Added a rule to the AI system prompt: "If a row's ind_var address is blank or
+whitespace, prefer the nearest adjacent text cell in that row as the `data_row`
+address instead." The AI acknowledged it in the schema and sometimes followed it,
+but was not consistent — across multiple runs it sometimes still picked A14. The
+issue is that the AI sees only the summary (a text description of coordinates), not
+the actual cell values, so it cannot reliably detect that A14 is a space while B14
+is meaningful. Prompt guidance for a judgment call the AI cannot ground in values
+is inherently unreliable.
+
+**Decision (implemented):**
+In `_run_table` (Part 3), after resolving the key cell via the schema, add a
+deterministic fallback: if `key_cell.value` is `None` or a whitespace-only string,
+scan all other cells in the same row, find the first populated text cell, and
+substitute it as the key. Append a warning `"{orig_addr} key was blank; using
+{new_addr} as label instead"` so the substitution is auditable.
+
+**Why this is better:**
+The executor has the full cell store and can inspect actual values. A whitespace-only
+ind_var key is *never* intentional — a human would never label a total row with a
+space. The scan is row-local and bounded. The fix is structurally certain rather than
+probabilistically correct.
+
+**Ruled out:**
+- Fixing solely in Part 4 clean — Part 4 only has the serialized row dict; it cannot
+  scan the cell store for a same-row fallback.
+- Fixing solely via AI prompt — AI cannot see values so it cannot detect blank-vs-
+  meaningful labels reliably. Tried and was inconsistent (see Attempt 1 above).
+
+**Log:**
+- 2026-06-26 — Attempt 1: AI prompt guidance added, observed inconsistency across runs.
+- 2026-06-26 — Decision: deterministic blank-key scan added to `part3_execute.py`
+  `_run_table`. AI prompt rule kept as a hint but the code fallback is the guarantee.
+
+---
+
+## Topic 17 — De-Var Header Cell Constraint
+
+### 17.1 De-var header_cells must not overlap with ind_var cells
+
+**Status:** accepted
+
+**Context:**
+After fixing the YEAR→INCOME title bug (15.1), a second run of the Income table
+produced all-null values for every row. Diagnosis revealed the AI had emitted:
+
+```json
+{ "ind_var": { "header_cells": ["A2", "A4"], "label": "Item" },
+  "de_vars": [ { "header_cells": ["A2", "A4"] } ] }
+```
+
+The de_var `header_cells` were identical to the ind_var's header cells (both pointing
+at column A). The executor derives the value column from the de_var's header column
+letter, so it looked for values in column A — the same column as the keys. Since keys
+are text and there are no numbers in column A, every value came back null.
+
+**Root cause:**
+The AI was confused about what "de_var header" means. It saw "A2" and "A4" as the
+most prominent label cells near the data block and reused them for both axes. The
+system prompt did not explicitly forbid this.
+
+**Attempt 1 — add a note in the prompt (partial):**
+Added "de_var header_cells indicate the column header, not the row label." This
+reduced but did not eliminate the error — the AI sometimes still picked the ind_var
+cells when a table had no explicit column header row.
+
+**Decision — two rules added to the AI prompt:**
+
+1. **Explicit prohibition**: "De_var `header_cells` must point at cells in the VALUE
+   columns, never at cells already used as `ind_var` header_cells."
+2. **Empty-list is valid**: "When a table has no column header (e.g. a single-column
+   table where the values have no label), set `header_cells: []`. The executor will
+   infer the column from the data row positions. Do not invent a header cell."
+
+**Rationale:**
+The empty-list rule is essential: if the AI cannot use ind_var cells but there are no
+real column headers, it needs a valid escape — `[]`. Without it, forcing a different
+cell often made it pick the wrong column anyway. With `[]`, the executor scans the
+row for the first numeric cell that is not in the ind_var column.
+
+**Ruled out:**
+- Detecting the overlap in Part 3 and auto-correcting — the executor cannot know
+  which column the AI intended; it can only error. Better to fix the signal.
+- Inferring "no header" automatically from an empty string header label — the AI
+  was still emitting wrong coordinates rather than empty strings.
+
+**Log:**
+- 2026-06-26 — Observed all-null values after 15.1 fix; traced to de_var/ind_var
+  header overlap.
+- 2026-06-26 — Two prompt rules added: prohibition + `[]` valid escape. Both are
+  needed together — the prohibition without the escape causes a different bad pick.
+
+---
+
+## Topic 18 — TOTAL Row Separation
+
+### 18.1 TOTAL rows in a different column produce a separate one-row table; same column stays in the parent table
+
+**Status:** accepted
+
+**Context:**
+mike-a.xlsx "Expenses" sheet:
+
+```
+A3:A13  = expense line items (ind_var), C3:C13 = amounts (de_var, column C)
+A14     = " " (blank), B14 = "TOTAL RENTAL PROPERTY EXPENSES", D14 = 9519.94
+```
+
+The TOTAL value is in column D — different from the data values in column C. A blank
+row (row 8) between the expense items caused the AI to first split the table in two,
+and then put the TOTAL row in yet another separate table. The clean output showed
+three fragments instead of one coherent table.
+
+**Decision — two-part rule in the AI prompt:**
+
+1. **Same column**: If a TOTAL/SUBTOTAL row's value cell is in the same column as the
+   de_var data, include it in the same table as a regular data_row.
+2. **Different column**: If the TOTAL value cell is in a different column, create a
+   separate one-row table. Use the most meaningful non-blank/non-whitespace text cell
+   in that row as the data_row address (not the blank ind_var cell).
+
+This means Part 4's "single-row titleless table promotion" (13.2) handles display:
+the one-row table gets promoted to sheet level, resulting in a flat
+`"TOTAL RENTAL PROPERTY EXPENSES": 9519.94` entry.
+
+**Rationale:**
+The different-column case is real: some accounting templates put TOTAL in a "check"
+column or a subtly shifted column. Forcing it into the parent table would require the
+executor to handle variable value columns per row — a significant schema complication.
+Keeping it as a separate one-row table and relying on Part 4 promotion is cleaner.
+
+**Ruled out:**
+- Merging all TOTAL rows into the parent regardless of column — the executor's
+  column-derivation model (key row + de_var column = value cell) would return the
+  wrong cell for the TOTAL.
+- Leaving blank rows as table separators without exception — blank row 8 (mid-expense
+  list) would permanently split the expense table in two.
+
+**Log:**
+- 2026-06-26 — AI prompt rules added. Blank row mid-table and different-column TOTAL
+  were separate sub-problems handled by the same two-part rule.
+
+---
+
+## Topic 19 — Period Anchors as Valid Data Rows
+
+### 19.1 data_rows may reference period_anchors (dates), not just text_anchor_cells
+
+**Status:** accepted
+
+**Context:**
+Sheets where dates are the row keys (e.g. SINOPAY MERCHANT STATEMENT with A2-A200+
+being date cells) caused the AI to refuse because the prompt said data_row addresses
+must be in `text_anchor_cells`, and date cells are not text cells.
+
+**Decision:**
+The AI prompt was updated: data_row addresses must be in either `text_anchor_cells`
+OR `period_anchors`. Both are valid key cells. The AI should not refuse a date-keyed
+table just because dates are not text.
+
+**Rationale:**
+Date keys are a first-class layout (accounting_multicol with dates as the ind_var).
+The `period_anchors` field was already present in the summary specifically to signal
+this. The constraint was too strict.
+
+**Log:**
+- 2026-06-26 — AI prompt updated. SINOPAY refusal was due to this over-constraint.

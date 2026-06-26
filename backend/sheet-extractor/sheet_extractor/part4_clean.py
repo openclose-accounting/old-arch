@@ -16,28 +16,46 @@ from pathlib import Path
 
 
 def project_sheets(per_sheet: list[dict], *, formatted: bool = False) -> dict:
-    """Project every ok sheet's tables into a flat { title: { ind_var: value } } map.
+    """Project every ok sheet's tables into a nested { sheet: { title: { ind_var: value } } } map.
 
+    - Keyed first by sheet/tab name, then by table title
     - single de var  -> bare value
     - multiple de vars -> nested dict keyed by de var name
-    - title falls back to ind var label, then sheet name, then table_N
+    - title falls back to ind var label, then table_N
     - colliding titles / keys are suffixed so nothing is dropped
     """
     out: dict = {}
     for s in per_sheet:
         if s.get("status") != "ok":
             continue
+        sheet_name = (s.get("sheet") or "unknown_sheet").strip() or "unknown_sheet"
+        sheet_out: dict = out.setdefault(sheet_name, {})
         for i, table in enumerate(s.get("tables") or []):
+            has_explicit_title = bool(table.get("table_title"))
             title = (table.get("table_title") or table.get("ind_var_label")
-                     or s.get("sheet") or f"table_{i + 1}")
-            out[_unique(out, str(title))] = _project_table(table, formatted)
+                     or f"table_{i + 1}")
+            body = _project_table(table, formatted)
+            rows = table.get("rows") or []
+            # Promote a single-row table with no explicit title: lift its one entry
+            # directly to the sheet level instead of nesting under "table_N".
+            # This flattens orphan total/summary rows into the sheet's namespace.
+            if not has_explicit_title and len(rows) == 1 and body:
+                row_key, row_val = next(iter(body.items()))
+                sheet_out[_unique(sheet_out, row_key)] = row_val
+            else:
+                sheet_out[_unique(sheet_out, str(title))] = body
     return out
 
 
 def _project_table(table: dict, formatted: bool) -> dict:
     body: dict = {}
-    for row in table.get("rows") or []:
-        key = str(row.get("key"))
+    for i, row in enumerate(table.get("rows") or []):
+        raw_key = row.get("key")
+        key = str(raw_key).strip() if raw_key is not None else ""
+        if not key:
+            # Whitespace-only or None key: use the source cell address as fallback
+            src = (row.get("source") or {}).get("ind_var_cell") or f"row_{i + 1}"
+            key = f"({src})"
         values = row.get("values") or {}
         if len(values) == 1:
             val = _pick(next(iter(values.values())), formatted)

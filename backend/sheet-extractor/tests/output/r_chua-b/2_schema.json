@@ -1,0 +1,327 @@
+{
+  "file": "chua-b.xlsx",
+  "path": "/Users/shannon.chu/Code/tax/backend/sheet-extractor/tests/input/chua-b.xlsx",
+  "backend": "openai",
+  "created_at": "2026-06-26T22:56:19",
+  "phase": "2_schema",
+  "sheets": [
+    {
+      "sheet": "Sheet1",
+      "status": "ok",
+      "summary": {
+        "sheet": "Sheet1",
+        "columns": {
+          "A": "all_text",
+          "B": "all_text",
+          "C": "mixed",
+          "D": "mixed",
+          "E": "mixed",
+          "F": "mixed",
+          "G": "mixed",
+          "H": "mixed",
+          "I": "mixed",
+          "J": "mixed",
+          "K": "mixed",
+          "L": "mixed",
+          "M": "mixed",
+          "N": "mixed",
+          "O": "mixed",
+          "P": "mixed",
+          "Q": "mixed",
+          "R": "mixed",
+          "S": "mixed",
+          "T": "mixed",
+          "U": "mixed",
+          "V": "mixed",
+          "W": "mixed",
+          "X": "mixed",
+          "Y": "mixed",
+          "Z": "mixed",
+          "AA": "mixed",
+          "AB": "mixed",
+          "AC": "mixed",
+          "AD": "mixed",
+          "AE": "mixed",
+          "AF": "mixed",
+          "AG": "mixed",
+          "AH": "mixed",
+          "AI": "mixed",
+          "AJ": "mixed",
+          "AK": "mixed",
+          "AL": "mixed",
+          "AM": "mixed",
+          "AN": "mixed"
+        },
+        "text_anchor_cells": [
+          "A1",
+          "A4",
+          "A5",
+          "B7",
+          "C7",
+          "D7",
+          "E7",
+          "F7",
+          "G7",
+          "H7",
+          "I7",
+          "J7",
+          "K7",
+          "L7",
+          "M7",
+          "N7",
+          "O7",
+          "P7",
+          "Q7",
+          "R7",
+          "S7",
+          "T7",
+          "U7",
+          "V7",
+          "W7",
+          "X7",
+          "Y7",
+          "Z7",
+          "AA7",
+          "AB7",
+          "AC7",
+          "AD7",
+          "AE7",
+          "AF7",
+          "AG7",
+          "AH7",
+          "AI7",
+          "AJ7",
+          "AK7",
+          "AL7",
+          "AM7",
+          "AN7",
+          "A8",
+          "B9",
+          "B10",
+          "B11",
+          "B12",
+          "B13",
+          "B14",
+          "B15",
+          "B16",
+          "B17",
+          "B18",
+          "B19",
+          "B20",
+          "B21",
+          "B22",
+          "B23",
+          "B24",
+          "B25",
+          "B26",
+          "B27",
+          "B28",
+          "B29",
+          "B30",
+          "B31",
+          "B32",
+          "B33",
+          "B34",
+          "B35",
+          "B36",
+          "B37",
+          "D37",
+          "E37",
+          "F37",
+          "G37",
+          "H37",
+          "I37",
+          "J37",
+          "K37",
+          "L37",
+          "M37",
+          "P37",
+          "Q37",
+          "B38",
+          "D38",
+          "E38",
+          "F38",
+          "G38",
+          "H38",
+          "I38",
+          "J38",
+          "K38",
+          "L38",
+          "M38",
+          "O38",
+          "P38",
+          "Q38",
+          "R38",
+          "S38",
+          "T38",
+          "U38",
+          "V38",
+          "W38",
+          "X38",
+          "Y38",
+          "Z38",
+          "AA38",
+          "AB38",
+          "AC38",
+          "AD38",
+          "AE38",
+          "AF38",
+          "AG38",
+          "AH38",
+          "AI38",
+          "AJ38",
+          "AK38",
+          "AL38",
+          "AM38",
+          "AN38"
+        ],
+        "header_row_candidates": [
+          1,
+          4,
+          5,
+          7,
+          8,
+          38
+        ],
+        "blank_rows": [
+          2,
+          3,
+          6,
+          39
+        ],
+        "blank_columns": [],
+        "merged_anchors": [
+          {
+            "anchor": "A8",
+            "span": "A8:AN8"
+          }
+        ],
+        "number_format_groups": {
+          "currency": [
+            "O37",
+            "R37",
+            "T37",
+            "V37",
+            "Z37",
+            "AA37",
+            "AC37",
+            "AH37",
+            "AL37"
+          ]
+        },
+        "period_anchors": [],
+        "dimension_labels": []
+      },
+      "schema": {
+        "sheet": "Sheet1",
+        "table_count": 1,
+        "tables": [
+          {
+            "title": {
+              "text_from_cell": "A8"
+            },
+            "ind_var": {
+              "header_cells": [
+                "B7"
+              ],
+              "label": null
+            },
+            "de_vars": [
+              {
+                "header_cells": [
+                  "O7"
+                ],
+                "label": null
+              },
+              {
+                "header_cells": [
+                  "R7"
+                ],
+                "label": null
+              },
+              {
+                "header_cells": [
+                  "T7"
+                ],
+                "label": null
+              },
+              {
+                "header_cells": [
+                  "V7"
+                ],
+                "label": null
+              },
+              {
+                "header_cells": [
+                  "Z7"
+                ],
+                "label": null
+              },
+              {
+                "header_cells": [
+                  "AA7"
+                ],
+                "label": null
+              },
+              {
+                "header_cells": [
+                  "AC7"
+                ],
+                "label": null
+              },
+              {
+                "header_cells": [
+                  "AH7"
+                ],
+                "label": null
+              },
+              {
+                "header_cells": [
+                  "AL7"
+                ],
+                "label": null
+              }
+            ],
+            "data_rows": [
+              "B9",
+              "B10",
+              "B11",
+              "B12",
+              "B13",
+              "B14",
+              "B15",
+              "B16",
+              "B17",
+              "B18",
+              "B19",
+              "B20",
+              "B21",
+              "B22",
+              "B23",
+              "B24",
+              "B25",
+              "B26",
+              "B27",
+              "B28",
+              "B29",
+              "B30",
+              "B31",
+              "B32",
+              "B33",
+              "B34",
+              "B35",
+              "B36",
+              "B37"
+            ],
+            "confidence": 0.95,
+            "warnings": []
+          }
+        ],
+        "refused": false,
+        "refuse_reason": null
+      },
+      "reason": null,
+      "error": null
+    }
+  ]
+}

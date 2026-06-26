@@ -2,7 +2,7 @@
   "file": "mike-a.xlsx",
   "path": "/Users/shannon.chu/Code/tax/backend/sheet-extractor/tests/input/mike-a.xlsx",
   "backend": "openai",
-  "created_at": "2026-06-26T22:09:36",
+  "created_at": "2026-06-26T23:00:11",
   "phase": "1_fidelity",
   "sheets": {
     "Income": {
@@ -120,10 +120,10 @@
         },
         "D9": {
           "address": "D9",
-          "value": null,
-          "type": "empty",
+          "value": 93093.62,
+          "type": "number",
           "number_format": "$#,##0.00",
-          "value_formatted": null,
+          "value_formatted": "$93,093.62",
           "formula": "=SUM(D5:D8)",
           "merged_span": null,
           "is_text_number": false
@@ -405,10 +405,10 @@
         },
         "D14": {
           "address": "D14",
-          "value": null,
-          "type": "empty",
+          "value": 9519.94,
+          "type": "number",
           "number_format": "$#,##0.00",
-          "value_formatted": null,
+          "value_formatted": "$9,519.94",
           "formula": "=SUM(C2:C13)",
           "merged_span": null,
           "is_text_number": false

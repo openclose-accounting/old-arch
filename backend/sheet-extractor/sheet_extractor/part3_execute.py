@@ -77,6 +77,20 @@ def _run_table(t: TableSchema, store: CellStore) -> TableResult:
         key_cell = store.get(key_addr)
         if key_cell is None:
             raise ExtractionError(f"data_row {key_addr} not in sheet {store.sheet}")
+        # If the key cell is blank/whitespace, look for a better label in the same row.
+        # This handles total rows where the label is in a different column from the
+        # primary ind_var (e.g. A14=" " but B14="TOTAL RENTAL PROPERTY EXPENSES").
+        key_val_raw = key_cell.value
+        if key_val_raw is None or (isinstance(key_val_raw, str) and not key_val_raw.strip()):
+            for other_addr, other_cell in store.cells.items():
+                ocol, orow = split_addr(other_addr)
+                if orow == key_row and other_addr != key_addr and other_cell.type == "text" \
+                        and other_cell.value and str(other_cell.value).strip():
+                    key_cell = other_cell
+                    warnings.append(
+                        f"{key_addr} key was blank; using {other_addr} as label instead"
+                    )
+                    break
         values: dict[str, ValueSlot] = {}
         present = [store.get(f"{col}{key_row}") for col in de_cols]
         # empty-cell nuance: a row where EVERY de var is blank is a zero-activity /

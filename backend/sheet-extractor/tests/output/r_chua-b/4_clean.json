@@ -1,0 +1,332 @@
+{
+  "file": "chua-b.xlsx",
+  "path": "/Users/shannon.chu/Code/tax/backend/sheet-extractor/tests/input/chua-b.xlsx",
+  "backend": "openai",
+  "created_at": "2026-06-26T22:56:19",
+  "phase": "4_clean",
+  "data": {
+    "Sheet1": {
+      "Outlet: PAVILION-Harriston Chocolatier Cafe": {
+        "Sun Feb 01 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+          "Net Total": 2554.1,
+          "AMEX": 116.6,
+          "CASH": 280.2,
+          "CV50": 0,
+          "MASTER": 677.2,
+          "MYDEBIT": 106.4,
+          "ONLINETRANSFER": 425,
+          "TNG": 120,
+          "VISA": 828.7
+        },
+        "Mon Feb 02 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+          "Net Total": 1543.8,
+          "AMEX": 101.2,
+          "CASH": 151.4,
+          "CV50": 0,
+          "MASTER": 129.8,
+          "MYDEBIT": 55,
+          "ONLINETRANSFER": 650,
+          "TNG": 19.8,
+          "VISA": 436.6
+        },
+        "Tue Feb 03 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+          "Net Total": 1155.95,
+          "AMEX": 80.3,
+          "CASH": 83.5,
+          "CV50": 0,
+          "MASTER": 577.5,
+          "MYDEBIT": 0,
+          "ONLINETRANSFER": 175,
+          "TNG": 0,
+          "VISA": 239.65
+        },
+        "Wed Feb 04 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+          "Net Total": 1231.8,
+          "AMEX": 0,
+          "CASH": 134.2,
+          "CV50": 0,
+          "MASTER": 173.25,
+          "MYDEBIT": 39.6,
+          "ONLINETRANSFER": 150,
+          "TNG": 294.8,
+          "VISA": 439.95
+        },
+        "Thu Feb 05 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+          "Net Total": 2590.05,
+          "AMEX": 0,
+          "CASH": 313,
+          "CV50": 0,
+          "MASTER": 328.55,
+          "MYDEBIT": 241.35,
+          "ONLINETRANSFER": 100,
+          "TNG": 97.25,
+          "VISA": 1509.9
+        },
+        "Fri Feb 06 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+          "Net Total": 2151.2,
+          "AMEX": 112.2,
+          "CASH": 100.1,
+          "CV50": 0,
+          "MASTER": 415,
+          "MYDEBIT": 118.8,
+          "ONLINETRANSFER": 325,
+          "TNG": 277.2,
+          "VISA": 802.9
+        },
+        "Sat Feb 07 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+          "Net Total": 2115.15,
+          "AMEX": 0,
+          "CASH": 598.25,
+          "CV50": 200,
+          "MASTER": 94.6,
+          "MYDEBIT": 357.7,
+          "ONLINETRANSFER": 50,
+          "TNG": 193.5,
+          "VISA": 621.1
+        },
+        "Sun Feb 08 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+          "Net Total": 2362,
+          "AMEX": 112.1,
+          "CASH": 221.1,
+          "CV50": 250,
+          "MASTER": 455.8,
+          "MYDEBIT": 100,
+          "ONLINETRANSFER": 285,
+          "TNG": 112.2,
+          "VISA": 825.8
+        },
+        "Mon Feb 09 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+          "Net Total": 3229.1,
+          "AMEX": 120,
+          "CASH": 16,
+          "CV50": 0,
+          "MASTER": 1016.9,
+          "MYDEBIT": 660.1,
+          "ONLINETRANSFER": 150,
+          "TNG": 158.5,
+          "VISA": 1107.6
+        },
+        "Tue Feb 10 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+          "Net Total": 2877.9,
+          "AMEX": 0,
+          "CASH": 87.6,
+          "CV50": 0,
+          "MASTER": 701.8,
+          "MYDEBIT": 435,
+          "ONLINETRANSFER": 1093.4,
+          "TNG": 103.4,
+          "VISA": 456.7
+        },
+        "Wed Feb 11 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+          "Net Total": 2183.8,
+          "AMEX": 0,
+          "CASH": 413,
+          "CV50": 50,
+          "MASTER": 349.5,
+          "MYDEBIT": 446.5,
+          "ONLINETRANSFER": 300,
+          "TNG": 72.6,
+          "VISA": 552.2
+        },
+        "Thu Feb 12 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+          "Net Total": 2303.5,
+          "AMEX": 0,
+          "CASH": 0,
+          "CV50": 50,
+          "MASTER": 417.4,
+          "MYDEBIT": 264,
+          "ONLINETRANSFER": 300,
+          "TNG": 543.9,
+          "VISA": 728.2
+        },
+        "Fri Feb 13 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+          "Net Total": 2794.6,
+          "AMEX": 0,
+          "CASH": 65.8,
+          "CV50": 138,
+          "MASTER": 173.6,
+          "MYDEBIT": 72.6,
+          "ONLINETRANSFER": 650,
+          "TNG": 309.6,
+          "VISA": 1385
+        },
+        "Sat Feb 14 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+          "Net Total": 3361.2,
+          "AMEX": 196.2,
+          "CASH": 375.9,
+          "CV50": 399,
+          "MASTER": 94.6,
+          "MYDEBIT": 777.8,
+          "ONLINETRANSFER": 325,
+          "TNG": 116.2,
+          "VISA": 1076.5
+        },
+        "Sun Feb 15 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+          "Net Total": 2744,
+          "AMEX": 72.6,
+          "CASH": 614.3,
+          "CV50": 48,
+          "MASTER": 669.7,
+          "MYDEBIT": 145.2,
+          "ONLINETRANSFER": 550,
+          "TNG": 265.8,
+          "VISA": 378.4
+        },
+        "Mon Feb 16 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+          "Net Total": 1628.4,
+          "AMEX": 0,
+          "CASH": 289.3,
+          "CV50": 0,
+          "MASTER": 338.8,
+          "MYDEBIT": 437.1,
+          "ONLINETRANSFER": 100,
+          "TNG": 91.8,
+          "VISA": 371.4
+        },
+        "Tue Feb 17 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+          "Net Total": 3323.3,
+          "AMEX": 50.6,
+          "CASH": 487.4,
+          "CV50": 300,
+          "MASTER": 34.1,
+          "MYDEBIT": 526.2,
+          "ONLINETRANSFER": 1025,
+          "TNG": 128.7,
+          "VISA": 771.3
+        },
+        "Wed Feb 18 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+          "Net Total": 2823.5,
+          "AMEX": 30.8,
+          "CASH": 190.3,
+          "CV50": 100,
+          "MASTER": 884,
+          "MYDEBIT": 222.1,
+          "ONLINETRANSFER": 525,
+          "TNG": 141.8,
+          "VISA": 729.5
+        },
+        "Thu Feb 19 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+          "Net Total": 3455.9,
+          "AMEX": 0,
+          "CASH": 710.7,
+          "CV50": 0,
+          "MASTER": 276.1,
+          "MYDEBIT": 61.6,
+          "ONLINETRANSFER": 650,
+          "TNG": 1295,
+          "VISA": 462.5
+        },
+        "Fri Feb 20 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+          "Net Total": 1982.6,
+          "AMEX": 0,
+          "CASH": 38,
+          "CV50": 0,
+          "MASTER": 339.6,
+          "MYDEBIT": 114.4,
+          "ONLINETRANSFER": 725,
+          "TNG": 58,
+          "VISA": 707.6
+        },
+        "Sat Feb 21 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+          "Net Total": 2953,
+          "AMEX": 0,
+          "CASH": 1234.2,
+          "CV50": 0,
+          "MASTER": 387.1,
+          "MYDEBIT": 41.8,
+          "ONLINETRANSFER": 950,
+          "TNG": 0,
+          "VISA": 339.9
+        },
+        "Sun Feb 22 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+          "Net Total": 2345.2,
+          "AMEX": 0,
+          "CASH": 248.6,
+          "CV50": 0,
+          "MASTER": 245.4,
+          "MYDEBIT": 129.4,
+          "ONLINETRANSFER": 450,
+          "TNG": 202.6,
+          "VISA": 1069.2
+        },
+        "Mon Feb 23 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+          "Net Total": 925.7,
+          "AMEX": 0,
+          "CASH": 176.6,
+          "CV50": 50,
+          "MASTER": 244.7,
+          "MYDEBIT": 63.8,
+          "ONLINETRANSFER": 150,
+          "TNG": 83.6,
+          "VISA": 157
+        },
+        "Tue Feb 24 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+          "Net Total": 3125.1,
+          "AMEX": 0,
+          "CASH": 497.9,
+          "CV50": 50,
+          "MASTER": 251,
+          "MYDEBIT": 167.2,
+          "ONLINETRANSFER": 1430.8,
+          "TNG": 522.5,
+          "VISA": 205.7
+        },
+        "Wed Feb 25 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+          "Net Total": 1331.2,
+          "AMEX": 0,
+          "CASH": 588.8,
+          "CV50": 50,
+          "MASTER": 129.8,
+          "MYDEBIT": 53.4,
+          "ONLINETRANSFER": 50,
+          "TNG": 80.3,
+          "VISA": 378.9
+        },
+        "Thu Feb 26 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+          "Net Total": 2195.8,
+          "AMEX": 273.8,
+          "CASH": 344.8,
+          "CV50": 300,
+          "MASTER": 100.1,
+          "MYDEBIT": 123.2,
+          "ONLINETRANSFER": 175,
+          "TNG": 72.6,
+          "VISA": 806.3
+        },
+        "Fri Feb 27 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+          "Net Total": 840.3,
+          "AMEX": 150.6,
+          "CASH": 109.7,
+          "CV50": 50,
+          "MASTER": 355.8,
+          "MYDEBIT": 22,
+          "ONLINETRANSFER": 0,
+          "TNG": 59.8,
+          "VISA": 92.4
+        },
+        "Sat Feb 28 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+          "Net Total": 1804,
+          "AMEX": 61.6,
+          "CASH": 266.8,
+          "CV50": 100,
+          "MASTER": 429,
+          "MYDEBIT": 113,
+          "ONLINETRANSFER": 475,
+          "TNG": 136.4,
+          "VISA": 222.2
+        },
+        "Subtotal": {
+          "Net Total": 63932.15,
+          "AMEX": 1478.6,
+          "CASH": 8637.45,
+          "CV50": 2135,
+          "MASTER": 10290.7,
+          "MYDEBIT": 5895.25,
+          "ONLINETRANSFER": 12234.2,
+          "TNG": 5557.85,
+          "VISA": 17703.1
+        }
+      }
+    }
+  }
+}
