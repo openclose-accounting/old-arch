@@ -5,6 +5,7 @@ Each entry is a snapshot of what was decided, why, and what was ruled out.
 Append new log entries under the relevant subtopic — do not overwrite past entries.
 
 Format per entry:
+
 > **Status** — `accepted` | `deferred` | `revised`
 > **Log** — append new entries below each decision as things change
 
@@ -32,12 +33,14 @@ or invent it entirely. By constraining AI output to addresses, hallucination
 is structurally impossible rather than just unlikely.
 
 **Ruled out:**
+
 - AI produces the full JSON (values included) — rejected, hallucination risk
 - AI normalises or reformats values — rejected, same risk
 - Round-trip prompt asking AI to verify its own output — rejected, same model
-  checking its own guess is not a real check
+checking its own guess is not a real check
 
 **Log:**
+
 - 2026-06-26 — Initial decision. Agreed: AI = where to look, code = what is there.
 
 ---
@@ -56,18 +59,21 @@ column type profiles, header row locations, section breaks, format groups.
 It never receives the actual cell values.
 
 **Rationale:**
+
 - Enforces the 1.1 boundary: if AI never sees values, it cannot echo or
-  hallucinate them.
+hallucinate them.
 - Reduces token cost and noise — a 500-row sheet compressed to a 20-line
-  structural summary.
+structural summary.
 - Better accuracy: AI reasons about shape, not content.
 
 **Ruled out:**
+
 - Sending the full raw cell dump to AI — rejected (cost, values visible to AI)
 
 **Log:**
+
 - 2026-06-26 — Initial decision. Inspired by SpreadsheetLLM compression concept
-  (Microsoft Research, 2024) but applied specifically to remove values from AI input.
+(Microsoft Research, 2024) but applied specifically to remove values from AI input.
 
 ---
 
@@ -83,6 +89,7 @@ reading the sheet would see.
 
 **Decision:**
 Use `openpyxl` with two passes:
+
 - `data_only=False` → captures formula text
 - `data_only=True` → captures last cached computed value
 
@@ -91,6 +98,7 @@ merged cell span.
 
 **Rationale:**
 Naive readers (pandas `read_excel`, CSV export) silently drop:
+
 - Number format strings → `125000` instead of `$125,000`
 - Merged cells → blank cells where labels should be
 - Cell types → `1000` and `"1,000"` become indistinguishable
@@ -100,12 +108,14 @@ openpyxl exposes all of these. Dual-pass is needed because a single pass
 can only give formula text OR cached value, not both.
 
 **Ruled out:**
+
 - CSV as intermediate format — rejected (loses types, formats, merges,
-  multi-sheet structure, leading zeros)
+multi-sheet structure, leading zeros)
 - pandas `read_excel` alone — rejected (no format strings, no merge info)
 - Screenshot / vision-based read — rejected (worst fidelity for numbers)
 
 **Log:**
+
 - 2026-06-26 — Initial decision.
 
 ---
@@ -130,6 +140,7 @@ The format string is the only way to reproduce that without AI guessing.
 Keeping both lets downstream consumers choose which representation to use.
 
 **Log:**
+
 - 2026-06-26 — Initial decision.
 
 ---
@@ -147,6 +158,7 @@ first.
 **Decision:**
 A deterministic pre-pass (Step 2) analyses the cell store and outputs a
 structural summary containing:
+
 - Column type profiles (string / number / mixed)
 - Header row candidates (rows where most/all cells are strings)
 - Section break rows (blank rows or merged single-label rows)
@@ -166,6 +178,7 @@ signal. Mitigated by keeping the pre-pass conservative (flags candidates,
 doesn't assert).
 
 **Log:**
+
 - 2026-06-26 — Initial decision.
 
 ---
@@ -191,16 +204,19 @@ Specs (the address maps) are still saveable and reusable per client/template
 to avoid re-classifying the same sheet shape every time.
 
 **Rationale:**
+
 - More flexible: handles novel layouts without adding a new template to code
 - AI's output is still only addresses — trust boundary unchanged
 - Fixed templates become emergent labels on saved specs rather than
-  prescribed code paths
+prescribed code paths
 
 **Ruled out:**
+
 - Fixed template registry with AI picking from menu — rejected as too rigid
-  for varied real-world accounting layouts
+for varied real-world accounting layouts
 
 **Log:**
+
 - 2026-06-26 — Revised from initial fixed-template design during planning.
 
 ---
@@ -222,10 +238,12 @@ dump fallback would produce output that looks valid but may be incorrectly
 paired — harder to catch than an explicit error.
 
 **Ruled out:**
+
 - Fall back to raw verbatim grid dump — rejected (silent wrong pairing risk)
 - Let AI guess anyway — rejected
 
 **Log:**
+
 - 2026-06-26 — Initial decision.
 
 ---
@@ -250,6 +268,7 @@ from its origin cell. Provenance also makes it possible to detect extraction
 errors post-hoc — if a number looks wrong, the source cell is right there.
 
 **Log:**
+
 - 2026-06-26 — Initial decision.
 
 ---
@@ -277,6 +296,7 @@ The date value is copied from the column header cell — `date_cell` is
 tracked in `source` accordingly.
 
 **Log:**
+
 - 2026-06-26 — Initial decision.
 
 ---
@@ -306,6 +326,7 @@ maintaining per-column provenance. Flat output would require duplicate key
 records distinguished only by a column label field, making grouping harder.
 
 **Log:**
+
 - 2026-06-26 — Initial decision.
 
 ---
@@ -333,6 +354,7 @@ less common and require non-trivial additional logic (sign parsing,
 table boundary detection).
 
 **Log:**
+
 - 2026-06-26 — Initial scope set. Waterfall/bridge explicitly deferred.
 
 ---
@@ -361,6 +383,7 @@ The verifier never alters values — it only flags. Alteration would violate
 the verbatim principle.
 
 **Log:**
+
 - 2026-06-26 — Initial decision.
 
 ---
@@ -384,6 +407,7 @@ forces the issue to be resolved — either the AI pairing was wrong, or the
 sheet has an unexpected structure.
 
 **Log:**
+
 - 2026-06-26 — Initial decision.
 
 ---
@@ -412,10 +436,12 @@ against the best possible input. Adding a PDF loader later means writing
 one new component, not redesigning the pipeline.
 
 **Ruled out:**
+
 - CSV as first format — rejected (see 2.1)
 - PDF first — rejected (lower fidelity, harder to start with)
 
 **Log:**
+
 - 2026-06-26 — Initial decision. PDF/Word/CSV loaders explicitly deferred.
 
 ---
@@ -444,6 +470,7 @@ For one-off sheets, human reviews the full pairing. Either way, the
 extraction that runs is always against a human-confirmed address map.
 
 **Log:**
+
 - 2026-06-26 — Design agreed. Implementation deferred pending working extraction pipeline.
 
 ---
@@ -465,6 +492,7 @@ integration. Widely readable for non-engineers who may need to audit or
 maintain the rules.
 
 **Log:**
+
 - 2026-06-26 — Initial decision.
 
 ---
@@ -485,6 +513,7 @@ and output parser are isolated in Step 3; swapping models doesn't touch the
 extractor or verifier.
 
 **Log:**
+
 - 2026-06-26 — Initial decision.
 
 ---
@@ -497,10 +526,11 @@ extractor or verifier.
 Researched whether existing open-source tools could replace the custom build.
 
 **Findings:**
+
 - **SpreadsheetLLM** (Microsoft, 2024) — good compression concept for pre-pass,
-  but focused on encoding for LLM Q&A, not on deterministic extraction or provenance.
+but focused on encoding for LLM Q&A, not on deterministic extraction or provenance.
 - **TWIX** (UC Berkeley, 2025) — good template-learning approach, but targets
-  PDF/templatized docs, not Excel-native with accounting-specific layouts.
+PDF/templatized docs, not Excel-native with accounting-specific layouts.
 - **openpyxl / pandas / excel2json** — flat readers, no structure understanding.
 - Commercial tools (Unstract, Docsumo) — SaaS, AI touches values, no provenance.
 
@@ -511,4 +541,6 @@ full combination: verbatim fidelity + AI coordinates only + arithmetic
 verification + full provenance.
 
 **Log:**
+
 - 2026-06-26 — Evaluated after research. Custom build confirmed necessary.
+

@@ -125,6 +125,15 @@ inferred, or paraphrased. AI touches coordinates, not values.**
 │                                                 │
 │ Output: cell store  { "B3": { value, type, … }} │
 └─────────────────────────────────────────────────┘
+
+> **Caveat — cached formula values.** `data_only=True` returns a value
+> only if the workbook was last saved by an app that writes computed
+> results (Excel, LibreOffice). `.xlsx` files produced by libraries that
+> don't evaluate formulas (e.g. some `openpyxl`/pandas writes) will have
+> `value == None` for a formula cell even though the formula text (pass 1)
+> reads fine. When a cell has formula text but a `None` cached value, the
+> Step 4 extractor must **flag it, not error** — this is a known data
+> limitation, distinct from a bad AI coordinate pointing at an empty cell.
     │
     ▼
 ┌─────────────────────────────────────────────────┐
