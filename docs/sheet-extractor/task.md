@@ -106,9 +106,26 @@ fails loud, verifies.
 - [x] **Blank-header collision handling** — duplicate assembled de var names are
       auto-suffixed `#1/#2…` AND flagged loudly (`NAME COLLISION`) for human naming.
       *(tested)*
-- [ ] Renderers for the P4 shapes (matrix / blocks / reconciliation)
+- [x] **Headerless value-column inference** — when a de var has no header, infer its
+      column by scanning data rows for numeric columns (skips blank gutters: labels in
+      B, blank C, values in D). *(tested)*
+- [x] **Robust schema parsing** — null `header_cells`/`de_vars`/`data_rows` from the
+      model coerced to empty lists (no crash). *(tested)*
 
-## Harness — local test-log  ✅ built
+## Part 4 — Clean projection  🔜 build now
+
+Pure code. Reads the Part 3 artifact and flattens to `{ title : { ind_var : value } }`.
+Decoupled from P3 so the audit trail is preserved and the shape is re-runnable with no
+model call (see ADR 12.1, design §Part 4).
+
+- [ ] `part4_clean.py` — project Part 3 records → clean map
+- [ ] Single de var → bare number; multiple de vars → nested dict by de var name
+- [ ] Raw numbers by default; `--formatted` flag uses `value_formatted`
+- [ ] Title fallback (ind var label / `table_N`); duplicate key suffixing
+- [ ] Write `tests/output/r_<name>/4_clean.json`; re-runnable from `3_result.json`
+- [ ] Tests: single/multi de var, raw vs formatted, title fallback
+
+## Harness — local runner  ✅ built
 
 - [x] `pipeline.extract_file` — read → per-sheet extract → persist
 - [x] Each run → `test-log/<id>.json`; appended to `test-log/index.json` (id array)

@@ -158,6 +158,93 @@ def test_collision_disambiguated_and_flagged(tmp_path):
     assert any("COLLISION" in w for w in results[0].warnings)
 
 
+# --- Part 2: robust parsing of null fields ---------------------------------
+
+def test_parse_tolerates_null_fields(tmp_path):
+    # model sometimes emits header_cells: null / de_vars: null — must not crash
+    raw = '{"table_count":1,"tables":[{"title":null,'\
+          '"ind_var":{"header_cells":null,"label":null},'\
+          '"de_vars":[{"header_cells":null,"label":null}],'\
+          '"data_rows":["B5","B6"]}]}'
+    schema = p2._parse("S", raw)
+    assert schema.tables[0].ind_var.header_cells == []
+    assert schema.tables[0].de_vars[0].header_cells == []
+    # and it executes against a real sheet (headerless value column inferred)
+    path = _book(tmp_path, [[None, "Rent", None, 2000], [None, "Power", None, 350]])
+    schema.sheet = "S"
+    schema.tables[0].data_rows = ["B1", "B2"]
+    store = p1.read_sheet(path, "S")
+    results = p3.execute(schema, store)
+    assert results[0].rows[0].values["value_1"].value == 2000  # column D, skipping blank C
+
+
+# --- Part 4: clean projection ----------------------------------------------
+
+def test_part4_single_de_var_bare_number(tmp_path):
+    from sheet_extractor import part4_clean as p4
+    per_sheet = [{
+        "sheet": "Income", "status": "ok",
+        "tables": [{
+            "table_title": "INCOME", "ind_var_label": "Item",
+            "rows": [
+                {"key": "SOCIAL SECURITY",
+                 "values": {"v": {"value": 36400.40, "value_formatted": "$36,400.40"}}},
+                {"key": "TOTAL",
+                 "values": {"v": {"value": 93093.62, "value_formatted": "$93,093.62"}}},
+            ],
+        }],
+    }]
+    clean = p4.project_sheets(per_sheet)
+    assert clean == {"INCOME": {"SOCIAL SECURITY": 36400.40, "TOTAL": 93093.62}}
+
+
+def test_part4_multi_de_var_nested(tmp_path):
+    from sheet_extractor import part4_clean as p4
+    per_sheet = [{
+        "sheet": "S", "status": "ok",
+        "tables": [{
+            "table_title": "P&L",
+            "rows": [{"key": "Revenue", "values": {
+                "Budget": {"value": 100}, "Actual": {"value": 90}}}],
+        }],
+    }]
+    clean = p4.project_sheets(per_sheet)
+    assert clean == {"P&L": {"Revenue": {"Budget": 100, "Actual": 90}}}
+
+
+def test_part4_formatted_flag(tmp_path):
+    from sheet_extractor import part4_clean as p4
+    per_sheet = [{"sheet": "S", "status": "ok", "tables": [{
+        "table_title": "T",
+        "rows": [{"key": "x", "values": {"v": {"value": 1234.5,
+                                               "value_formatted": "$1,234.50"}}}]}]}]
+    assert p4.project_sheets(per_sheet, formatted=True) == {"T": {"x": "$1,234.50"}}
+
+
+def test_part4_title_fallback_and_collision(tmp_path):
+    from sheet_extractor import part4_clean as p4
+    per_sheet = [
+        {"sheet": "Sheet1", "status": "ok",
+         "tables": [{"table_title": None, "ind_var_label": None,
+                     "rows": [{"key": "a", "values": {"v": {"value": 1}}}]}]},
+        {"sheet": "Sheet1", "status": "ok",   # same fallback title -> suffixed
+         "tables": [{"table_title": None, "ind_var_label": None,
+                     "rows": [{"key": "b", "values": {"v": {"value": 2}}}]}]},
+    ]
+    clean = p4.project_sheets(per_sheet)
+    assert set(clean) == {"Sheet1", "Sheet1 (2)"}
+
+
+def test_part4_reproject_from_saved_file(tmp_path):
+    from sheet_extractor import part4_clean as p4
+    import json as _json
+    saved = {"sheets": [{"sheet": "S", "status": "ok", "tables": [{
+        "table_title": "T", "rows": [{"key": "x", "values": {"v": {"value": 9}}}]}]}]}
+    f = tmp_path / "3_result.json"
+    f.write_text(_json.dumps(saved))
+    assert p4.reproject_file(f) == {"T": {"x": 9}}
+
+
 # --- Part 2: refusal --------------------------------------------------------
 
 def test_heuristic_refuses_when_no_clear_table(tmp_path):

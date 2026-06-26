@@ -1,0 +1,205 @@
+{
+  "file": "mike-a.xlsx",
+  "path": "/Users/shannon.chu/Code/tax/backend/sheet-extractor/tests/input/mike-a.xlsx",
+  "backend": "openai",
+  "created_at": "2026-06-26T22:09:36",
+  "phase": "2_schema",
+  "sheets": [
+    {
+      "sheet": "Income",
+      "status": "ok",
+      "summary": {
+        "sheet": "Income",
+        "columns": {
+          "A": "all_text",
+          "B": "mixed",
+          "D": "all_numeric"
+        },
+        "text_anchor_cells": [
+          "A1",
+          "A2",
+          "A4",
+          "B5",
+          "B6",
+          "B7",
+          "B9"
+        ],
+        "header_row_candidates": [
+          2,
+          4
+        ],
+        "blank_rows": [
+          3,
+          8
+        ],
+        "blank_columns": [
+          "C"
+        ],
+        "merged_anchors": [],
+        "number_format_groups": {
+          "currency": [
+            "D5",
+            "D6",
+            "D7",
+            "D9"
+          ]
+        },
+        "period_anchors": []
+      },
+      "schema": {
+        "sheet": "Income",
+        "table_count": 1,
+        "tables": [
+          {
+            "title": {
+              "text_from_cell": "A1"
+            },
+            "ind_var": {
+              "header_cells": [],
+              "label": null
+            },
+            "de_vars": [
+              {
+                "header_cells": [],
+                "label": null
+              }
+            ],
+            "data_rows": [
+              "B5",
+              "B6",
+              "B7",
+              "B9"
+            ],
+            "confidence": 0.6,
+            "warnings": [
+              "Headers for ind_var (column B) and de_var (column D) are not present in the text_anchor_cells."
+            ]
+          }
+        ],
+        "refused": false,
+        "refuse_reason": null
+      },
+      "reason": null,
+      "error": null
+    },
+    {
+      "sheet": "Expenses",
+      "status": "ok",
+      "summary": {
+        "sheet": "Expenses",
+        "columns": {
+          "A": "all_text",
+          "C": "all_numeric",
+          "B": "all_text",
+          "D": "blank"
+        },
+        "text_anchor_cells": [
+          "A1",
+          "A2",
+          "A3",
+          "A4",
+          "A5",
+          "A6",
+          "A7",
+          "A8",
+          "A9",
+          "A10",
+          "A11",
+          "A12",
+          "A13",
+          "A14",
+          "B14"
+        ],
+        "header_row_candidates": [
+          1,
+          14
+        ],
+        "blank_rows": [],
+        "blank_columns": [],
+        "merged_anchors": [],
+        "number_format_groups": {
+          "currency": [
+            "C2",
+            "C3",
+            "C4",
+            "C5",
+            "C6",
+            "C7",
+            "C8",
+            "C9",
+            "C10",
+            "C11",
+            "C12",
+            "C13",
+            "D14"
+          ]
+        },
+        "period_anchors": []
+      },
+      "schema": {
+        "sheet": "Expenses",
+        "table_count": 2,
+        "tables": [
+          {
+            "title": {
+              "text_from_cell": "A1"
+            },
+            "ind_var": {
+              "header_cells": [],
+              "label": null
+            },
+            "de_vars": [
+              {
+                "header_cells": [],
+                "label": null
+              }
+            ],
+            "data_rows": [
+              "A2",
+              "A3",
+              "A4",
+              "A5",
+              "A6",
+              "A7",
+              "A8",
+              "A9",
+              "A10",
+              "A11",
+              "A12",
+              "A13"
+            ],
+            "confidence": 0.95,
+            "warnings": []
+          },
+          {
+            "title": null,
+            "ind_var": {
+              "header_cells": [],
+              "label": null
+            },
+            "de_vars": [
+              {
+                "header_cells": [
+                  "B14"
+                ],
+                "label": null
+              }
+            ],
+            "data_rows": [
+              "A14"
+            ],
+            "confidence": 0.8,
+            "warnings": [
+              "Table 2 contains only one data row.",
+              "Column D is profiled as 'blank' but cell D14 has a number format."
+            ]
+          }
+        ],
+        "refused": false,
+        "refuse_reason": null
+      },
+      "reason": null,
+      "error": null
+    }
+  ]
+}

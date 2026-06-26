@@ -712,3 +712,46 @@ Composed: `extract(sheet) = execute(ai_schema(fidelity(sheet)), fidelity(sheet))
 
 - 2026-06-26 — Decomposition formalized alongside the design doc.
 
+
+---
+
+## Topic 12 — Output Projection
+
+### 12.1 Clean output is a separate Part 4 projection, not a restructured Part 3
+
+**Status:** accepted
+
+**Context:**
+Consumers want a clean map — `{ "INCOME": { "SOCIAL SECURITY": 36400.40, … } }` —
+not the verbose Part 3 records (which carry `source_cell`, `value_formatted`,
+`warnings`, verification per value). Question: collapse Part 3 into the clean shape, or
+add a phase that projects from it.
+
+**Decision:**
+Add **Part 4 — clean projection**. Part 3 stays the rich, provenance-bearing source of
+truth. Part 4 is pure code that reads the Part 3 artifact and flattens each table to
+`{ table_title : { ind_var_value : value } }`, written to `4_clean.json`.
+
+Rules: single de var → bare number; multiple de vars → nested dict keyed by de var
+name; raw numbers by default (flag for `value_formatted`); titleless tables fall back
+to ind var label / `table_N`; duplicate keys suffixed.
+
+**Rationale:**
+
+- Part 3 is the **audit artifact** — provenance is what makes tax output defensible;
+  collapsing it would discard the trail. Part 4 is a **lossy presentation view**.
+- Part 4 is deterministic and **re-runnable from the saved `3_result.json` with no
+  model call** — the Part 2 AI step can take minutes, so decoupling lets the output
+  shape be iterated at zero API cost.
+- Decouples extraction *correctness* (P3) from output *shape* (P4); future shapes
+  (matrix / blocks / reconciliation, see test-hypo P4) become additional projectors,
+  not changes to the extractor.
+
+**Ruled out:**
+
+- Restructuring Part 3 to emit the clean map — rejected, loses provenance and couples
+  two concerns.
+
+**Log:**
+
+- 2026-06-26 — Accepted. Part 4 added as a pure-code projection over Part 3.

@@ -56,12 +56,14 @@ def main(argv=None) -> int:
     ap.add_argument("--backend", choices=["ai", "openai", "heuristic"],
                     help="override the backend from run-config.txt")
     ap.add_argument("--no-ai", action="store_true", help="shorthand for --backend heuristic")
-    ap.add_argument("--list", action="store_true", help="list the test-log index")
+    ap.add_argument("--formatted", action="store_true",
+                    help="clean output (Part 4) uses formatted values, e.g. $36,400.40")
+    ap.add_argument("--list", action="store_true", help="list result folders in tests/output/")
     args = ap.parse_args(argv)
 
     if args.list:
-        results = sorted(OUTPUT.glob("r_*.json")) if OUTPUT.exists() else []
-        print("\n".join(p.name for p in results) or "(no results yet)")
+        results = sorted(p.name for p in OUTPUT.glob("r_*") if p.is_dir()) if OUTPUT.exists() else []
+        print("\n".join(results) or "(no results yet)")
         return 0
 
     cfg = read_config()
@@ -77,23 +79,24 @@ def main(argv=None) -> int:
         print(f"file not found: {path}", file=sys.stderr)
         return 2
 
-    record = pipeline.extract_file(str(path), backend=backend, sheets=sheets)
+    record = pipeline.extract_file(str(path), backend=backend, sheets=sheets,
+                                   formatted=args.formatted)
 
     print(f"{record['file']}  ({record['backend']} backend)")
     for s in record["sheets"]:
         status = s.get("status")
         line = f"  [{status}] {s['sheet']}"
         if status == "ok":
-            ntables = len(s.get("tables", []))
-            nrows = sum(len(t["rows"]) for t in s.get("tables", []))
-            warns = sum(len(t.get("warnings", [])) for t in s.get("tables", []))
-            line += f" — {ntables} table(s), {nrows} row(s), {warns} warning(s)"
+            tables = s.get("tables") or []
+            nrows = sum(len(t["rows"]) for t in tables)
+            warns = sum(len(t.get("warnings", [])) for t in tables)
+            line += f" — {len(tables)} table(s), {nrows} row(s), {warns} warning(s)"
         elif status == "refused":
             line += f" — {s.get('reason')}"
         elif status == "error":
             line += f" — {s.get('error')}"
         print(line)
-    print(f"saved: tests/output/{record['result_file']}")
+    print(f"saved: tests/output/{record['out_dir']}/  (1_fidelity, 2_schema, 3_result, 4_clean)")
     return 0
 
 

@@ -347,6 +347,58 @@ did **all the reading**. That split is the entire safety story.
 
 ---
 
+# Part 4 — Clean projection (presentation)
+
+**Goal:** collapse the rich, provenance-bearing Part 3 records into the simple,
+human/downstream-friendly shape people actually want to consume:
+
+```json
+{
+  "INCOME": {
+    "SOCIAL SECURITY": 36400.40,
+    "REAL ESTATE 1099": 31530.00,
+    "RENTAL INCOME": 25163.22,
+    "TOTAL": 93093.62
+  }
+}
+```
+
+Pure code, no AI. Reads the Part 3 artifact and **projects** — it does not re-extract.
+
+## 4.1 Why this is a separate phase (not a restructured Part 3)
+
+Part 3 and Part 4 serve different consumers and must stay decoupled:
+
+- **Part 3 is the audit artifact** — every value carries `source_cell`,
+  `value_formatted`, `warnings`, verification. This is what makes the output
+  defensible for tax work. It is never discarded.
+- **Part 4 is a lossy presentation projection** — clean and computable, but with the
+  provenance stripped. It is deterministic and **re-runnable from the saved
+  `3_result.json` without re-calling the model** (which matters: the AI step in Part 2
+  can take minutes). Tweak the output shape freely at zero API cost.
+
+Welding the clean shape into Part 3 would couple extraction *correctness* to output
+*shape* and throw away the audit trail. So: P3 = source of truth, P4 = projector.
+
+## 4.2 Projection rules
+
+For each table, emit `{ table_title : { ind_var_value : value } }`:
+
+- **Single de var** (Income, Expenses) → the value is the bare number.
+- **Multiple de vars** (Budget/Actual, multi-layer headers) → can't collapse to one
+  number, so the value is a nested dict keyed by de var name:
+  `"Revenue": { "Budget": 100, "Actual": 90 }`.
+- **Raw vs formatted** — default to **raw numbers** (computable); a flag switches to
+  `value_formatted` (`"$36,400.40"`). Both already live in Part 3.
+- **Title fallback** — a table with no title is keyed by its ind var label, or
+  `table_1`, `table_2`… so nothing is dropped.
+- **Key collisions** — duplicate ind var values within a table are suffixed (and the
+  Part 3 warning that flagged them is preserved upstream).
+
+Output file: `tests/output/r_<name>/4_clean.json`.
+
+---
+
 # What's hard-but-doable vs out of scope
 
 Difficulty lives almost entirely in **Part 2** — can the AI read the shape correctly?

@@ -18,7 +18,7 @@ install:
 	@pip install -r requirements.txt
 
 clean:
-	@rm -rf tests/output/*.json __pycache__ */__pycache__
+	@rm -rf tests/output/r_* __pycache__ */__pycache__
 	@echo "cleaned tests/output + pycache"
 
 help:

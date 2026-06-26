@@ -1,9 +1,12 @@
-"""Orchestration — compose the three parts and persist results to test-log/.
+"""Orchestration — compose the three parts and persist per-phase outputs.
 
     extract(sheet) = execute( ai_schema( fidelity(sheet) ), fidelity(sheet) )
 
-No database, no frontend. Each run gets an id; results are written as JSON under
-test-log/ and appended to test-log/index.json (the "diff id array").
+No database, no frontend. Each input writes a folder tests/output/r_<name>/ with one
+file per phase:
+    1_fidelity.json  — Part 1 cell store (verbatim)
+    2_schema.json    — Part 2 structural summary + relationship schema
+    3_result.json    — Part 3 final records + run log
 """
 
 from __future__ import annotations
@@ -17,6 +20,7 @@ from . import part1_fidelity as p1
 from . import part2_prepass as prepass
 from . import part2_schema as p2
 from . import part3_execute as p3
+from . import part4_clean as p4
 from .log import RunLog
 from .models import CellStore
 
@@ -25,19 +29,23 @@ OUTPUT = Path(__file__).resolve().parent.parent / "tests" / "output"
 
 def extract_sheet(store: CellStore, *, backend: str = "ai",
                   logger: RunLog | None = None) -> dict:
-    """Run Parts 2+3 on an already-read sheet. Returns a plain-dict result."""
+    """Run Parts 2+3 on a sheet. Returns the per-sheet artifacts for every phase:
+    {sheet, status, summary, schema, tables, reason/error}."""
     log = logger or RunLog()
     sheet = store.sheet
+    out = {"sheet": sheet}
 
     log.log("Part 2", f"{sheet}: structural pre-pass ({len(store.cells)} cells)")
     summary = prepass.build_summary(store)
+    out["summary"] = summary
 
     log.log("Part 2", f"{sheet}: relationship schema via '{backend}' backend…")
     schema = p2.build_schema(summary, backend=backend)
+    out["schema"] = _asdict(schema)
     if schema.refused:
         log.log("Part 2", f"{sheet}: REFUSED — {schema.refuse_reason}")
-        return {"sheet": sheet, "status": "refused",
-                "reason": schema.refuse_reason, "summary": summary}
+        out.update(status="refused", reason=schema.refuse_reason)
+        return out
     log.log("Part 2", f"{sheet}: mapped {schema.table_count} table(s)")
 
     log.log("Part 3", f"{sheet}: executing schema (copy + verify)…")
@@ -45,62 +53,98 @@ def extract_sheet(store: CellStore, *, backend: str = "ai",
     nrows = sum(len(r.rows) for r in results)
     nwarn = sum(len(r.warnings) for r in results)
     log.log("Part 3", f"{sheet}: done — {nrows} row(s), {nwarn} warning(s)")
-    return {
-        "sheet": sheet,
-        "status": "ok",
-        "schema": _asdict(schema),
-        "tables": [_asdict(r) for r in results],
-    }
+    out.update(status="ok", tables=[_asdict(r) for r in results])
+    return out
 
 
 def extract_file(path: str, *, backend: str = "ai", sheets: list[str] | None = None,
-                 echo_log: bool = True) -> dict:
-    """Read a workbook and extract every (or selected) sheet. Persists to tests/output/."""
+                 echo_log: bool = True, formatted: bool = False) -> dict:
+    """Read a workbook, extract each sheet, write one file per phase. Returns a small
+    record describing what happened (used by the CLI for its summary line)."""
     path = str(path)
     log = RunLog(echo=echo_log)
     log.log("start", f"{Path(path).name}  (backend={backend})")
 
+    # Part 1 — fidelity read
     log.log("Part 1", "fidelity read (dual-pass openpyxl)…")
     stores = p1.read_workbook(path)
     log.log("Part 1", f"read {len(stores)} sheet(s): {', '.join(stores)}")
 
     targets = sheets or list(stores)
-    sheet_results = []
+    per_sheet = []
     for name in targets:
         if name not in stores:
             log.log("Part 2", f"{name}: MISSING (not in workbook)")
-            sheet_results.append({"sheet": name, "status": "missing"})
+            per_sheet.append({"sheet": name, "status": "missing"})
             continue
         try:
-            sheet_results.append(extract_sheet(stores[name], backend=backend, logger=log))
-        except Exception as e:  # fail loud, but capture per-sheet so others still run
+            per_sheet.append(extract_sheet(stores[name], backend=backend, logger=log))
+        except Exception as e:  # fail loud per-sheet so others still run
             log.log("Part 3", f"{name}: ERROR — {e}")
-            sheet_results.append({"sheet": name, "status": "error", "error": str(e)})
+            per_sheet.append({"sheet": name, "status": "error", "error": str(e)})
 
     stem = Path(path).stem
-    record = {
+    out_dir = OUTPUT / f"r_{stem}"
+    meta = {
         "file": Path(path).name,
         "path": path,
         "backend": backend,
         "created_at": _dt.datetime.now().isoformat(timespec="seconds"),
-        "result_file": f"r_{stem}.json",
-        "sheets": sheet_results,
     }
-    log.log("done", f"saved tests/output/{record['result_file']}")
-    record["log"] = log.lines
-    _persist(record, stem)
-    return record
+    # Part 4 — clean projection
+    log.log("Part 4", "projecting clean output…")
+    clean = p4.project_sheets(per_sheet, formatted=formatted)
+
+    log.log("done", f"saved {out_dir.relative_to(OUTPUT.parent.parent)}/ (4 phase files)")
+    _persist_phases(out_dir, meta, stores, targets, per_sheet, log.lines, clean)
+
+    return {
+        "file": meta["file"],
+        "backend": backend,
+        "out_dir": out_dir.name,
+        "sheets": [{"sheet": s["sheet"], "status": s.get("status"),
+                    "tables": s.get("tables")} for s in per_sheet],
+    }
 
 
 # ---------------------------------------------------------------------------
-# persistence — one named result file per input: tests/output/r_<name>.json
+# persistence — one folder per input, one file per phase
 # ---------------------------------------------------------------------------
 
-def _persist(record: dict, stem: str) -> str:
-    OUTPUT.mkdir(parents=True, exist_ok=True)
-    out = OUTPUT / f"r_{stem}.json"
-    out.write_text(json.dumps(record, indent=2, default=_json_default))
-    return out.name
+def _persist_phases(out_dir: Path, meta: dict, stores: dict[str, CellStore],
+                    targets: list[str], per_sheet: list[dict], log: list[str],
+                    clean: dict) -> None:
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    # Phase 1 — fidelity cell store (only the sheets we processed)
+    phase1 = {**meta, "phase": "1_fidelity",
+              "sheets": {name: _asdict(stores[name]) for name in targets
+                         if name in stores}}
+    _write(out_dir / "1_fidelity.json", phase1)
+
+    # Phase 2 — structural summary + relationship schema
+    phase2 = {**meta, "phase": "2_schema",
+              "sheets": [{"sheet": s["sheet"], "status": s.get("status"),
+                          "summary": s.get("summary"), "schema": s.get("schema"),
+                          "reason": s.get("reason"), "error": s.get("error")}
+                         for s in per_sheet]}
+    _write(out_dir / "2_schema.json", phase2)
+
+    # Phase 3 — final records + run log
+    phase3 = {**meta, "phase": "3_result", "log": log,
+              "sheets": [{"sheet": s["sheet"], "status": s.get("status"),
+                          "tables": s.get("tables"), "reason": s.get("reason"),
+                          "error": s.get("error")}
+                         for s in per_sheet]}
+    _write(out_dir / "3_result.json", phase3)
+
+    # Phase 4 — clean projection (the consumable shape)
+    phase4 = {**meta, "phase": "4_clean", "data": clean}
+    _write(out_dir / "4_clean.json", phase4)
+
+
+def _write(path: Path, obj) -> None:
+    path.write_text(json.dumps(obj, indent=2, default=_json_default))
 
 
 def _asdict(obj):

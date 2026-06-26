@@ -1,0 +1,32 @@
+{
+  "file": "mike-a.xlsx",
+  "path": "/Users/shannon.chu/Code/tax/backend/sheet-extractor/tests/input/mike-a.xlsx",
+  "backend": "openai",
+  "created_at": "2026-06-26T22:09:36",
+  "phase": "4_clean",
+  "data": {
+    "YEAR ": {
+      "SOCIAL SECURITY": 36400.4,
+      "REAL ESTATE 1099": 31530,
+      "RENTAL INCOME": 25163.22,
+      "TOTAL": null
+    },
+    "RENTAL PROPERTY EXPENSES": {
+      "Repairs, tools and parts": 1727,
+      "Internet and TV": 2234.77,
+      "Water, Sewer, Garbage": 652.18,
+      "Idaho Power": 843.38,
+      "Intermountain Gas": 351.61,
+      "Lawn Maint": 70,
+      "Cleaning": 545,
+      "Other Maint": 337,
+      "Irrigation": 45,
+      "Supplies": 337,
+      "Homeowners Insurance ": 608,
+      "Property Taxes ": 1769
+    },
+    "Expenses": {
+      " ": "TOTAL RENTAL PROPERTY EXPENSES"
+    }
+  }
+}

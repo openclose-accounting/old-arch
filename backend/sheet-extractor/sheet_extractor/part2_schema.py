@@ -187,17 +187,24 @@ def _parse(sheet: str, text: str) -> RelationshipSchema:
     tables = [
         TableSchema(
             title=t.get("title"),
-            ind_var=Axis(**t["ind_var"]),
-            de_vars=[Axis(**d) for d in t["de_vars"]],
-            data_rows=t["data_rows"],
+            ind_var=_axis(t.get("ind_var")),
+            de_vars=[_axis(d) for d in (t.get("de_vars") or [])],
+            data_rows=t.get("data_rows") or [],
             confidence=t.get("confidence"),
-            warnings=t.get("warnings", []),
+            warnings=t.get("warnings") or [],
         )
-        for t in data["tables"]
+        for t in (data.get("tables") or [])
     ]
     return RelationshipSchema(
         sheet=sheet, table_count=data.get("table_count", len(tables)), tables=tables,
     )
+
+
+def _axis(d: dict | None) -> Axis:
+    """Build an Axis, coercing null/missing fields to safe defaults (the model
+    sometimes emits header_cells: null, which would otherwise crash iteration)."""
+    d = d or {}
+    return Axis(header_cells=d.get("header_cells") or [], label=d.get("label"))
 
 
 # ---------------------------------------------------------------------------

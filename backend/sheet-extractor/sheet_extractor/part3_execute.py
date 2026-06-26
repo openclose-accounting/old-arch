@@ -127,7 +127,7 @@ def _read_verbatim(store: CellStore, addr: str, what: str):
 def _assemble_name(store: CellStore, header_cells: list[str]) -> str | None:
     """Join a header stack top->leaf into a composite de var name, copying values."""
     parts = []
-    for addr in header_cells:
+    for addr in (header_cells or []):
         cell = store.get(addr)
         if cell is not None and cell.value is not None:
             parts.append(str(cell.value))
