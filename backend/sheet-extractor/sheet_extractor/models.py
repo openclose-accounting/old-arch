@@ -1,0 +1,113 @@
+"""Shared data models — the contract between the three parts.
+
+The whole pipeline composes as:
+
+    extract(sheet) = execute( ai_schema( fidelity(sheet) ), fidelity(sheet) )
+                     └ Part 3 ┘ └─ Part 2 ─┘ └ Part 1 ┘     └── Part 1 ──┘
+
+Part 1 produces a `CellStore`. Part 2 produces a `RelationshipSchema` (the seam Part 3
+consumes). Part 3 turns those into `Record`s. Keeping every shape in one module means
+the contract is defined exactly once.
+
+See docs/design-sheet-extraction.md.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Literal, Optional
+
+CellType = Literal["number", "text", "date", "bool", "empty"]
+
+
+# ---------------------------------------------------------------------------
+# Part 1 — Fidelity read output
+# ---------------------------------------------------------------------------
+
+@dataclass
+class Cell:
+    """One populated cell, captured verbatim. No interpretation."""
+
+    address: str               # e.g. "B3"
+    value: object              # raw stored value (number / str / datetime)
+    type: CellType
+    number_format: str = "General"
+    value_formatted: Optional[str] = None   # value with number_format applied
+    formula: Optional[str] = None            # formula text if any (e.g. "=B3+B4")
+    merged_span: Optional[str] = None        # e.g. "A2:C2" if this cell anchors a merge
+
+
+@dataclass
+class CellStore:
+    """The fidelity read of one sheet: every populated cell, by address."""
+
+    sheet: str
+    cells: dict[str, Cell] = field(default_factory=dict)
+
+    def get(self, address: str) -> Optional[Cell]:
+        return self.cells.get(address)
+
+    def __contains__(self, address: str) -> bool:
+        return address in self.cells
+
+
+# ---------------------------------------------------------------------------
+# Part 2 — Relationship schema (THE CONTRACT)
+# ---------------------------------------------------------------------------
+# Addresses and structure only — never a value. `header_cells` is always a list
+# (top layer first, leaf last); a flat header is a one-element list, a stacked
+# multi-layer header lists every layer. See design §2.4.
+
+@dataclass
+class Axis:
+    """An ind var (key) or de var (value) column, named by its header stack."""
+
+    header_cells: list[str] = field(default_factory=list)
+    label: Optional[str] = None   # may be None: Part 3 assembles from header_cells
+
+
+@dataclass
+class TableSchema:
+    title: Optional[dict]          # {"text_from_cell": "A1"} or None
+    ind_var: Axis                  # the key axis
+    de_vars: list[Axis]            # the value series
+    data_rows: list[str]           # ind-var (key) cell addresses
+    confidence: Optional[float] = None
+    warnings: list[str] = field(default_factory=list)
+
+
+@dataclass
+class RelationshipSchema:
+    sheet: str
+    table_count: int
+    tables: list[TableSchema] = field(default_factory=list)
+    # Set when Part 2 cannot confidently map the sheet — Part 3 refuses to run.
+    refused: bool = False
+    refuse_reason: Optional[str] = None
+
+
+# ---------------------------------------------------------------------------
+# Part 3 — Final records
+# ---------------------------------------------------------------------------
+
+@dataclass
+class ValueSlot:
+    value: object
+    value_formatted: Optional[str]
+    source_cell: str
+
+
+@dataclass
+class Record:
+    key: object                          # ind var value (copied verbatim)
+    values: dict[str, ValueSlot]         # de var label -> slot
+    source: dict                         # {"sheet": ..., "ind_var_cell": ...}
+
+
+@dataclass
+class TableResult:
+    table_title: Optional[str]
+    ind_var_label: Optional[str]
+    rows: list[Record]
+    source: dict
+    warnings: list[str] = field(default_factory=list)

@@ -1,0 +1,9 @@
+# Local extraction results — keep out of git
+test-log/
+
+# Local uploaded sheets
+inbox/*.xlsx
+
+# Python
+__pycache__/
+*.pyc
