@@ -22,14 +22,13 @@ sees or emits a value.
 ## Quick start
 
 ```bash
-pip install -r requirements.txt
-
-python run.py inbox/myfile.xlsx --no-ai      # heuristic, no API key
-export ANTHROPIC_API_KEY=sk-...
-python run.py inbox/myfile.xlsx              # AI backend (better)
-python run.py --list                         # show test-log run ids
+make install                 # deps
+cp .env.example .env         # then paste your API key into .env
+#  -- edit run-config.txt: set `file`, `backend`, `sheet` --
+make run                     # extract the file named in run-config.txt
 ```
 
+Other commands: `make list` (test-log index), `make test`, `make help`.
 Results land in `test-log/<id>.json`, indexed in `test-log/index.json`.
 
-See [`docs/task.md`](../../docs/task.md) for the build status and what's next.
+See [`docs/sheet-extractor/task.md`](../../docs/sheet-extractor/task.md) for status.

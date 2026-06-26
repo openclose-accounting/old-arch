@@ -23,17 +23,38 @@ from sheet_extractor.env import load_env
 
 load_env()  # populate os.environ from .env (real env wins)
 
+ROOT = Path(__file__).resolve().parent
+CONFIG = ROOT / "run-config.txt"
+INBOX = ROOT / "inbox"
+
+
+def read_config() -> dict:
+    """Parse run-config.txt (key = value lines)."""
+    cfg = {}
+    if CONFIG.exists():
+        for line in CONFIG.read_text().splitlines():
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, _, v = line.partition("=")
+            cfg[k.strip()] = v.strip()
+    return cfg
+
+
+def resolve_file(name: str) -> Path:
+    """A bare filename resolves against inbox/; a path is used as-is."""
+    p = Path(name)
+    return p if p.exists() or p.is_absolute() or len(p.parts) > 1 else INBOX / name
+
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Extract structured data from an .xlsx sheet.")
-    ap.add_argument("file", nargs="?", help="path to the .xlsx file")
+    ap.add_argument("file", nargs="?", help="path/name of the .xlsx (default: run-config.txt)")
     ap.add_argument("--sheet", action="append", dest="sheets",
                     help="sheet name (repeatable); default = all sheets")
-    ap.add_argument("--backend", choices=["ai", "openai", "heuristic"], default="ai",
-                    help="ai=Anthropic, openai=OpenAI-compatible (e.g. ilmu.ai), "
-                         "heuristic=no-key guess (default: ai)")
-    ap.add_argument("--no-ai", action="store_true",
-                    help="shorthand for --backend heuristic (no API key needed)")
+    ap.add_argument("--backend", choices=["ai", "openai", "heuristic"],
+                    help="override the backend from run-config.txt")
+    ap.add_argument("--no-ai", action="store_true", help="shorthand for --backend heuristic")
     ap.add_argument("--list", action="store_true", help="list the test-log index")
     args = ap.parse_args(argv)
 
@@ -42,14 +63,20 @@ def main(argv=None) -> int:
         print(idx.read_text() if idx.exists() else "[] (no runs yet)")
         return 0
 
-    if not args.file:
-        ap.error("provide a file, or use --list")
-    if not Path(args.file).exists():
-        print(f"file not found: {args.file}", file=sys.stderr)
+    cfg = read_config()
+    # CLI args win over run-config.txt
+    file = args.file or cfg.get("file")
+    backend = "heuristic" if args.no_ai else (args.backend or cfg.get("backend") or "ai")
+    sheets = args.sheets or ([cfg["sheet"]] if cfg.get("sheet") else None)
+
+    if not file:
+        ap.error("no file: pass one, or set `file =` in run-config.txt")
+    path = resolve_file(file)
+    if not path.exists():
+        print(f"file not found: {path}", file=sys.stderr)
         return 2
 
-    backend = "heuristic" if args.no_ai else args.backend
-    record = pipeline.extract_file(args.file, backend=backend, sheets=args.sheets)
+    record = pipeline.extract_file(str(path), backend=backend, sheets=sheets)
 
     print(f"run id: {record['id']}  ({record['backend']} backend)")
     for s in record["sheets"]:

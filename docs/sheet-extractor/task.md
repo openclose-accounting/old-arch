@@ -31,17 +31,16 @@ backend/sheet-extractor/
 
 ```bash
 cd backend/sheet-extractor
-pip install -r requirements.txt
-
-# no API key — heuristic backend (single-table smoke test)
-python run.py inbox/myfile.xlsx --no-ai
-
-# AI backend (export ANTHROPIC_API_KEY first)
-python run.py inbox/myfile.xlsx
-python run.py inbox/myfile.xlsx --sheet "Income"
-
-python run.py --list            # show the test-log id array
+make install                 # deps
+cp .env.example .env         # paste API key into .env
+# edit run-config.txt: file = myfile.xlsx | backend = openai | sheet =
+make run                     # extract the configured file
+make list                    # show the test-log id array
+make test                    # run the suite
 ```
+
+`run-config.txt` holds the file/backend/sheet so `make run` is one command. CLI flags
+still work and override the config (`python run.py sales.xlsx --backend heuristic`).
 
 ---
 
