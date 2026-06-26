@@ -1,0 +1,331 @@
+{
+  "file": "mike-a.xlsx",
+  "path": "/Users/shannon.chu/Code/tax/backend/sheet-extractor/tests/input/mike-a.xlsx",
+  "backend": "heuristic",
+  "created_at": "2026-06-26T18:59:54",
+  "sheets": [
+    {
+      "sheet": "Income",
+      "status": "ok",
+      "schema": {
+        "sheet": "Income",
+        "table_count": 1,
+        "tables": [
+          {
+            "title": null,
+            "ind_var": {
+              "header_cells": [
+                "A2"
+              ],
+              "label": null
+            },
+            "de_vars": [
+              {
+                "header_cells": [
+                  "D2"
+                ],
+                "label": null
+              }
+            ],
+            "data_rows": [
+              "A4"
+            ],
+            "confidence": 0.4,
+            "warnings": [
+              "heuristic backend: single-table guess, not AI-mapped"
+            ]
+          }
+        ],
+        "refused": false,
+        "refuse_reason": null
+      },
+      "tables": [
+        {
+          "table_title": null,
+          "ind_var_label": "INCOME TAX RETURN WORKSHEET",
+          "rows": [
+            {
+              "key": "INCOME",
+              "values": {},
+              "source": {
+                "sheet": "Income",
+                "ind_var_cell": "A4"
+              }
+            }
+          ],
+          "source": {
+            "sheet": "Income",
+            "title_cell": null
+          },
+          "warnings": [
+            "heuristic backend: single-table guess, not AI-mapped"
+          ]
+        }
+      ]
+    },
+    {
+      "sheet": "Expenses",
+      "status": "ok",
+      "schema": {
+        "sheet": "Expenses",
+        "table_count": 1,
+        "tables": [
+          {
+            "title": null,
+            "ind_var": {
+              "header_cells": [
+                "A1"
+              ],
+              "label": null
+            },
+            "de_vars": [
+              {
+                "header_cells": [
+                  "C1"
+                ],
+                "label": null
+              },
+              {
+                "header_cells": [
+                  "D1"
+                ],
+                "label": null
+              }
+            ],
+            "data_rows": [
+              "A2",
+              "A3",
+              "A4",
+              "A5",
+              "A6",
+              "A7",
+              "A8",
+              "A9",
+              "A10",
+              "A11",
+              "A12",
+              "A13",
+              "A14"
+            ],
+            "confidence": 0.4,
+            "warnings": [
+              "heuristic backend: single-table guess, not AI-mapped"
+            ]
+          }
+        ],
+        "refused": false,
+        "refuse_reason": null
+      },
+      "tables": [
+        {
+          "table_title": null,
+          "ind_var_label": "RENTAL PROPERTY EXPENSES",
+          "rows": [
+            {
+              "key": "Repairs, tools and parts",
+              "values": {
+                "value_1": {
+                  "value": 1727,
+                  "value_formatted": "1,727",
+                  "source_cell": "C2"
+                }
+              },
+              "source": {
+                "sheet": "Expenses",
+                "ind_var_cell": "A2"
+              }
+            },
+            {
+              "key": "Internet and TV",
+              "values": {
+                "value_1": {
+                  "value": 2234.77,
+                  "value_formatted": "2,235",
+                  "source_cell": "C3"
+                }
+              },
+              "source": {
+                "sheet": "Expenses",
+                "ind_var_cell": "A3"
+              }
+            },
+            {
+              "key": "Water, Sewer, Garbage",
+              "values": {
+                "value_1": {
+                  "value": 652.18,
+                  "value_formatted": "652",
+                  "source_cell": "C4"
+                }
+              },
+              "source": {
+                "sheet": "Expenses",
+                "ind_var_cell": "A4"
+              }
+            },
+            {
+              "key": "Idaho Power",
+              "values": {
+                "value_1": {
+                  "value": 843.38,
+                  "value_formatted": "843",
+                  "source_cell": "C5"
+                }
+              },
+              "source": {
+                "sheet": "Expenses",
+                "ind_var_cell": "A5"
+              }
+            },
+            {
+              "key": "Intermountain Gas",
+              "values": {
+                "value_1": {
+                  "value": 351.61,
+                  "value_formatted": "352",
+                  "source_cell": "C6"
+                }
+              },
+              "source": {
+                "sheet": "Expenses",
+                "ind_var_cell": "A6"
+              }
+            },
+            {
+              "key": "Lawn Maint",
+              "values": {
+                "value_1": {
+                  "value": 70,
+                  "value_formatted": "70",
+                  "source_cell": "C7"
+                }
+              },
+              "source": {
+                "sheet": "Expenses",
+                "ind_var_cell": "A7"
+              }
+            },
+            {
+              "key": "Cleaning",
+              "values": {
+                "value_1": {
+                  "value": 545,
+                  "value_formatted": "545",
+                  "source_cell": "C8"
+                }
+              },
+              "source": {
+                "sheet": "Expenses",
+                "ind_var_cell": "A8"
+              }
+            },
+            {
+              "key": "Other Maint",
+              "values": {
+                "value_1": {
+                  "value": 337,
+                  "value_formatted": "337",
+                  "source_cell": "C9"
+                }
+              },
+              "source": {
+                "sheet": "Expenses",
+                "ind_var_cell": "A9"
+              }
+            },
+            {
+              "key": "Irrigation",
+              "values": {
+                "value_1": {
+                  "value": 45,
+                  "value_formatted": "45",
+                  "source_cell": "C10"
+                }
+              },
+              "source": {
+                "sheet": "Expenses",
+                "ind_var_cell": "A10"
+              }
+            },
+            {
+              "key": "Supplies",
+              "values": {
+                "value_1": {
+                  "value": 337,
+                  "value_formatted": "337",
+                  "source_cell": "C11"
+                }
+              },
+              "source": {
+                "sheet": "Expenses",
+                "ind_var_cell": "A11"
+              }
+            },
+            {
+              "key": "Homeowners Insurance ",
+              "values": {
+                "value_1": {
+                  "value": 608,
+                  "value_formatted": "608",
+                  "source_cell": "C12"
+                }
+              },
+              "source": {
+                "sheet": "Expenses",
+                "ind_var_cell": "A12"
+              }
+            },
+            {
+              "key": "Property Taxes ",
+              "values": {
+                "value_1": {
+                  "value": 1769,
+                  "value_formatted": "1,769",
+                  "source_cell": "C13"
+                }
+              },
+              "source": {
+                "sheet": "Expenses",
+                "ind_var_cell": "A13"
+              }
+            },
+            {
+              "key": " ",
+              "values": {
+                "value_2": {
+                  "value": 9519.939999999999,
+                  "value_formatted": "$9,520",
+                  "source_cell": "D14"
+                }
+              },
+              "source": {
+                "sheet": "Expenses",
+                "ind_var_cell": "A14"
+              }
+            }
+          ],
+          "source": {
+            "sheet": "Expenses",
+            "title_cell": null
+          },
+          "warnings": [
+            "heuristic backend: single-table guess, not AI-mapped",
+            "missing value cell D2 for key A2",
+            "missing value cell D3 for key A3",
+            "missing value cell D4 for key A4",
+            "missing value cell D5 for key A5",
+            "missing value cell D6 for key A6",
+            "missing value cell D7 for key A7",
+            "missing value cell D8 for key A8",
+            "missing value cell D9 for key A9",
+            "missing value cell D10 for key A10",
+            "missing value cell D11 for key A11",
+            "missing value cell D12 for key A12",
+            "missing value cell D13 for key A13",
+            "missing value cell C14 for key A14"
+          ]
+        }
+      ]
+    }
+  ]
+}

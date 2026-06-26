@@ -4,6 +4,6 @@
 # backend  — openai | ai | heuristic
 # sheet    — a single sheet name, or blank for all sheets
 
-file    = income.xlsx
+file    = mike-a.xlsx
 backend = openai
-sheet   =
+sheet   = 

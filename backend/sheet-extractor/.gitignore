@@ -1,9 +1,3 @@
-# Local extraction results — keep out of git
-test-log/
-
-# Local uploaded sheets
-inbox/
-
 # Secrets — keep keys out of git (.env.example is committed)
 .env
 .env.example

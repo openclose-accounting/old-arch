@@ -25,7 +25,8 @@ load_env()  # populate os.environ from .env (real env wins)
 
 ROOT = Path(__file__).resolve().parent
 CONFIG = ROOT / "run-config.txt"
-INBOX = ROOT / "inbox"
+INPUT = ROOT / "tests" / "input"
+OUTPUT = ROOT / "tests" / "output"
 
 
 def read_config() -> dict:
@@ -42,9 +43,9 @@ def read_config() -> dict:
 
 
 def resolve_file(name: str) -> Path:
-    """A bare filename resolves against inbox/; a path is used as-is."""
+    """A bare filename resolves against tests/input/; a path is used as-is."""
     p = Path(name)
-    return p if p.exists() or p.is_absolute() or len(p.parts) > 1 else INBOX / name
+    return p if p.exists() or p.is_absolute() or len(p.parts) > 1 else INPUT / name
 
 
 def main(argv=None) -> int:
@@ -59,8 +60,8 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
 
     if args.list:
-        idx = pipeline.INDEX
-        print(idx.read_text() if idx.exists() else "[] (no runs yet)")
+        results = sorted(OUTPUT.glob("r_*.json")) if OUTPUT.exists() else []
+        print("\n".join(p.name for p in results) or "(no results yet)")
         return 0
 
     cfg = read_config()
@@ -78,7 +79,7 @@ def main(argv=None) -> int:
 
     record = pipeline.extract_file(str(path), backend=backend, sheets=sheets)
 
-    print(f"run id: {record['id']}  ({record['backend']} backend)")
+    print(f"{record['file']}  ({record['backend']} backend)")
     for s in record["sheets"]:
         status = s.get("status")
         line = f"  [{status}] {s['sheet']}"
@@ -92,7 +93,7 @@ def main(argv=None) -> int:
         elif status == "error":
             line += f" — {s.get('error')}"
         print(line)
-    print(f"saved: test-log/{record['id']}.json")
+    print(f"saved: tests/output/{record['result_file']}")
     return 0
 
 

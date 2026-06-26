@@ -18,13 +18,13 @@ install:
 	@pip install -r requirements.txt
 
 clean:
-	@rm -rf test-log/*.json __pycache__ */__pycache__
-	@echo "cleaned test-log + pycache"
+	@rm -rf tests/output/*.json __pycache__ */__pycache__
+	@echo "cleaned tests/output + pycache"
 
 help:
 	@echo "make run            extract the file named in run-config.txt"
-	@echo "make run-file FILE=x.xlsx   extract a specific file (in inbox/)"
-	@echo "make list           show the test-log run index"
+	@echo "make run-file FILE=x.xlsx   extract a specific file (in tests/input/)"
+	@echo "make list           list result files in tests/output/"
 	@echo "make test           run the test suite"
 	@echo "make install        install dependencies"
-	@echo "make clean          remove test-log results + caches"
+	@echo "make clean          remove tests/output results + caches"

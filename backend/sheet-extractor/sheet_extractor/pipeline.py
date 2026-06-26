@@ -11,7 +11,6 @@ from __future__ import annotations
 import dataclasses
 import datetime as _dt
 import json
-import uuid
 from pathlib import Path
 
 from . import part1_fidelity as p1
@@ -20,8 +19,7 @@ from . import part2_schema as p2
 from . import part3_execute as p3
 from .models import CellStore
 
-TEST_LOG = Path(__file__).resolve().parent.parent / "test-log"
-INDEX = TEST_LOG / "index.json"
+OUTPUT = Path(__file__).resolve().parent.parent / "tests" / "output"
 
 
 def extract_sheet(store: CellStore, *, backend: str = "ai") -> dict:
@@ -55,40 +53,26 @@ def extract_file(path: str, *, backend: str = "ai", sheets: list[str] | None = N
         except Exception as e:  # fail loud, but capture per-sheet so others still run
             sheet_results.append({"sheet": name, "status": "error", "error": str(e)})
 
-    run_id = uuid.uuid4().hex[:12]
     record = {
-        "id": run_id,
         "file": Path(path).name,
         "path": path,
         "backend": backend,
         "created_at": _dt.datetime.now().isoformat(timespec="seconds"),
         "sheets": sheet_results,
     }
-    _persist(record)
+    record["result_file"] = _persist(record, Path(path).stem)
     return record
 
 
 # ---------------------------------------------------------------------------
-# persistence
+# persistence — one named result file per input: tests/output/r_<name>.json
 # ---------------------------------------------------------------------------
 
-def _persist(record: dict) -> None:
-    TEST_LOG.mkdir(exist_ok=True)
-    out = TEST_LOG / f"{record['id']}.json"
+def _persist(record: dict, stem: str) -> str:
+    OUTPUT.mkdir(parents=True, exist_ok=True)
+    out = OUTPUT / f"r_{stem}.json"
     out.write_text(json.dumps(record, indent=2, default=_json_default))
-    index = []
-    if INDEX.exists():
-        index = json.loads(INDEX.read_text())
-    index.append({
-        "id": record["id"],
-        "file": record["file"],
-        "created_at": record["created_at"],
-        "backend": record["backend"],
-        "sheets": [{"sheet": s["sheet"], "status": s.get("status")}
-                   for s in record["sheets"]],
-        "result_file": out.name,
-    })
-    INDEX.write_text(json.dumps(index, indent=2))
+    return out.name
 
 
 def _asdict(obj):
