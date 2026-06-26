@@ -20,6 +20,9 @@ from __future__ import annotations
 
 import json
 import os
+import socket
+import time
+import urllib.error
 import urllib.request
 
 from openpyxl.utils import column_index_from_string, get_column_letter
@@ -83,7 +86,12 @@ Rules:
   element. Stacked/merged multi-layer header = many.
 - ind_var is the key axis (independent variable); de_vars are the value series
   (dependent variables). One ind_var, N de_vars per table.
-- data_rows lists the ind-var (key) CELL addresses, one per data row.
+- The ind_var is the leftmost column whose cells actually contain the row LABELS — this
+  is NOT always column A. If column A is blank and the labels sit in column B, the
+  ind_var column is B. Use the column type profiles + text_anchor_cells to find it.
+- data_rows lists the ind-var (key) CELL addresses, one per data row. EVERY address you
+  list MUST appear in the provided text_anchor_cells (populated label cells). Never
+  invent an address for a blank cell — if a cell isn't in the summary, it's empty.
 - Do NOT emit any value. Even titles are cell references, not text.
 - If you cannot confidently map the sheet, set "refused": true and give a
   "refuse_reason". Refusing is correct and preferred over guessing."""
@@ -141,10 +149,28 @@ def openai_schema(summary: dict) -> RelationshipSchema:
         },
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=120) as resp:
-        body = json.loads(resp.read().decode())
-    text = body["choices"][0]["message"]["content"]
-    return _parse(summary["sheet"], text)
+    timeout = float(os.environ.get("OPENAI_TIMEOUT", "300"))
+    retries = int(os.environ.get("OPENAI_RETRIES", "2"))
+    last_err = None
+    for attempt in range(retries + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                body = json.loads(resp.read().decode())
+            text = body["choices"][0]["message"]["content"]
+            return _parse(summary["sheet"], text)
+        except (TimeoutError, socket.timeout, urllib.error.URLError) as e:
+            last_err = e  # transient (slow model / network) — retry
+        except urllib.error.HTTPError as e:
+            # 429/5xx are worth a retry; 4xx auth/validation are not
+            if e.code in (429, 500, 502, 503, 504):
+                last_err = e
+            else:
+                raise
+        time.sleep(2 * (attempt + 1))
+    raise RuntimeError(
+        f"openai backend failed after {retries + 1} attempt(s) "
+        f"(timeout={timeout}s): {last_err}"
+    )
 
 
 def _parse(sheet: str, text: str) -> RelationshipSchema:
