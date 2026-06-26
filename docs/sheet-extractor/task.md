@@ -53,11 +53,11 @@ never interprets.
 - [x] Dual-pass openpyxl (`data_only=False` formula text, `data_only=True` cached value)
 - [x] Per cell: address, value, type, number_format, formula, merged_span
 - [x] `read_sheet` / `read_workbook`
-- [ ] **`value_formatted` is a stub** — currently returns `str(value)` / ISO date.
-      Implement real number-format emulation (currency, %, thousands, accounting
-      negatives `(1,234)`). *test-hypo refinement.*
-- [ ] Flag numbers-stored-as-text at read time (e.g. `'62,087.00'`) so downstream can
-      decide. *test-hypo refinement (Sales subtotals).*
+- [x] **`value_formatted`** — number-format emulation: currency ($/RM/€/£), percent,
+      thousands grouping, accounting negatives `(1,234)`, `mmm-yy` dates. Conservative
+      fallback to `str(value)` on unknown formats. *(tested)*
+- [x] Flag numbers-stored-as-text at read time via `Cell.is_text_number`
+      (e.g. `'62,087.00'`). *(tested; confirmed on Sales subtotals)*
 
 ## Part 2 — AI relationship schema  ✅ built (core), 🔜 flex
 
@@ -70,10 +70,13 @@ Coordinates and structure only, never a value.
 - [x] Period anchors (date/`mmm-yy` cells) — segmentation hint
 
 ### 2b — Schema backends ✅
-- [x] `ai_schema` — Claude API, strict-JSON contract, can `refuse`
+- [x] `ai_schema` — Claude API (Anthropic SDK), strict-JSON contract, can `refuse`
+- [x] `openai_schema` — any OpenAI-compatible endpoint (e.g. ilmu.ai), stdlib urllib,
+      env-driven (`OPENAI_BASE_URL`/`OPENAI_API_KEY`/`OPENAI_MODEL`). `--backend openai`
 - [x] `heuristic_schema` — no-key single-table guess for local smoke tests
-- [ ] **Validate the AI backend** against the three real files (esp. ind-var-not-in-A,
-      multi-layer merged headers). Heuristic is smoke-test only.
+- [ ] **Validate an AI backend** against the three real files (esp. ind-var-not-in-A,
+      multi-layer merged headers). Blocked on an active API key — the ilmu trial key
+      went inactive (401) mid-test; integration verified working, key expired.
 
 ### 2c — Flex the model (from test-hypo P1–P4) 🔜
 - [ ] **P1 Block segmentation** — split one sheet into N regions (period anchors,
@@ -98,11 +101,12 @@ fails loud, verifies.
 - [x] Fail loud on missing cells (`ExtractionError`)
 - [x] Arithmetic verifier on Total/Subtotal rows, float tolerance (0.01),
       numbers-as-text parsed for the check
-- [ ] **Empty-cell nuance** — distinguish "blank because zero-activity row" (OK) from
-      "expected value missing" (error). Currently always warns. *test-hypo refinement.*
-- [ ] **Blank-header collision handling** — when stacked de var headers have a blank
-      lower layer, multiple columns assemble to the same name; flag for human naming
-      rather than silently colliding. *test-hypo (MBB/SINOPAY merchant statements).*
+- [x] **Empty-cell nuance** — a row where every de var is blank is treated as a
+      zero-activity/separator row (no warning); a missing cell is flagged only when
+      other cells in the row are filled. *(tested)*
+- [x] **Blank-header collision handling** — duplicate assembled de var names are
+      auto-suffixed `#1/#2…` AND flagged loudly (`NAME COLLISION`) for human naming.
+      *(tested)*
 - [ ] Renderers for the P4 shapes (matrix / blocks / reconciliation)
 
 ## Harness — local test-log  ✅ built
@@ -110,19 +114,38 @@ fails loud, verifies.
 - [x] `pipeline.extract_file` — read → per-sheet extract → persist
 - [x] Each run → `test-log/<id>.json`; appended to `test-log/index.json` (id array)
 - [x] CLI: positional file, `--sheet`, `--no-ai`, `--list`
-- [ ] Add fixtures + assertions under `tests/` (mirror test-hypo edge-case checklist:
-      multi-table, multi-layer headers, totals reconcile/mismatch, text-totals,
-      ind-var-not-in-A, refuse cases)
+- [x] Fixtures + assertions under `tests/test_pipeline.py` (11 tests: verbatim copy +
+      provenance, currency/%/date/accounting-negative formatting, text-number flag,
+      totals reconcile + float tolerance, total mismatch flagged, text-total parsed,
+      blank-row nuance, fail-loud on missing coordinate, collision, refusal). Run with
+      `python tests/test_pipeline.py` or `pytest`. *All passing.*
 
 ---
 
 ## Suggested order
 
-1. Validate AI backend on the three real files (Part 2b) — confirm the core path.
-2. Real `value_formatted` + numbers-as-text flag (Part 1) — cheap, high signal.
-3. Formula-driven structure inference (Part 2c / P3) — unlocks the SUMMARY sheet and
-   strengthens every formula-bearing tab.
-4. Block segmentation + output shapes (P1/P4) — the flexible-format goal.
-5. Fixtures in `tests/`.
+1. ~~Real `value_formatted` + numbers-as-text flag (Part 1).~~ ✅ done
+2. ~~Fixtures in `tests/`.~~ ✅ done (11 passing)
+3. ~~Empty-cell nuance + blank-header collisions (Part 3).~~ ✅ done
+4. **Validate the AI backend on the three real files (Part 2b)** — needs
+   `ANTHROPIC_API_KEY`; this is the next thing to run. Confirms the core path
+   handles ind-var-not-in-A (Income labels in col B) and merged multi-layer headers
+   (MBB/SINOPAY) — the cases the heuristic can't.
+5. Formula-driven structure inference (Part 2c / P3) — unlocks the SUMMARY sheet and
+   strengthens every formula-bearing tab. Highest-value remaining feature.
+6. Block segmentation + output shapes (P1/P4) — the flexible-format goal.
 
 Out of scope for now (per user): database, API server, frontend, non-`.xlsx` loaders.
+
+## Setup note — Part 2 AI backend needs a key
+
+The AI backend calls the Claude API, so it needs credentials:
+
+```bash
+export ANTHROPIC_API_KEY=sk-ant-...
+export ANTHROPIC_MODEL=claude-sonnet-4-6   # optional; this is the default
+python run.py inbox/myfile.xlsx            # AI backend
+```
+
+Without a key, only `--no-ai` (heuristic, single-table guess) works — fine for smoke
+tests but it can't handle ind-var-not-in-column-A or multi-layer headers.

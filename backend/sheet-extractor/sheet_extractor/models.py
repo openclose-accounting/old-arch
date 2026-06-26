@@ -35,6 +35,7 @@ class Cell:
     value_formatted: Optional[str] = None   # value with number_format applied
     formula: Optional[str] = None            # formula text if any (e.g. "=B3+B4")
     merged_span: Optional[str] = None        # e.g. "A2:C2" if this cell anchors a merge
+    is_text_number: bool = False             # a numeric-looking string (e.g. "62,087.00")
 
 
 @dataclass

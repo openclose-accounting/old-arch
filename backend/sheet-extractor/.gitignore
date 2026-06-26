@@ -2,7 +2,11 @@
 test-log/
 
 # Local uploaded sheets
-inbox/*.xlsx
+inbox/
+
+# Secrets — keep keys out of git (.env.example is committed)
+.env
+.env.example
 
 # Python
 __pycache__/

@@ -51,6 +51,11 @@ def _run_table(t: TableSchema, store: CellStore) -> TableResult:
         name = dv.label or _assemble_name(store, dv.header_cells) or f"value_{i+1}"
         de_names.append(name)
         de_cols.append(_leaf_col(dv.header_cells) or _infer_de_col(t, i))
+    # blank lower header layers can make two de vars assemble to the same name
+    # (e.g. unlabelled gross/fee/net sub-columns under one merged group header).
+    # Disambiguate positionally BUT flag loudly — a silent collision could mislabel
+    # a fee as net revenue. See test-hypo (MBB/SINOPAY) + design A6.
+    de_names = _disambiguate(de_names, warnings)
 
     ind_label = t.ind_var.label or _assemble_name(store, t.ind_var.header_cells)
 
@@ -62,12 +67,16 @@ def _run_table(t: TableSchema, store: CellStore) -> TableResult:
         if key_cell is None:
             raise ExtractionError(f"data_row {key_addr} not in sheet {store.sheet}")
         values: dict[str, ValueSlot] = {}
-        for name, col in zip(de_names, de_cols):
+        present = [store.get(f"{col}{key_row}") for col in de_cols]
+        # empty-cell nuance: a row where EVERY de var is blank is a zero-activity /
+        # separator row, not an error. Warn only when some cells are filled and
+        # others are unexpectedly missing. See test-hypo refinement.
+        any_present = any(c is not None and c.value is not None for c in present)
+        for name, col, vcell in zip(de_names, de_cols, present):
             vaddr = f"{col}{key_row}"
-            vcell = store.get(vaddr)
-            if vcell is None:
-                # empty value cell: tolerated only as a genuinely blank slot
-                warnings.append(f"empty value cell {vaddr} for key {key_addr}")
+            if vcell is None or vcell.value is None:
+                if any_present:
+                    warnings.append(f"missing value cell {vaddr} for key {key_addr}")
                 continue
             values[name] = ValueSlot(
                 value=vcell.value,
@@ -112,6 +121,26 @@ def _assemble_name(store: CellStore, header_cells: list[str]) -> str | None:
         if cell is not None and cell.value is not None:
             parts.append(str(cell.value))
     return _HEADER_JOIN.join(parts) if parts else None
+
+
+def _disambiguate(names: list[str], warnings: list[str]) -> list[str]:
+    """Make de var names unique by appending #1/#2… to collisions, flagging each."""
+    seen: dict[str, int] = {}
+    out: list[str] = []
+    counts = {n: names.count(n) for n in names}
+    for n in names:
+        if counts[n] > 1:
+            seen[n] = seen.get(n, 0) + 1
+            out.append(f"{n} #{seen[n]}")
+        else:
+            out.append(n)
+    for n, c in counts.items():
+        if c > 1:
+            warnings.append(
+                f"NAME COLLISION: {c} de vars named '{n}' (blank header layer?); "
+                f"auto-suffixed #1..#{c} — confirm labels with a human"
+            )
+    return out
 
 
 def _leaf_col(header_cells: list[str]) -> str | None:

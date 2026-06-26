@@ -19,6 +19,9 @@ import sys
 from pathlib import Path
 
 from sheet_extractor import pipeline
+from sheet_extractor.env import load_env
+
+load_env()  # populate os.environ from .env (real env wins)
 
 
 def main(argv=None) -> int:
@@ -26,8 +29,11 @@ def main(argv=None) -> int:
     ap.add_argument("file", nargs="?", help="path to the .xlsx file")
     ap.add_argument("--sheet", action="append", dest="sheets",
                     help="sheet name (repeatable); default = all sheets")
+    ap.add_argument("--backend", choices=["ai", "openai", "heuristic"], default="ai",
+                    help="ai=Anthropic, openai=OpenAI-compatible (e.g. ilmu.ai), "
+                         "heuristic=no-key guess (default: ai)")
     ap.add_argument("--no-ai", action="store_true",
-                    help="use the heuristic backend (no API key needed)")
+                    help="shorthand for --backend heuristic (no API key needed)")
     ap.add_argument("--list", action="store_true", help="list the test-log index")
     args = ap.parse_args(argv)
 
@@ -42,7 +48,7 @@ def main(argv=None) -> int:
         print(f"file not found: {args.file}", file=sys.stderr)
         return 2
 
-    backend = "heuristic" if args.no_ai else "ai"
+    backend = "heuristic" if args.no_ai else args.backend
     record = pipeline.extract_file(args.file, backend=backend, sheets=args.sheets)
 
     print(f"run id: {record['id']}  ({record['backend']} backend)")

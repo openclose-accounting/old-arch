@@ -4,13 +4,15 @@ Takes the values-free structural summary (part2_prepass) and produces the
 RelationshipSchema — the contract Part 3 consumes. Coordinates and structure only,
 never a value (ADR 1.1).
 
-Two backends:
-  - `ai_schema`      : calls the Claude API (default).
+Three backends:
+  - `ai_schema`      : calls the Claude API (Anthropic SDK).
+  - `openai_schema`  : any OpenAI-compatible Chat Completions endpoint (e.g. ilmu.ai).
+                       Stdlib-only (urllib); reads base_url/key/model from env.
   - `heuristic_schema`: pure-code single-table guess, for local testing with no API
                         key. Handles the common "one text key column + numeric value
                         columns under a header row" shape.
 
-Select with backend="ai" | "heuristic". The output type is identical either way, so
+Select with backend="ai" | "openai" | "heuristic". The output type is identical, so
 Part 3 doesn't care which produced it.
 """
 
@@ -18,13 +20,23 @@ from __future__ import annotations
 
 import json
 import os
+import urllib.request
 
 from openpyxl.utils import column_index_from_string, get_column_letter
 
 from .models import Axis, RelationshipSchema, TableSchema
 from .part2_prepass import split_addr
 
-DEFAULT_MODEL = os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-4-6")
+# Read at call-time (not import-time) so a .env loaded at startup is picked up.
+def _anthropic_model() -> str:
+    return os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-4-6")
+
+
+def _openai_cfg() -> tuple[str, str | None, str]:
+    base = os.environ.get("OPENAI_BASE_URL", "https://api.ilmu.ai/v1")
+    key = os.environ.get("OPENAI_API_KEY") or os.environ.get("ILMU_API_KEY")
+    model = os.environ.get("OPENAI_MODEL", "ilmu-glm-5.1")
+    return base, key, model
 
 
 # ---------------------------------------------------------------------------
@@ -36,6 +48,8 @@ def build_schema(summary: dict, *, backend: str = "ai") -> RelationshipSchema:
         return heuristic_schema(summary)
     if backend == "ai":
         return ai_schema(summary)
+    if backend == "openai":
+        return openai_schema(summary)
     raise ValueError(f"unknown backend: {backend!r}")
 
 
@@ -86,7 +100,7 @@ def ai_schema(summary: dict) -> RelationshipSchema:
 
     client = anthropic.Anthropic()  # reads ANTHROPIC_API_KEY
     msg = client.messages.create(
-        model=DEFAULT_MODEL,
+        model=_anthropic_model(),
         max_tokens=4096,
         system=_SYSTEM,
         messages=[{
@@ -96,6 +110,40 @@ def ai_schema(summary: dict) -> RelationshipSchema:
         }],
     )
     text = "".join(b.text for b in msg.content if getattr(b, "type", "") == "text")
+    return _parse(summary["sheet"], text)
+
+
+def openai_schema(summary: dict) -> RelationshipSchema:
+    """Call any OpenAI-compatible Chat Completions endpoint (default: ilmu.ai).
+    Stdlib-only, so no extra dependency. Requests JSON output via response_format."""
+    base_url, api_key, model = _openai_cfg()
+    if not api_key:
+        raise RuntimeError(
+            "no API key: set OPENAI_API_KEY (or ILMU_API_KEY) in .env or the environment. "
+            "Or run with backend='heuristic' for no-key local testing."
+        )
+    payload = {
+        "model": model,
+        "messages": [
+            {"role": "system", "content": _SYSTEM},
+            {"role": "user", "content": "Structural summary (NO values). Respond with "
+             "ONLY the JSON object, no prose:\n\n" + json.dumps(summary, indent=2)},
+        ],
+        "response_format": {"type": "json_object"},
+        "temperature": 0,
+    }
+    req = urllib.request.Request(
+        f"{base_url.rstrip('/')}/chat/completions",
+        data=json.dumps(payload).encode(),
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {api_key}",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=120) as resp:
+        body = json.loads(resp.read().decode())
+    text = body["choices"][0]["message"]["content"]
     return _parse(summary["sheet"], text)
 
 

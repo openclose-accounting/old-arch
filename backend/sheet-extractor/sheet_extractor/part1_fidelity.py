@@ -57,14 +57,16 @@ def read_sheet(path: str, sheet: str) -> CellStore:
             if value is None and formula is None:
                 continue
             addr = f"{get_column_letter(c.column)}{c.row}"
+            ctype = _cell_type(value)
             store.cells[addr] = Cell(
                 address=addr,
                 value=value,
-                type=_cell_type(value),
+                type=ctype,
                 number_format=c.number_format or "General",
                 value_formatted=_format_value(value, c.number_format),
                 formula=formula,
                 merged_span=merges.get(addr),
+                is_text_number=(ctype == "text" and _text_number(value) is not None),
             )
     return store
 
@@ -75,15 +77,81 @@ def read_workbook(path: str) -> dict[str, CellStore]:
     return {name: read_sheet(path, name) for name in names}
 
 
+def _text_number(value) -> float | None:
+    """If a string is a numeric-looking value (commas, currency prefix, parens for
+    negatives), return its float; else None. Used to flag numbers-stored-as-text."""
+    if not isinstance(value, str):
+        return None
+    s = value.strip()
+    if not s:
+        return None
+    neg = s.startswith("(") and s.endswith(")")
+    s = s.strip("()")
+    for sym in ("$", "€", "£", "RM", "rm", "%"):
+        s = s.replace(sym, "")
+    s = s.replace(",", "").strip()
+    try:
+        n = float(s)
+    except ValueError:
+        return None
+    return -n if neg else n
+
+
 def _format_value(value, number_format: str | None) -> str | None:
-    """Best-effort human-rendered form. Deliberately conservative — when in doubt,
-    fall back to str(value). The raw value is always preserved separately, so this
-    never loses information; it only mirrors what a human sees.
+    """Best-effort human-rendered form — mirrors what a human sees in the cell. The
+    raw value + number_format are always preserved separately, so this never loses
+    information. Conservative: unknown formats fall back to str(value).
     """
     if value is None:
         return None
+    fmt = (number_format or "").lower()
+
     if isinstance(value, (_dt.datetime, _dt.date)):
+        if "mmm" in fmt and "yy" in fmt:
+            return value.strftime("%b-%y")
+        if "mmm" in fmt:
+            return value.strftime("%b")
         return value.strftime("%Y-%m-%d")
-    # NOTE: full Excel number-format emulation is deferred. For now we keep the raw
-    # string; downstream consumers have the raw value + number_format to render.
+
+    if isinstance(value, bool):
+        return str(value)
+
+    if isinstance(value, (int, float)):
+        return _format_number(float(value), fmt)
+
     return str(value)
+
+
+def _decimals(fmt: str) -> int:
+    if "." in fmt:
+        frac = fmt.split(".", 1)[1]
+        return sum(ch in "0#" for ch in frac.split("_")[0].split("-")[0])
+    return 0
+
+
+def _format_number(n: float, fmt: str) -> str:
+    """Render a number per the broad class of its Excel format string."""
+    if "%" in fmt:
+        d = _decimals(fmt) or 1
+        return f"{n * 100:.{d}f}%"
+
+    d = _decimals(fmt)
+    grouped = ("#,##0" in fmt) or ("," in fmt)
+    neg = n < 0
+    body = f"{abs(n):,.{d}f}" if grouped else f"{abs(n):.{d}f}"
+
+    prefix = ""
+    if "$" in fmt:
+        prefix = "$"
+    elif "rm" in fmt:
+        prefix = "RM"
+    elif "€" in fmt:
+        prefix = "€"
+    elif "£" in fmt:
+        prefix = "£"
+
+    rendered = f"{prefix}{body}"
+    if not neg:
+        return rendered
+    # accounting formats wrap negatives in parentheses; otherwise a leading minus
+    return f"({rendered})" if "(" in fmt or "_-" in fmt else f"-{rendered}"
