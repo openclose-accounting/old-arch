@@ -2,7 +2,8 @@
   "file": "mike-a.xlsx",
   "path": "/Users/shannon.chu/Code/tax/backend/sheet-extractor/tests/input/mike-a.xlsx",
   "backend": "heuristic",
-  "created_at": "2026-06-26T18:59:54",
+  "created_at": "2026-06-26T19:06:14",
+  "result_file": "r_mike-a.json",
   "sheets": [
     {
       "sheet": "Income",
@@ -327,5 +328,21 @@
         }
       ]
     }
+  ],
+  "log": [
+    "[19:06:14] (+  0.0s) [start] mike-a.xlsx  (backend=heuristic)",
+    "[19:06:14] (+  0.0s) [Part 1] fidelity read (dual-pass openpyxl)\u2026",
+    "[19:06:14] (+  0.0s) [Part 1] read 2 sheet(s): Income, Expenses",
+    "[19:06:14] (+  0.0s) [Part 2] Income: structural pre-pass (12 cells)",
+    "[19:06:14] (+  0.0s) [Part 2] Income: relationship schema via 'heuristic' backend\u2026",
+    "[19:06:14] (+  0.0s) [Part 2] Income: mapped 1 table(s)",
+    "[19:06:14] (+  0.0s) [Part 3] Income: executing schema (copy + verify)\u2026",
+    "[19:06:14] (+  0.0s) [Part 3] Income: done \u2014 1 row(s), 1 warning(s)",
+    "[19:06:14] (+  0.0s) [Part 2] Expenses: structural pre-pass (28 cells)",
+    "[19:06:14] (+  0.0s) [Part 2] Expenses: relationship schema via 'heuristic' backend\u2026",
+    "[19:06:14] (+  0.0s) [Part 2] Expenses: mapped 1 table(s)",
+    "[19:06:14] (+  0.0s) [Part 3] Expenses: executing schema (copy + verify)\u2026",
+    "[19:06:14] (+  0.0s) [Part 3] Expenses: done \u2014 13 row(s), 14 warning(s)",
+    "[19:06:14] (+  0.0s) [done] saved tests/output/r_mike-a.json"
   ]
 }
