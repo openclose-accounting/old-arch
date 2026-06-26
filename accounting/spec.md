@@ -1,0 +1,229 @@
+# Spec — Accounting Sheet Data Extraction
+
+## Scope
+
+This spec covers **extraction only**: reading an Excel accounting sheet and
+producing a structured, verbatim JSON output. Downstream processing, data
+entry, and storage are out of scope here.
+
+---
+
+## 1. Input
+
+### Supported format (now)
+- **`.xlsx`** files only — native Excel workbooks.
+- Other formats (PDF of a sheet, Word table, CSV) are future loaders; nothing
+  in the extraction pipeline changes when they are added.
+
+### Supported layouts
+
+The extractor handles these sheet patterns:
+
+| Layout | Description | Example |
+|---|---|---|
+| `horizontal_kv` | Key left, value right | Form-style: "Company Name \| Acme Corp" |
+| `vertical_kv` | Key row on top, value row below | Label row then data row |
+| `accounting_multicol` | Row label + multiple numeric columns, often with date/period headers | P&L with Q1/Q2/Q3 columns |
+| `section_kv` | Grouped blocks under section headers | Balance sheet: Assets … / Liabilities … |
+| `cross_tab` | Keys on both row and column axes; value at intersection | Budget vs Actual by month |
+
+Out of scope for now: waterfall/bridge tables, side-by-side independent
+tables, footnote cells, formula-only sheets.
+
+### What the sheet can contain
+- Plain string labels
+- Numbers (integer or decimal)
+- Currency values (stored as numbers, rendered by format string)
+- Percentage values
+- Dates (stored as Excel serial numbers)
+- Formulas — captured as both formula text and last cached value
+- Merged cells (common in accounting headers)
+- Section header rows (single label spanning multiple columns, no value)
+- Blank rows used as visual separators
+
+---
+
+## 2. Output
+
+Every extracted record is a JSON object. Fields:
+
+```json
+{
+  "key":             "Revenue",
+  "section":         "Income",
+  "date":            "Q1 2024",
+  "value":           125000,
+  "value_formatted": "$125,000",
+  "value_type":      "currency",
+  "source": {
+    "sheet":      "Income Statement",
+    "key_cell":   "A3",
+    "value_cell": "B3",
+    "date_cell":  "B1"
+  }
+}
+```
+
+| Field | Always present | Description |
+|---|---|---|
+| `key` | Yes | Label — copied verbatim from key cell |
+| `value` | Yes | Raw value — number, string, or date as stored |
+| `value_formatted` | Yes | What a human sees — value + number format applied |
+| `value_type` | Yes | `currency`, `percentage`, `date`, `integer`, `text` |
+| `section` | If sheet has sections | Parent group (e.g. `Assets`, `Operating Expenses`) |
+| `date` | If column headers are periods | Time dimension — copied from header cell |
+| `source` | Yes | Cell addresses for every field — full audit trail |
+
+For `accounting_multicol` (multiple value columns per row), values are
+grouped under their column labels:
+
+```json
+{
+  "key":     "Revenue",
+  "section": "Income",
+  "values": {
+    "current": { "value": 142000, "value_formatted": "$142,000", "source_cell": "B3" },
+    "prior":   { "value": 138000, "value_formatted": "$138,000", "source_cell": "C3" },
+    "change":  { "value": 4000,   "value_formatted": "$4,000",   "source_cell": "D3" }
+  },
+  "source": { "sheet": "Income Statement", "key_cell": "A3" }
+}
+```
+
+**Core rule: values are only ever copied from cells, never generated,
+inferred, or paraphrased. AI touches coordinates, not values.**
+
+---
+
+## 3. Tech stack
+
+| Component | Tool |
+|---|---|
+| Excel reading | `openpyxl` (Python) |
+| AI classification | Claude API (cell relationship prediction) |
+| Extractor / verifier | Pure Python — no AI |
+| Output | JSON |
+
+---
+
+## 4. Architecture — the extraction pipeline
+
+```
+.xlsx file
+    │
+    ▼
+┌─────────────────────────────────────────────────┐
+│ Step 1 — Fidelity read  (pure code)             │
+│                                                 │
+│ openpyxl dual-pass:                             │
+│   pass 1: data_only=False → formula text        │
+│   pass 2: data_only=True  → cached values       │
+│                                                 │
+│ Per cell captures:                              │
+│   address, value, type, number_format           │
+│   formula (if any), merged span (if any)        │
+│                                                 │
+│ Output: cell store  { "B3": { value, type, … }} │
+└─────────────────────────────────────────────────┘
+    │
+    ▼
+┌─────────────────────────────────────────────────┐
+│ Step 2 — Structural pre-pass  (pure code)       │
+│                                                 │
+│ Analyses cell store to produce compact summary: │
+│   - column type profiles (all strings / nums)   │
+│   - header row candidates (rows of all strings) │
+│   - section break rows (blank rows)             │
+│   - merged cell anchors                         │
+│   - number format groups (currency / % / date)  │
+│                                                 │
+│ Output: structural summary JSON  (no values,    │
+│         just shape — this is what AI sees)      │
+└─────────────────────────────────────────────────┘
+    │
+    ▼
+┌─────────────────────────────────────────────────┐
+│ Step 3 — AI relationship prediction  (Claude)   │
+│                                                 │
+│ Input:  structural summary (no values)          │
+│ Task:   predict which cells are keys, which are │
+│         values, and how they pair               │
+│                                                 │
+│ Output: relationship map — cell addresses only  │
+│                                                 │
+│  { "layout": "accounting_multicol",             │
+│    "label_col": "A",                            │
+│    "date_row": 1,                               │
+│    "pairs": [                                   │
+│      { "key": "A3",                             │
+│        "values": { "Q1 2024": "B3",             │
+│                    "Q2 2024": "C3" } },         │
+│      { "key": "A4", … }                         │
+│    ],                                           │
+│    "sections": [                                │
+│      { "header": "A7", "rows": ["A8","A9"] }    │
+│    ]                                            │
+│  }                                              │
+│                                                 │
+│ AI never outputs a value. Coordinates only.     │
+└─────────────────────────────────────────────────┘
+    │
+    ▼
+┌─────────────────────────────────────────────────┐
+│ Step 4 — Deterministic extractor  (pure code)   │
+│                                                 │
+│ Reads relationship map from Step 3.             │
+│ For every pair: looks up each address in the    │
+│ Step 1 cell store, copies value verbatim.       │
+│                                                 │
+│ Fails loud if:                                  │
+│   - address doesn't exist in the sheet          │
+│   - cell is empty when a value was expected     │
+│ (bad AI coordinate → error, not silent wrong)   │
+│                                                 │
+│ Output: JSON records (see §2)                   │
+└─────────────────────────────────────────────────┘
+    │
+    ▼
+┌─────────────────────────────────────────────────┐
+│ Step 5 — Arithmetic verifier  (pure code)       │
+│                                                 │
+│ For any row labelled Total / Subtotal / Net:    │
+│   sum the constituent rows in the same section  │
+│   assert result == the total cell's value       │
+│   if mismatch: FLAG (don't alter, just warn)    │
+│                                                 │
+│ Catches: wrong pairing, wrong section grouping, │
+│          or genuine sheet discrepancy.          │
+└─────────────────────────────────────────────────┘
+    │
+    ▼
+ JSON output  (verbatim values, full provenance)
+```
+
+### Trust boundary (one rule)
+
+```
+AI  →  coordinates only  (where to look)
+Code →  values only       (what is there)
+
+These never cross.
+```
+
+---
+
+## 5. Guardrails
+
+- **Fail loud** — extractor errors on missing/empty cell, never silently skips
+- **Full provenance** — every output value carries its `source_cell`
+- **Arithmetic verification** — totals checked programmatically post-extraction
+- **Human confirmation** *(optional, later)* — show colour-coded cell map before
+  extraction runs; human corrects AI's pairing before code copies anything
+
+---
+
+## 6. Open (deferred)
+
+- Additional input loaders: PDF, Word table, CSV → same pipeline from Step 1
+- Human-in-the-loop confirmation UI
+- Downstream: storage target, data entry, processing rules
