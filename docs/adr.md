@@ -218,6 +218,136 @@ for varied real-world accounting layouts
 **Log:**
 
 - 2026-06-26 — Revised from initial fixed-template design during planning.
+- 2026-06-26 — Schema shape made table-centric (see 4.3). The "address map" is now
+  a `tables[]` structure rather than a flat `pairs[]` list, but the principle —
+  dynamic, addresses-only — is unchanged.
+
+---
+
+### 4.3 Relationship schema is the contract between AI and executor
+
+**Status:** accepted
+
+**Context:**
+The pipeline splits into three parts: fidelity read (code), relationship prediction
+(AI), and execution (code). Parts 2 (AI) and 3 (executor) must agree on exactly one
+data structure — the AI emits it, the executor consumes it. Needed to define that
+structure precisely so the two halves compose like one function.
+
+**Decision:**
+The AI emits a single **relationship schema** object, table-centric:
+
+```json
+{ "table_count": 4,
+  "tables": [
+    { "title": { "text_from_cell": "A1" },
+      "key_column":   { "header_cell": "A2", "label": "Item" },
+      "value_columns": [ { "header_cell": "B2", "label": "RM" } ],
+      "data_rows": ["A3","A4","A5"] }
+  ] }
+```
+
+The executor is `execute(schema, cell_store) -> records` — a pure interpreter of
+this schema. The schema *type* is the seam: one place defines it, AI produces it,
+executor consumes it.
+
+**Rationale:**
+
+- A sheet tab routinely holds **multiple tables** (e.g. four monthly Item/RM tables).
+  A flat `pairs[]` list couldn't express "4 distinct tables, each with its own title
+  and key/value columns." `tables[]` does.
+- Making the contract explicit and table-shaped lets the executor stay a dumb,
+  deterministic interpreter — all difficulty is pushed into the AI's shape reading
+  (Part 2), where it can be reviewed and arithmetic-verified.
+- Even the table title is a coordinate (`text_from_cell`), not a string — keeps the
+  1.1 boundary intact (AI never carries a value, not even a title).
+
+**Ruled out:**
+
+- Flat `pairs[]` map — rejected, can't represent multiple tables per tab.
+- AI emitting the title string directly — rejected, violates 1.1.
+
+**Log:**
+
+- 2026-06-26 — Initial decision. Driven by the multi-table-per-tab case.
+
+---
+
+### 4.4 Value cells derived from key row + value column, not enumerated
+
+**Status:** accepted
+
+**Context:**
+The schema (4.3) lists `data_rows` by their key-cell addresses and `value_columns`
+by header. Needed to decide whether the AI also enumerates every value cell, or the
+executor derives them.
+
+**Decision:**
+The executor **derives** each value cell as *(key cell's row, value column's letter)*
+— e.g. key `A3` + value column `B` → `B3`. The AI does not list value cells.
+
+**Rationale:**
+
+- Less for the AI to emit and get wrong — fewer coordinates, fewer chances to
+  mispair.
+- Assumes values sit on the same row as their key — true for standard column-oriented
+  accounting tables (the in-scope layouts).
+
+**Trade-offs / ruled out:**
+
+- Transposed tables (values on the same column as a row-key) break the assumption.
+  Deferred with the other out-of-scope layouts; if needed later, the schema gains an
+  explicit `value_cell` per pair and the executor stops deriving.
+
+**Log:**
+
+- 2026-06-26 — Initial decision. Derivation chosen for column-oriented layouts.
+
+---
+
+### 4.5 ind var / de var model; multi-layer headers via header stacks
+
+**Status:** accepted
+
+**Context:**
+The relationship schema (4.3) originally modelled `key_column` + `value_columns` with
+a single `header_cell` each. Real accounting tables stack headers several rows deep
+(e.g. year › half › measure › unit), so one row label can map to many value series.
+Needed a vocabulary and a schema shape that scale to that.
+
+**Decision:**
+
+- Adopt **ind var / de var** terminology throughout the design: the key column is the
+  **independent variable**; each value column is a **dependent variable**. A table is
+  "one ind var → N de vars." Schema fields renamed `key_column` → `ind_var`,
+  `value_columns` → `de_vars`.
+- `header_cell` (single) → **`header_cells` (a list)**, top layer first, leaf last. A
+  flat header is a one-element list; a stacked header lists every layer. Part 3 builds
+  the de var's composite label by reading and joining the stack (e.g.
+  `"2024 › H1 › Bud › RM"`).
+- The AI still emits no labels for stacked de vars — only the header-cell coordinates.
+  The composite name is assembled by code from copied values, preserving 1.1.
+
+**Rationale:**
+
+- Multi-layer headers are the general case; the flat Item/RM table is just depth-1.
+  Modelling the header as a stack means N header layers = N-part de var name with no
+  schema change.
+- Merged upper-layer cells (one `2024` over two child columns) fan down to each child
+  de var via `merged_span` from the fidelity store — geometry, not guessing.
+- ind/de var framing makes the one-to-many relationship explicit and matches how the
+  data is actually reasoned about.
+
+**Ruled out:**
+
+- Single `header_cell` per column — rejected, can't express stacked headers.
+- AI emitting the assembled composite label — rejected, violates 1.1 (would carry
+  values).
+
+**Log:**
+
+- 2026-06-26 — Adopted ind/de var model and header-stack schema. Supersedes the
+  single-`header_cell` shape shown in 4.3's initial example.
 
 ---
 
@@ -543,4 +673,42 @@ verification + full provenance.
 **Log:**
 
 - 2026-06-26 — Evaluated after research. Custom build confirmed necessary.
+
+---
+
+## Topic 11 — Pipeline Decomposition
+
+### 11.1 Three parts: fidelity read → AI schema → execution
+
+**Status:** accepted
+
+**Context:**
+The five-step pipeline (spec §4) groups naturally into three responsibilities with
+two clean code/AI boundaries. Needed a framing that makes the trust boundary obvious
+and lets the parts be built and tested independently.
+
+**Decision:**
+Treat the system as three parts, documented in
+[`design-sheet-extraction.md`](./design-sheet-extraction.md):
+
+1. **Fidelity read** (code) — `.xlsx` → cell store. Copies, never interprets.
+2. **AI relationship schema** (AI) — shape summary → relationship schema (4.3).
+   Coordinates and structure only.
+3. **Execution** (code) — `execute(schema, store)` interprets the schema, copies
+   values verbatim, fails loud. The structural pre-pass (Topic 3) and arithmetic
+   verifier (Topic 7) sit inside parts 2's input prep and 3's output check
+   respectively.
+
+Composed: `extract(sheet) = execute(ai_schema(fidelity(sheet)), fidelity(sheet))`.
+
+**Rationale:**
+
+- Parts 2 and 3 share exactly one structure (the schema, 4.3), so they compose like
+  one function and can be tested against fixture schemas independently.
+- The fidelity read is the only component touching the file; the executor is the only
+  component touching values. Each boundary is a single, auditable seam.
+
+**Log:**
+
+- 2026-06-26 — Decomposition formalized alongside the design doc.
 

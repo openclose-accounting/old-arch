@@ -1,5 +1,10 @@
 # Spec — Accounting Sheet Data Extraction
 
+> See [`design-sheet-extraction.md`](./design-sheet-extraction.md) for the design
+> broken into its three parts (fidelity read → AI relationship schema → execution)
+> with worked scenarios. This spec defines the contract; the design shows how the
+> parts gel.
+
 ## Scope
 
 This spec covers **extraction only**: reading an Excel accounting sheet and
@@ -158,22 +163,24 @@ inferred, or paraphrased. AI touches coordinates, not values.**
 │ Task:   predict which cells are keys, which are │
 │         values, and how they pair               │
 │                                                 │
-│ Output: relationship map — cell addresses only  │
+│ Output: relationship schema — addresses only    │
+│ (THE CONTRACT consumed verbatim by Step 4)      │
 │                                                 │
-│  { "layout": "accounting_multicol",             │
-│    "label_col": "A",                            │
-│    "date_row": 1,                               │
-│    "pairs": [                                   │
-│      { "key": "A3",                             │
-│        "values": { "Q1 2024": "B3",             │
-│                    "Q2 2024": "C3" } },         │
-│      { "key": "A4", … }                         │
-│    ],                                           │
-│    "sections": [                                │
-│      { "header": "A7", "rows": ["A8","A9"] }    │
-│    ]                                            │
-│  }                                              │
+│  { "table_count": 4,                            │
+│    "tables": [                                  │
+│      { "title": { "text_from_cell": "A1" },     │
+│        "ind_var": { "header_cells": ["A2"],     │
+│                     "label": "Item" },          │
+│        "de_vars": [                             │
+│          { "header_cells": ["B1","B2"] } ],     │
+│        "data_rows": ["A3","A4","A5"] },         │
+│      { … table 2 … }                            │
+│    ] }                                          │
 │                                                 │
+│ ind_var = key axis; de_vars = value series.     │
+│ header_cells is a stack (multi-layer headers)   │
+│ → one ind var can fan into many de vars.        │
+│ Even the title is a coordinate, not a string.   │
 │ AI never outputs a value. Coordinates only.     │
 └─────────────────────────────────────────────────┘
     │
