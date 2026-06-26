@@ -44,13 +44,24 @@ def _run_table(t: TableSchema, store: CellStore) -> TableResult:
     if t.title and "text_from_cell" in t.title:
         title = _read_verbatim(store, t.title["text_from_cell"], "title")
 
-    # 2. de var names (assembled from header stacks; AI supplied no name)
+    # 2. de var names + columns. A de var's column is its header's column when it has
+    # a header; when header_cells is empty (headerless value column) we infer the
+    # column by scanning the data rows for the actual numeric columns — this skips
+    # blank gutter columns the model can't see (e.g. labels in B, blank C, values in D).
+    ind_col = _leaf_col(t.ind_var.header_cells) or (
+        split_addr(t.data_rows[0])[0] if t.data_rows else None)
+    inferred = _numeric_cols(store, t.data_rows, exclude=ind_col)
     de_names: list[str] = []
     de_cols: list[str] = []
+    infer_i = 0
     for i, dv in enumerate(t.de_vars):
+        col = _leaf_col(dv.header_cells)
+        if col is None:
+            col = inferred[infer_i] if infer_i < len(inferred) else _infer_de_col(t, i)
+            infer_i += 1
         name = dv.label or _assemble_name(store, dv.header_cells) or f"value_{i+1}"
         de_names.append(name)
-        de_cols.append(_leaf_col(dv.header_cells) or _infer_de_col(t, i))
+        de_cols.append(col)
     # blank lower header layers can make two de vars assemble to the same name
     # (e.g. unlabelled gross/fee/net sub-columns under one merged group header).
     # Disambiguate positionally BUT flag loudly — a silent collision could mislabel
@@ -141,6 +152,20 @@ def _disambiguate(names: list[str], warnings: list[str]) -> list[str]:
                 f"auto-suffixed #1..#{c} — confirm labels with a human"
             )
     return out
+
+
+def _numeric_cols(store: CellStore, data_rows: list[str], exclude: str | None) -> list[str]:
+    """Columns (left-to-right) that hold a number on any of the data rows — used to
+    locate headerless value columns, skipping blank gutters."""
+    from openpyxl.utils import column_index_from_string
+    rows = {split_addr(a)[1] for a in data_rows}
+    cols: set[str] = set()
+    for a, cell in store.cells.items():
+        c, r = split_addr(a)
+        if r in rows and c != exclude and (
+                cell.type in ("number", "date") or cell.is_text_number):
+            cols.add(c)
+    return sorted(cols, key=column_index_from_string)
 
 
 def _leaf_col(header_cells: list[str]) -> str | None:

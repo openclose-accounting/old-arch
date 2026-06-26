@@ -1,8 +1,8 @@
 {
   "file": "mike-a.xlsx",
   "path": "/Users/shannon.chu/Code/tax/backend/sheet-extractor/tests/input/mike-a.xlsx",
-  "backend": "heuristic",
-  "created_at": "2026-06-26T19:06:14",
+  "backend": "openai",
+  "created_at": "2026-06-26T21:36:48",
   "result_file": "r_mike-a.json",
   "sheets": [
     {
@@ -13,27 +13,29 @@
         "table_count": 1,
         "tables": [
           {
-            "title": null,
+            "title": {
+              "text_from_cell": "A1"
+            },
             "ind_var": {
-              "header_cells": [
-                "A2"
-              ],
+              "header_cells": [],
               "label": null
             },
             "de_vars": [
               {
-                "header_cells": [
-                  "D2"
-                ],
+                "header_cells": [],
                 "label": null
               }
             ],
             "data_rows": [
-              "A4"
+              "B5",
+              "B6",
+              "B7",
+              "B9"
             ],
-            "confidence": 0.4,
+            "confidence": 0.8,
             "warnings": [
-              "heuristic backend: single-table guess, not AI-mapped"
+              "Independent variable column (B) is not the leftmost column (A).",
+              "No explicit headers found for independent variable (B) or dependent variable (D) columns in header row candidates (2, 4)."
             ]
           }
         ],
@@ -42,24 +44,49 @@
       },
       "tables": [
         {
-          "table_title": null,
-          "ind_var_label": "INCOME TAX RETURN WORKSHEET",
+          "table_title": "YEAR ",
+          "ind_var_label": null,
           "rows": [
             {
-              "key": "INCOME",
+              "key": "SOCIAL SECURITY",
               "values": {},
               "source": {
                 "sheet": "Income",
-                "ind_var_cell": "A4"
+                "ind_var_cell": "B5"
+              }
+            },
+            {
+              "key": "REAL ESTATE 1099",
+              "values": {},
+              "source": {
+                "sheet": "Income",
+                "ind_var_cell": "B6"
+              }
+            },
+            {
+              "key": "RENTAL INCOME",
+              "values": {},
+              "source": {
+                "sheet": "Income",
+                "ind_var_cell": "B7"
+              }
+            },
+            {
+              "key": "TOTAL",
+              "values": {},
+              "source": {
+                "sheet": "Income",
+                "ind_var_cell": "B9"
               }
             }
           ],
           "source": {
             "sheet": "Income",
-            "title_cell": null
+            "title_cell": "A1"
           },
           "warnings": [
-            "heuristic backend: single-table guess, not AI-mapped"
+            "Independent variable column (B) is not the leftmost column (A).",
+            "No explicit headers found for independent variable (B) or dependent variable (D) columns in header row candidates (2, 4)."
           ]
         }
       ]
@@ -69,7 +96,7 @@
       "status": "ok",
       "schema": {
         "sheet": "Expenses",
-        "table_count": 1,
+        "table_count": 2,
         "tables": [
           {
             "title": null,
@@ -81,15 +108,7 @@
             },
             "de_vars": [
               {
-                "header_cells": [
-                  "C1"
-                ],
-                "label": null
-              },
-              {
-                "header_cells": [
-                  "D1"
-                ],
+                "header_cells": [],
                 "label": null
               }
             ],
@@ -105,12 +124,35 @@
               "A10",
               "A11",
               "A12",
-              "A13",
+              "A13"
+            ],
+            "confidence": 0.7,
+            "warnings": [
+              "No header cell found for de_var in column C; C1 appears empty"
+            ]
+          },
+          {
+            "title": null,
+            "ind_var": {
+              "header_cells": [],
+              "label": null
+            },
+            "de_vars": [
+              {
+                "header_cells": [
+                  "B14"
+                ],
+                "label": null
+              }
+            ],
+            "data_rows": [
               "A14"
             ],
-            "confidence": 0.4,
+            "confidence": 0.35,
             "warnings": [
-              "heuristic backend: single-table guess, not AI-mapped"
+              "Single data row; structure uncertain",
+              "B14 may be a data label rather than a column header",
+              "Value in D14 while Table 1 values are in column C"
             ]
           }
         ],
@@ -124,13 +166,7 @@
           "rows": [
             {
               "key": "Repairs, tools and parts",
-              "values": {
-                "value_1": {
-                  "value": 1727,
-                  "value_formatted": "1,727",
-                  "source_cell": "C2"
-                }
-              },
+              "values": {},
               "source": {
                 "sheet": "Expenses",
                 "ind_var_cell": "A2"
@@ -138,13 +174,7 @@
             },
             {
               "key": "Internet and TV",
-              "values": {
-                "value_1": {
-                  "value": 2234.77,
-                  "value_formatted": "2,235",
-                  "source_cell": "C3"
-                }
-              },
+              "values": {},
               "source": {
                 "sheet": "Expenses",
                 "ind_var_cell": "A3"
@@ -152,13 +182,7 @@
             },
             {
               "key": "Water, Sewer, Garbage",
-              "values": {
-                "value_1": {
-                  "value": 652.18,
-                  "value_formatted": "652",
-                  "source_cell": "C4"
-                }
-              },
+              "values": {},
               "source": {
                 "sheet": "Expenses",
                 "ind_var_cell": "A4"
@@ -166,13 +190,7 @@
             },
             {
               "key": "Idaho Power",
-              "values": {
-                "value_1": {
-                  "value": 843.38,
-                  "value_formatted": "843",
-                  "source_cell": "C5"
-                }
-              },
+              "values": {},
               "source": {
                 "sheet": "Expenses",
                 "ind_var_cell": "A5"
@@ -180,13 +198,7 @@
             },
             {
               "key": "Intermountain Gas",
-              "values": {
-                "value_1": {
-                  "value": 351.61,
-                  "value_formatted": "352",
-                  "source_cell": "C6"
-                }
-              },
+              "values": {},
               "source": {
                 "sheet": "Expenses",
                 "ind_var_cell": "A6"
@@ -194,13 +206,7 @@
             },
             {
               "key": "Lawn Maint",
-              "values": {
-                "value_1": {
-                  "value": 70,
-                  "value_formatted": "70",
-                  "source_cell": "C7"
-                }
-              },
+              "values": {},
               "source": {
                 "sheet": "Expenses",
                 "ind_var_cell": "A7"
@@ -208,13 +214,7 @@
             },
             {
               "key": "Cleaning",
-              "values": {
-                "value_1": {
-                  "value": 545,
-                  "value_formatted": "545",
-                  "source_cell": "C8"
-                }
-              },
+              "values": {},
               "source": {
                 "sheet": "Expenses",
                 "ind_var_cell": "A8"
@@ -222,13 +222,7 @@
             },
             {
               "key": "Other Maint",
-              "values": {
-                "value_1": {
-                  "value": 337,
-                  "value_formatted": "337",
-                  "source_cell": "C9"
-                }
-              },
+              "values": {},
               "source": {
                 "sheet": "Expenses",
                 "ind_var_cell": "A9"
@@ -236,13 +230,7 @@
             },
             {
               "key": "Irrigation",
-              "values": {
-                "value_1": {
-                  "value": 45,
-                  "value_formatted": "45",
-                  "source_cell": "C10"
-                }
-              },
+              "values": {},
               "source": {
                 "sheet": "Expenses",
                 "ind_var_cell": "A10"
@@ -250,13 +238,7 @@
             },
             {
               "key": "Supplies",
-              "values": {
-                "value_1": {
-                  "value": 337,
-                  "value_formatted": "337",
-                  "source_cell": "C11"
-                }
-              },
+              "values": {},
               "source": {
                 "sheet": "Expenses",
                 "ind_var_cell": "A11"
@@ -264,13 +246,7 @@
             },
             {
               "key": "Homeowners Insurance ",
-              "values": {
-                "value_1": {
-                  "value": 608,
-                  "value_formatted": "608",
-                  "source_cell": "C12"
-                }
-              },
+              "values": {},
               "source": {
                 "sheet": "Expenses",
                 "ind_var_cell": "A12"
@@ -278,25 +254,32 @@
             },
             {
               "key": "Property Taxes ",
-              "values": {
-                "value_1": {
-                  "value": 1769,
-                  "value_formatted": "1,769",
-                  "source_cell": "C13"
-                }
-              },
+              "values": {},
               "source": {
                 "sheet": "Expenses",
                 "ind_var_cell": "A13"
               }
-            },
+            }
+          ],
+          "source": {
+            "sheet": "Expenses",
+            "title_cell": null
+          },
+          "warnings": [
+            "No header cell found for de_var in column C; C1 appears empty"
+          ]
+        },
+        {
+          "table_title": null,
+          "ind_var_label": null,
+          "rows": [
             {
               "key": " ",
               "values": {
-                "value_2": {
-                  "value": 9519.939999999999,
-                  "value_formatted": "$9,520",
-                  "source_cell": "D14"
+                "TOTAL RENTAL PROPERTY EXPENSES": {
+                  "value": "TOTAL RENTAL PROPERTY EXPENSES",
+                  "value_formatted": "TOTAL RENTAL PROPERTY EXPENSES",
+                  "source_cell": "B14"
                 }
               },
               "source": {
@@ -310,39 +293,28 @@
             "title_cell": null
           },
           "warnings": [
-            "heuristic backend: single-table guess, not AI-mapped",
-            "missing value cell D2 for key A2",
-            "missing value cell D3 for key A3",
-            "missing value cell D4 for key A4",
-            "missing value cell D5 for key A5",
-            "missing value cell D6 for key A6",
-            "missing value cell D7 for key A7",
-            "missing value cell D8 for key A8",
-            "missing value cell D9 for key A9",
-            "missing value cell D10 for key A10",
-            "missing value cell D11 for key A11",
-            "missing value cell D12 for key A12",
-            "missing value cell D13 for key A13",
-            "missing value cell C14 for key A14"
+            "Single data row; structure uncertain",
+            "B14 may be a data label rather than a column header",
+            "Value in D14 while Table 1 values are in column C"
           ]
         }
       ]
     }
   ],
   "log": [
-    "[19:06:14] (+  0.0s) [start] mike-a.xlsx  (backend=heuristic)",
-    "[19:06:14] (+  0.0s) [Part 1] fidelity read (dual-pass openpyxl)\u2026",
-    "[19:06:14] (+  0.0s) [Part 1] read 2 sheet(s): Income, Expenses",
-    "[19:06:14] (+  0.0s) [Part 2] Income: structural pre-pass (12 cells)",
-    "[19:06:14] (+  0.0s) [Part 2] Income: relationship schema via 'heuristic' backend\u2026",
-    "[19:06:14] (+  0.0s) [Part 2] Income: mapped 1 table(s)",
-    "[19:06:14] (+  0.0s) [Part 3] Income: executing schema (copy + verify)\u2026",
-    "[19:06:14] (+  0.0s) [Part 3] Income: done \u2014 1 row(s), 1 warning(s)",
-    "[19:06:14] (+  0.0s) [Part 2] Expenses: structural pre-pass (28 cells)",
-    "[19:06:14] (+  0.0s) [Part 2] Expenses: relationship schema via 'heuristic' backend\u2026",
-    "[19:06:14] (+  0.0s) [Part 2] Expenses: mapped 1 table(s)",
-    "[19:06:14] (+  0.0s) [Part 3] Expenses: executing schema (copy + verify)\u2026",
-    "[19:06:14] (+  0.0s) [Part 3] Expenses: done \u2014 13 row(s), 14 warning(s)",
-    "[19:06:14] (+  0.0s) [done] saved tests/output/r_mike-a.json"
+    "[21:32:17] (+  0.0s) [start] mike-a.xlsx  (backend=openai)",
+    "[21:32:17] (+  0.0s) [Part 1] fidelity read (dual-pass openpyxl)\u2026",
+    "[21:32:17] (+  0.0s) [Part 1] read 2 sheet(s): Income, Expenses",
+    "[21:32:17] (+  0.0s) [Part 2] Income: structural pre-pass (12 cells)",
+    "[21:32:17] (+  0.0s) [Part 2] Income: relationship schema via 'openai' backend\u2026",
+    "[21:35:28] (+191.9s) [Part 2] Income: mapped 1 table(s)",
+    "[21:35:28] (+191.9s) [Part 3] Income: executing schema (copy + verify)\u2026",
+    "[21:35:28] (+191.9s) [Part 3] Income: done \u2014 4 row(s), 2 warning(s)",
+    "[21:35:28] (+191.9s) [Part 2] Expenses: structural pre-pass (28 cells)",
+    "[21:35:28] (+191.9s) [Part 2] Expenses: relationship schema via 'openai' backend\u2026",
+    "[21:36:48] (+271.5s) [Part 2] Expenses: mapped 2 table(s)",
+    "[21:36:48] (+271.5s) [Part 3] Expenses: executing schema (copy + verify)\u2026",
+    "[21:36:48] (+271.5s) [Part 3] Expenses: done \u2014 13 row(s), 4 warning(s)",
+    "[21:36:48] (+271.5s) [done] saved tests/output/r_mike-a.json"
   ]
 }
