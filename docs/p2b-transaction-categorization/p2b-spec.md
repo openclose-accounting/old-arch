@@ -1,4 +1,4 @@
-# 2b — Transaction Categorization Agent
+# p2b — Transaction Categorization Agent
 
 ## Purpose
 
