@@ -103,8 +103,16 @@ def _run_table(t: TableSchema, store: CellStore) -> TableResult:
                 if any_present:
                     warnings.append(f"missing value cell {vaddr} for key {key_addr}")
                 continue
+            # Numbers stored as text (e.g. "1,143", "62,087.00") are promoted to
+            # their numeric value so downstream consumers get a float, not a string.
+            # is_text_number is set by Part 1 for cells that look numeric. (P-05)
+            cell_value = vcell.value
+            if vcell.is_text_number and isinstance(cell_value, str):
+                parsed = _to_number(cell_value)
+                if parsed is not None:
+                    cell_value = parsed
             values[name] = ValueSlot(
-                value=vcell.value,
+                value=cell_value,
                 value_formatted=vcell.value_formatted,
                 source_cell=vaddr,
             )

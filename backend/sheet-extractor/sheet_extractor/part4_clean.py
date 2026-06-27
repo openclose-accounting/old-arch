@@ -12,7 +12,10 @@ artifact with no model call. See design §Part 4 and ADR 12.1.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
+
+_MIDNIGHT_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})[T ]00:00:00$")
 
 
 def project_sheets(per_sheet: list[dict], *, formatted: bool = False) -> dict:
@@ -52,6 +55,11 @@ def _project_table(table: dict, formatted: bool) -> dict:
     for i, row in enumerate(table.get("rows") or []):
         raw_key = row.get("key")
         key = str(raw_key).strip() if raw_key is not None else ""
+        # Strip spurious midnight time component from date-keyed rows
+        # e.g. "2026-02-01 00:00:00" → "2026-02-01" (P-07)
+        m = _MIDNIGHT_RE.match(key)
+        if m:
+            key = m.group(1)
         if not key:
             # Whitespace-only or None key: use the source cell address as fallback
             src = (row.get("source") or {}).get("ind_var_cell") or f"row_{i + 1}"

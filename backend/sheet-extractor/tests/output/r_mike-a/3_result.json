@@ -2,24 +2,24 @@
   "file": "mike-a.xlsx",
   "path": "/Users/shannon.chu/Code/tax/backend/sheet-extractor/tests/input/mike-a.xlsx",
   "backend": "openai",
-  "created_at": "2026-06-26T23:00:11",
+  "created_at": "2026-06-27T15:33:06",
   "phase": "3_result",
   "log": [
-    "[22:58:42] (+  0.0s) [start] mike-a.xlsx  (backend=openai)",
-    "[22:58:42] (+  0.0s) [Part 1] fidelity read (dual-pass openpyxl)\u2026",
-    "[22:58:42] (+  0.0s) [Part 1] read 2 sheet(s): Income, Expenses",
-    "[22:58:42] (+  0.0s) [Part 2] Income: structural pre-pass (12 cells)",
-    "[22:58:42] (+  0.0s) [Part 2] Income: relationship schema via 'openai' backend\u2026",
-    "[22:59:40] (+ 58.4s) [Part 2] Income: mapped 1 table(s)",
-    "[22:59:40] (+ 58.4s) [Part 3] Income: executing schema (copy + verify)\u2026",
-    "[22:59:40] (+ 58.4s) [Part 3] Income: done \u2014 4 row(s), 0 warning(s)",
-    "[22:59:40] (+ 58.4s) [Part 2] Expenses: structural pre-pass (28 cells)",
-    "[22:59:40] (+ 58.4s) [Part 2] Expenses: relationship schema via 'openai' backend\u2026",
-    "[23:00:11] (+ 89.7s) [Part 2] Expenses: mapped 2 table(s)",
-    "[23:00:11] (+ 89.7s) [Part 3] Expenses: executing schema (copy + verify)\u2026",
-    "[23:00:11] (+ 89.7s) [Part 3] Expenses: done \u2014 13 row(s), 4 warning(s)",
-    "[23:00:11] (+ 89.7s) [Part 4] projecting clean output\u2026",
-    "[23:00:11] (+ 89.7s) [done] saved tests/output/r_mike-a/ (4 phase files)"
+    "[15:33:01] (+  0.0s) [start] mike-a.xlsx  (backend=openai)",
+    "[15:33:01] (+  0.0s) [Part 1] fidelity read (dual-pass openpyxl)\u2026",
+    "[15:33:01] (+  0.0s) [Part 1] read 2 sheet(s): Income, Expenses",
+    "[15:33:01] (+  0.0s) [Part 2] Income: structural pre-pass (12 cells)",
+    "[15:33:01] (+  0.0s) [Part 2] Income: relationship schema via 'openai' backend\u2026",
+    "[15:33:04] (+  2.5s) [Part 2] Income: mapped 1 table(s)",
+    "[15:33:04] (+  2.5s) [Part 3] Income: executing schema (copy + verify)\u2026",
+    "[15:33:04] (+  2.5s) [Part 3] Income: done \u2014 4 row(s), 2 warning(s)",
+    "[15:33:04] (+  2.5s) [Part 2] Expenses: structural pre-pass (28 cells)",
+    "[15:33:04] (+  2.5s) [Part 2] Expenses: relationship schema via 'openai' backend\u2026",
+    "[15:33:06] (+  4.5s) [Part 2] Expenses: mapped 2 table(s)",
+    "[15:33:06] (+  4.5s) [Part 3] Expenses: executing schema (copy + verify)\u2026",
+    "[15:33:06] (+  4.5s) [Part 3] Expenses: done \u2014 12 row(s), 0 warning(s)",
+    "[15:33:06] (+  4.5s) [Part 4] projecting clean output\u2026",
+    "[15:33:06] (+  4.5s) [done] saved tests/output/r_mike-a/ (4 phase files)"
   ],
   "sheets": [
     {
@@ -27,7 +27,7 @@
       "status": "ok",
       "tables": [
         {
-          "table_title": "INCOME",
+          "table_title": null,
           "ind_var_label": null,
           "rows": [
             {
@@ -89,9 +89,12 @@
           ],
           "source": {
             "sheet": "Income",
-            "title_cell": "A4"
+            "title_cell": null
           },
-          "warnings": []
+          "warnings": [
+            "No explicit column headers or section title found; inferred ind_var and de_var columns from text_anchor_cells and numeric_columns.",
+            "Header row candidates are display_footer_rows and thus ignored."
+          ]
         }
       ],
       "reason": null,
@@ -102,27 +105,13 @@
       "status": "ok",
       "tables": [
         {
-          "table_title": "RENTAL PROPERTY EXPENSES",
-          "ind_var_label": null,
+          "table_title": null,
+          "ind_var_label": "Repairs, tools and parts",
           "rows": [
-            {
-              "key": "Repairs, tools and parts",
-              "values": {
-                "value_1": {
-                  "value": 1727,
-                  "value_formatted": "1,727.00",
-                  "source_cell": "C2"
-                }
-              },
-              "source": {
-                "sheet": "Expenses",
-                "ind_var_cell": "A2"
-              }
-            },
             {
               "key": "Internet and TV",
               "values": {
-                "value_1": {
+                "Amount": {
                   "value": 2234.77,
                   "value_formatted": "2,234.77",
                   "source_cell": "C3"
@@ -136,7 +125,7 @@
             {
               "key": "Water, Sewer, Garbage",
               "values": {
-                "value_1": {
+                "Amount": {
                   "value": 652.18,
                   "value_formatted": "652.18",
                   "source_cell": "C4"
@@ -150,7 +139,7 @@
             {
               "key": "Idaho Power",
               "values": {
-                "value_1": {
+                "Amount": {
                   "value": 843.38,
                   "value_formatted": "843.38",
                   "source_cell": "C5"
@@ -164,7 +153,7 @@
             {
               "key": "Intermountain Gas",
               "values": {
-                "value_1": {
+                "Amount": {
                   "value": 351.61,
                   "value_formatted": "351.61",
                   "source_cell": "C6"
@@ -178,7 +167,7 @@
             {
               "key": "Lawn Maint",
               "values": {
-                "value_1": {
+                "Amount": {
                   "value": 70,
                   "value_formatted": "70.00",
                   "source_cell": "C7"
@@ -192,7 +181,7 @@
             {
               "key": "Cleaning",
               "values": {
-                "value_1": {
+                "Amount": {
                   "value": 545,
                   "value_formatted": "545.00",
                   "source_cell": "C8"
@@ -206,7 +195,7 @@
             {
               "key": "Other Maint",
               "values": {
-                "value_1": {
+                "Amount": {
                   "value": 337,
                   "value_formatted": "337.00",
                   "source_cell": "C9"
@@ -220,7 +209,7 @@
             {
               "key": "Irrigation",
               "values": {
-                "value_1": {
+                "Amount": {
                   "value": 45,
                   "value_formatted": "45.00",
                   "source_cell": "C10"
@@ -234,7 +223,7 @@
             {
               "key": "Supplies",
               "values": {
-                "value_1": {
+                "Amount": {
                   "value": 337,
                   "value_formatted": "337.00",
                   "source_cell": "C11"
@@ -248,7 +237,7 @@
             {
               "key": "Homeowners Insurance ",
               "values": {
-                "value_1": {
+                "Amount": {
                   "value": 608,
                   "value_formatted": "608.00",
                   "source_cell": "C12"
@@ -262,7 +251,7 @@
             {
               "key": "Property Taxes ",
               "values": {
-                "value_1": {
+                "Amount": {
                   "value": 1769,
                   "value_formatted": "1,769.00",
                   "source_cell": "C13"
@@ -276,20 +265,18 @@
           ],
           "source": {
             "sheet": "Expenses",
-            "title_cell": "A1"
+            "title_cell": null
           },
-          "warnings": [
-            "No explicit column headers detected; ind_var and de_var columns inferred from data positions and number_format_groups"
-          ]
+          "warnings": []
         },
         {
           "table_title": null,
-          "ind_var_label": null,
+          "ind_var_label": "TOTAL RENTAL PROPERTY EXPENSES",
           "rows": [
             {
               "key": "TOTAL RENTAL PROPERTY EXPENSES",
               "values": {
-                "value_1": {
+                "Amount": {
                   "value": 9519.94,
                   "value_formatted": "$9,519.94",
                   "source_cell": "D14"
@@ -297,7 +284,7 @@
               },
               "source": {
                 "sheet": "Expenses",
-                "ind_var_cell": "A14"
+                "ind_var_cell": "B14"
               }
             }
           ],
@@ -305,11 +292,7 @@
             "sheet": "Expenses",
             "title_cell": null
           },
-          "warnings": [
-            "Total row separated into its own table because its value (D14) is in a different column from the data values (C2-C13)",
-            "B14 also contains text; total label may reside in B14 instead of A14",
-            "A14 key was blank; using B14 as label instead"
-          ]
+          "warnings": []
         }
       ],
       "reason": null,

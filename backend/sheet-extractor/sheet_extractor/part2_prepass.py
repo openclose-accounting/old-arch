@@ -99,6 +99,61 @@ def build_summary(store: CellStore) -> dict:
                     dimension_labels.append(tc.address)
                     break
 
+    # trailing_anchor_cells: text cells that appear in the same column as a run of
+    # period_anchors (date-keyed rows), but come AFTER the last period_anchor in
+    # that column. These are summary/footer rows (e.g. "Subtotal") that follow the
+    # date-keyed data block. They belong in the parent table, not as separate tables,
+    # and must never be used as de_var header rows. (P-03, P-06)
+    #
+    # Rows that are entirely text-typed with NO real number cells anywhere in the row
+    # (e.g. a "Grand Total" display duplicate row where even Net Total is stored as a
+    # formatted string) are excluded — they are display-only copies and add nothing
+    # to the data model. Only rows that have at least one real number cell (type=number
+    # or type=date) are included.
+    trailing_anchor_cells: list[str] = []
+    # Find the last period_anchor row per column
+    last_period_row_by_col: dict[str, int] = {}
+    for addr in period_anchors:
+        col, row = split_addr(addr)
+        if col not in last_period_row_by_col or row > last_period_row_by_col[col]:
+            last_period_row_by_col[col] = row
+    # Pre-compute which rows contain at least one real number (not text-number)
+    rows_with_real_numbers: set[int] = set()
+    for addr, cell in store.cells.items():
+        if cell.type in ("number", "date"):
+            rows_with_real_numbers.add(split_addr(addr)[1])
+    # Text anchors in date-keyed columns that come after the last period anchor,
+    # but only if the row contains at least one real numeric cell
+    for addr in text_anchor_cells:
+        col, row = split_addr(addr)
+        if col in last_period_row_by_col and row > last_period_row_by_col[col]:
+            if row in rows_with_real_numbers:
+                trailing_anchor_cells.append(addr)
+
+    # display_footer_rows: row numbers that appear after the last period_anchor in
+    # any date-keyed column AND contain NO real number cells anywhere in the row.
+    # These are all-text display duplicates (e.g. a "Grand Total" row where even
+    # numeric columns are stored as formatted strings "63,932.15"). All cells in
+    # these rows must be excluded from data_rows, titles, and headers. (P-06)
+    last_period_row = max(last_period_row_by_col.values()) if last_period_row_by_col else 0
+    display_footer_rows: list[int] = [
+        r for r in by_row
+        if r > last_period_row and r not in rows_with_real_numbers
+    ]
+
+    # numeric_columns: column letters that contain at least one real number or
+    # date cell (or an is_text_number cell). Lets the AI identify all value
+    # columns even when most of them use "general" number format (which is
+    # excluded from number_format_groups to keep the summary compact). (P-11)
+    numeric_columns = sorted(
+        {
+            split_addr(addr)[0]
+            for addr, cell in store.cells.items()
+            if cell.type in ("number", "date") or cell.is_text_number
+        },
+        key=column_index_from_string,
+    )
+
     return {
         "sheet": store.sheet,
         "columns": columns,
@@ -108,13 +163,27 @@ def build_summary(store: CellStore) -> dict:
         "blank_columns": blank_columns,
         "merged_anchors": merged_anchors,
         "number_format_groups": {k: v for k, v in fmt_groups.items() if k != "general"},
+        "numeric_columns": numeric_columns,
         "period_anchors": sorted(period_anchors, key=_addr_key),
         "dimension_labels": sorted(set(dimension_labels), key=_addr_key),
+        "trailing_anchor_cells": sorted(set(trailing_anchor_cells), key=_addr_key),
+        "display_footer_rows": sorted(display_footer_rows),
     }
 
 
 def _profile(cells: list) -> str:
-    types = {c.type for c in cells if c.type != "empty"}
+    # Cells flagged is_text_number (e.g. "1,143", "62,087.00") are numbers stored
+    # as text. Count them as numeric so the AI sees the column as a data column,
+    # not a text column. Without this, Subtotal rows with text-formatted numbers
+    # make genuinely numeric columns appear "mixed". (P-05)
+    types: set[str] = set()
+    for c in cells:
+        if c.type == "empty":
+            continue
+        if c.type == "text" and c.is_text_number:
+            types.add("number")
+        else:
+            types.add(c.type)
     if not types:
         return "blank"
     if types == {"text"}:

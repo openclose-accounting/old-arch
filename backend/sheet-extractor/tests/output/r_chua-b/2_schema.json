@@ -2,7 +2,7 @@
   "file": "chua-b.xlsx",
   "path": "/Users/shannon.chu/Code/tax/backend/sheet-extractor/tests/input/chua-b.xlsx",
   "backend": "openai",
-  "created_at": "2026-06-26T22:56:19",
+  "created_at": "2026-06-27T15:32:29",
   "phase": "2_schema",
   "sheets": [
     {
@@ -12,7 +12,7 @@
         "sheet": "Sheet1",
         "columns": {
           "A": "all_text",
-          "B": "all_text",
+          "B": "mixed",
           "C": "mixed",
           "D": "mixed",
           "E": "mixed",
@@ -54,8 +54,10 @@
         },
         "text_anchor_cells": [
           "A1",
+          "A2",
           "A4",
           "A5",
+          "A6",
           "B7",
           "C7",
           "D7",
@@ -96,35 +98,8 @@
           "AM7",
           "AN7",
           "A8",
-          "B9",
-          "B10",
-          "B11",
-          "B12",
-          "B13",
-          "B14",
-          "B15",
-          "B16",
-          "B17",
-          "B18",
-          "B19",
-          "B20",
-          "B21",
-          "B22",
-          "B23",
-          "B24",
-          "B25",
-          "B26",
-          "B27",
-          "B28",
-          "B29",
-          "B30",
-          "B31",
-          "B32",
-          "B33",
-          "B34",
-          "B35",
-          "B36",
           "B37",
+          "C37",
           "D37",
           "E37",
           "F37",
@@ -135,9 +110,11 @@
           "K37",
           "L37",
           "M37",
+          "N37",
           "P37",
           "Q37",
           "B38",
+          "C38",
           "D38",
           "E38",
           "F38",
@@ -148,6 +125,7 @@
           "K38",
           "L38",
           "M38",
+          "N38",
           "O38",
           "P38",
           "Q38",
@@ -177,16 +155,16 @@
         ],
         "header_row_candidates": [
           1,
+          2,
           4,
           5,
+          6,
           7,
           8,
           38
         ],
         "blank_rows": [
-          2,
           3,
-          6,
           39
         ],
         "blank_columns": [],
@@ -197,6 +175,36 @@
           }
         ],
         "number_format_groups": {
+          "date": [
+            "B9",
+            "B10",
+            "B11",
+            "B12",
+            "B13",
+            "B14",
+            "B15",
+            "B16",
+            "B17",
+            "B18",
+            "B19",
+            "B20",
+            "B21",
+            "B22",
+            "B23",
+            "B24",
+            "B25",
+            "B26",
+            "B27",
+            "B28",
+            "B29",
+            "B30",
+            "B31",
+            "B32",
+            "B33",
+            "B34",
+            "B35",
+            "B36"
+          ],
           "currency": [
             "O37",
             "R37",
@@ -209,8 +217,84 @@
             "AL37"
           ]
         },
-        "period_anchors": [],
-        "dimension_labels": []
+        "numeric_columns": [
+          "B",
+          "C",
+          "D",
+          "E",
+          "F",
+          "G",
+          "H",
+          "I",
+          "J",
+          "K",
+          "L",
+          "M",
+          "N",
+          "O",
+          "P",
+          "Q",
+          "R",
+          "S",
+          "T",
+          "U",
+          "V",
+          "W",
+          "X",
+          "Y",
+          "Z",
+          "AA",
+          "AB",
+          "AC",
+          "AD",
+          "AE",
+          "AF",
+          "AG",
+          "AH",
+          "AI",
+          "AJ",
+          "AK",
+          "AL",
+          "AM",
+          "AN"
+        ],
+        "period_anchors": [
+          "B9",
+          "B10",
+          "B11",
+          "B12",
+          "B13",
+          "B14",
+          "B15",
+          "B16",
+          "B17",
+          "B18",
+          "B19",
+          "B20",
+          "B21",
+          "B22",
+          "B23",
+          "B24",
+          "B25",
+          "B26",
+          "B27",
+          "B28",
+          "B29",
+          "B30",
+          "B31",
+          "B32",
+          "B33",
+          "B34",
+          "B35",
+          "B36"
+        ],
+        "dimension_labels": [],
+        "trailing_anchor_cells": [
+          "B37"
+        ],
+        "display_footer_rows": [
+          38
+        ]
       },
       "schema": {
         "sheet": "Sheet1",
@@ -229,7 +313,91 @@
             "de_vars": [
               {
                 "header_cells": [
+                  "C7"
+                ],
+                "label": null
+              },
+              {
+                "header_cells": [
+                  "D7"
+                ],
+                "label": null
+              },
+              {
+                "header_cells": [
+                  "E7"
+                ],
+                "label": null
+              },
+              {
+                "header_cells": [
+                  "F7"
+                ],
+                "label": null
+              },
+              {
+                "header_cells": [
+                  "G7"
+                ],
+                "label": null
+              },
+              {
+                "header_cells": [
+                  "H7"
+                ],
+                "label": null
+              },
+              {
+                "header_cells": [
+                  "I7"
+                ],
+                "label": null
+              },
+              {
+                "header_cells": [
+                  "J7"
+                ],
+                "label": null
+              },
+              {
+                "header_cells": [
+                  "K7"
+                ],
+                "label": null
+              },
+              {
+                "header_cells": [
+                  "L7"
+                ],
+                "label": null
+              },
+              {
+                "header_cells": [
+                  "M7"
+                ],
+                "label": null
+              },
+              {
+                "header_cells": [
+                  "N7"
+                ],
+                "label": null
+              },
+              {
+                "header_cells": [
                   "O7"
+                ],
+                "label": null
+              },
+              {
+                "header_cells": [
+                  "P7"
+                ],
+                "label": null
+              },
+              {
+                "header_cells": [
+                  "Q7"
                 ],
                 "label": null
               },
@@ -241,13 +409,43 @@
               },
               {
                 "header_cells": [
+                  "S7"
+                ],
+                "label": null
+              },
+              {
+                "header_cells": [
                   "T7"
                 ],
                 "label": null
               },
               {
                 "header_cells": [
+                  "U7"
+                ],
+                "label": null
+              },
+              {
+                "header_cells": [
                   "V7"
+                ],
+                "label": null
+              },
+              {
+                "header_cells": [
+                  "W7"
+                ],
+                "label": null
+              },
+              {
+                "header_cells": [
+                  "X7"
+                ],
+                "label": null
+              },
+              {
+                "header_cells": [
+                  "Y7"
                 ],
                 "label": null
               },
@@ -265,7 +463,37 @@
               },
               {
                 "header_cells": [
+                  "AB7"
+                ],
+                "label": null
+              },
+              {
+                "header_cells": [
                   "AC7"
+                ],
+                "label": null
+              },
+              {
+                "header_cells": [
+                  "AD7"
+                ],
+                "label": null
+              },
+              {
+                "header_cells": [
+                  "AE7"
+                ],
+                "label": null
+              },
+              {
+                "header_cells": [
+                  "AF7"
+                ],
+                "label": null
+              },
+              {
+                "header_cells": [
+                  "AG7"
                 ],
                 "label": null
               },
@@ -277,7 +505,37 @@
               },
               {
                 "header_cells": [
+                  "AI7"
+                ],
+                "label": null
+              },
+              {
+                "header_cells": [
+                  "AJ7"
+                ],
+                "label": null
+              },
+              {
+                "header_cells": [
+                  "AK7"
+                ],
+                "label": null
+              },
+              {
+                "header_cells": [
                   "AL7"
+                ],
+                "label": null
+              },
+              {
+                "header_cells": [
+                  "AM7"
+                ],
+                "label": null
+              },
+              {
+                "header_cells": [
+                  "AN7"
                 ],
                 "label": null
               }
@@ -313,7 +571,7 @@
               "B36",
               "B37"
             ],
-            "confidence": 0.95,
+            "confidence": 0.98,
             "warnings": []
           }
         ],

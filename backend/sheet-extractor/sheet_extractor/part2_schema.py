@@ -97,6 +97,11 @@ Rules:
   (e.g. "INCOME", "RENTAL PROPERTY EXPENSES"). Do NOT pick a cell listed in
   dimension_labels as the title — those are period/metadata labels (e.g. "YEAR"
   adjacent to a year number), not section headers.
+- numeric_columns lists every column letter that has at least one real number or date
+  cell. Use this to identify ALL de_var columns — do not rely solely on
+  number_format_groups (which only captures non-general formats). If a column letter
+  appears in numeric_columns AND its row-7 (or header row) cell is in text_anchor_cells,
+  it is a de_var column. Map ALL such columns, not just a subset.
 - data_rows lists the ind-var (key) CELL addresses, one per data row. Every address
   you list MUST appear in either text_anchor_cells (text labels) OR period_anchors
   (date/period cells) — both are valid key cells. Never invent an address for a cell
@@ -110,6 +115,18 @@ Rules:
   the sole data_row. If the ind_var column cell is blank or whitespace and a nearby cell
   (in the same row) has a meaningful label in text_anchor_cells, use THAT cell as the
   data_row — never prefer a blank/whitespace cell over a populated label cell.
+- trailing_anchor_cells are summary/footer rows (e.g. "Subtotal") that appear in the
+  same column as a period-keyed data block but AFTER the last date row. If a
+  trailing_anchor_cell is in the same column as the ind_var, INCLUDE it in that
+  table's data_rows — do NOT create a separate table for it.
+- display_footer_rows lists row NUMBERS that are all-text display duplicates of
+  summary rows (e.g. a "Grand Total" row where every value is a formatted text string).
+  Do NOT use any cell from a display_footer_row as a data_row, title, or de_var
+  header. Ignore these rows entirely.
+- de_var header_cells MUST come from rows whose row number is LESS THAN the row number
+  of the first entry in data_rows (i.e. above the data, not below it). Never pick a
+  de_var header from a row that is at the same level or below the data rows. This
+  means trailing_anchor_cells and footer rows MUST NEVER be used as de_var header_cells.
 - Do NOT emit any value. Even titles are cell references, not text.
 - If you cannot confidently map the sheet, set "refused": true and give a
   "refuse_reason". Refusing is correct and preferred over guessing."""

@@ -2,7 +2,7 @@
   "file": "chua-b.xlsx",
   "path": "/Users/shannon.chu/Code/tax/backend/sheet-extractor/tests/input/chua-b.xlsx",
   "backend": "openai",
-  "created_at": "2026-06-26T22:56:19",
+  "created_at": "2026-06-27T15:32:29",
   "phase": "1_fidelity",
   "sheets": {
     "Sheet1": {
@@ -14,6 +14,16 @@
           "type": "text",
           "number_format": "General",
           "value_formatted": "Bill Summary Listing",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "A2": {
+          "address": "A2",
+          "value": "",
+          "type": "text",
+          "number_format": "General",
+          "value_formatted": "",
           "formula": null,
           "merged_span": null,
           "is_text_number": false
@@ -34,6 +44,16 @@
           "type": "text",
           "number_format": "General",
           "value_formatted": "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "A6": {
+          "address": "A6",
+          "value": "",
+          "type": "text",
+          "number_format": "General",
+          "value_formatted": "",
           "formula": null,
           "merged_span": null,
           "is_text_number": false
@@ -440,10 +460,10 @@
         },
         "B9": {
           "address": "B9",
-          "value": "Sun Feb 01 2026 08:00:00 GMT+0800 (Malaysia Time)",
-          "type": "text",
-          "number_format": "General",
-          "value_formatted": "Sun Feb 01 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "value": "2026-02-01T00:00:00",
+          "type": "date",
+          "number_format": "mm-dd-yy",
+          "value_formatted": "2026-02-01",
           "formula": null,
           "merged_span": null,
           "is_text_number": false
@@ -830,10 +850,10 @@
         },
         "B10": {
           "address": "B10",
-          "value": "Mon Feb 02 2026 08:00:00 GMT+0800 (Malaysia Time)",
-          "type": "text",
-          "number_format": "General",
-          "value_formatted": "Mon Feb 02 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "value": "2026-02-02T00:00:00",
+          "type": "date",
+          "number_format": "mm-dd-yy",
+          "value_formatted": "2026-02-02",
           "formula": null,
           "merged_span": null,
           "is_text_number": false
@@ -1220,10 +1240,10 @@
         },
         "B11": {
           "address": "B11",
-          "value": "Tue Feb 03 2026 08:00:00 GMT+0800 (Malaysia Time)",
-          "type": "text",
-          "number_format": "General",
-          "value_formatted": "Tue Feb 03 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "value": "2026-02-03T00:00:00",
+          "type": "date",
+          "number_format": "mm-dd-yy",
+          "value_formatted": "2026-02-03",
           "formula": null,
           "merged_span": null,
           "is_text_number": false
@@ -1610,10 +1630,10 @@
         },
         "B12": {
           "address": "B12",
-          "value": "Wed Feb 04 2026 08:00:00 GMT+0800 (Malaysia Time)",
-          "type": "text",
-          "number_format": "General",
-          "value_formatted": "Wed Feb 04 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "value": "2026-02-04T00:00:00",
+          "type": "date",
+          "number_format": "mm-dd-yy",
+          "value_formatted": "2026-02-04",
           "formula": null,
           "merged_span": null,
           "is_text_number": false
@@ -2000,10 +2020,10 @@
         },
         "B13": {
           "address": "B13",
-          "value": "Thu Feb 05 2026 08:00:00 GMT+0800 (Malaysia Time)",
-          "type": "text",
-          "number_format": "General",
-          "value_formatted": "Thu Feb 05 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "value": "2026-02-05T00:00:00",
+          "type": "date",
+          "number_format": "mm-dd-yy",
+          "value_formatted": "2026-02-05",
           "formula": null,
           "merged_span": null,
           "is_text_number": false
@@ -2390,10 +2410,10 @@
         },
         "B14": {
           "address": "B14",
-          "value": "Fri Feb 06 2026 08:00:00 GMT+0800 (Malaysia Time)",
-          "type": "text",
-          "number_format": "General",
-          "value_formatted": "Fri Feb 06 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "value": "2026-02-06T00:00:00",
+          "type": "date",
+          "number_format": "mm-dd-yy",
+          "value_formatted": "2026-02-06",
           "formula": null,
           "merged_span": null,
           "is_text_number": false
@@ -2780,10 +2800,10 @@
         },
         "B15": {
           "address": "B15",
-          "value": "Sat Feb 07 2026 08:00:00 GMT+0800 (Malaysia Time)",
-          "type": "text",
-          "number_format": "General",
-          "value_formatted": "Sat Feb 07 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "value": "2026-02-07T00:00:00",
+          "type": "date",
+          "number_format": "mm-dd-yy",
+          "value_formatted": "2026-02-07",
           "formula": null,
           "merged_span": null,
           "is_text_number": false
@@ -3170,10 +3190,10 @@
         },
         "B16": {
           "address": "B16",
-          "value": "Sun Feb 08 2026 08:00:00 GMT+0800 (Malaysia Time)",
-          "type": "text",
-          "number_format": "General",
-          "value_formatted": "Sun Feb 08 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "value": "2026-02-08T00:00:00",
+          "type": "date",
+          "number_format": "mm-dd-yy",
+          "value_formatted": "2026-02-08",
           "formula": null,
           "merged_span": null,
           "is_text_number": false
@@ -3560,10 +3580,10 @@
         },
         "B17": {
           "address": "B17",
-          "value": "Mon Feb 09 2026 08:00:00 GMT+0800 (Malaysia Time)",
-          "type": "text",
-          "number_format": "General",
-          "value_formatted": "Mon Feb 09 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "value": "2026-02-09T00:00:00",
+          "type": "date",
+          "number_format": "mm-dd-yy",
+          "value_formatted": "2026-02-09",
           "formula": null,
           "merged_span": null,
           "is_text_number": false
@@ -3950,10 +3970,10 @@
         },
         "B18": {
           "address": "B18",
-          "value": "Tue Feb 10 2026 08:00:00 GMT+0800 (Malaysia Time)",
-          "type": "text",
-          "number_format": "General",
-          "value_formatted": "Tue Feb 10 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "value": "2026-02-10T00:00:00",
+          "type": "date",
+          "number_format": "mm-dd-yy",
+          "value_formatted": "2026-02-10",
           "formula": null,
           "merged_span": null,
           "is_text_number": false
@@ -4340,10 +4360,10 @@
         },
         "B19": {
           "address": "B19",
-          "value": "Wed Feb 11 2026 08:00:00 GMT+0800 (Malaysia Time)",
-          "type": "text",
-          "number_format": "General",
-          "value_formatted": "Wed Feb 11 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "value": "2026-02-11T00:00:00",
+          "type": "date",
+          "number_format": "mm-dd-yy",
+          "value_formatted": "2026-02-11",
           "formula": null,
           "merged_span": null,
           "is_text_number": false
@@ -4730,10 +4750,10 @@
         },
         "B20": {
           "address": "B20",
-          "value": "Thu Feb 12 2026 08:00:00 GMT+0800 (Malaysia Time)",
-          "type": "text",
-          "number_format": "General",
-          "value_formatted": "Thu Feb 12 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "value": "2026-02-12T00:00:00",
+          "type": "date",
+          "number_format": "mm-dd-yy",
+          "value_formatted": "2026-02-12",
           "formula": null,
           "merged_span": null,
           "is_text_number": false
@@ -5120,10 +5140,10 @@
         },
         "B21": {
           "address": "B21",
-          "value": "Fri Feb 13 2026 08:00:00 GMT+0800 (Malaysia Time)",
-          "type": "text",
-          "number_format": "General",
-          "value_formatted": "Fri Feb 13 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "value": "2026-02-13T00:00:00",
+          "type": "date",
+          "number_format": "mm-dd-yy",
+          "value_formatted": "2026-02-13",
           "formula": null,
           "merged_span": null,
           "is_text_number": false
@@ -5510,10 +5530,10 @@
         },
         "B22": {
           "address": "B22",
-          "value": "Sat Feb 14 2026 08:00:00 GMT+0800 (Malaysia Time)",
-          "type": "text",
-          "number_format": "General",
-          "value_formatted": "Sat Feb 14 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "value": "2026-02-14T00:00:00",
+          "type": "date",
+          "number_format": "mm-dd-yy",
+          "value_formatted": "2026-02-14",
           "formula": null,
           "merged_span": null,
           "is_text_number": false
@@ -5900,10 +5920,10 @@
         },
         "B23": {
           "address": "B23",
-          "value": "Sun Feb 15 2026 08:00:00 GMT+0800 (Malaysia Time)",
-          "type": "text",
-          "number_format": "General",
-          "value_formatted": "Sun Feb 15 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "value": "2026-02-15T00:00:00",
+          "type": "date",
+          "number_format": "mm-dd-yy",
+          "value_formatted": "2026-02-15",
           "formula": null,
           "merged_span": null,
           "is_text_number": false
@@ -6290,10 +6310,10 @@
         },
         "B24": {
           "address": "B24",
-          "value": "Mon Feb 16 2026 08:00:00 GMT+0800 (Malaysia Time)",
-          "type": "text",
-          "number_format": "General",
-          "value_formatted": "Mon Feb 16 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "value": "2026-02-16T00:00:00",
+          "type": "date",
+          "number_format": "mm-dd-yy",
+          "value_formatted": "2026-02-16",
           "formula": null,
           "merged_span": null,
           "is_text_number": false
@@ -6680,10 +6700,10 @@
         },
         "B25": {
           "address": "B25",
-          "value": "Tue Feb 17 2026 08:00:00 GMT+0800 (Malaysia Time)",
-          "type": "text",
-          "number_format": "General",
-          "value_formatted": "Tue Feb 17 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "value": "2026-02-17T00:00:00",
+          "type": "date",
+          "number_format": "mm-dd-yy",
+          "value_formatted": "2026-02-17",
           "formula": null,
           "merged_span": null,
           "is_text_number": false
@@ -7070,10 +7090,10 @@
         },
         "B26": {
           "address": "B26",
-          "value": "Wed Feb 18 2026 08:00:00 GMT+0800 (Malaysia Time)",
-          "type": "text",
-          "number_format": "General",
-          "value_formatted": "Wed Feb 18 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "value": "2026-02-18T00:00:00",
+          "type": "date",
+          "number_format": "mm-dd-yy",
+          "value_formatted": "2026-02-18",
           "formula": null,
           "merged_span": null,
           "is_text_number": false
@@ -7460,10 +7480,10 @@
         },
         "B27": {
           "address": "B27",
-          "value": "Thu Feb 19 2026 08:00:00 GMT+0800 (Malaysia Time)",
-          "type": "text",
-          "number_format": "General",
-          "value_formatted": "Thu Feb 19 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "value": "2026-02-19T00:00:00",
+          "type": "date",
+          "number_format": "mm-dd-yy",
+          "value_formatted": "2026-02-19",
           "formula": null,
           "merged_span": null,
           "is_text_number": false
@@ -7850,10 +7870,10 @@
         },
         "B28": {
           "address": "B28",
-          "value": "Fri Feb 20 2026 08:00:00 GMT+0800 (Malaysia Time)",
-          "type": "text",
-          "number_format": "General",
-          "value_formatted": "Fri Feb 20 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "value": "2026-02-20T00:00:00",
+          "type": "date",
+          "number_format": "mm-dd-yy",
+          "value_formatted": "2026-02-20",
           "formula": null,
           "merged_span": null,
           "is_text_number": false
@@ -8240,10 +8260,10 @@
         },
         "B29": {
           "address": "B29",
-          "value": "Sat Feb 21 2026 08:00:00 GMT+0800 (Malaysia Time)",
-          "type": "text",
-          "number_format": "General",
-          "value_formatted": "Sat Feb 21 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "value": "2026-02-21T00:00:00",
+          "type": "date",
+          "number_format": "mm-dd-yy",
+          "value_formatted": "2026-02-21",
           "formula": null,
           "merged_span": null,
           "is_text_number": false
@@ -8630,10 +8650,10 @@
         },
         "B30": {
           "address": "B30",
-          "value": "Sun Feb 22 2026 08:00:00 GMT+0800 (Malaysia Time)",
-          "type": "text",
-          "number_format": "General",
-          "value_formatted": "Sun Feb 22 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "value": "2026-02-22T00:00:00",
+          "type": "date",
+          "number_format": "mm-dd-yy",
+          "value_formatted": "2026-02-22",
           "formula": null,
           "merged_span": null,
           "is_text_number": false
@@ -9020,10 +9040,10 @@
         },
         "B31": {
           "address": "B31",
-          "value": "Mon Feb 23 2026 08:00:00 GMT+0800 (Malaysia Time)",
-          "type": "text",
-          "number_format": "General",
-          "value_formatted": "Mon Feb 23 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "value": "2026-02-23T00:00:00",
+          "type": "date",
+          "number_format": "mm-dd-yy",
+          "value_formatted": "2026-02-23",
           "formula": null,
           "merged_span": null,
           "is_text_number": false
@@ -9410,10 +9430,10 @@
         },
         "B32": {
           "address": "B32",
-          "value": "Tue Feb 24 2026 08:00:00 GMT+0800 (Malaysia Time)",
-          "type": "text",
-          "number_format": "General",
-          "value_formatted": "Tue Feb 24 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "value": "2026-02-24T00:00:00",
+          "type": "date",
+          "number_format": "mm-dd-yy",
+          "value_formatted": "2026-02-24",
           "formula": null,
           "merged_span": null,
           "is_text_number": false
@@ -9800,10 +9820,10 @@
         },
         "B33": {
           "address": "B33",
-          "value": "Wed Feb 25 2026 08:00:00 GMT+0800 (Malaysia Time)",
-          "type": "text",
-          "number_format": "General",
-          "value_formatted": "Wed Feb 25 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "value": "2026-02-25T00:00:00",
+          "type": "date",
+          "number_format": "mm-dd-yy",
+          "value_formatted": "2026-02-25",
           "formula": null,
           "merged_span": null,
           "is_text_number": false
@@ -10190,10 +10210,10 @@
         },
         "B34": {
           "address": "B34",
-          "value": "Thu Feb 26 2026 08:00:00 GMT+0800 (Malaysia Time)",
-          "type": "text",
-          "number_format": "General",
-          "value_formatted": "Thu Feb 26 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "value": "2026-02-26T00:00:00",
+          "type": "date",
+          "number_format": "mm-dd-yy",
+          "value_formatted": "2026-02-26",
           "formula": null,
           "merged_span": null,
           "is_text_number": false
@@ -10580,10 +10600,10 @@
         },
         "B35": {
           "address": "B35",
-          "value": "Fri Feb 27 2026 08:00:00 GMT+0800 (Malaysia Time)",
-          "type": "text",
-          "number_format": "General",
-          "value_formatted": "Fri Feb 27 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "value": "2026-02-27T00:00:00",
+          "type": "date",
+          "number_format": "mm-dd-yy",
+          "value_formatted": "2026-02-27",
           "formula": null,
           "merged_span": null,
           "is_text_number": false
@@ -10970,10 +10990,10 @@
         },
         "B36": {
           "address": "B36",
-          "value": "Sat Feb 28 2026 08:00:00 GMT+0800 (Malaysia Time)",
-          "type": "text",
-          "number_format": "General",
-          "value_formatted": "Sat Feb 28 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "value": "2026-02-28T00:00:00",
+          "type": "date",
+          "number_format": "mm-dd-yy",
+          "value_formatted": "2026-02-28",
           "formula": null,
           "merged_span": null,
           "is_text_number": false
@@ -11370,13 +11390,13 @@
         },
         "C37": {
           "address": "C37",
-          "value": 691,
-          "type": "number",
+          "value": "691",
+          "type": "text",
           "number_format": "General",
           "value_formatted": "691",
           "formula": null,
           "merged_span": null,
-          "is_text_number": false
+          "is_text_number": true
         },
         "D37": {
           "address": "D37",
@@ -11480,13 +11500,13 @@
         },
         "N37": {
           "address": "N37",
-          "value": -0.04,
-          "type": "number",
+          "value": "-0.04",
+          "type": "text",
           "number_format": "General",
-          "value_formatted": "-0",
+          "value_formatted": "-0.04",
           "formula": null,
           "merged_span": null,
-          "is_text_number": false
+          "is_text_number": true
         },
         "O37": {
           "address": "O37",
@@ -11760,13 +11780,13 @@
         },
         "C38": {
           "address": "C38",
-          "value": 691,
-          "type": "number",
+          "value": "691",
+          "type": "text",
           "number_format": "General",
           "value_formatted": "691",
           "formula": null,
           "merged_span": null,
-          "is_text_number": false
+          "is_text_number": true
         },
         "D38": {
           "address": "D38",
@@ -11870,13 +11890,13 @@
         },
         "N38": {
           "address": "N38",
-          "value": -0.04,
-          "type": "number",
+          "value": "-0.04",
+          "type": "text",
           "number_format": "General",
-          "value_formatted": "-0",
+          "value_formatted": "-0.04",
           "formula": null,
           "merged_span": null,
-          "is_text_number": false
+          "is_text_number": true
         },
         "O38": {
           "address": "O38",
@@ -12140,10 +12160,10 @@
         },
         "M40": {
           "address": "M40",
-          "value": null,
-          "type": "empty",
+          "value": 63932.19,
+          "type": "number",
           "number_format": "General",
-          "value_formatted": null,
+          "value_formatted": "63932",
           "formula": "=G37+K37",
           "merged_span": null,
           "is_text_number": false

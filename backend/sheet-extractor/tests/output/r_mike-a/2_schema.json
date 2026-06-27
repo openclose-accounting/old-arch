@@ -2,7 +2,7 @@
   "file": "mike-a.xlsx",
   "path": "/Users/shannon.chu/Code/tax/backend/sheet-extractor/tests/input/mike-a.xlsx",
   "backend": "openai",
-  "created_at": "2026-06-26T23:00:11",
+  "created_at": "2026-06-27T15:33:06",
   "phase": "2_schema",
   "sheets": [
     {
@@ -44,9 +44,18 @@
             "D9"
           ]
         },
+        "numeric_columns": [
+          "B",
+          "D"
+        ],
         "period_anchors": [],
         "dimension_labels": [
           "A1"
+        ],
+        "trailing_anchor_cells": [],
+        "display_footer_rows": [
+          2,
+          4
         ]
       },
       "schema": {
@@ -54,9 +63,7 @@
         "table_count": 1,
         "tables": [
           {
-            "title": {
-              "text_from_cell": "A4"
-            },
+            "title": null,
             "ind_var": {
               "header_cells": [],
               "label": null
@@ -73,8 +80,11 @@
               "B7",
               "B9"
             ],
-            "confidence": 0.95,
-            "warnings": []
+            "confidence": 0.9,
+            "warnings": [
+              "No explicit column headers or section title found; inferred ind_var and de_var columns from text_anchor_cells and numeric_columns.",
+              "Header row candidates are display_footer_rows and thus ignored."
+            ]
           }
         ],
         "refused": false,
@@ -135,29 +145,36 @@
             "D14"
           ]
         },
+        "numeric_columns": [
+          "C",
+          "D"
+        ],
         "period_anchors": [],
-        "dimension_labels": []
+        "dimension_labels": [],
+        "trailing_anchor_cells": [],
+        "display_footer_rows": [
+          1
+        ]
       },
       "schema": {
         "sheet": "Expenses",
         "table_count": 2,
         "tables": [
           {
-            "title": {
-              "text_from_cell": "A1"
-            },
+            "title": null,
             "ind_var": {
-              "header_cells": [],
+              "header_cells": [
+                "A2"
+              ],
               "label": null
             },
             "de_vars": [
               {
                 "header_cells": [],
-                "label": null
+                "label": "Amount"
               }
             ],
             "data_rows": [
-              "A2",
               "A3",
               "A4",
               "A5",
@@ -170,31 +187,28 @@
               "A12",
               "A13"
             ],
-            "confidence": 0.85,
-            "warnings": [
-              "No explicit column headers detected; ind_var and de_var columns inferred from data positions and number_format_groups"
-            ]
+            "confidence": 0.95,
+            "warnings": []
           },
           {
             "title": null,
             "ind_var": {
-              "header_cells": [],
+              "header_cells": [
+                "B14"
+              ],
               "label": null
             },
             "de_vars": [
               {
                 "header_cells": [],
-                "label": null
+                "label": "Amount"
               }
             ],
             "data_rows": [
-              "A14"
+              "B14"
             ],
-            "confidence": 0.7,
-            "warnings": [
-              "Total row separated into its own table because its value (D14) is in a different column from the data values (C2-C13)",
-              "B14 also contains text; total label may reside in B14 instead of A14"
-            ]
+            "confidence": 0.9,
+            "warnings": []
           }
         ],
         "refused": false,
