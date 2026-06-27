@@ -1,4 +1,4 @@
-# p2b — Transaction Categorization Agent
+# 2b — Transaction Categorization Agent
 
 ## Purpose
 
@@ -29,6 +29,7 @@ After the agent runs, the board overlay records where each tile was moved. The r
 Output of p1 (phase 4 clean JSON). Examples:
 
 **Aggregated labeled data** (mike-a style):
+
 ```json
 {
   "data": {
@@ -39,6 +40,7 @@ Output of p1 (phase 4 clean JSON). Examples:
 ```
 
 **Raw daily sales by payment method** (chua-b style):
+
 ```json
 {
   "data": {
@@ -62,7 +64,9 @@ The agent must handle both: data that's already labeled with human category name
 The agent may only call these five tools. It cannot read or write the original JSON.
 
 ### `move(path, to_column, reason)`
+
 Move a single tile to a category column.
+
 ```python
 move(
     path="Income.INCOME.RENTAL_INCOME",
@@ -72,7 +76,9 @@ move(
 ```
 
 ### `group(paths, group_name, to_column, reason)`
+
 Batch-move a set of tiles as a named group. Paths support wildcards.
+
 ```python
 group(
     paths=["Sheet1.Outlet_PAVILION.*.Net_Total"],
@@ -83,7 +89,9 @@ group(
 ```
 
 ### `split(path, splits)`
+
 Record a proportional split across columns without changing the value. The resolved view does the math.
+
 ```python
 split(
     path="Expenses.RENTAL.Internet_and_TV",
@@ -95,7 +103,9 @@ split(
 ```
 
 ### `flag(path, question)`
+
 Park a tile in the flagged column and attach a specific client question. These flow directly into p3 (client Q&A).
+
 ```python
 flag(
     path="Expenses.RENTAL.Internet_and_TV",
@@ -104,7 +114,9 @@ flag(
 ```
 
 ### `tag(path, tags)`
+
 Attach metadata without moving. Used for reconciliation signals.
+
 ```python
 tag(
     path="Income.INCOME.REAL_ESTATE_1099",
@@ -118,19 +130,21 @@ tag(
 
 Standard columns. The agent may also create client-specific columns for unusual items.
 
-| Column | Tax meaning |
-|--------|-------------|
-| `schedule_c_income` | Sole prop gross receipts |
-| `schedule_c_expenses` | Sole prop deductible expenses |
-| `schedule_e_income` | Rental / pass-through income |
-| `schedule_e_expenses` | Rental expenses |
-| `cogs` | Cost of goods sold |
-| `gross_revenue` | Top-line revenue before categorization |
-| `owner_draws` | Non-deductible owner distributions |
-| `non_deductible` | Confirmed non-deductible items |
-| `capital_expenditure` | Depreciable assets, not expensed |
-| `flagged` | Needs client confirmation (→ p3) |
-| `unassigned` | Default starting column for all tiles |
+
+| Column                | Tax meaning                            |
+| --------------------- | -------------------------------------- |
+| `schedule_c_income`   | Sole prop gross receipts               |
+| `schedule_c_expenses` | Sole prop deductible expenses          |
+| `schedule_e_income`   | Rental / pass-through income           |
+| `schedule_e_expenses` | Rental expenses                        |
+| `cogs`                | Cost of goods sold                     |
+| `gross_revenue`       | Top-line revenue before categorization |
+| `owner_draws`         | Non-deductible owner distributions     |
+| `non_deductible`      | Confirmed non-deductible items         |
+| `capital_expenditure` | Depreciable assets, not expensed       |
+| `flagged`             | Needs client confirmation (→ p3)       |
+| `unassigned`          | Default starting column for all tiles  |
+
 
 ---
 
@@ -194,13 +208,17 @@ Low-confidence or ambiguous → `flag` with the specific uncertainty as a questi
 ## Memory Layers
 
 ### Per-client memory
+
 Stored per client, persists across tax years:
+
 - Payee → category mappings confirmed by human
 - Known recurring items (rent, payroll, subscriptions)
 - Prior-year categorization patterns
 
 ### Cross-client memory
+
 Aggregated patterns across clients (anonymized):
+
 - Common payee → category mappings
 - Industry-specific patterns (e.g., cafe POS data → revenue recognition approach)
 
@@ -212,23 +230,27 @@ On each run, client memory is checked first. Known patterns skip the agent and e
 
 Run after initial categorization. Flags are emitted as `flag` operations.
 
-| Check | Signal |
-|-------|--------|
-| 1099 income vs. recorded revenue | Tag income tiles for cross-check against 1099-K / 1099-NEC |
-| Missing months | If a category has 11 months of activity, flag the gap |
-| Round-number transactions | Flag as potential owner draw or manual transfer |
-| Duplicate amounts on same date | Flag for review |
+
+| Check                               | Signal                                                          |
+| ----------------------------------- | --------------------------------------------------------------- |
+| 1099 income vs. recorded revenue    | Tag income tiles for cross-check against 1099-K / 1099-NEC      |
+| Missing months                      | If a category has 11 months of activity, flag the gap           |
+| Round-number transactions           | Flag as potential owner draw or manual transfer                 |
+| Duplicate amounts on same date      | Flag for review                                                 |
 | Payment method totals vs. Net Total | For POS data: AMEX+CASH+MASTER+VISA+... should sum to Net Total |
-| Personal expense signals | Flag payees that commonly indicate personal spend |
+| Personal expense signals            | Flag payees that commonly indicate personal spend               |
+
 
 ---
 
 ## Output
 
 ### Operation log
+
 The primary output — a list of operations with statuses. Consumed by the UI for accept/reject flow and by p3 for question generation.
 
 ### Resolved view (computed)
+
 Derived from original JSON + accepted operations. Structured by tax form/schedule. Used as input to p4 (Drake data entry).
 
 ```json
@@ -286,3 +308,4 @@ run_trans_cat(
 - No UI in this phase (UI is a separate layer that consumes the operation stream)
 - No Drake integration here (that is p4)
 - No multi-currency handling in v1
+
