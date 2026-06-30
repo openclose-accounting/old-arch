@@ -75,16 +75,17 @@ move(
 )
 ```
 
-### `group(paths, group_name, to_column, reason)`
+### `group(paths, group_name, relationship, to_column, reason)`
 
-Batch-move a set of tiles as a named group. Paths support wildcards.
+Collect a set of tiles into a named group, applying a defined relationship across them. `group_name` must be taken directly from the input data (e.g. a parent key or label already present in the JSON) — the agent must not invent or generate it. `relationship` defines how the tiles combine; currently only `"sum"` is supported.
 
 ```python
 group(
     paths=["Sheet1.Outlet_PAVILION.*.Net_Total"],
-    group_name="pavilion_gross_revenue_feb",
+    group_name="Outlet: PAVILION-Harriston",   # taken verbatim from input data
+    relationship="sum",
     to_column="gross_revenue",
-    reason="Daily net sales — aggregate to monthly gross for Schedule C line 1"
+    reason="Daily net sales — sum to monthly gross for Schedule C line 1"
 )
 ```
 
