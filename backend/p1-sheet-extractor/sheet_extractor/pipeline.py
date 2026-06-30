@@ -21,6 +21,8 @@ from . import part2_prepass as prepass
 from . import part2_schema as p2
 from . import part3_execute as p3
 from . import part4_clean as p4
+from . import part5_shape as p5
+from . import part6_assignment as p6
 from .log import RunLog
 from .models import CellStore
 
@@ -95,8 +97,16 @@ def extract_file(path: str, *, backend: str = "ai", sheets: list[str] | None = N
     log.log("Part 4", "projecting clean output…")
     clean = p4.project_sheets(per_sheet, formatted=formatted)
 
-    log.log("done", f"saved {out_dir.relative_to(OUTPUT.parent.parent)}/ (4 phase files)")
-    _persist_phases(out_dir, meta, stores, targets, per_sheet, log.lines, clean)
+    # Part 5 — shape index
+    log.log("Part 5", "extracting shape…")
+    shape = p5.extract_shape(clean)
+
+    # Part 6 — empty assignment map
+    log.log("Part 6", "building assignment map…")
+    assignment = p6.build_assignment(clean, Path(path).name)
+
+    log.log("done", f"saved {out_dir.relative_to(OUTPUT.parent.parent)}/ (6 phase files)")
+    _persist_phases(out_dir, meta, stores, targets, per_sheet, log.lines, clean, shape, assignment)
 
     return {
         "file": meta["file"],
@@ -113,7 +123,7 @@ def extract_file(path: str, *, backend: str = "ai", sheets: list[str] | None = N
 
 def _persist_phases(out_dir: Path, meta: dict, stores: dict[str, CellStore],
                     targets: list[str], per_sheet: list[dict], log: list[str],
-                    clean: dict) -> None:
+                    clean: dict, shape: dict, assignment: dict) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     # Phase 1 — fidelity cell store (only the sheets we processed)
@@ -141,6 +151,14 @@ def _persist_phases(out_dir: Path, meta: dict, stores: dict[str, CellStore],
     # Phase 4 — clean projection (the consumable shape)
     phase4 = {**meta, "phase": "4_clean", "data": clean}
     _write(out_dir / "4_clean.json", phase4)
+
+    # Phase 5 — shape index (dotted_path → [child_keys])
+    phase5 = {**meta, "phase": "5_shape", "shape": shape}
+    _write(out_dir / "5_shape.json", phase5)
+
+    # Phase 6 — empty assignment map (file/leaf_path → {position, flag, ...})
+    phase6 = {**meta, "phase": "6_assignment", "assignments": assignment}
+    _write(out_dir / "6_assignment.json", phase6)
 
 
 def _write(path: Path, obj) -> None:
