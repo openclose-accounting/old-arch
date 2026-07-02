@@ -1,195 +1,80 @@
-# p2b — Transaction Categorization Agent
+# p2b — Categorization Agent
 
 ## Purpose
 
-Take the structured JSON output from p1 and produce a set of **categorization operations** — moves that assign each item to the correct tax category. The agent streams operations one at a time; the user accepts or rejects each. Values are never mutated.
+Read `shape.json` and `board.json` from p2a, reason about tax treatment for each item, and populate the board by moving paths from `unassigned` into the correct category columns. Output a filled `board.json` and a derived `position_map.json`.
+
+The agent works at the category level, not the value level. It never sees transaction amounts.
 
 ---
 
-## Core Design Principle: Tile Board
+## Inputs
 
-The p1 JSON is treated as an immutable board of tiles. Each node in the JSON tree is a tile identified by its **path**. The agent does not rewrite JSON — it calls tools that move path references between category columns.
-
-```
-ORIGINAL JSON (immutable)          BOARD OVERLAY (references only)
-─────────────────────────          ────────────────────────────────
-Income.INCOME.RENTAL_INCOME        unassigned:      [all paths]
-  → 25163.22                       schedule_e_income: []
-                                   schedule_e_expenses: []
-Expenses.RENTAL.Internet_and_TV    flagged:         []
-  → 2234.77                        non_deductible:  []
-```
-
-After the agent runs, the board overlay records where each tile was moved. The resolved view is computed by joining the original JSON values with accepted operations — the source file is never touched.
+- `shape.json` — compact path tree (from p2a)
+- `position_map.json` — skeleton with all paths present, fields null (from p2a)
+- `board.json` — initialized workspace with all paths in `unassigned` (from p2a)
+- Context: `client_id`, `tax_year`, `entity_type`, `state`
 
 ---
 
-## Input
+## Agent Reasoning Flow
 
-Output of p1 (phase 4 clean JSON). Examples:
+```
+1. Read shape — understand what groupings exist
+   (e.g., "there is a RENTAL_PROPERTY_EXPENSES section → this is a Schedule E client")
 
-**Aggregated labeled data** (mike-a style):
+2. Decide which standard columns apply for this entity/context
+   (individual with rental → schedule_e_income + schedule_e_expenses)
 
-```json
-{
-  "data": {
-    "Income": { "INCOME": { "RENTAL_INCOME": 25163.22, ... } },
-    "Expenses": { "RENTAL PROPERTY EXPENSES": { "Internet and TV": 2234.77, ... } }
-  }
-}
+3. For each path in unassigned:
+   a. Infer tax treatment from label + parent grouping
+   b. Call p2c (regulation lookup) if treatment is ambiguous
+   c. Move path to the right column OR to flagged
+
+4. Output filled board + position_map
 ```
 
-**Raw daily sales by payment method** (chua-b style):
-
-```json
-{
-  "data": {
-    "Sheet1": {
-      "Outlet: PAVILION-Harriston": {
-        "Sun Feb 01 2026 ...": { "Net Total": 2554.10, "CASH": 280.20, ... },
-        ...
-        "Subtotal": { "Net Total": 63932.15, ... }
-      }
-    }
-  }
-}
-```
-
-The agent must handle both: data that's already labeled with human category names, and raw transactional data that requires aggregation reasoning.
+The agent works top-down through the shape tree. Parent groupings carry strong signal — if the parent says `RENTAL_PROPERTY_EXPENSES`, every child is presumptively a Schedule E expense unless there's a reason to deviate (personal use signal, capital expenditure, etc.).
 
 ---
 
-## Agent Tool Set
+## Agent Tool: `assign(transaction_id, position, confidence, flag, note)`
 
-The agent may only call these five tools. It cannot read or write the original JSON.
-
-### `move(path, to_column, reason)`
-
-Move a single tile to a category column.
+The only write action the agent takes. Writes the position fields on the position_map record. The board column is derived automatically from the position (e.g. `schedule_e.expenses.*` → `schedule_e_expenses`).
 
 ```python
-move(
-    path="Income.INCOME.RENTAL_INCOME",
-    to_column="schedule_e_income",
-    reason="Gross rents received — Schedule E line 3"
+assign(
+    transaction_id="a1b2c3d4",
+    position="schedule_e.expenses.insurance",
+    confidence=0.97,
+    flag=None,
+    note=None
+)
+
+assign(
+    transaction_id="e5f6g7h8",
+    position="schedule_e.expenses.utilities",
+    confidence=0.55,
+    flag="Personal/business split unknown — confirm % with client",
+    note=None
+)
+
+assign(
+    transaction_id="i9j0k1l2",
+    position=None,
+    confidence=1.0,
+    flag=None,
+    note="Computed total — no direct tax entry"
 )
 ```
 
-### `group(paths, group_name, relationship, to_column, reason)`
-
-Collect a set of tiles into a named group, applying a defined relationship across them. `group_name` must be taken directly from the input data (e.g. a parent key or label already present in the JSON) — the agent must not invent or generate it. `relationship` defines how the tiles combine; currently only `"sum"` is supported.
-
-```python
-group(
-    paths=["Sheet1.Outlet_PAVILION.*.Net_Total"],
-    group_name="Outlet: PAVILION-Harriston",   # taken verbatim from input data
-    relationship="sum",
-    to_column="gross_revenue",
-    reason="Daily net sales — sum to monthly gross for Schedule C line 1"
-)
-```
-
-### `split(path, splits)`
-
-Record a proportional split across columns without changing the value. The resolved view does the math.
-
-```python
-split(
-    path="Expenses.RENTAL.Internet_and_TV",
-    splits=[
-        {"column": "schedule_e_expenses", "pct": 0.80, "reason": "Rental property share"},
-        {"column": "non_deductible", "pct": 0.20, "reason": "Personal use — confirm with client"}
-    ]
-)
-```
-
-### `flag(path, question)`
-
-Park a tile in the flagged column and attach a specific client question. These flow directly into p3 (client Q&A).
-
-```python
-flag(
-    path="Expenses.RENTAL.Internet_and_TV",
-    question="Is the $2,234.77 Internet/TV bill 100% for the rental property, or is there any personal use?"
-)
-```
-
-### `tag(path, tags)`
-
-Attach metadata without moving. Used for reconciliation signals.
-
-```python
-tag(
-    path="Income.INCOME.REAL_ESTATE_1099",
-    tags=["reconcile_against_1099", "verify_1099_amount"]
-)
-```
+Every transaction_id gets exactly one `assign` call. The agent must assign all — nothing stays in `unassigned`. The agent resolves what each transaction_id refers to by cross-referencing the shape tree (the board uses ids; the shape has the labels).
 
 ---
 
-## Board Columns
+## Agent Tool: `lookup_tax_rule(description, entity_type, tax_year, state)` — p2c
 
-Standard columns. The agent may also create client-specific columns for unusual items.
-
-
-| Column                | Tax meaning                            |
-| --------------------- | -------------------------------------- |
-| `schedule_c_income`   | Sole prop gross receipts               |
-| `schedule_c_expenses` | Sole prop deductible expenses          |
-| `schedule_e_income`   | Rental / pass-through income           |
-| `schedule_e_expenses` | Rental expenses                        |
-| `cogs`                | Cost of goods sold                     |
-| `gross_revenue`       | Top-line revenue before categorization |
-| `owner_draws`         | Non-deductible owner distributions     |
-| `non_deductible`      | Confirmed non-deductible items         |
-| `capital_expenditure` | Depreciable assets, not expensed       |
-| `flagged`             | Needs client confirmation (→ p3)       |
-| `unassigned`          | Default starting column for all tiles  |
-
-
----
-
-## Operation Log Schema
-
-```json
-{
-  "op_id": "op_003",
-  "tool": "flag",
-  "path": "Expenses.RENTAL.Internet_and_TV",
-  "question": "Is the $2,234.77 Internet/TV bill 100% for the rental property?",
-  "rule_citation": "IRC § 162; partial deduction if mixed personal/business use",
-  "confidence": 0.55,
-  "status": "pending",
-  "created_at": "2026-06-27T10:00:00Z",
-  "resolved_at": null,
-  "resolved_by": null
-}
-```
-
-`status` values: `pending` → `accepted` | `rejected` | `modified`
-`resolved_by`: `"agent"` (auto-accepted high-confidence) or `"human"`
-
----
-
-## Agent Processing Strategy
-
-The agent does not process tile-by-tile. It thinks in **pattern clusters**:
-
-```
-1. Scan all paths in the input JSON
-2. Group by semantic similarity:
-   - Same payee / outlet
-   - Recurring amounts (subscriptions, payroll)
-   - Matching description patterns
-3. Per cluster: make ONE categorization decision → emit ONE operation
-4. Flag outliers within a cluster individually
-```
-
-This collapses hundreds of line items into a manageable operation queue. Example: 28 daily Net_Total entries for one outlet → one `group` operation.
-
-### Agent calls p2a for rule lookups
-
-When the agent encounters an ambiguous tile, it calls p2a:
+Called when a label is ambiguous. Returns a rule summary, citation, suggested column/position, and confidence. (p2c spec covers implementation.)
 
 ```python
 rule = lookup_tax_rule(
@@ -198,115 +83,190 @@ rule = lookup_tax_rule(
     tax_year=2024,
     state="ID"
 )
-# Returns: rule summary, citation, deductibility, caveats, confidence
+# → { suggested_column, suggested_position, confidence, citation, caveats }
 ```
 
-High-confidence rule matches → `move` with citation attached.
-Low-confidence or ambiguous → `flag` with the specific uncertainty as a question.
+High-confidence result → use it directly in `assign`.
+Low-confidence or mixed → assign to `flagged` with the caveat as the note.
 
 ---
 
-## Memory Layers
+## Output 1: `board.json` (filled)
 
-### Per-client memory
-
-Stored per client, persists across tax years:
-
-- Payee → category mappings confirmed by human
-- Known recurring items (rent, payroll, subscriptions)
-- Prior-year categorization patterns
-
-### Cross-client memory
-
-Aggregated patterns across clients (anonymized):
-
-- Common payee → category mappings
-- Industry-specific patterns (e.g., cafe POS data → revenue recognition approach)
-
-On each run, client memory is checked first. Known patterns skip the agent and emit pre-filled operations at high confidence. Human corrections are written back to client memory immediately.
-
----
-
-## Reconciliation Checks
-
-Run after initial categorization. Flags are emitted as `flag` operations.
-
-
-| Check                               | Signal                                                          |
-| ----------------------------------- | --------------------------------------------------------------- |
-| 1099 income vs. recorded revenue    | Tag income tiles for cross-check against 1099-K / 1099-NEC      |
-| Missing months                      | If a category has 11 months of activity, flag the gap           |
-| Round-number transactions           | Flag as potential owner draw or manual transfer                 |
-| Duplicate amounts on same date      | Flag for review                                                 |
-| Payment method totals vs. Net Total | For POS data: AMEX+CASH+MASTER+VISA+... should sum to Net Total |
-| Personal expense signals            | Flag payees that commonly indicate personal spend               |
-
-
----
-
-## Output
-
-### Operation log
-
-The primary output — a list of operations with statuses. Consumed by the UI for accept/reject flow and by p3 for question generation.
-
-### Resolved view (computed)
-
-Derived from original JSON + accepted operations. Structured by tax form/schedule. Used as input to p4 (Drake data entry).
+Same structure as p2a's initialized board, with columns now populated:
 
 ```json
 {
-  "client": "mike-a",
+  "source_file_name": "mike-a.xlsx",
+  "client_id": "mike-a",
   "tax_year": 2024,
-  "entity_type": "individual",
-  "resolved": {
-    "schedule_e": {
-      "income": { "gross_rents": 25163.22 },
-      "expenses": {
-        "repairs": 1727.00,
-        "utilities": 652.18,
-        ...
-      }
-    }
+  "status": "agent_complete",
+  "columns": {
+    "unassigned": [],
+    "schedule_e_income": [
+      "Income.INCOME.RENTAL_INCOME",
+      "Income.INCOME.REAL_ESTATE_1099"
+    ],
+    "form_1040_other": [
+      "Income.INCOME.SOCIAL_SECURITY"
+    ],
+    "schedule_e_expenses": [
+      "Expenses.RENTAL_PROPERTY_EXPENSES.Repairs_tools_parts",
+      "Expenses.RENTAL_PROPERTY_EXPENSES.Idaho_Power",
+      "Expenses.RENTAL_PROPERTY_EXPENSES.Intermountain_Gas",
+      "Expenses.RENTAL_PROPERTY_EXPENSES.Lawn_Maint",
+      "Expenses.RENTAL_PROPERTY_EXPENSES.Cleaning",
+      "Expenses.RENTAL_PROPERTY_EXPENSES.Other_Maint",
+      "Expenses.RENTAL_PROPERTY_EXPENSES.Irrigation",
+      "Expenses.RENTAL_PROPERTY_EXPENSES.Supplies",
+      "Expenses.RENTAL_PROPERTY_EXPENSES.Insurance",
+      "Expenses.RENTAL_PROPERTY_EXPENSES.Property_Taxes"
+    ],
+    "flagged": [
+      "Expenses.RENTAL_PROPERTY_EXPENSES.Internet_and_TV"
+    ],
+    "skip": [
+      "Income.INCOME.TOTAL"
+    ],
+    "schedule_c_income": [],
+    "schedule_c_expenses": [],
+    "non_deductible": []
   },
-  "pending_flags": 3,
-  "operation_log": "operations.json"
+  "generated_at": "2026-06-30T10:05:00Z"
 }
 ```
+
+---
+
+## Output 2: `position_map.json` (filled)
+
+The skeleton from p2a, now fully populated. Every path that was null is now assigned. This is what downstream steps (human review, p4 Drake entry) actually consume.
+
+```json
+[
+  {
+    "transaction_id": "a1b2c3d4",
+    "client_id": "mike-a",
+    "source_file_name": "mike-a.xlsx",
+    "source_tab": "Income",
+    "source_infile_path": "INCOME.RENTAL_INCOME",
+    "board_position": "schedule_e.income.gross_rents",
+    "flag": null,
+    "edit_log": [{ "by": "agent", "at": "2026-06-30T10:05:00Z" }],
+    "confidence": 0.97,
+    "note": null,
+    "created_at": "2026-06-30T10:00:00Z",
+    "updated_at": "2026-06-30T10:05:00Z"
+  },
+  {
+    "transaction_id": "e5f6g7h8",
+    "client_id": "mike-a",
+    "source_file_name": "mike-a.xlsx",
+    "source_tab": "Expenses",
+    "source_infile_path": "RENTAL_PROPERTY_EXPENSES.Internet_and_TV",
+    "board_position": "schedule_e.expenses.utilities",
+    "flag": "Personal/business split unknown — confirm % with client",
+    "edit_log": [{ "by": "agent", "at": "2026-06-30T10:05:00Z" }],
+    "confidence": 0.55,
+    "note": null,
+    "created_at": "2026-06-30T10:00:00Z",
+    "updated_at": "2026-06-30T10:05:00Z"
+  },
+  {
+    "transaction_id": "i9j0k1l2",
+    "client_id": "mike-a",
+    "source_file_name": "mike-a.xlsx",
+    "source_tab": "Income",
+    "source_infile_path": "INCOME.TOTAL",
+    "board_position": null,
+    "flag": null,
+    "edit_log": [{ "by": "agent", "at": "2026-06-30T10:05:00Z" }],
+    "confidence": 1.0,
+    "note": "Computed total — no direct tax entry",
+    "created_at": "2026-06-30T10:00:00Z",
+    "updated_at": "2026-06-30T10:05:00Z"
+  }
+]
+```
+
+### Field notes
+
+| Field | Description |
+|-------|-------------|
+| `board_position` | Tax form position (e.g. `schedule_e.expenses.utilities`). Null for skipped items. |
+| `flag` | Plain-English explanation of why this item needs attention. Null means no issue. |
+| `edit_log` | Ordered list of edits — each entry is `{ "by": "agent" \| human name, "at": ISO 8601 }`. Append-only. |
+| `note` | Additional context that isn't a flag — e.g. why an item was skipped |
+
+---
+
+## Position Registry
+
+Positions use dot-path notation: `<form>.<section>.<line>`.
+
+| Position | Form line | Description |
+|----------|-----------|-------------|
+| `schedule_e.income.gross_rents` | Sch E, line 3 | Gross rents received |
+| `schedule_e.expenses.advertising` | Sch E, line 5 | Advertising |
+| `schedule_e.expenses.insurance` | Sch E, line 9 | Insurance |
+| `schedule_e.expenses.legal` | Sch E, line 10 | Legal / professional fees |
+| `schedule_e.expenses.repairs` | Sch E, line 14 | Repairs |
+| `schedule_e.expenses.supplies` | Sch E, line 15 | Supplies |
+| `schedule_e.expenses.taxes` | Sch E, line 16 | Taxes |
+| `schedule_e.expenses.utilities` | Sch E, line 17 | Utilities |
+| `schedule_e.expenses.depreciation` | Sch E, line 18 | Depreciation |
+| `schedule_e.expenses.other` | Sch E, line 19 | Other expenses |
+| `schedule_c.income.gross_receipts` | Sch C, line 1 | Gross receipts |
+| `schedule_c.expenses.advertising` | Sch C, line 8 | Advertising |
+| `schedule_c.expenses.utilities` | Sch C, line 25 | Utilities |
+| `form_1040.line_6a` | 1040, line 6a | Social Security benefits |
+
+The registry lives in a versioned JSON file. The agent picks from it; if no entry fits, it uses the closest match and notes it for human review.
+
+---
+
+## Human Review
+
+After p2b runs, a human reviews `position_map.json` via the UI. For each item they can:
+
+- **Accept** — no change to `edit_log`
+- **Override position** — update `board_position`; append `{ "by": "shannon", "at": "..." }` to `edit_log`
+- **Resolve a flag** — clear `flag`; append to `edit_log`
+
+Confirmed human assignments carry forward to next year via prior-year pre-fill in p2a.
 
 ---
 
 ## Interface
 
 ```python
-run_trans_cat(
-    p1_output: dict,          # parsed 4_clean.json from p1
+def run(
+    shape: dict,             # shape.json from p2a
+    position_map: dict,      # position_map.json skeleton from p2a
+    board: dict,             # board.json from p2a
     client_id: str,
     tax_year: int,
-    entity_type: str,         # "individual" | "sole_prop" | "s_corp" | "partnership"
+    entity_type: str,
     state: str | None,
-) -> OperationStream          # async generator of Operation objects
+) -> tuple[dict, dict]:      # (filled board, filled position_map)
 ```
 
 ---
 
 ## Build Sequence
 
-1. **Board data model + operation log schema** — foundation for everything else
-2. **Five agent tools** (move, group, split, flag, tag) with path resolution
-3. **Agent + system prompt** wired to the five tools, processes p1 output
-4. **p2a integration** — rule lookup on ambiguous tiles
-5. **Client memory layer** — per-client payee → category cache
-6. **Reconciliation checks** — post-categorization pass
-7. **Resolved view computation** — joins original JSON + accepted ops
-8. **Cross-client memory** — post-MVP
+1. **Agent + system prompt** — takes shape + board, calls `assign` for every path
+2. **`assign` tool handler** — validates path exists in board, moves it, records position metadata
+3. **`lookup_tax_rule` tool stub** — returns mock data first; wire to p2c when ready
+4. **`derive_position_map(board)`** — deterministic transform from filled board → position_map.json
+5. **Position registry JSON** — static file, Schedule E + C lines to start
+6. **Human override write-back** — update position_map + client memory on human edits
 
 ---
 
 ## Non-Goals
 
-- No value mutation — ever
-- No UI in this phase (UI is a separate layer that consumes the operation stream)
-- No Drake integration here (that is p4)
-- No multi-currency handling in v1
-
+- No value access — agent never reads amounts from 4_clean.json
+- No UI — UI consumes position_map.json as input
+- No Drake entry — that is p4
+- No splitting math — if a split is needed (e.g. 80/20 personal/business), it is flagged and resolved in human review; p2b only notes that a split is required
