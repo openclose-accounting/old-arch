@@ -83,3 +83,38 @@ Derive the completion report mechanically from the validated call log:
   "unresolved": []
 }
 Operator (unchanged from before, restated for completeness): a single deterministic queue consumer, not an agent. Drains writes from every concurrently-running sub-agent, commits into the real board/position_map serially, tags each edit_log entry with the originating agent_id, and on a rare clash (id already resolved by someone else) holds it for the Layer 2 conflict check instead of overwriting or crashing.
+
+---
+
+## Sub-A harness v2 (supersedes assign/assign_group/lookup_tax_rule above)
+
+Architecture / roles:
+- Orchestrator (dumb dispatcher) — still assigns each sub-agent a scope/range it's responsible for writing, but now hands over the entire shape (whole sheet) as context every time, not a pre-filtered subtree. No relevance judgment on the orchestrator's side.
+- Harness — owns Assemble: measures the size of the full shape and branches.
+  - Small shape → dump the whole shape into the agent's context, one pass, full output in one go.
+  - Large shape → two-phase: agent first does a high-level pass over top-level sections to decide what's relevant to its assigned scope, then gets fed just those sections for the real decisions.
+  Also validates the agent's output against scope, enforces step/turn cap, runs the completion check, persists every run.
+- Agent (A-n) — does 100% of the thinking. No structured tool calls with side effects anymore — outputs a single flat JSON map.
+- Operator (term unchanged) — the only thing that touches position_map.json/board.json. Matches the agent's output keys against source_infile_path (tab/file/client already known from dispatch context, not re-stated by the agent), resolves to transaction_id, writes board_position, moves board columns, appends edit_log, stamps timestamps. Also owns clash-holding for concurrent-agent conflicts ("merge conflict" is the Operator's job, not the sub-agent's).
+
+Interface:
+- Agent output: { "<source_infile_path>": "<full position path>" } — e.g. {"RENTAL_PROPERTY_EXPENSES.Net_goodwill": "schedule_e.expenses.goodwill"}.
+- Input key = source_infile_path only, no tab prefix (Operator already knows tab/file/client from dispatch context).
+- Output value = full dot-path from the Position Registry.
+- assign / assign_group tool split — dropped entirely. Batching is implicit: multiple keys sharing one value in the same JSON blob is the group decision. No exclude param needed.
+
+Scope:
+- lookup_tax_rule — deferred entirely, not in v1. Added later as a separate factor (when to use it: treatment ambiguity vs. factual ambiguity — citation would change the answer vs. only a client fact would).
+- Confidence/review — kept basic for v1: agent self-reports confidence, harness does whatever mechanical accept/reject is possible. No rubric-based derivation for now (considered, parked for later).
+
+Standing from v1, unchanged:
+- Two distinct "can't resolve" outcomes: flag (ambiguous, human review) vs. escalation (nothing in scope fits, back to orchestrator for a broader slice).
+- Step/turn cap as backstop, force-flags whatever's unresolved on hit.
+- Every run persisted permanently; completion checked against actual output coverage, not agent self-report.
+- Cross-agent memory mid-run — out of scope for v1.
+
+Open questions — not yet resolved:
+1. Where does confidence actually live in the output? The flat map example only carries a position, no confidence field. Needs a shape decision (e.g. value becomes {position, confidence} instead of a bare string).
+2. How do flag and escalation show up in this format? A bare path:position map has no obvious way to express "can't resolve this" — needs a convention (special value, separate list, null position + reason?).
+3. Streaming vs. single blob — v1 streamed validated writes to the Operator as they happened so a crash mid-session loses nothing. Unclear if the new flat-map output is still incremental (partial map per turn) or one full blob at session end.
+4. Escalation retry bound — if a broader taxonomy slice still doesn't fit, what's the terminal state? Never answered.
