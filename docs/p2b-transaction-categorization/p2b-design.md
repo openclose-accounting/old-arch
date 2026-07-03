@@ -19,6 +19,13 @@ splitting math, no `lookup_tax_rule` (p2c, deferred). p2b's single job is:
 *resolve each transaction to one tax position (or flag/escalation) and write it
 back*. Extraction is p1; restructure + identity + init is p2a.
 
+> **Simplified from an earlier design.** The Orchestrator no longer splits
+> transactions into arbitrary scoped ranges or picks a per-dispatch
+> `output_range` slice of the Position Registry. It assigns exactly one Sub-A
+> per **sheet** (`source_tab`) and hands over the full registry every time. The
+> Sub-A Harness derives its own transaction scope from `position_map.json` by
+> filtering on `source_tab` — see [Sub-A Harness — one per Sub-A](#sub-a-harness--one-per-sub-a-owns-assemble--gatekeeping).
+
 ---
 
 ## The seam p2b owns — p2a → p2b (input contract)
@@ -50,14 +57,15 @@ The key architectural rule: **only the Operator writes** to `board.json` /
 `position_map.json`. Everything else produces proposals.
 
 ```
-                    full shape (every time)
+                    full shape + full registry (every time)
 Orchestrator ──dispatch packet(s)──▶ Sub-A Harness ──assembled session──▶ Sub-Agent A
-   split scope,                        Assemble / validate /                 pure reasoning,
-   pick output_range,                  cap / completion check                flat JSON map out
-   assign A-n                                │                                    │
-        ▲                                    │ validated {path: position}         │
-        │ escalation (bad output_range)      ▼                                    │
-        └──────────────────────────── Operator ◀───────────────────────────────┘
+   one Sub-A per sheet,                 derive scope from                  pure reasoning,
+   assign A-n                           position_map, Assemble /           flat JSON map out
+                                         validate / cap / completion             │
+                                                │                                │
+                                                │ validated {path: position}     │
+                                                ▼                                │
+                                          Operator ◀───────────────────────────┘
                                     resolve path→id, move column,
                                     append edit_log, hold clashes
                                           │
@@ -67,32 +75,37 @@ Orchestrator ──dispatch packet(s)──▶ Sub-A Harness ──assembled ses
 
 ### Orchestrator — dumb dispatcher (no relevance judgment)
 
-Splits the transaction set into scoped ranges, one **Sub-Agent A** (`A-n`,
-ascending, never reused) per range. It hands each Sub-A the **entire** shape —
-**no pre-filtering** — and picks the `output_range` (the relevant slice of the
-[Position Registry](./p2b-spec.md#position-registry)) for that scope. That's the
-whole of its intelligence: *how many Sub-As, which transactions each writes, which
-position vocabulary each is allowed*. It does **not** decide what shape sections
-are relevant — that's pushed into the Sub-A Harness, so the Orchestrator stays
-trivially correct.
+One **Sub-Agent A** (`A-n`, ascending, never reused) per **sheet** (`source_tab`)
+present in the shape — no splitting math, no scope computation. It hands each
+Sub-A the **entire** shape — **no pre-filtering** — and the **entire**
+[Position Registry](./p2b-spec.md#position-registry) — no per-dispatch slice.
+That's the whole of its intelligence: *enumerate the sheets, assign ascending
+`A-n`*. It does **not** decide what shape sections are relevant, and it does
+**not** narrow the registry — both are pushed downstream (relevance into the
+Sub-A Harness's Assemble, registry vocabulary onto Sub-A itself), so the
+Orchestrator stays trivially correct.
 
 ### Sub-A Harness — one per Sub-A, owns *Assemble* + gatekeeping
 
 A **per-Sub-A** wrapper (not a shared component). It:
 
-1. **Assembles** the session, branching on shape size:
+1. **Derives scope** — the Orchestrator only names a sheet, so the Harness reads
+   `position_map.json` and collects every record whose `source_tab` matches. That
+   set becomes the `scope_ledger` the completion check runs against.
+2. **Assembles** the session, branching on shape size:
    - **Small shape** → dump the whole shape in, one pass, full output.
    - **Large shape** → two-phase: (1) Sub-A skims top-level sections to pick which
      are relevant to its scope, (2) fed just those for the real decisions. Keeps
      context proportional to need without the Orchestrator pre-judging relevance.
-2. **Validates** every output key resolves to an id **in this Sub-A's scope** and
-   every value is a leaf in `output_range`.
-3. **Caps** steps/turns; on hit, force-flags whatever's unresolved rather than
+3. **Validates** every output key resolves to an id **in this Sub-A's scope** and
+   every value is a leaf in the Position Registry (the full registry — nothing
+   pre-narrowed).
+4. **Caps** steps/turns; on hit, force-flags whatever's unresolved rather than
    spinning.
-4. **Completion-checks** against its *own* record of scope coverage — not Sub-A's
+5. **Completion-checks** against its *own* record of scope coverage — not Sub-A's
    "I'm done." If any scoped id lacks a terminal outcome, it re-prompts with
    exactly the missing ids.
-5. **Persists** the full run (packet + transcript + completion report), keyed by
+6. **Persists** the full run (packet + transcript + completion report), keyed by
    `agent_id`, permanently — this is what makes `edit_log` entries traceable to a
    specific `agent:A-n`.
 
@@ -102,11 +115,13 @@ Works top-down through its shape slice. Parent grouping is strong signal (under
 `RENTAL_PROPERTY_EXPENSES`, every child is presumptively Schedule E unless a
 deviation signal appears). For each transaction it resolves to exactly one of:
 
-- a **position** from `output_range`,
-- a **flag** — real ambiguity *within* the menu (e.g. personal/business split) →
+- a **position** from the Position Registry — the full registry, not a scoped slice,
+- a **flag** — real ambiguity *within* the registry (e.g. personal/business split) →
   human review,
-- an **escalation** — nothing in `output_range` fits → back to the Orchestrator
-  for a broader slice (the scope was wrong, not the taxonomy).
+- an **escalation** — nothing in the registry fits at all. Since Sub-A already sees
+  the whole registry, this can't mean "the scope was wrong" anymore — it's a
+  genuine taxonomy gap, so it goes to human review for a registry update (or
+  `lookup_tax_rule`/p2c once that exists), not back to the Orchestrator.
 
 Output is **one flat JSON map**, no side-effecting tool calls:
 
@@ -118,8 +133,8 @@ Output is **one flat JSON map**, no side-effecting tool calls:
 ```
 
 Key = `source_infile_path` only (Operator knows tab/file/client from dispatch
-context). Value = full Position Registry dot-path. Batching is implicit: shared
-value = group decision.
+context). Value = full Position Registry dot-path — the entire registry, not a
+per-dispatch slice. Batching is implicit: shared value = group decision.
 
 ### Operator — the only writer, deterministic queue consumer
 
@@ -220,7 +235,7 @@ writes an ordered set of artifacts, and the **Operator's two files are last**:
 output/<client_id>/<tax_year>/p2b/
   1_dispatch.json              ← Orchestrator: all packets for the run
   runs/A-1/2_session.json      ← Sub-A Harness: assembled session (Assemble output)
-  runs/A-1/3_transcript.json   ← Sub-Agent A: every turn's flat map
+  runs/A-1/3_transcript.json   ← Sub-Agent A: array of turns (append-only), each with input_ids + reprompt_reason + output
   runs/A-1/4_report.json       ← Sub-A Harness: completion report
   runs/A-2/2_session.json
   runs/A-2/3_transcript.json
@@ -233,7 +248,7 @@ output/<client_id>/<tax_year>/p2b/
 | - | ---------- | -------- | ------- |
 | 1 | Orchestrator | `1_dispatch.json` | run |
 | 2 | Sub-A Harness | `2_session.json` | Sub-A |
-| 3 | Sub-Agent A | `3_transcript.json` (all turns) | Sub-A |
+| 3 | Sub-Agent A | `3_transcript.json` — array of turns, append-only | Sub-A |
 | 4 | Sub-A Harness | `4_report.json` | Sub-A |
 | 5 | Operator | `5_board.json` + `5_position_map.json` | run (final) |
 
@@ -243,15 +258,16 @@ The full trace below walks these artifacts for mike-a, in order.
 
 ## Full role-output trace (mike-a)
 
-One run, two Sub-As: **A-1** = Income scope (single clean turn), **A-2** = Expenses
-scope (**two turns** — demonstrates the completion check re-prompting a Sub-A that
-left an id unresolved). Every role's output is shown; the Operator's is last.
+One run, two Sub-As — one per sheet: **A-1** = `Income` sheet (single clean
+turn), **A-2** = `Expenses` sheet (**two turns** — demonstrates the completion
+check re-prompting a Sub-A that left an id unresolved). Every role's output is
+shown; the Operator's is last.
 
 ### ① Orchestrator → `1_dispatch.json`
 
-Splits the seven transactions into two scoped ranges, assigns `A-1`/`A-2`, hands
-each the **whole** shape (elided below — it's identical to p2a's `shape.json`
-every time) and a scope-relevant `output_range` slice of the Position Registry:
+Enumerates the two sheets, assigns `A-1`/`A-2`, hands each the **whole** shape
+(elided below — it's identical to p2a's `shape.json` every time) and the
+**entire** Position Registry — no per-dispatch narrowing of either:
 
 ```json
 {
@@ -263,16 +279,7 @@ every time) and a scope-relevant `output_range` slice of the Position Registry:
                              "tax_year": 2024, "state": "ID", "country": "United States" },
       "input_range": {
         "shape": "… full shape.json tree …",
-        "transactions": [
-          { "id": "a1b2c3d4", "path": "INCOME.RENTAL_INCOME" },
-          { "id": "b2c3d4e5", "path": "INCOME.REAL_ESTATE_1099" },
-          { "id": "c3d4e5f6", "path": "INCOME.SOCIAL_SECURITY" },
-          { "id": "d4e5f6g7", "path": "INCOME.TOTAL" }
-        ]
-      },
-      "output_range": {
-        "income": { "gross_rents": "schedule_e.income.gross_rents" },
-        "other":  { "social_security": "form_1040.line_6a" }
+        "sheet": "Income"
       },
       "orchestrator_instructions": ["Computed TOTAL rows carry no tax entry — skip."],
       "client_notes": [],
@@ -284,18 +291,7 @@ every time) and a scope-relevant `output_range` slice of the Position Registry:
                              "tax_year": 2024, "state": "ID", "country": "United States" },
       "input_range": {
         "shape": "… full shape.json tree …",
-        "transactions": [
-          { "id": "e5f6g7h8", "path": "RENTAL_PROPERTY_EXPENSES.Internet_and_TV" },
-          { "id": "f6g7h8i9", "path": "RENTAL_PROPERTY_EXPENSES.Insurance" },
-          { "id": "g7h8i9j0", "path": "RENTAL_PROPERTY_EXPENSES.Property_Taxes" }
-        ]
-      },
-      "output_range": {
-        "expenses": {
-          "insurance": "schedule_e.expenses.insurance",
-          "taxes": "schedule_e.expenses.taxes",
-          "utilities": "schedule_e.expenses.utilities"
-        }
+        "sheet": "Expenses"
       },
       "orchestrator_instructions": ["RENTAL_PROPERTY_EXPENSES → presumptively Schedule E."],
       "client_notes": [
@@ -311,10 +307,13 @@ every time) and a scope-relevant `output_range` slice of the Position Registry:
 
 ### ② Sub-A Harness (A-2) → `runs/A-2/2_session.json` (Assemble output)
 
-The Harness measures the shape. mike-a is **small**, so it takes the one-pass
-branch: whole shape in, ready to run. (For a large shape it would emit a
-two-phase session — a section-skim prompt first, then a categorize prompt scoped
-to the sections the skim picked; noted here, not exercised by mike-a.)
+First the Harness derives scope: it filters `position_map.json` for every record
+with `source_tab: "Expenses"`, giving it the three ids below — the Orchestrator
+only said `"sheet": "Expenses"`. Then it measures the shape. mike-a is **small**,
+so it takes the one-pass branch: whole shape in, ready to run, with the full
+Position Registry as vocabulary. (For a large shape it would emit a two-phase
+session — a section-skim prompt first, then a categorize prompt scoped to the
+sections the skim picked; noted here, not exercised by mike-a.)
 
 ```json
 {
@@ -323,11 +322,6 @@ to the sections the skim picked; noted here, not exercised by mike-a.)
   "assembled_context": {
     "shape": "… full shape.json tree …",
     "scope_transactions": ["e5f6g7h8", "f6g7h8i9", "g7h8i9j0"],
-    "output_range": {
-      "expenses": { "insurance": "schedule_e.expenses.insurance",
-                    "taxes": "schedule_e.expenses.taxes",
-                    "utilities": "schedule_e.expenses.utilities" }
-    },
     "client_notes": [{ "note_id": "n-042", "applies_to": "e5f6g7h8", "info": "Internet/TV — business vs personal % not confirmed." }],
     "user_notes": ["Flag anything under 85% confidence this season."]
   },
@@ -336,44 +330,69 @@ to the sections the skim picked; noted here, not exercised by mike-a.)
 }
 ```
 
-### ③ Sub-Agent A-2 → `runs/A-2/3_transcript.json` (all turns)
+`scope_transactions` / `scope_ledger` here are the Harness's own derivation — not
+something the Orchestrator handed down — and the Sub-A implicitly has the
+entire Position Registry to choose a position from.
 
-**Turn 1** — A-2 resolves the two clean expenses but omits `e5f6g7h8` (the client
-note flags an unconfirmed split; Sub-A leaves it rather than guessing):
+### ③ Sub-Agent A-2 → `runs/A-2/3_transcript.json` (all turns, append-only)
+
+`3_transcript.json` is **one JSON array, one entry per turn** — turn 2 is
+appended, never overwrites turn 1. Each entry records not just the Sub-A's raw
+output but *why that turn happened*: which ids it was asked to resolve and, for
+any turn after the first, the Harness's completion-check result that triggered
+the re-prompt. This is the "in-between" record — without it, `4_report.json`
+tells you A-2 took 2 turns, but not what happened in between.
+
+**Turn 1** — A-2 is given all three scoped ids. It resolves the two clean
+expenses but omits `e5f6g7h8` (the client note flags an unconfirmed split;
+Sub-A leaves it rather than guessing).
+
+**Turn 2** — the Harness's completion check finds `e5f6g7h8` still `pending`
+against `scope_ledger`; it does **not** trust "I'm done" and re-prompts A-2 with
+exactly that missing id. A-2 can't resolve a clean position (personal/business
+split unknown) and **flags** it instead. Flag encoding is an [open
+question](#open-questions-carried-from-the-spec); this design shows the
+sidecar-object convention.
+
+The full file:
 
 ```json
-{
-  "RENTAL_PROPERTY_EXPENSES.Insurance": "schedule_e.expenses.insurance",
-  "RENTAL_PROPERTY_EXPENSES.Property_Taxes": "schedule_e.expenses.taxes"
-}
-```
-
-The Harness runs its **completion check** against `scope_ledger`: `e5f6g7h8` is
-still `pending`. It does **not** trust "I'm done" — it re-prompts A-2 with exactly
-the missing id.
-
-**Turn 2** — re-prompted with `[e5f6g7h8]`, A-2 can't resolve a clean position
-(personal/business split unknown) and **flags** it. Flag encoding is an
-[open question](#open-questions-carried-from-the-spec); this design shows the
-sidecar-object convention:
-
-```json
-{
-  "RENTAL_PROPERTY_EXPENSES.Internet_and_TV": {
-    "outcome": "flag",
-    "position": "schedule_e.expenses.utilities",
-    "reason": "Personal/business split unknown — confirm % with client",
-    "confidence": 0.55
+[
+  {
+    "turn": 1,
+    "input_ids": ["e5f6g7h8", "f6g7h8i9", "g7h8i9j0"],
+    "reprompt_reason": null,
+    "output": {
+      "RENTAL_PROPERTY_EXPENSES.Insurance": "schedule_e.expenses.insurance",
+      "RENTAL_PROPERTY_EXPENSES.Property_Taxes": "schedule_e.expenses.taxes"
+    }
+  },
+  {
+    "turn": 2,
+    "input_ids": ["e5f6g7h8"],
+    "reprompt_reason": "completion check: e5f6g7h8 still pending after turn 1",
+    "output": {
+      "RENTAL_PROPERTY_EXPENSES.Internet_and_TV": {
+        "outcome": "flag",
+        "position": "schedule_e.expenses.utilities",
+        "reason": "Personal/business split unknown — confirm % with client",
+        "confidence": 0.55
+      }
+    }
   }
-}
+]
 ```
 
-> **Escalation shape (not hit here).** Had nothing in `output_range` fit, A-2 would
-> emit `{ "…path…": { "outcome": "escalation", "reason": "no expenses leaf covers HOA capital assessment" } }`,
-> routing back to the Orchestrator for a broader slice — not to human review.
+A-1's transcript is analogous but a single one-entry array (`turn: 1`,
+`reprompt_reason: null`) — all four Income items resolve cleanly in one pass
+(`INCOME.TOTAL` → skip per the orchestrator instruction).
 
-A-1's transcript is analogous but single-turn (all four Income items resolve
-cleanly; `INCOME.TOTAL` → skip per the orchestrator instruction).
+> **Escalation shape (not hit here).** Had nothing in the *entire* Position
+> Registry fit, A-2 would emit `{ "…path…": { "outcome": "escalation", "reason":
+> "no expenses leaf covers HOA capital assessment" } }` as that turn's `output`.
+> Since A-2 already had the whole registry, this is a genuine taxonomy gap — it
+> goes to human review for a registry update, not back to the Orchestrator
+> (there's no broader slice to hand over).
 
 ### ④ Sub-A Harness (A-2) → `runs/A-2/4_report.json` (completion report)
 
@@ -463,8 +482,8 @@ chain.
   math is human review's, downstream.
 - **Mint identity** — `transaction_id`s come from p2a; p2b only resolves against
   them.
-- **Invent taxonomy** — no entry in `output_range` fits → **escalate**, never add
-  a new registry leaf.
+- **Invent taxonomy** — no entry in the (full) Position Registry fits →
+  **escalate**, never add a new registry leaf outright.
 - **Cite regulation** — `lookup_tax_rule` (p2c) is deferred until the
   treatment-vs-fact ambiguity heuristic exists.
 - **Present / enter** — the UI consumes `position_map.json`; Drake entry is p4.
@@ -484,8 +503,10 @@ here (see [spec Open Questions](./p2b-spec.md#open-questions)):
    reason).
 3. **Streaming vs. single blob** — is the map incremental per turn (crash-safe,
    like the old tool-call harness) or one blob at session end?
-4. **Escalation retry bound** — if a broader slice still doesn't fit, what's the
-   terminal state?
+4. **Escalation terminal state** — now that Sub-A always sees the full registry,
+   an escalation is a genuine taxonomy gap, not a narrow scope. What's the
+   terminal handling — holding queue for a registry maintainer, an auto-opened
+   `lookup_tax_rule`/p2c ticket, or ordinary human review?
 
 ---
 
@@ -493,7 +514,7 @@ here (see [spec Open Questions](./p2b-spec.md#open-questions)):
 
 - [ ] Whole-group batch (all `RENTAL_PROPERTY_EXPENSES` children → Schedule E) via shared value
 - [ ] One child deviates from its parent group (personal-use signal) → flag, siblings still batch
-- [ ] Position not in `output_range` → escalation back to Orchestrator, not human review
+- [ ] Position not in the Position Registry at all → escalation to human review (registry gap), not back to Orchestrator
 - [ ] Two concurrent Sub-As resolve the same id → Operator holds for conflict check
 - [ ] Sub-A self-reports "done" but leaves a scoped id unresolved → Harness re-prompts missing ids
 - [ ] Step/turn cap hit mid-run → remaining ids force-flagged, not spun

@@ -4,7 +4,13 @@
 
 Read `shape.json` and `board.json` from p2a, reason about tax treatment for each transaction, and populate the board by moving paths from `unassigned` into the correct category columns. Output a filled `board.json` and a derived `position_map.json`.
 
-Categorization is not a single agent walking the whole shape — it's dispatched across possibly many Sub-Agent A (`Sub-A`, `A-n`) instances, each scoped to a range of transactions, coordinated by an orchestrator, with each Sub-A wrapped by its own harness, and a single Operator as the only writer to the actual board/position_map. Work happens at the category level, not the value level — no Sub-A ever sees transaction amounts.
+Categorization is not a single agent walking the whole shape — it's dispatched across possibly many Sub-Agent A (`Sub-A`, `A-n`) instances, each scoped to exactly one sheet (`source_tab`) of the shape, coordinated by an orchestrator, with each Sub-A wrapped by its own harness, and a single Operator as the only writer to the actual board/position_map. Work happens at the category level, not the value level — no Sub-A ever sees transaction amounts.
+
+> **Simplified from an earlier design.** There is no `input_range.transactions`
+> list and no per-dispatch `output_range` anymore. The Orchestrator just assigns
+> one Sub-A per sheet and hands over the full Position Registry every time; the
+> Sub-A Harness derives its own transaction scope from `position_map.json`
+> (every record whose `source_tab` matches the assigned sheet).
 
 ---
 
@@ -22,8 +28,8 @@ Categorization is not a single agent walking the whole shape — it's dispatched
 
 | Role                       | Responsibility                                                                                                                                                                                                                                                                                                                                       |
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Orchestrator**           | Dumb dispatcher. Decides how many Sub-Agent A instances to spin up and what range (subset of transactions) each is responsible for writing. Hands each Sub-A the **entire** shape as context every time — no relevance pre-filtering on the orchestrator's side. Also picks the relevant slice of the Position Registry (`output_range`) for each dispatch. |
-| **Sub-A Harness**          | Per-Sub-A wrapper — one harness instance per dispatched Sub-A, not a shared/orchestrator-level component. Owns *Assemble* — builds that Sub-A's session from its dispatch packet, branching on shape size (see [Sub-A Harness: Assemble](#sub-a-harness-assemble)). Validates Sub-A's output against its assigned scope, enforces the step/turn cap, runs the completion check, and persists every run permanently.                                                |
+| **Orchestrator**           | Dumb dispatcher. One Sub-Agent A per **sheet** (`source_tab`) present in the shape — no splitting math, no relevance judgment. Hands each Sub-A the **entire** shape as context every time, and the **entire** Position Registry — no per-dispatch narrowing of either. |
+| **Sub-A Harness**          | Per-Sub-A wrapper — one harness instance per dispatched Sub-A, not a shared/orchestrator-level component. Owns *Assemble* — builds that Sub-A's session from its dispatch packet, branching on shape size (see [Sub-A Harness: Assemble](#sub-a-harness-assemble)). **Derives its own scope** — every `position_map` record whose `source_tab` matches the assigned sheet — since the Orchestrator no longer enumerates transaction ids. Validates Sub-A's output against that scope, enforces the step/turn cap, runs the completion check, and persists every run permanently. |
 | **Sub-Agent A (`Sub-A`, `A-n`)** | Does 100% of the categorization thinking. No tool calls with side effects — outputs a single flat JSON map from `source_infile_path` to tax position.                                                                                                                                                                                                |
 | **Operator**      | The only thing that touches `position_map.json` / `board.json`. Resolves each Sub-A output key (`source_infile_path`) to a `transaction_id`, writes `board_position`, moves the board column, appends `edit_log`, stamps timestamps. Owns clash-holding when two concurrent Sub-A instances' writes collide.                                              |
 
@@ -51,20 +57,7 @@ Categorization is not a single agent walking the whole shape — it's dispatched
   },
   "input_range": {
     "shape": "... full shape.json tree, every time — not a pre-filtered subtree ...",
-    "transactions": [
-      { "id": "e5f6g7h8", "path": "RENTAL_PROPERTY_EXPENSES.Internet_and_TV" },
-      { "id": "i9j0k1l2", "path": "RENTAL_PROPERTY_EXPENSES.Insurance" }
-    ]
-  },
-  "output_range": {
-    "expenses": {
-      "depreciation": "schedule_e.expenses.depreciation",
-      "repairs": "schedule_e.expenses.repairs",
-      "utilities": "schedule_e.expenses.utilities"
-    },
-    "non_deductible": {
-      "personal_use_portion": "non_deductible.personal"
-    }
+    "sheet": "Expenses"
   },
   "orchestrator_instructions": ["..."],
   "client_notes": [
@@ -77,8 +70,8 @@ Categorization is not a single agent walking the whole shape — it's dispatched
 Field notes:
 
 - `input_range.shape` — the **whole** shape tree, every time. The orchestrator does not judge relevance; that happens inside the Sub-A Harness / Sub-A (see [Sub-A Harness: Assemble](#sub-a-harness-assemble)).
-- `input_range.transactions` — the specific scope this Sub-A is responsible for resolving. Minimum one transaction; can be expressed as a range or an explicit list.
-- `output_range` — the subset of the [Position Registry](#position-registry) the orchestrator has judged relevant to this scope. This is how a Sub-A knows its valid output vocabulary (e.g. `expenses.goodwill`, `expenses.depreciation`) without seeing the full registry. Sourced from a preset list — the orchestrator picks which entries are relevant and lists them to the Sub-A.
+- `input_range.sheet` — the one sheet (`source_tab`) this Sub-A is responsible for. The Orchestrator does not enumerate transaction ids; the Sub-A Harness resolves them from `position_map.json` (every record whose `source_tab` matches).
+- **No `output_range`.** Sub-A always sees the entire [Position Registry](#position-registry) — nothing is pre-narrowed per dispatch.
 - `client_notes` — notes tied to specific transactions (`applies_to`), sourced from intake or prior years.
 - `user_notes` — free-form instructions from the preparer for this run.
 
@@ -86,7 +79,12 @@ Field notes:
 
 ## Sub-A Harness: Assemble
 
-The Sub-A Harness measures the size of the full shape and branches:
+Before assembling context, the Harness resolves **scope**: every `position_map`
+record whose `source_tab` equals `input_range.sheet`. That list becomes the
+`scope_ledger` the completion check runs against — the Orchestrator only names
+the sheet, it never enumerates ids.
+
+The Harness then measures the size of the full shape and branches:
 
 - **Small shape** → dump the whole shape into the Sub-A's context, one pass, full categorization output in one go.
 - **Large shape** → two-phase:
@@ -103,9 +101,9 @@ Sub-A works top-down through whatever slice of the shape it's been given. Parent
 
 For every transaction in its scope, Sub-A resolves to exactly one of:
 
-- a **position** from `output_range`,
-- a **flag** — genuine ambiguity within the given menu (e.g. personal/business split unknown). Goes to human review.
-- an **escalation** — nothing in `output_range` fits at all. This signals the orchestrator's scope/`output_range` was wrong, not that the taxonomy needs a new leaf — routes back to the orchestrator for a broader slice, not straight to human review.
+- a **position** from the [Position Registry](#position-registry) — the full registry, not a scoped slice,
+- a **flag** — genuine ambiguity within the registry (e.g. personal/business split unknown). Goes to human review.
+- an **escalation** — nothing in the registry fits at all. Since Sub-A already sees the entire registry, this can no longer mean "the scope was too narrow" — it signals a genuine taxonomy gap. It goes to human review for a registry update (or `lookup_tax_rule`/p2c once that exists), not back to the Orchestrator — the Orchestrator has nothing broader to hand over.
 
 `lookup_tax_rule` (p2c) is **deferred** — not part of this version. It will be added once there's a clear heuristic for when a citation would change the answer (treatment ambiguity) versus when only a client fact would (factual ambiguity).
 
@@ -132,10 +130,10 @@ See [Open Questions](#open-questions) — confidence, flag, and escalation don't
 
 ## Sub-A Harness Responsibilities
 
-- **Validate** every Sub-A output key resolves to a `transaction_id` within this dispatch's scope, and every value is a leaf in `output_range`.
+- **Validate** every Sub-A output key resolves to a `transaction_id` within this dispatch's scope (the sheet-derived `scope_ledger`), and every value is a leaf in the Position Registry.
 - **Step/turn cap** — backstop against a runaway session. On hit, force-flag whatever's left unresolved rather than letting it spin.
 - **Completion check** — against the Sub-A Harness's own record of scope coverage, not Sub-A's self-report. Before closing a session, the Sub-A Harness checks: does every transaction in scope have a resolved terminal outcome (position / flag / escalation)? If not, it re-prompts with exactly the missing ids — doesn't trust "I'm done."
-- **Persist** the full run (dispatch packet + session transcript + completion report) permanently, keyed by `agent_id`.
+- **Persist** the full run (dispatch packet + session transcript + completion report) permanently, keyed by `agent_id`. The transcript is an **append-only array, one entry per turn** — each entry keeps the ids it was asked to resolve that turn and why a re-prompt happened, not just the Sub-A's raw output — so a multi-turn session is fully reconstructable, not just its final state.
 - **Completion report**, derived mechanically from scope coverage:
 
 ```json
@@ -299,7 +297,7 @@ Positions use dot-path notation: `<form>.<section>.<line>`.
 | `form_1040.line_6a`                | 1040, line 6a  | Social Security benefits  |
 
 
-The registry lives in a versioned JSON file. The orchestrator selects the relevant slice as `output_range` per dispatch; if no entry fits, Sub-A escalates rather than inventing a leaf (see [Sub-Agent A (Sub-A) Behavior](#sub-agent-a-sub-a-behavior)).
+The registry lives in a versioned JSON file. Every Sub-A sees the entire registry, every dispatch — no per-dispatch narrowing; if no entry fits, Sub-A escalates rather than inventing a leaf (see [Sub-Agent A (Sub-A) Behavior](#sub-agent-a-sub-a-behavior)).
 
 ---
 
@@ -326,7 +324,7 @@ def dispatch(
     tax_year: int,
     entity_type: str,
     state: str | None,
-) -> list[DispatchPacket]:    # orchestrator: splits scope across Sub-A instances (A-n)
+) -> list[DispatchPacket]:    # orchestrator: one packet per sheet (source_tab), assigns ascending A-n
 
 def assemble(packet: DispatchPacket) -> AgentSession:
     # Sub-A Harness: small/large branch, returns a ready-to-run Sub-A session
@@ -346,8 +344,8 @@ def apply(
 
 ## Build Sequence
 
-1. **Dispatch packet schema + `agent_id` issuance** — orchestrator splits shape into scoped ranges, assigns ascending `A-n`
-2. **Sub-A Harness Assemble** — small/large branch, two-phase relevance pass for large shapes
+1. **Dispatch packet schema + `agent_id` issuance** — orchestrator emits one packet per sheet (`source_tab`), assigns ascending `A-n`
+2. **Sub-A Harness Assemble** — resolve scope from `position_map` by sheet, then small/large branch, two-phase relevance pass for large shapes
 3. **Sub-A prompt + flat-map output parsing** — no tool-call side effects
 4. **Operator** — resolve `source_infile_path` → `transaction_id`, write, move columns, append `edit_log`, clash-holding for concurrent writes
 5. **Step/turn cap + completion check** — mechanical, against scope coverage, not Sub-A self-report
@@ -365,7 +363,7 @@ Unresolved from the current Sub-A Harness design — none of these are decided y
 1. **Confidence encoding** — the flat map example only carries a position, no confidence field. Needs a shape decision (e.g. value becomes `{ "position": ..., "confidence": ... }` instead of a bare string).
 2. **Flag/escalation encoding** — a bare `path: position` map has no obvious way to express "can't resolve this." Needs a convention (special sentinel value, separate list alongside the map, `null` position + reason field?).
 3. **Streaming vs. single blob** — the prior tool-call-based harness streamed validated writes to the Operator as they happened, so a crash mid-session lost nothing. Unclear whether the flat-map output is still incremental (partial map per turn) or one full blob at session end.
-4. **Escalation retry bound** — if a broader taxonomy slice still doesn't fit after escalation, what's the terminal state? Never answered.
+4. **Escalation terminal state** — now that Sub-A always sees the full registry, an escalation means a genuine taxonomy gap, not a narrow scope. Does it sit in a holding queue for a registry maintainer, auto-open a `lookup_tax_rule`/p2c ticket, or fall to ordinary human review? Never answered.
 
 ---
 

@@ -9,6 +9,12 @@ Design references: [`p2b-spec.md`](./p2b-spec.md), [`p2b-design.md`](./p2b-desig
 Upstream contract: [`p2a`](../p2a-shape-board/p2a-design.md). p2b **consumes p2a's
 output unchanged** and mints no identity of its own.
 
+> **Simplified from an earlier design.** No `input_range.transactions` list, no
+> per-dispatch `output_range`. The Orchestrator assigns exactly one Sub-A per
+> **sheet** (`source_tab`) and hands over the full Position Registry every time;
+> the Sub-A Harness derives its own transaction scope from `position_map.json`
+> (filter by `source_tab`).
+
 ## Layout
 
 ```
@@ -16,7 +22,7 @@ backend/p2b-transaction-categorization/
   run.py                       # CLI entry: shape + position_map + board + context → filled artifacts
   categorize/
     models.py                  # DispatchPacket, AgentSession, CompletionReport (shared contract)
-    orchestrator.py            # split scope, assign A-n, pick output_range
+    orchestrator.py            # enumerate sheets, assign A-n
     harness.py                 # Assemble (small/large), validate, cap, completion check, persist
     agent.py                   # Sub-Agent A prompt + flat-map output parsing
     operator.py                # resolve path→id, move columns, edit_log, clash-holding
@@ -51,10 +57,10 @@ placeholder — not yet decided):
 ## 1 — Orchestrator: dispatch + `agent_id` issuance  ⬜ not built
 
 - [ ] `DispatchPacket` schema (spec Dispatch Packet)
-- [ ] Split transaction set into scoped ranges; **one Sub-A per range**
+- [ ] Enumerate the sheets (`source_tab`) present in the shape; **one Sub-A per sheet**
 - [ ] Assign `agent_id` `A-{n}`, ascending per client, **never reused**
 - [ ] Hand each Sub-A the **entire** shape every time — **no relevance pre-filtering**
-- [ ] Pick `output_range` (relevant Position Registry slice) per scope from the preset
+- [ ] Hand each Sub-A the **entire** Position Registry every time — **no per-dispatch narrowing**
 - [ ] Attach `client_notes` (by `applies_to`) + `user_notes`
 - [ ] Emit `1_dispatch.json`
 
@@ -62,16 +68,23 @@ placeholder — not yet decided):
 
 One harness instance **per dispatched Sub-A** (not shared).
 
+- [ ] **Derive scope** — filter `position_map.json` for every record whose
+      `source_tab` matches the dispatch's assigned sheet; this becomes the
+      `scope_ledger` (the Orchestrator does not enumerate ids)
 - [ ] **Assemble — small shape**: whole shape in, one pass
 - [ ] **Assemble — large shape**: two-phase (skim top-level sections → categorize on
       selected sections only)
 - [ ] **Validate** every output key resolves to an id **in this Sub-A's scope** and
-      every value is a leaf in `output_range`
+      every value is a leaf in the (full) Position Registry
 - [ ] **Step/turn cap** — on hit, force-flag whatever's unresolved (no spin)
 - [ ] **Completion check** against the harness's **own** scope-coverage ledger, not
       Sub-A's self-report; re-prompt with exactly the missing ids
-- [ ] **Persist** run: `2_session.json` + `3_transcript.json` (all turns) + `4_report.json`,
+- [ ] **Persist** run: `2_session.json` + `3_transcript.json` + `4_report.json`,
       keyed by `agent_id`, permanent, no overwrites
+- [ ] `3_transcript.json` is an **append-only array, one entry per turn** — each
+      entry records `input_ids`, `reprompt_reason` (null on turn 1, the
+      completion-check gap on later turns), and the Sub-A's raw `output` — not
+      just the final turn's output
 - [ ] **Completion report** derived mechanically from coverage
 
 ## 3 — Sub-Agent A: reasoning + flat-map output  ⬜ not built
@@ -79,9 +92,10 @@ One harness instance **per dispatched Sub-A** (not shared).
 100% of the thinking, 0% of the writing. **No side-effecting tool calls.**
 
 - [ ] Prompt: top-down over the given shape slice; parent grouping = strong signal
-- [ ] Resolve each scoped transaction to exactly one of: **position** (from
-      `output_range`) / **flag** (ambiguity within menu → human review) /
-      **escalation** (nothing fits → back to Orchestrator, not human review)
+- [ ] Resolve each scoped transaction to exactly one of: **position** (from the
+      full Position Registry) / **flag** (ambiguity within the registry → human
+      review) / **escalation** (nothing in the registry fits at all → taxonomy
+      gap, to human review / registry update, not back to Orchestrator)
 - [ ] Output = one flat JSON map, key = `source_infile_path` only, value = registry
       dot-path; implicit batching via shared value
 - [ ] Parse + shape-validate output (per the §0 encoding decision)
@@ -103,7 +117,7 @@ Deterministic queue consumer, drains every concurrent Sub-A.
 
 - [ ] Versioned JSON file (`registry.py`) — Schedule E + Schedule C lines to start
       (plus `form_1040.line_6a`)
-- [ ] Orchestrator selects the `output_range` slice from it per dispatch
+- [ ] Every Sub-A gets the whole registry, every dispatch — no per-dispatch slicing
 - [ ] No leaf invention — Sub-A escalates when nothing fits
 
 ## 6 — Human override write-back  ⬜ not built
@@ -120,7 +134,8 @@ Deterministic queue consumer, drains every concurrent Sub-A.
 
 - [ ] Whole-group batch (all `RENTAL_PROPERTY_EXPENSES` children) via shared value
 - [ ] One child deviates from parent group → flag, siblings still batch
-- [ ] Position not in `output_range` → escalation to Orchestrator (not human review)
+- [ ] Position not in the (full) Position Registry at all → escalation to human
+      review (taxonomy gap), not back to Orchestrator
 - [ ] Two concurrent Sub-As resolve same id → Operator holds for conflict check
 - [ ] Sub-A self-reports done but leaves a scoped id unresolved → harness re-prompts
 - [ ] Step/turn cap hit → remaining ids force-flagged
@@ -134,7 +149,7 @@ Deterministic queue consumer, drains every concurrent Sub-A.
 
 1. **§0 encoding decisions** — unblocks the agent/operator contract
 2. Position Registry (§5) + `DispatchPacket` model — the vocabulary and the contract
-3. Orchestrator (§1) — split + assign + `output_range`
+3. Orchestrator (§1) — enumerate sheets + assign `A-n`
 4. Sub-A Harness Assemble small-shape path (§2) + agent prompt/parse (§3) — the happy path end to end
 5. Operator (§4) — resolve + write + column creation; **clash-holding last**
 6. Completion check + step/turn cap + run persistence (§2 remainder)
