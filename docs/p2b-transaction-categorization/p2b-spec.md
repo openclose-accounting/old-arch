@@ -1,10 +1,10 @@
-# p2b — Categorization Agent
+# p2b — Transaction Categorization
 
 ## Purpose
 
-Read `shape.json` and `board.json` from p2a, reason about tax treatment for each item, and populate the board by moving paths from `unassigned` into the correct category columns. Output a filled `board.json` and a derived `position_map.json`.
+Read `shape.json` and `board.json` from p2a, reason about tax treatment for each transaction, and populate the board by moving paths from `unassigned` into the correct category columns. Output a filled `board.json` and a derived `position_map.json`.
 
-The agent works at the category level, not the value level. It never sees transaction amounts.
+Categorization is not a single agent walking the whole shape — it's dispatched across possibly many Sub-Agent A (`Sub-A`, `A-n`) instances, each scoped to a range of transactions, coordinated by an orchestrator, with each Sub-A wrapped by its own harness, and a single Operator as the only writer to the actual board/position_map. Work happens at the category level, not the value level — no Sub-A ever sees transaction amounts.
 
 ---
 
@@ -17,77 +17,151 @@ The agent works at the category level, not the value level. It never sees transa
 
 ---
 
-## Agent Reasoning Flow
+## Architecture / Roles
 
-```
-1. Read shape — understand what groupings exist
-   (e.g., "there is a RENTAL_PROPERTY_EXPENSES section → this is a Schedule E client")
 
-2. Decide which standard columns apply for this entity/context
-   (individual with rental → schedule_e_income + schedule_e_expenses)
+| Role                       | Responsibility                                                                                                                                                                                                                                                                                                                                       |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Orchestrator**           | Dumb dispatcher. Decides how many Sub-Agent A instances to spin up and what range (subset of transactions) each is responsible for writing. Hands each Sub-A the **entire** shape as context every time — no relevance pre-filtering on the orchestrator's side. Also picks the relevant slice of the Position Registry (`output_range`) for each dispatch. |
+| **Sub-A Harness**          | Per-Sub-A wrapper — one harness instance per dispatched Sub-A, not a shared/orchestrator-level component. Owns *Assemble* — builds that Sub-A's session from its dispatch packet, branching on shape size (see [Sub-A Harness: Assemble](#sub-a-harness-assemble)). Validates Sub-A's output against its assigned scope, enforces the step/turn cap, runs the completion check, and persists every run permanently.                                                |
+| **Sub-Agent A (`Sub-A`, `A-n`)** | Does 100% of the categorization thinking. No tool calls with side effects — outputs a single flat JSON map from `source_infile_path` to tax position.                                                                                                                                                                                                |
+| **Operator**      | The only thing that touches `position_map.json` / `board.json`. Resolves each Sub-A output key (`source_infile_path`) to a `transaction_id`, writes `board_position`, moves the board column, appends `edit_log`, stamps timestamps. Owns clash-holding when two concurrent Sub-A instances' writes collide.                                              |
 
-3. For each path in unassigned:
-   a. Infer tax treatment from label + parent grouping
-   b. Call p2c (regulation lookup) if treatment is ambiguous
-   c. Move path to the right column OR to flagged
-
-4. Output filled board + position_map
-```
-
-The agent works top-down through the shape tree. Parent groupings carry strong signal — if the parent says `RENTAL_PROPERTY_EXPENSES`, every child is presumptively a Schedule E expense unless there's a reason to deviate (personal use signal, capital expenditure, etc.).
 
 ---
 
-## Agent Tool: `assign(transaction_id, position, confidence, flag, note)`
+## Identity & Lifecycle
 
-The only write action the agent takes. Writes the position fields on the position_map record. The board column is derived automatically from the position (e.g. `schedule_e.expenses.*` → `schedule_e_expenses`).
-
-```python
-assign(
-    transaction_id="a1b2c3d4",
-    position="schedule_e.expenses.insurance",
-    confidence=0.97,
-    flag=None,
-    note=None
-)
-
-assign(
-    transaction_id="e5f6g7h8",
-    position="schedule_e.expenses.utilities",
-    confidence=0.55,
-    flag="Personal/business split unknown — confirm % with client",
-    note=None
-)
-
-assign(
-    transaction_id="i9j0k1l2",
-    position=None,
-    confidence=1.0,
-    flag=None,
-    note="Computed total — no direct tax entry"
-)
-```
-
-Every transaction_id gets exactly one `assign` call. The agent must assign all — nothing stays in `unassigned`. The agent resolves what each transaction_id refers to by cross-referencing the shape tree (the board uses ids; the shape has the labels).
+- `agent_id`: `A-{n}`, ascending per client, **never reused**.
+- Every run — dispatch packet, full session transcript, and completion report — is persisted permanently. No overwrites. This is what makes `edit_log` entries traceable to `{ "by": "agent:A-3", "at": ... }` instead of a bare `"agent"`.
 
 ---
 
-## Agent Tool: `lookup_tax_rule(description, entity_type, tax_year, state)` — p2c
+## Dispatch Packet (Input Contract)
 
-Called when a label is ambiguous. Returns a rule summary, citation, suggested column/position, and confidence. (p2c spec covers implementation.)
-
-```python
-rule = lookup_tax_rule(
-    description="Internet and TV expense, rental property",
-    entity_type="individual",
-    tax_year=2024,
-    state="ID"
-)
-# → { suggested_column, suggested_position, confidence, citation, caveats }
+```json
+{
+  "sub_agent_id": "A-3",
+  "client_background": {
+    "client_id": "mike-a",
+    "entity_type": "individual",
+    "tax_year": 2024,
+    "state": "ID",
+    "country": "United States"
+  },
+  "input_range": {
+    "shape": "... full shape.json tree, every time — not a pre-filtered subtree ...",
+    "transactions": [
+      { "id": "e5f6g7h8", "path": "RENTAL_PROPERTY_EXPENSES.Internet_and_TV" },
+      { "id": "i9j0k1l2", "path": "RENTAL_PROPERTY_EXPENSES.Insurance" }
+    ]
+  },
+  "output_range": {
+    "expenses": {
+      "depreciation": "schedule_e.expenses.depreciation",
+      "repairs": "schedule_e.expenses.repairs",
+      "utilities": "schedule_e.expenses.utilities"
+    },
+    "non_deductible": {
+      "personal_use_portion": "non_deductible.personal"
+    }
+  },
+  "orchestrator_instructions": ["..."],
+  "client_notes": [
+    { "note_id": "n-042", "applies_to": "e5f6g7h8", "info": "80% business use confirmed.", "source": "intake", "created_at": "2024-11-02" }
+  ],
+  "user_notes": ["Flag anything under 85% confidence this season."]
+}
 ```
 
-High-confidence result → use it directly in `assign`.
-Low-confidence or mixed → assign to `flagged` with the caveat as the note.
+Field notes:
+
+- `input_range.shape` — the **whole** shape tree, every time. The orchestrator does not judge relevance; that happens inside the Sub-A Harness / Sub-A (see [Sub-A Harness: Assemble](#sub-a-harness-assemble)).
+- `input_range.transactions` — the specific scope this Sub-A is responsible for resolving. Minimum one transaction; can be expressed as a range or an explicit list.
+- `output_range` — the subset of the [Position Registry](#position-registry) the orchestrator has judged relevant to this scope. This is how a Sub-A knows its valid output vocabulary (e.g. `expenses.goodwill`, `expenses.depreciation`) without seeing the full registry. Sourced from a preset list — the orchestrator picks which entries are relevant and lists them to the Sub-A.
+- `client_notes` — notes tied to specific transactions (`applies_to`), sourced from intake or prior years.
+- `user_notes` — free-form instructions from the preparer for this run.
+
+---
+
+## Sub-A Harness: Assemble
+
+The Sub-A Harness measures the size of the full shape and branches:
+
+- **Small shape** → dump the whole shape into the Sub-A's context, one pass, full categorization output in one go.
+- **Large shape** → two-phase:
+  1. Sub-A does a high-level pass over top-level sections only, to decide what's relevant to its assigned scope.
+  2. Sub-A is then fed just those sections for the real categorization decisions.
+
+This keeps context proportional to what a Sub-A actually needs, without asking the orchestrator to pre-judge relevance.
+
+---
+
+## Sub-Agent A (Sub-A) Behavior
+
+Sub-A works top-down through whatever slice of the shape it's been given. Parent groupings carry strong signal — if the parent says `RENTAL_PROPERTY_EXPENSES`, every child in that group is presumptively a Schedule E expense unless there's a reason to deviate (personal-use signal, capital expenditure, etc.).
+
+For every transaction in its scope, Sub-A resolves to exactly one of:
+
+- a **position** from `output_range`,
+- a **flag** — genuine ambiguity within the given menu (e.g. personal/business split unknown). Goes to human review.
+- an **escalation** — nothing in `output_range` fits at all. This signals the orchestrator's scope/`output_range` was wrong, not that the taxonomy needs a new leaf — routes back to the orchestrator for a broader slice, not straight to human review.
+
+`lookup_tax_rule` (p2c) is **deferred** — not part of this version. It will be added once there's a clear heuristic for when a citation would change the answer (treatment ambiguity) versus when only a client fact would (factual ambiguity).
+
+---
+
+## Sub-Agent A Output Format
+
+Sub-A's entire output is one flat JSON map — no side-effecting tool calls:
+
+```json
+{
+  "RENTAL_PROPERTY_EXPENSES.Internet_and_TV": "schedule_e.expenses.utilities",
+  "RENTAL_PROPERTY_EXPENSES.Insurance": "schedule_e.expenses.insurance"
+}
+```
+
+- **Key** — `source_infile_path` only, no tab/file/client prefix (the Operator already knows tab/file/client from the dispatch context).
+- **Value** — the full dot-path from the [Position Registry](#position-registry).
+- Batching is implicit: multiple keys sharing one value in the same blob is the group decision. There is no separate `assign_group` call or `exclude` param — the old `assign` / `assign_group` tool split is dropped entirely.
+
+See [Open Questions](#open-questions) — confidence, flag, and escalation don't yet have a defined place in this flat-map shape.
+
+---
+
+## Sub-A Harness Responsibilities
+
+- **Validate** every Sub-A output key resolves to a `transaction_id` within this dispatch's scope, and every value is a leaf in `output_range`.
+- **Step/turn cap** — backstop against a runaway session. On hit, force-flag whatever's left unresolved rather than letting it spin.
+- **Completion check** — against the Sub-A Harness's own record of scope coverage, not Sub-A's self-report. Before closing a session, the Sub-A Harness checks: does every transaction in scope have a resolved terminal outcome (position / flag / escalation)? If not, it re-prompts with exactly the missing ids — doesn't trust "I'm done."
+- **Persist** the full run (dispatch packet + session transcript + completion report) permanently, keyed by `agent_id`.
+- **Completion report**, derived mechanically from scope coverage:
+
+```json
+{
+  "agent_id": "A-3",
+  "status": "complete",
+  "assigned": 20,
+  "flagged": ["e5f6g7h8"],
+  "escalations": [],
+  "positions_used": ["schedule_e.expenses.repairs", "schedule_e.expenses.utilities"],
+  "unresolved": []
+}
+```
+
+---
+
+## Operator
+
+A single deterministic queue consumer, not a Sub-A. Drains validated outputs from every concurrently-running Sub-A and, for each entry:
+
+1. Matches the `source_infile_path` key against `position_map.json` (tab/file/client already known from dispatch context) → resolves `transaction_id`.
+2. Writes `board_position`, moves the `transaction_id` between board columns.
+3. Appends `{ "by": "agent:A-3", "at": ... }` to `edit_log`, stamps `updated_at`.
+4. On a clash — the same `transaction_id` already resolved by a different concurrent Sub-A — holds it for a conflict check instead of overwriting or crashing.
+
+"Merge conflict" resolution is the Operator's job, not Sub-A's.
 
 ---
 
@@ -140,7 +214,7 @@ Same structure as p2a's initialized board, with columns now populated:
 
 ## Output 2: `position_map.json` (filled)
 
-The skeleton from p2a, now fully populated. Every path that was null is now assigned. This is what downstream steps (human review, p4 Drake entry) actually consume.
+The skeleton from p2a, now fully populated. Every path that was null is now assigned. This is what downstream steps (human review, p4 Drake entry) actually consume. `edit_log` attributes each write to the specific Sub-A that made it.
 
 ```json
 [
@@ -152,7 +226,7 @@ The skeleton from p2a, now fully populated. Every path that was null is now assi
     "source_infile_path": "INCOME.RENTAL_INCOME",
     "board_position": "schedule_e.income.gross_rents",
     "flag": null,
-    "edit_log": [{ "by": "agent", "at": "2026-06-30T10:05:00Z" }],
+    "edit_log": [{ "by": "agent:A-1", "at": "2026-06-30T10:05:00Z" }],
     "confidence": 0.97,
     "note": null,
     "created_at": "2026-06-30T10:00:00Z",
@@ -166,7 +240,7 @@ The skeleton from p2a, now fully populated. Every path that was null is now assi
     "source_infile_path": "RENTAL_PROPERTY_EXPENSES.Internet_and_TV",
     "board_position": "schedule_e.expenses.utilities",
     "flag": "Personal/business split unknown — confirm % with client",
-    "edit_log": [{ "by": "agent", "at": "2026-06-30T10:05:00Z" }],
+    "edit_log": [{ "by": "agent:A-3", "at": "2026-06-30T10:05:00Z" }],
     "confidence": 0.55,
     "note": null,
     "created_at": "2026-06-30T10:00:00Z",
@@ -180,7 +254,7 @@ The skeleton from p2a, now fully populated. Every path that was null is now assi
     "source_infile_path": "INCOME.TOTAL",
     "board_position": null,
     "flag": null,
-    "edit_log": [{ "by": "agent", "at": "2026-06-30T10:05:00Z" }],
+    "edit_log": [{ "by": "agent:A-1", "at": "2026-06-30T10:05:00Z" }],
     "confidence": 1.0,
     "note": "Computed total — no direct tax entry",
     "created_at": "2026-06-30T10:00:00Z",
@@ -191,12 +265,14 @@ The skeleton from p2a, now fully populated. Every path that was null is now assi
 
 ### Field notes
 
-| Field | Description |
-|-------|-------------|
+
+| Field            | Description                                                                       |
+| ---------------- | --------------------------------------------------------------------------------- |
 | `board_position` | Tax form position (e.g. `schedule_e.expenses.utilities`). Null for skipped items. |
-| `flag` | Plain-English explanation of why this item needs attention. Null means no issue. |
-| `edit_log` | Ordered list of edits — each entry is `{ "by": "agent" \| human name, "at": ISO 8601 }`. Append-only. |
-| `note` | Additional context that isn't a flag — e.g. why an item was skipped |
+| `flag`           | Plain-English explanation of why this item needs attention. Null means no issue.  |
+| `edit_log`       | Ordered list of edits — each entry is `{ "by": "agent:A-{n}"                      |
+| `note`           | Additional context that isn't a flag — e.g. why an item was skipped               |
+
 
 ---
 
@@ -204,24 +280,26 @@ The skeleton from p2a, now fully populated. Every path that was null is now assi
 
 Positions use dot-path notation: `<form>.<section>.<line>`.
 
-| Position | Form line | Description |
-|----------|-----------|-------------|
-| `schedule_e.income.gross_rents` | Sch E, line 3 | Gross rents received |
-| `schedule_e.expenses.advertising` | Sch E, line 5 | Advertising |
-| `schedule_e.expenses.insurance` | Sch E, line 9 | Insurance |
-| `schedule_e.expenses.legal` | Sch E, line 10 | Legal / professional fees |
-| `schedule_e.expenses.repairs` | Sch E, line 14 | Repairs |
-| `schedule_e.expenses.supplies` | Sch E, line 15 | Supplies |
-| `schedule_e.expenses.taxes` | Sch E, line 16 | Taxes |
-| `schedule_e.expenses.utilities` | Sch E, line 17 | Utilities |
-| `schedule_e.expenses.depreciation` | Sch E, line 18 | Depreciation |
-| `schedule_e.expenses.other` | Sch E, line 19 | Other expenses |
-| `schedule_c.income.gross_receipts` | Sch C, line 1 | Gross receipts |
-| `schedule_c.expenses.advertising` | Sch C, line 8 | Advertising |
-| `schedule_c.expenses.utilities` | Sch C, line 25 | Utilities |
-| `form_1040.line_6a` | 1040, line 6a | Social Security benefits |
 
-The registry lives in a versioned JSON file. The agent picks from it; if no entry fits, it uses the closest match and notes it for human review.
+| Position                           | Form line      | Description               |
+| ---------------------------------- | -------------- | ------------------------- |
+| `schedule_e.income.gross_rents`    | Sch E, line 3  | Gross rents received      |
+| `schedule_e.expenses.advertising`  | Sch E, line 5  | Advertising               |
+| `schedule_e.expenses.insurance`    | Sch E, line 9  | Insurance                 |
+| `schedule_e.expenses.legal`        | Sch E, line 10 | Legal / professional fees |
+| `schedule_e.expenses.repairs`      | Sch E, line 14 | Repairs                   |
+| `schedule_e.expenses.supplies`     | Sch E, line 15 | Supplies                  |
+| `schedule_e.expenses.taxes`        | Sch E, line 16 | Taxes                     |
+| `schedule_e.expenses.utilities`    | Sch E, line 17 | Utilities                 |
+| `schedule_e.expenses.depreciation` | Sch E, line 18 | Depreciation              |
+| `schedule_e.expenses.other`        | Sch E, line 19 | Other expenses            |
+| `schedule_c.income.gross_receipts` | Sch C, line 1  | Gross receipts            |
+| `schedule_c.expenses.advertising`  | Sch C, line 8  | Advertising               |
+| `schedule_c.expenses.utilities`    | Sch C, line 25 | Utilities                 |
+| `form_1040.line_6a`                | 1040, line 6a  | Social Security benefits  |
+
+
+The registry lives in a versioned JSON file. The orchestrator selects the relevant slice as `output_range` per dispatch; if no entry fits, Sub-A escalates rather than inventing a leaf (see [Sub-Agent A (Sub-A) Behavior](#sub-agent-a-sub-a-behavior)).
 
 ---
 
@@ -240,33 +318,64 @@ Confirmed human assignments carry forward to next year via prior-year pre-fill i
 ## Interface
 
 ```python
-def run(
-    shape: dict,             # shape.json from p2a
-    position_map: dict,      # position_map.json skeleton from p2a
-    board: dict,             # board.json from p2a
+def dispatch(
+    shape: dict,              # full shape.json from p2a
+    board: dict,              # board.json from p2a
+    position_map: list,       # position_map.json skeleton from p2a
     client_id: str,
     tax_year: int,
     entity_type: str,
     state: str | None,
-) -> tuple[dict, dict]:      # (filled board, filled position_map)
+) -> list[DispatchPacket]:    # orchestrator: splits scope across Sub-A instances (A-n)
+
+def assemble(packet: DispatchPacket) -> AgentSession:
+    # Sub-A Harness: small/large branch, returns a ready-to-run Sub-A session
+
+def run_agent(session: AgentSession) -> dict:
+    # Sub-A (A-n): returns flat {source_infile_path: position} map
+
+def apply(
+    agent_output: dict,
+    agent_id: str,
+    board: dict,
+    position_map: list,
+) -> tuple[dict, list]:        # operator: resolve + write, returns updated (board, position_map)
 ```
 
 ---
 
 ## Build Sequence
 
-1. **Agent + system prompt** — takes shape + board, calls `assign` for every path
-2. **`assign` tool handler** — validates path exists in board, moves it, records position metadata
-3. **`lookup_tax_rule` tool stub** — returns mock data first; wire to p2c when ready
-4. **`derive_position_map(board)`** — deterministic transform from filled board → position_map.json
-5. **Position registry JSON** — static file, Schedule E + C lines to start
-6. **Human override write-back** — update position_map + client memory on human edits
+1. **Dispatch packet schema + `agent_id` issuance** — orchestrator splits shape into scoped ranges, assigns ascending `A-n`
+2. **Sub-A Harness Assemble** — small/large branch, two-phase relevance pass for large shapes
+3. **Sub-A prompt + flat-map output parsing** — no tool-call side effects
+4. **Operator** — resolve `source_infile_path` → `transaction_id`, write, move columns, append `edit_log`, clash-holding for concurrent writes
+5. **Step/turn cap + completion check** — mechanical, against scope coverage, not Sub-A self-report
+6. **Run persistence** — packet + session transcript + completion report, permanent, keyed by `agent_id`
+7. **Position registry JSON** — static file, Schedule E + C lines to start
+8. **Human override write-back** — update `position_map` + client memory on human edits
+9. `**lookup_tax_rule` integration** — deferred; added once the treatment-vs-fact ambiguity heuristic is defined
+
+---
+
+## Open Questions
+
+Unresolved from the current Sub-A Harness design — none of these are decided yet:
+
+1. **Confidence encoding** — the flat map example only carries a position, no confidence field. Needs a shape decision (e.g. value becomes `{ "position": ..., "confidence": ... }` instead of a bare string).
+2. **Flag/escalation encoding** — a bare `path: position` map has no obvious way to express "can't resolve this." Needs a convention (special sentinel value, separate list alongside the map, `null` position + reason field?).
+3. **Streaming vs. single blob** — the prior tool-call-based harness streamed validated writes to the Operator as they happened, so a crash mid-session lost nothing. Unclear whether the flat-map output is still incremental (partial map per turn) or one full blob at session end.
+4. **Escalation retry bound** — if a broader taxonomy slice still doesn't fit after escalation, what's the terminal state? Never answered.
 
 ---
 
 ## Non-Goals
 
-- No value access — agent never reads amounts from 4_clean.json
-- No UI — UI consumes position_map.json as input
+- No value access — Sub-A never reads amounts from `4_clean.json`
+- No UI — UI consumes `position_map.json` as input
 - No Drake entry — that is p4
 - No splitting math — if a split is needed (e.g. 80/20 personal/business), it is flagged and resolved in human review; p2b only notes that a split is required
+- No `lookup_tax_rule` in this version — deferred (see [Build Sequence](#build-sequence))
+- No rubric-based confidence derivation — Sub-A self-reports, Sub-A Harness does only mechanical accept/reject
+- No cross-Sub-A memory mid-run — Sub-A instances don't see each other's in-flight decisions during the same run
+
