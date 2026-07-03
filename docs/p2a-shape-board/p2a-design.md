@@ -154,10 +154,12 @@ expense"). The grouping *is* the signal — so p2a must not flatten it.
 
 ### ② init_position_map — identity + null skeleton
 
-One record per leaf path. Every assignment field (`board_position`, `flag`,
-`confidence`, `note`) is `null`; `edit_log` is `[]`; `created_at`/`updated_at`
-stamped now. `source_tab` is the first tree level; `source_infile_path` is the
-normalized dot-path **below** the tab.
+One record per leaf path. Every assignment field (`board_position`, `flag_type`,
+`flag_description`, `confidence`, `note`) is `null`; `edit_log` is `[]`;
+`created_at`/`updated_at` stamped now. `source_tab` is the first tree level;
+`source_infile_path` is the normalized dot-path **below** the tab. (p2b sets
+`flag_type` to one of `conflict` / `requires_more_information` / `other` when it
+flags an item — see [p2b](../p2b-transaction-categorization/p2b-design.md).)
 
 ```json
 {
@@ -165,7 +167,7 @@ normalized dot-path **below** the tab.
   "client_id": "mike-a", "source_file_name": "mike-a.xlsx",
   "source_tab": "Expenses",
   "source_infile_path": "RENTAL_PROPERTY_EXPENSES.Internet_and_TV",
-  "board_position": null, "flag": null, "confidence": null, "note": null,
+  "board_position": null, "flag_type": null, "flag_description": null, "confidence": null, "note": null,
   "edit_log": [],
   "created_at": "2026-06-30T10:00:00Z", "updated_at": "2026-06-30T10:00:00Z"
 }

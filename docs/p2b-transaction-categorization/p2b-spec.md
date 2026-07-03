@@ -87,11 +87,13 @@ the sheet, it never enumerates ids.
 The Harness then measures the size of the full shape and branches:
 
 - **Small shape** → dump the whole shape into the Sub-A's context, one pass, full categorization output in one go.
-- **Large shape** → two-phase:
-  1. Sub-A does a high-level pass over top-level sections only, to decide what's relevant to its assigned scope.
-  2. Sub-A is then fed just those sections for the real categorization decisions.
+- **Large shape** → **skim, then page**:
+  1. Sub-A does a high-level pass over the whole shape's top-level sections to mark what's relevant to its assigned scope.
+  2. The Harness then **pages** the relevant shape into size-capped chunks and feeds one page per turn — mechanical truncation at section boundaries, not a relevance or meaning judgment.
 
-This keeps context proportional to what a Sub-A actually needs, without asking the orchestrator to pre-judge relevance.
+**Working memory as a per-turn input.** On **every** turn — each page above, *and* every completion-check re-prompt — the Harness feeds Sub-A its working-memory file (`p2b-memory.md`, per-agent) as input, and writes back the updated memory Sub-A returns so it becomes the next turn's input. It's Sub-A's own read→update→carry-forward loop: notes-to-future-self about settled patterns, so a later turn reuses a decision instead of re-reasoning it. The Harness only threads the file; it never authors it. Memory is a hint scratchpad only — never a writer of `board.json`/`position_map.json`. A genuinely single-turn run never needs it.
+
+This keeps context proportional to a single page — never the sheet's leaf count — without asking the orchestrator to pre-judge relevance. Division of labor: the Harness assembles, pages, and threads memory; Sub-A thinks and owns the memory.
 
 ---
 
@@ -99,11 +101,17 @@ This keeps context proportional to what a Sub-A actually needs, without asking t
 
 Sub-A works top-down through whatever slice of the shape it's been given. Parent groupings carry strong signal — if the parent says `RENTAL_PROPERTY_EXPENSES`, every child in that group is presumptively a Schedule E expense unless there's a reason to deviate (personal-use signal, capital expenditure, etc.).
 
-For every transaction in its scope, Sub-A resolves to exactly one of:
+For every transaction in its scope, Sub-A emits **one uniform outcome object** —
+always the same three fields, `{ position, flag_type, flag_description }`:
 
-- a **position** from the [Position Registry](#position-registry) — the full registry, not a scoped slice,
-- a **flag** — genuine ambiguity within the registry (e.g. personal/business split unknown). Goes to human review.
-- an **escalation** — nothing in the registry fits at all. Since Sub-A already sees the entire registry, this can no longer mean "the scope was too narrow" — it signals a genuine taxonomy gap. It goes to human review for a registry update (or `lookup_tax_rule`/p2c once that exists), not back to the Orchestrator — the Orchestrator has nothing broader to hand over.
+- **`position`** — a [Position Registry](#position-registry) dot-path (the full registry, not a scoped slice), or `null` when Sub-A can't commit to one.
+- **`flag_type`** — `null` for a clean position, otherwise **exactly one of three**:
+  - **`conflict`** — more than one registry position is defensible, or two resolvers disagree (also what the Operator's clash-holding raises). Human picks.
+  - **`requires_more_information`** — a missing client fact would settle it (e.g. personal/business split %). Goes to human review to gather it.
+  - **`other`** — anything else, **including the old "escalation"**: nothing in the entire registry fits — a genuine taxonomy gap (→ registry update / `lookup_tax_rule`/p2c) — not back to the Orchestrator, which has nothing broader to hand over.
+- **`flag_description`** — plain-English detail; `null` exactly when `flag_type` is `null`.
+
+There is **no separate "escalation" outcome** — a taxonomy gap is a flag with `flag_type: "other"`. Two outcomes total: a clean position, or a typed flag (which may still carry a best-guess `position`).
 
 `lookup_tax_rule` (p2c) is **deferred** — not part of this version. It will be added once there's a clear heuristic for when a citation would change the answer (treatment ambiguity) versus when only a client fact would (factual ambiguity).
 
@@ -111,20 +119,20 @@ For every transaction in its scope, Sub-A resolves to exactly one of:
 
 ## Sub-Agent A Output Format
 
-Sub-A's entire output is one flat JSON map — no side-effecting tool calls:
+Sub-A's entire output is one flat JSON map, one uniform outcome object per key — no side-effecting tool calls:
 
 ```json
 {
-  "RENTAL_PROPERTY_EXPENSES.Internet_and_TV": "schedule_e.expenses.utilities",
-  "RENTAL_PROPERTY_EXPENSES.Insurance": "schedule_e.expenses.insurance"
+  "RENTAL_PROPERTY_EXPENSES.Internet_and_TV": { "position": "schedule_e.expenses.utilities", "flag_type": "requires_more_information", "flag_description": "Personal/business split unknown — confirm % with client" },
+  "RENTAL_PROPERTY_EXPENSES.Insurance":       { "position": "schedule_e.expenses.insurance", "flag_type": null, "flag_description": null }
 }
 ```
 
 - **Key** — `source_infile_path` only, no tab/file/client prefix (the Operator already knows tab/file/client from the dispatch context).
-- **Value** — the full dot-path from the [Position Registry](#position-registry).
-- Batching is implicit: multiple keys sharing one value in the same blob is the group decision. There is no separate `assign_group` call or `exclude` param — the old `assign` / `assign_group` tool split is dropped entirely.
+- **Value** — the `{ position, flag_type, flag_description }` object (see [Sub-Agent A Behavior](#sub-agent-a-sub-a-behavior)); `position` is a full dot-path from the [Position Registry](#position-registry).
+- Batching is implicit: multiple keys sharing one identical value object in the same blob is the group decision. There is no separate `assign_group` call or `exclude` param — the old `assign` / `assign_group` tool split is dropped entirely.
 
-See [Open Questions](#open-questions) — confidence, flag, and escalation don't yet have a defined place in this flat-map shape.
+Confidence is the one field still unsettled — see [Open Questions](#open-questions).
 
 ---
 
@@ -132,8 +140,8 @@ See [Open Questions](#open-questions) — confidence, flag, and escalation don't
 
 - **Validate** every Sub-A output key resolves to a `transaction_id` within this dispatch's scope (the sheet-derived `scope_ledger`), and every value is a leaf in the Position Registry.
 - **Step/turn cap** — backstop against a runaway session. On hit, force-flag whatever's left unresolved rather than letting it spin.
-- **Completion check** — against the Sub-A Harness's own record of scope coverage, not Sub-A's self-report. Before closing a session, the Sub-A Harness checks: does every transaction in scope have a resolved terminal outcome (position / flag / escalation)? If not, it re-prompts with exactly the missing ids — doesn't trust "I'm done."
-- **Persist** the full run (dispatch packet + session transcript + completion report) permanently, keyed by `agent_id`. The transcript is an **append-only array, one entry per turn** — each entry keeps the ids it was asked to resolve that turn and why a re-prompt happened, not just the Sub-A's raw output — so a multi-turn session is fully reconstructable, not just its final state.
+- **Completion check** — against the Sub-A Harness's own record of scope coverage, not Sub-A's self-report. Before closing a session, the Sub-A Harness checks: does every transaction in scope have a resolved terminal outcome (a position, or a typed flag)? If not, it re-prompts with exactly the missing ids — doesn't trust "I'm done."
+- **Persist** the full run (dispatch packet + session transcript + completion report + `memory.md` snapshot on any multi-turn run) permanently, keyed by `agent_id`. The transcript is an **append-only array, one entry per turn** — each entry keeps the ids it was asked to resolve that turn, why a re-prompt happened, and `memory_after` (the working-memory text after that turn = the next turn's input, so its growth is visible in the log), not just the Sub-A's raw output — so a multi-turn session is fully reconstructable, not just its final state.
 - **Completion report**, derived mechanically from scope coverage:
 
 ```json
@@ -141,8 +149,7 @@ See [Open Questions](#open-questions) — confidence, flag, and escalation don't
   "agent_id": "A-3",
   "status": "complete",
   "assigned": 20,
-  "flagged": ["e5f6g7h8"],
-  "escalations": [],
+  "flagged": [{ "id": "e5f6g7h8", "flag_type": "requires_more_information" }],
   "positions_used": ["schedule_e.expenses.repairs", "schedule_e.expenses.utilities"],
   "unresolved": []
 }
@@ -223,7 +230,8 @@ The skeleton from p2a, now fully populated. Every path that was null is now assi
     "source_tab": "Income",
     "source_infile_path": "INCOME.RENTAL_INCOME",
     "board_position": "schedule_e.income.gross_rents",
-    "flag": null,
+    "flag_type": null,
+    "flag_description": null,
     "edit_log": [{ "by": "agent:A-1", "at": "2026-06-30T10:05:00Z" }],
     "confidence": 0.97,
     "note": null,
@@ -237,7 +245,8 @@ The skeleton from p2a, now fully populated. Every path that was null is now assi
     "source_tab": "Expenses",
     "source_infile_path": "RENTAL_PROPERTY_EXPENSES.Internet_and_TV",
     "board_position": "schedule_e.expenses.utilities",
-    "flag": "Personal/business split unknown — confirm % with client",
+    "flag_type": "requires_more_information",
+    "flag_description": "Personal/business split unknown — confirm % with client",
     "edit_log": [{ "by": "agent:A-3", "at": "2026-06-30T10:05:00Z" }],
     "confidence": 0.55,
     "note": null,
@@ -251,7 +260,8 @@ The skeleton from p2a, now fully populated. Every path that was null is now assi
     "source_tab": "Income",
     "source_infile_path": "INCOME.TOTAL",
     "board_position": null,
-    "flag": null,
+    "flag_type": null,
+    "flag_description": null,
     "edit_log": [{ "by": "agent:A-1", "at": "2026-06-30T10:05:00Z" }],
     "confidence": 1.0,
     "note": "Computed total — no direct tax entry",
@@ -266,10 +276,11 @@ The skeleton from p2a, now fully populated. Every path that was null is now assi
 
 | Field            | Description                                                                       |
 | ---------------- | --------------------------------------------------------------------------------- |
-| `board_position` | Tax form position (e.g. `schedule_e.expenses.utilities`). Null for skipped items. |
-| `flag`           | Plain-English explanation of why this item needs attention. Null means no issue.  |
-| `edit_log`       | Ordered list of edits — each entry is `{ "by": "agent:A-{n}"                      |
-| `note`           | Additional context that isn't a flag — e.g. why an item was skipped               |
+| `board_position`  | Tax form position (e.g. `schedule_e.expenses.utilities`). Null for skipped items. |
+| `flag_type`       | `null` (no issue) or one of `conflict` / `requires_more_information` / `other`.    |
+| `flag_description`| Plain-English detail of the flag. Null exactly when `flag_type` is null.           |
+| `edit_log`        | Ordered list of edits — each entry is `{ "by": "agent:A-{n}"                       |
+| `note`            | Additional context that isn't a flag — e.g. why an item was skipped                |
 
 
 ---
@@ -297,7 +308,7 @@ Positions use dot-path notation: `<form>.<section>.<line>`.
 | `form_1040.line_6a`                | 1040, line 6a  | Social Security benefits  |
 
 
-The registry lives in a versioned JSON file. Every Sub-A sees the entire registry, every dispatch — no per-dispatch narrowing; if no entry fits, Sub-A escalates rather than inventing a leaf (see [Sub-Agent A (Sub-A) Behavior](#sub-agent-a-sub-a-behavior)).
+The registry lives in a versioned JSON file. Every Sub-A sees the entire registry, every dispatch — no per-dispatch narrowing; if no entry fits, Sub-A flags `flag_type: "other"` rather than inventing a leaf (see [Sub-Agent A (Sub-A) Behavior](#sub-agent-a-sub-a-behavior)).
 
 ---
 
@@ -307,7 +318,7 @@ After p2b runs, a human reviews `position_map.json` via the UI. For each item th
 
 - **Accept** — no change to `edit_log`
 - **Override position** — update `board_position`; append `{ "by": "shannon", "at": "..." }` to `edit_log`
-- **Resolve a flag** — clear `flag`; append to `edit_log`
+- **Resolve a flag** — clear `flag_type` + `flag_description`; append to `edit_log`
 
 Confirmed human assignments carry forward to next year via prior-year pre-fill in p2a.
 
@@ -330,7 +341,7 @@ def assemble(packet: DispatchPacket) -> AgentSession:
     # Sub-A Harness: small/large branch, returns a ready-to-run Sub-A session
 
 def run_agent(session: AgentSession) -> dict:
-    # Sub-A (A-n): returns flat {source_infile_path: position} map
+    # Sub-A (A-n): returns flat {source_infile_path: {position, flag_type, flag_description}} map
 
 def apply(
     agent_output: dict,
@@ -345,7 +356,7 @@ def apply(
 ## Build Sequence
 
 1. **Dispatch packet schema + `agent_id` issuance** — orchestrator emits one packet per sheet (`source_tab`), assigns ascending `A-n`
-2. **Sub-A Harness Assemble** — resolve scope from `position_map` by sheet, then small/large branch, two-phase relevance pass for large shapes
+2. **Sub-A Harness Assemble** — resolve scope from `position_map` by sheet, then small/large branch; for large shapes skim for relevance, then page the shape one chunk per turn with `p2b-memory.md` threaded across pages
 3. **Sub-A prompt + flat-map output parsing** — no tool-call side effects
 4. **Operator** — resolve `source_infile_path` → `transaction_id`, write, move columns, append `edit_log`, clash-holding for concurrent writes
 5. **Step/turn cap + completion check** — mechanical, against scope coverage, not Sub-A self-report
@@ -358,12 +369,12 @@ def apply(
 
 ## Open Questions
 
-Unresolved from the current Sub-A Harness design — none of these are decided yet:
+Remaining unknowns (the flag/escalation encoding is now **decided** — see below):
 
-1. **Confidence encoding** — the flat map example only carries a position, no confidence field. Needs a shape decision (e.g. value becomes `{ "position": ..., "confidence": ... }` instead of a bare string).
-2. **Flag/escalation encoding** — a bare `path: position` map has no obvious way to express "can't resolve this." Needs a convention (special sentinel value, separate list alongside the map, `null` position + reason field?).
+1. **Confidence encoding** — the value object is `{ position, flag_type, flag_description }` and carries no confidence; `position_map` still has a `confidence` column from p2a. Open: does Sub-A emit a 4th field, or does confidence stay a p2a/human-derived column p2b leaves untouched?
+2. **Flag/escalation encoding — DECIDED.** The map value is a uniform `{ position, flag_type, flag_description }` object; `flag_type ∈ {conflict, requires_more_information, other}` or `null`. Escalation is folded in as `flag_type: "other"` — no separate outcome. (Kept here for traceability; no longer open.)
 3. **Streaming vs. single blob** — the prior tool-call-based harness streamed validated writes to the Operator as they happened, so a crash mid-session lost nothing. Unclear whether the flat-map output is still incremental (partial map per turn) or one full blob at session end.
-4. **Escalation terminal state** — now that Sub-A always sees the full registry, an escalation means a genuine taxonomy gap, not a narrow scope. Does it sit in a holding queue for a registry maintainer, auto-open a `lookup_tax_rule`/p2c ticket, or fall to ordinary human review? Never answered.
+4. **Flag terminal routing** — a `flag_type: "other"` (taxonomy gap) goes to human review for a registry update; which *queue* it lands in (registry maintainer vs auto-opened `lookup_tax_rule`/p2c ticket vs ordinary review) is the only piece still open — the encoding is settled.
 
 ---
 
