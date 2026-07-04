@@ -1,0 +1,83 @@
+[
+  {
+    "turn": 1,
+    "input_ids": [
+      "0edbc374",
+      "29d04a8c",
+      "725e219f",
+      "7bb90d54",
+      "4d6ef363",
+      "ec141648",
+      "fa3cd01d",
+      "0569cae9",
+      "09764d88",
+      "3c5022c7",
+      "632a29b5",
+      "71c7a47f"
+    ],
+    "reprompt_reason": null,
+    "output": {
+      "Repairs_tools_and_parts.Internet_and_TV": {
+        "position": "schedule_e.expenses.repairs",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "Repairs_tools_and_parts.Water_Sewer_Garbage": {
+        "position": "schedule_e.expenses.repairs",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "Repairs_tools_and_parts.Idaho_Power": {
+        "position": "schedule_e.expenses.repairs",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "Repairs_tools_and_parts.Intermountain_Gas": {
+        "position": "schedule_e.expenses.repairs",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "Repairs_tools_and_parts.Lawn_Maint": {
+        "position": "schedule_e.expenses.repairs",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "Repairs_tools_and_parts.Cleaning": {
+        "position": "schedule_e.expenses.repairs",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "Repairs_tools_and_parts.Other_Maint": {
+        "position": "schedule_e.expenses.repairs",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "Repairs_tools_and_parts.Irrigation": {
+        "position": "schedule_e.expenses.repairs",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "Repairs_tools_and_parts.Supplies": {
+        "position": "schedule_e.expenses.repairs",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "Repairs_tools_and_parts.Homeowners_Insurance": {
+        "position": "schedule_e.expenses.insurance",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "Repairs_tools_and_parts.Property_Taxes": {
+        "position": "schedule_e.expenses.taxes",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "TOTAL_RENTAL_PROPERTY_EXPENSES": {
+        "position": null,
+        "flag_type": null,
+        "flag_description": null
+      }
+    },
+    "memory_after": null
+  }
+]

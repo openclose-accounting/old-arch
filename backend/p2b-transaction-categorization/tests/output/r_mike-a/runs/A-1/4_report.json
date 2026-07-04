@@ -1,0 +1,12 @@
+{
+  "agent_id": "A-1",
+  "status": "complete",
+  "assigned": 4,
+  "turns": 1,
+  "flagged": [],
+  "positions_used": [
+    "form_1040.line_6a",
+    "schedule_e.income.gross_rents"
+  ],
+  "unresolved": []
+}

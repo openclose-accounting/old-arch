@@ -28,6 +28,68 @@ back*. Extraction is p1; restructure + identity + init is p2a.
 
 ---
 
+## Implementation status — this design is built
+
+Everything below is implemented at `backend/p2b-transaction-categorization/`,
+not just designed. Role → module, one file per role (mirrors p2a's plain
+dataclass / pure-function style, no framework):
+
+| Role                 | Module                            | Key entry points |
+| -------------------- | ---------------------------------- | ----------------- |
+| Position Registry    | `categorize/registry.py`           | `load_registry()`, `Registry.is_leaf()`, `.as_prompt_text()` |
+| Orchestrator         | `categorize/orchestrator.py`       | `dispatch()` |
+| Sub-A Harness        | `categorize/harness.py`             | `derive_scope()`, `assemble()`, `page_shape()`, `validate_output()`, `completion_check()`, `cap_hit()`, `force_flag_remaining()`, `build_report()`, `persist_run()` |
+| Sub-Agent A          | `categorize/agent.py`               | `run_agent()` — dispatches to `ai_agent()` / `openai_agent()` / `heuristic_agent()` by `backend=` |
+| Working memory       | `categorize/memory.py`             | `read_memory()`, `write_memory()`, `snapshot_memory()` |
+| Operator             | `categorize/operator.py`           | `apply()`, `finalize()` |
+| Orchestration spine  | `categorize/pipeline.py`           | `run()` (in-memory), `run_and_persist()` (+ disk) |
+| CLI                  | `run.py`                           | `--shape/--map/--board --client --year --entity --state --backend` |
+
+**The four spec Open Questions are resolved** (see
+[Open questions carried from the spec](#open-questions-carried-from-the-spec)
+for the per-question detail):
+
+1. **Confidence** — Sub-A's value object stays the 3-field
+   `{position, flag_type, flag_description}`; `position_map`'s `confidence`
+   column is left untouched by p2b (null unless a human sets it).
+2. **Flag/escalation encoding** — already decided pre-build, unchanged.
+3. **Streaming granularity** — the Operator drains and writes **once per
+   Sub-A turn** (not per-key, not once at the very end of the whole run) —
+   turn-level crash safety, matching `3_transcript.json`'s per-turn `output`.
+4. **Escalation terminal state** — moot; folded into `flag_type: "other"`.
+
+**One convention added during the build, not in the original spec text:**
+Sub-A's 3-field outcome object has no room for a `note` (e.g. "Computed total
+— no direct tax entry" from the worked example below). Rather than the
+Operator pattern-matching label suffixes like `.TOTAL` (fragile — a different
+client's sheet may name a computed row anything), **the Operator treats
+`position: null, flag_type: null` as a self-describing clean-skip signal**
+and writes a generic `note: "Agent-determined skip — no tax position
+applies"`. See `operator.py`'s `_write_record()`.
+
+**Backends.** `agent.py` supports three, selected via `backend=`:
+`ai` (real Anthropic call, `ANTHROPIC_API_KEY` from the repo-root `.env`),
+`openai` (any OpenAI-compatible endpoint, stdlib `urllib` only), and
+`heuristic` (deterministic, no network — implements the worked example's
+label-matching patterns). **Every unit test runs against `backend="heuristic"`**,
+plus an `agent_fn` override hook on `pipeline.run()` for the handful of
+scenarios the heuristic can't naturally produce (e.g. a self-report-done-but-
+unresolved turn) — no test ever needs an API key.
+
+**Output location differs from the tree below.** The persistence layout
+further down (`## Phase outputs on disk`) matches this doc's original
+`output/<client_id>/<tax_year>/p2b/` framing, but the actual build instead
+mirrors **p1's** local convention: `run_and_persist()`'s default `OUTPUT` is
+`backend/p2b-transaction-categorization/tests/output/`, and each run's folder
+is named `r_<client_id>` (e.g. `tests/output/r_mike-a/`) — same as p1's
+`tests/output/r_<file-stem>/`. A real, committed example generated from p1's
+actual `mike-a` fixture (chained through p1 → p2a → p2b) lives at
+`backend/p2b-transaction-categorization/tests/output/r_mike-a/`. Swap
+`output/<client_id>/<tax_year>/p2b/` for `tests/output/r_<client_id>/`
+wherever it appears below.
+
+---
+
 ## The seam p2b owns — p2a → p2b (input contract)
 
 p2b's inputs **are** p2a's three outputs, unchanged, plus the four context
@@ -304,37 +366,58 @@ Nothing p2a produced had to be re-derived — p2b only moved and filled.
 The spec requires every run — dispatch packet, full session transcript,
 completion report — persisted **permanently, keyed by `agent_id`** (that's what
 makes `edit_log` attribution traceable). Like p1's numbered phase outputs, p2b
-writes an ordered set of artifacts, and the **Operator's two files are last**:
+writes an ordered set of artifacts, and the **Operator's two files are last**.
+As built, the folder is `tests/output/r_<client_id>/` (p1's own convention —
+see [Implementation status](#implementation-status--this-design-is-built));
+`A-1`/`A-2` below are p2b's two Sub-Agent A instances for mike-a, one per sheet
+(`A-1` = `Income`, `A-2` = `Expenses` — see the Orchestrator trace further
+down, ["① Orchestrator"](#full-role-output-trace-mike-a)):
 
 ```
-output/<client_id>/<tax_year>/p2b/
-  1_dispatch.json              ← Orchestrator: all packets for the run
-  runs/A-1/2_session.json      ← Sub-A Harness: assembled session (Assemble output)
-  runs/A-1/3_transcript.json   ← Sub-Agent A: array of turns (append-only), each with input_ids + reprompt_reason + output + memory_after (memory state after the turn = next turn's input)
-  runs/A-1/4_report.json       ← Sub-A Harness: completion report
-  runs/A-1/memory.md           ← Sub-Agent A: working-memory snapshot (any multi-turn run)
-  runs/A-2/2_session.json
+tests/output/r_mike-a/
+  1_dispatch.json              ← Orchestrator's one output for the whole run: every
+                                  DispatchPacket issued (sub_agent_id, sheet, shape,
+                                  notes) — the record of who was assigned what.
+  runs/A-1/2_session.json      ← Sub-A Harness's Assemble output for A-1 (Income):
+                                  the ready-to-run session — assembled_context, mode
+                                  (small/large), caps, and the scope_ledger the
+                                  completion check runs against.
+  runs/A-1/3_transcript.json   ← Sub-Agent A's (A-1's) own turn-by-turn output: an
+                                  append-only array, one entry per turn — input_ids,
+                                  reprompt_reason (null unless the Harness had to
+                                  re-prompt), the raw categorization output, and
+                                  memory_after (null unless A-1 wrote memory that turn).
+  runs/A-1/4_report.json       ← Sub-A Harness's completion report for A-1, derived
+                                  mechanically from scope coverage (never from A-1's
+                                  self-report of "done").
+  runs/A-1/memory.md           ← Sub-Agent A's (A-1's) working-memory snapshot — only
+                                  written if A-1 ever wrote to workspace/A-1/p2b-memory.md
+                                  (i.e. any turn resolved a flag/exception worth a note
+                                  to its future self); absent for an all-clean single turn.
+  runs/A-2/2_session.json      ← same as above, for A-2 (Expenses).
   runs/A-2/3_transcript.json
   runs/A-2/4_report.json
   runs/A-2/memory.md
-  5_board.json                 ← Operator: filled board   (FINAL)
-  5_position_map.json          ← Operator: filled map      (FINAL)
+  5_board.json                 ← Operator's filled board (FINAL) — every transaction_id
+                                  moved out of unassigned into its tax-form/flagged/skip
+                                  column; status: "agent_complete".
+  5_position_map.json          ← Operator's filled position_map (FINAL) — every record's
+                                  board_position/flag_type/flag_description/note/edit_log
+                                  written; what human review and p4 (Drake) consume next.
 ```
 
-The **live** memory the agent reads/writes each turn lives under
+The **live** memory each agent reads/writes every turn lives under
 `backend/p2b-transaction-categorization/workspace/A-n/p2b-memory.md`; `runs/A-n/memory.md`
 above is its immutable end-of-run snapshot, kept for the trace.
 
-
-| #   | Written by    | Artifact                                          | One per     |
-| --- | ------------- | ------------------------------------------------- | ----------- |
-| 1   | Orchestrator  | `1_dispatch.json`                                 | run         |
-| 2   | Sub-A Harness | `2_session.json`                                  | Sub-A       |
-| 3   | Sub-Agent A   | `3_transcript.json` — turns, append-only, each with `memory_after` | Sub-A       |
-| —   | Sub-Agent A   | `memory.md` — end-of-run memory snapshot (multi-turn runs) | Sub-A      |
-| 4   | Sub-A Harness | `4_report.json`                                   | Sub-A       |
-| 5   | Operator      | `5_board.json` + `5_position_map.json`            | run (final) |
-
+| #   | Written by    | Artifact                                          | One per     | What it captures |
+| --- | ------------- | -------------------------------------------------- | ----------- | ----------------- |
+| 1   | Orchestrator  | `1_dispatch.json`                                  | run         | Every packet issued this run — who (`agent_id`) got which sheet, with what notes/instructions. |
+| 2   | Sub-A Harness | `2_session.json`                                   | Sub-A       | That agent's assembled session — Assemble's output (mode, context, caps, scope). |
+| 3   | Sub-Agent A   | `3_transcript.json` — turns, append-only, each with `memory_after` | Sub-A | That agent's own turn-by-turn log — what it was asked, what it returned, and why a re-prompt happened (if it did). |
+| —   | Sub-Agent A   | `memory.md` — end-of-run memory snapshot (multi-turn runs) | Sub-A | That agent's working-memory scratchpad at run end — settled patterns it carried across turns. |
+| 4   | Sub-A Harness | `4_report.json`                                    | Sub-A       | The Harness's own mechanical completion report — coverage-derived, not self-reported. |
+| 5   | Operator      | `5_board.json` + `5_position_map.json`             | run (final) | The only two files anything downstream (human review, p4) actually reads. |
 
 The full trace below walks these artifacts for mike-a, in order.
 
@@ -593,31 +676,43 @@ treatment-vs-fact ambiguity heuristic exists.
 
 ## Open questions carried from the spec
 
-These are unresolved in the flat-map design and intentionally **not** decided
-here (see [spec Open Questions](./p2b-spec.md#open-questions)):
+All four are now resolved (see
+[Implementation status](#implementation-status--this-design-is-built));
+#5 (memory scope & lifetime) remains genuinely open. Kept here for
+traceability against [spec Open Questions](./p2b-spec.md#open-questions):
 
-1. **Confidence encoding** — `position_map` keeps a `confidence` slot (from p2a),
-  but the Sub-A value object is now `{ position, flag_type, flag_description }` and
-   does **not** carry confidence. Open: does Sub-A start emitting a 4th field, or does
-   confidence stay a p2a/human-derived column p2b leaves untouched?
+1. **Confidence encoding — RESOLVED: left untouched.** `position_map` keeps
+  its `confidence` slot from p2a; the Sub-A value object stays the 3-field
+   `{ position, flag_type, flag_description }` and never carries confidence.
+   p2b does not write this column — it stays null unless a human sets it in
+   review. No rubric-based derivation was added (matches the spec's
+   Non-Goals). Implemented as-is in `operator.py` (never touches `confidence`).
 2. **Flag/escalation encoding — DECIDED.** The map value is a uniform object
   `{ position, flag_type, flag_description }`; `flag_type ∈ {conflict,
    requires_more_information, other}` or `null`. Escalation is no longer a distinct
    outcome — a taxonomy gap is `flag_type: "other"`. See
    [Sub-Agent A](#sub-agent-a--100-of-the-thinking-0-of-the-writing).
-3. **Streaming vs. single blob** — is the map incremental per turn (crash-safe,
-  like the old tool-call harness) or one blob at session end?
+3. **Streaming vs. single blob — RESOLVED: per-turn, not per-key or
+  end-of-run.** The Operator drains and applies **once per Sub-A turn** — a
+   turn's whole output map is validated and written together, then the next
+   turn starts. This gives turn-level crash safety (matches
+   `3_transcript.json`'s one-entry-per-turn shape) without building real
+   token/key-level streaming machinery. Implemented in `pipeline.py`'s
+   `_run_one_agent()` loop: `operator.apply()` is called once per iteration
+   of the `while True:`, right after that turn's `validate_output()`.
 4. **Escalation terminal state — folded in.** Escalation is gone as a separate
   outcome (now `flag_type: "other"`); a taxonomy-gap flag routes to human review for
    a registry update (or `lookup_tax_rule`/p2c). The only residual question is *which*
    review queue, not how it's encoded.
-5. **Memory scope & lifetime** — `p2b-memory.md` is per-Sub-A (per sheet) and
-  discarded after the run's snapshot. Open: should learned patterns ever outlive a
-   single Sub-A — shared across sheets of the same client, or seeded from a prior
-   client's run as a starting heuristic — or does cross-run reuse belong to the
-   Position Registry / orchestrator instructions instead, keeping memory strictly a
-   within-run scratchpad? (Defaulting to within-run only until there's a reason not
-   to.)
+5. **Memory scope & lifetime — still open.** `p2b-memory.md` is per-Sub-A
+  (per sheet) and discarded after the run's snapshot (as built:
+   `workspace/A-n/p2b-memory.md`, snapshotted to `runs/A-n/memory.md`). Open:
+   should learned patterns ever outlive a single Sub-A — shared across sheets
+   of the same client, or seeded from a prior client's run as a starting
+   heuristic — or does cross-run reuse belong to the Position Registry /
+   orchestrator instructions instead, keeping memory strictly a within-run
+   scratchpad? (Defaulting to within-run only until there's a reason not to
+   — nothing in the current build reads memory across agents or runs.)
 
 ---
 

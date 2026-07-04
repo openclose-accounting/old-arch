@@ -1,0 +1,13 @@
+{
+  "agent_id": "A-2",
+  "status": "complete",
+  "assigned": 12,
+  "turns": 1,
+  "flagged": [],
+  "positions_used": [
+    "schedule_e.expenses.insurance",
+    "schedule_e.expenses.repairs",
+    "schedule_e.expenses.taxes"
+  ],
+  "unresolved": []
+}

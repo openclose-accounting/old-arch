@@ -1,0 +1,29 @@
+{
+  "source_file_name": "mike-a.xlsx",
+  "client_id": "mike-a",
+  "tax_year": 2024,
+  "status": "pending",
+  "columns": {
+    "unassigned": [
+      "edcc7bc2",
+      "d5c381c4",
+      "0b495611",
+      "3091ea30",
+      "0edbc374",
+      "29d04a8c",
+      "725e219f",
+      "7bb90d54",
+      "4d6ef363",
+      "ec141648",
+      "fa3cd01d",
+      "0569cae9",
+      "09764d88",
+      "3c5022c7",
+      "632a29b5",
+      "71c7a47f"
+    ],
+    "flagged": [],
+    "skip": []
+  },
+  "generated_at": "2026-07-04T10:06:31+00:00"
+}

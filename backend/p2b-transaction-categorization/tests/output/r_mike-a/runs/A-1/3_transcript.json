@@ -1,0 +1,35 @@
+[
+  {
+    "turn": 1,
+    "input_ids": [
+      "edcc7bc2",
+      "d5c381c4",
+      "0b495611",
+      "3091ea30"
+    ],
+    "reprompt_reason": null,
+    "output": {
+      "table_1.SOCIAL_SECURITY": {
+        "position": "form_1040.line_6a",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "table_1.REAL_ESTATE_1099": {
+        "position": "schedule_e.income.gross_rents",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "table_1.RENTAL_INCOME": {
+        "position": "schedule_e.income.gross_rents",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "table_1.TOTAL": {
+        "position": null,
+        "flag_type": null,
+        "flag_description": null
+      }
+    },
+    "memory_after": null
+  }
+]

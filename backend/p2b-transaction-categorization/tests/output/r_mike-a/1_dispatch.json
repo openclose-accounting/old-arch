@@ -1,0 +1,105 @@
+{
+  "run_id": "mike-a-2024-r1",
+  "packets": [
+    {
+      "sub_agent_id": "A-1",
+      "client_background": {
+        "client_id": "mike-a",
+        "entity_type": "individual",
+        "tax_year": 2024,
+        "state": "ID",
+        "country": "United States"
+      },
+      "input_range": {
+        "shape": {
+          "source_file_name": "mike-a.xlsx",
+          "client_id": "mike-a",
+          "tax_year": 2024,
+          "entity_type": "individual",
+          "state": "ID",
+          "tree": {
+            "Income": {
+              "table_1": [
+                "SOCIAL_SECURITY",
+                "REAL_ESTATE_1099",
+                "RENTAL_INCOME",
+                "TOTAL"
+              ]
+            },
+            "Expenses": {
+              "Repairs_tools_and_parts": [
+                "Internet_and_TV",
+                "Water_Sewer_Garbage",
+                "Idaho_Power",
+                "Intermountain_Gas",
+                "Lawn_Maint",
+                "Cleaning",
+                "Other_Maint",
+                "Irrigation",
+                "Supplies",
+                "Homeowners_Insurance",
+                "Property_Taxes"
+              ],
+              "TOTAL_RENTAL_PROPERTY_EXPENSES": null
+            }
+          },
+          "generated_at": "2026-07-04T10:06:31+00:00"
+        },
+        "sheet": "Income"
+      },
+      "orchestrator_instructions": [],
+      "client_notes": [],
+      "user_notes": []
+    },
+    {
+      "sub_agent_id": "A-2",
+      "client_background": {
+        "client_id": "mike-a",
+        "entity_type": "individual",
+        "tax_year": 2024,
+        "state": "ID",
+        "country": "United States"
+      },
+      "input_range": {
+        "shape": {
+          "source_file_name": "mike-a.xlsx",
+          "client_id": "mike-a",
+          "tax_year": 2024,
+          "entity_type": "individual",
+          "state": "ID",
+          "tree": {
+            "Income": {
+              "table_1": [
+                "SOCIAL_SECURITY",
+                "REAL_ESTATE_1099",
+                "RENTAL_INCOME",
+                "TOTAL"
+              ]
+            },
+            "Expenses": {
+              "Repairs_tools_and_parts": [
+                "Internet_and_TV",
+                "Water_Sewer_Garbage",
+                "Idaho_Power",
+                "Intermountain_Gas",
+                "Lawn_Maint",
+                "Cleaning",
+                "Other_Maint",
+                "Irrigation",
+                "Supplies",
+                "Homeowners_Insurance",
+                "Property_Taxes"
+              ],
+              "TOTAL_RENTAL_PROPERTY_EXPENSES": null
+            }
+          },
+          "generated_at": "2026-07-04T10:06:31+00:00"
+        },
+        "sheet": "Expenses"
+      },
+      "orchestrator_instructions": [],
+      "client_notes": [],
+      "user_notes": []
+    }
+  ]
+}

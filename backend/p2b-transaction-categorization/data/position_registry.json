@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "positions": [
+    {"path": "schedule_e.income.gross_rents", "form_line": "Sch E, line 3", "description": "Gross rents received"},
+    {"path": "schedule_e.expenses.advertising", "form_line": "Sch E, line 5", "description": "Advertising"},
+    {"path": "schedule_e.expenses.insurance", "form_line": "Sch E, line 9", "description": "Insurance"},
+    {"path": "schedule_e.expenses.legal", "form_line": "Sch E, line 10", "description": "Legal / professional fees"},
+    {"path": "schedule_e.expenses.repairs", "form_line": "Sch E, line 14", "description": "Repairs"},
+    {"path": "schedule_e.expenses.supplies", "form_line": "Sch E, line 15", "description": "Supplies"},
+    {"path": "schedule_e.expenses.taxes", "form_line": "Sch E, line 16", "description": "Taxes"},
+    {"path": "schedule_e.expenses.utilities", "form_line": "Sch E, line 17", "description": "Utilities"},
+    {"path": "schedule_e.expenses.depreciation", "form_line": "Sch E, line 18", "description": "Depreciation"},
+    {"path": "schedule_e.expenses.other", "form_line": "Sch E, line 19", "description": "Other expenses"},
+    {"path": "schedule_c.income.gross_receipts", "form_line": "Sch C, line 1", "description": "Gross receipts"},
+    {"path": "schedule_c.expenses.advertising", "form_line": "Sch C, line 8", "description": "Advertising"},
+    {"path": "schedule_c.expenses.utilities", "form_line": "Sch C, line 25", "description": "Utilities"},
+    {"path": "form_1040.line_6a", "form_line": "1040, line 6a", "description": "Social Security benefits"}
+  ]
+}

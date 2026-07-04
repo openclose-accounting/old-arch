@@ -1,0 +1,1 @@
+anthropic>=0.40   # only needed for backend="ai"; openai/heuristic backends need no extra deps

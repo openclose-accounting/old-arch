@@ -1,0 +1,78 @@
+{
+  "sub_agent_id": "A-2",
+  "assemble_mode": "small_shape_single_pass",
+  "assembled_context": {
+    "shape": {
+      "source_file_name": "mike-a.xlsx",
+      "client_id": "mike-a",
+      "tax_year": 2024,
+      "entity_type": "individual",
+      "state": "ID",
+      "tree": {
+        "Income": {
+          "table_1": [
+            "SOCIAL_SECURITY",
+            "REAL_ESTATE_1099",
+            "RENTAL_INCOME",
+            "TOTAL"
+          ]
+        },
+        "Expenses": {
+          "Repairs_tools_and_parts": [
+            "Internet_and_TV",
+            "Water_Sewer_Garbage",
+            "Idaho_Power",
+            "Intermountain_Gas",
+            "Lawn_Maint",
+            "Cleaning",
+            "Other_Maint",
+            "Irrigation",
+            "Supplies",
+            "Homeowners_Insurance",
+            "Property_Taxes"
+          ],
+          "TOTAL_RENTAL_PROPERTY_EXPENSES": null
+        }
+      },
+      "generated_at": "2026-07-04T10:06:31+00:00"
+    },
+    "sheet": "Expenses",
+    "scope_transactions": [
+      "0edbc374",
+      "29d04a8c",
+      "725e219f",
+      "7bb90d54",
+      "4d6ef363",
+      "ec141648",
+      "fa3cd01d",
+      "0569cae9",
+      "09764d88",
+      "3c5022c7",
+      "632a29b5",
+      "71c7a47f"
+    ],
+    "client_notes": [],
+    "user_notes": [],
+    "orchestrator_instructions": [],
+    "memory": "",
+    "registry_text": "- schedule_e.income.gross_rents (Sch E, line 3): Gross rents received\n- schedule_e.expenses.advertising (Sch E, line 5): Advertising\n- schedule_e.expenses.insurance (Sch E, line 9): Insurance\n- schedule_e.expenses.legal (Sch E, line 10): Legal / professional fees\n- schedule_e.expenses.repairs (Sch E, line 14): Repairs\n- schedule_e.expenses.supplies (Sch E, line 15): Supplies\n- schedule_e.expenses.taxes (Sch E, line 16): Taxes\n- schedule_e.expenses.utilities (Sch E, line 17): Utilities\n- schedule_e.expenses.depreciation (Sch E, line 18): Depreciation\n- schedule_e.expenses.other (Sch E, line 19): Other expenses\n- schedule_c.income.gross_receipts (Sch C, line 1): Gross receipts\n- schedule_c.expenses.advertising (Sch C, line 8): Advertising\n- schedule_c.expenses.utilities (Sch C, line 25): Utilities\n- form_1040.line_6a (1040, line 6a): Social Security benefits"
+  },
+  "caps": {
+    "max_turns": 6,
+    "max_steps": 40
+  },
+  "scope_ledger": {
+    "0edbc374": "pending",
+    "29d04a8c": "pending",
+    "725e219f": "pending",
+    "7bb90d54": "pending",
+    "4d6ef363": "pending",
+    "ec141648": "pending",
+    "fa3cd01d": "pending",
+    "0569cae9": "pending",
+    "09764d88": "pending",
+    "3c5022c7": "pending",
+    "632a29b5": "pending",
+    "71c7a47f": "pending"
+  }
+}

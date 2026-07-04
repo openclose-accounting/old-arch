@@ -19,7 +19,7 @@ from .extract_shape import extract_shape
 from .models import Board, PositionRecord, Shape
 from .position_map import init_position_map
 
-OUTPUT = Path(__file__).resolve().parent.parent.parent / "output"
+OUTPUT = Path(__file__).resolve().parent.parent / "tests" / "output"
 
 
 def run(p1_clean: dict, client_id: str, tax_year: int, entity_type: str,
@@ -47,10 +47,11 @@ def run(p1_clean: dict, client_id: str, tax_year: int, entity_type: str,
 def run_and_persist(p1_clean: dict, client_id: str, tax_year: int, entity_type: str,
                      state: Optional[str], *, output_root: Path = OUTPUT) -> Path:
     """Run the pipeline and write the three numbered phase files. Returns the
-    folder they were written to: <output_root>/<client_id>/<tax_year>/p2a/."""
+    folder they were written to: <output_root>/r_<client_id>/ (mirrors p1's
+    tests/output/r_<stem>/ convention)."""
     shape, position_map, board = run(p1_clean, client_id, tax_year, entity_type, state)
 
-    out_dir = output_root / client_id / str(tax_year) / "p2a"
+    out_dir = output_root / f"r_{client_id}"
     out_dir.mkdir(parents=True, exist_ok=True)
     _write(out_dir / "1_shape.json", shape)
     _write(out_dir / "2_position_map.json", position_map)

@@ -1,0 +1,34 @@
+{
+  "source_file_name": "mike-a.xlsx",
+  "client_id": "mike-a",
+  "tax_year": 2024,
+  "entity_type": "individual",
+  "state": "ID",
+  "tree": {
+    "Income": {
+      "table_1": [
+        "SOCIAL_SECURITY",
+        "REAL_ESTATE_1099",
+        "RENTAL_INCOME",
+        "TOTAL"
+      ]
+    },
+    "Expenses": {
+      "Repairs_tools_and_parts": [
+        "Internet_and_TV",
+        "Water_Sewer_Garbage",
+        "Idaho_Power",
+        "Intermountain_Gas",
+        "Lawn_Maint",
+        "Cleaning",
+        "Other_Maint",
+        "Irrigation",
+        "Supplies",
+        "Homeowners_Insurance",
+        "Property_Taxes"
+      ],
+      "TOTAL_RENTAL_PROPERTY_EXPENSES": null
+    }
+  },
+  "generated_at": "2026-07-04T10:06:31+00:00"
+}

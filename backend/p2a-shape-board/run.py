@@ -3,7 +3,7 @@
 
     python run.py <4_clean.json> --client mike-a --year 2024 --entity individual --state ID
 
-Writes output/<client_id>/<tax_year>/p2a/{1_shape,2_position_map,3_board}.json.
+Writes tests/output/r_<client_id>/{1_shape,2_position_map,3_board}.json.
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ def main(argv=None) -> int:
 
     out_dir = pipeline.run_and_persist(p1_clean, args.client_id, args.tax_year,
                                         args.entity_type, args.state)
-    print(f"saved: {out_dir}/  (1_shape, 2_position_map, 3_board)")
+    print(f"saved: tests/output/{out_dir.name}/  (1_shape, 2_position_map, 3_board)")
     return 0
 
 
