@@ -345,6 +345,16 @@ def _verify_totals(rows: list[Record], de_names: list[str]) -> list[str]:
     """
     warnings: list[str] = []
     total_rows = [r for r in rows if isinstance(r.key, str) and _TOTAL_RE.search(r.key)]
+    if not total_rows:
+        # _TOTAL_RE only knows English total/subtotal wording — a client
+        # file labeling its total row in another language would otherwise
+        # get zero verification, silently. Fall back to a structural check:
+        # a total row IS, by definition, a row whose own values equal the
+        # sum of every other row's — that property holds regardless of what
+        # language (or whether any) its label is written in. Require at
+        # least 2 corroborating de_vars so one coincidental match on a
+        # single-column table doesn't misfire.
+        total_rows = [r for r in rows if _sums_other_rows(r, rows, de_names)]
     body = [r for r in rows if r not in total_rows]
     if not total_rows or not body:
         return warnings
@@ -366,3 +376,26 @@ def _verify_totals(rows: list[Record], de_names: list[str]) -> list[str]:
                     f"{round(summed, 2)} (diff {round(claimed - summed, 2)})"
                 )
     return warnings
+
+
+def _sums_other_rows(candidate: Record, rows: list[Record], de_names: list[str]) -> bool:
+    """True if candidate's own value equals the sum of every OTHER row's value,
+    for at least 2 de_vars, with none of its checked de_vars disagreeing. Used
+    only as a language-independent fallback when no row's label matched
+    _TOTAL_RE — see _verify_totals."""
+    others = [r for r in rows if r is not candidate]
+    if not others:
+        return False
+    matches = 0
+    for name in de_names:
+        if name not in candidate.values:
+            continue
+        claimed = _to_number(candidate.values[name].value)
+        if claimed is None:
+            continue
+        summed = sum((_to_number(r.values[name].value) or 0.0) for r in others if name in r.values)
+        if abs(summed - claimed) <= 0.01:
+            matches += 1
+        else:
+            return False  # a checked de_var that DISAGREES rules candidate out entirely
+    return matches >= 2

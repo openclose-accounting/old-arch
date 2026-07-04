@@ -1660,3 +1660,124 @@ output's own type consistency).
   single-de_var table still collapses to a bare scalar, since
   `all_de_names` for it has exactly one member).
 
+---
+
+## Generalization Audit — 2026-07-04
+
+Prompted by a direct request to check the engine against Rule 3 (no magic
+numbers — topology, not counts tuned to one file) before more new clients'
+files arrive. This is not a new layout-failure pattern like P-01 through
+P-19 — it's a sweep of the *existing* fixes for exactly the kind of
+overfitting Rule 3 warns about. Four things fixed, two logged as deferred
+(lower risk, not yet observed as a real failure).
+
+### Fixed
+
+**1. A literal example row number leaked into the AI-facing prompt itself.**
+`part2_schema.py`'s `_SYSTEM` prompt said: *"...its row-7 (or header row)
+cell is in text_anchor_cells..."* — "row-7" was chua-b's specific header
+row, hardcoded into what reads as a general rule, sent verbatim to the model
+on **every sheet, for every client**, not just an internal magic number
+confined to this codebase. Reworded to reference `header_row_candidates`
+(an actual per-sheet field already in the summary) instead of a fixed
+number — the rule now describes *this sheet's own* header row, whatever row
+that happens to be.
+
+**2. `dimension_labels`' `≤ 3 populated cells` gate (P-01) — removed, not
+re-tuned.** P-12's repetition check (does the pairing recur elsewhere in the
+block?) is strictly more precise than a cell-count ceiling — a repeating
+pairing is never a one-off label no matter how many cells share its row, so
+the ceiling was only ever an approximation of what repetition-checking now
+tests directly. Removing it fixes exactly the failure mode P-12's own
+"Known fragility" note called out: a repeating label:value table whose rows
+carry one extra incidental column (4 cells, not ≤3) now gets detected.
+
+Also **attempted and reverted**: widening the `abs(col_diff) == 1` exact-
+adjacency requirement to "pair each text cell with its nearest number,
+regardless of distance," to address P-01's other documented hypothetical
+("TAX YEAR"|gap|2024). Verified against all three real fixture files before
+accepting anything — this one failed verification. On mike-a's real
+`Expenses` sheet it introduced two brand-new false positives that don't
+exist under exact adjacency: the TOTAL row's blank ind_var cell (`A14`) and
+its real label (`B14`) both got paired with the row's only number (`D14`,
+2-3 columns away) and flagged as one-off "dimension labels" purely because
+row 14's own (column, column) pairing shape differs from rows 2-13's. Same
+root cause produced a second false positive on `Income` (`B9`, the TOTAL
+row, separated from its data rows by a blank spacer row that also split my
+block-detection). **Reverted to exact adjacency** — the gapped-label case
+remains a known, undemonstrated fragility (unchanged from P-01's original
+note), rather than trading it for two demonstrated regressions. Rule 6
+in practice: a fix that isn't re-verified against every fixture it could
+plausibly touch isn't done, no matter how principled it looks on paper.
+
+**3. `_fmt_class()`'s currency detection — hardcoded symbol list broadened +
+a currency-agnostic fallback added.** Was `$`, `RM`, `€`, `£`, `#,##0` only
+— a client filing in ¥, ₹, or any currency using a slightly different
+grouping pattern (e.g. `#,###.00` instead of the exact substring `#,##0`)
+would silently classify as "general" instead of "currency" in
+`number_format_groups`. Broadened the symbol list (¥, ₹, ₩, ₱, plus common
+3-letter codes) and added `_GROUPED_RE` — a regex matching thousands-
+grouping (`[#0],[#0]`) structurally, independent of any specific symbol or
+currency. Note this was always a secondary signal: P-11's `numeric_columns`
+(format-independent) is what the AI is told to rely on primarily, so this
+list being incomplete was never able to hide a column from the model
+entirely — only from this summary's informational currency bucket, and from
+the `_SYSTEM` prompt's P-03 rule about matching a TOTAL row's value to its
+line items' "column family (visible from number_format_groups)."
+
+**4. `_verify_totals()`'s total-row detection — English-only keyword
+matching extended with a language-independent structural fallback.**
+`_TOTAL_RE` only knows `total`/`subtotal`/`grand total` — chua-a and chua-b
+are both clearly Malaysian POS/bank exports; a client whose sheet labels its
+total row "JUMLAH" (or in any other language) got **zero rows entering
+`total_rows`**, meaning the whole arithmetic verifier silently never ran for
+that table, not even a skip warning. Added `_sums_other_rows()`: when
+keyword matching finds nothing, treat any row whose own values equal the
+sum of every other row (on ≥ 2 corroborating de_vars, to avoid a coincidental
+single-column match) as a discovered total row. This is deliberately
+value-based rather than a longer hardcoded keyword list in more languages —
+it generalizes to *any* language, including none.
+
+**Important asymmetry, stated plainly rather than glossed over**: this
+structural fallback can only discover a total row that is *already correct*
+— by definition, `_sums_other_rows()` requires the candidate's values to
+already match the sum of the rest. A non-English-labeled total row with a
+**wrong** value looks, structurally, identical to "just a row that isn't a
+total" — there is no way to tell them apart from values alone. So this fix
+closes the gap for the common case (a correct total, silently confirmed —
+same as an English-labeled correct total's silent "no warning" outcome) but
+does **not** close it for the case `_verify_totals` most exists to catch (a
+genuinely wrong total). It is strictly non-regressive (a non-English total
+was completely unverified before; a correct one is now confirmed, a wrong
+one is exactly as unverified as before — never worse), but it is a partial
+fix, not a full one. Closing the remaining gap would need a
+language-independent way to identify "this row is *intended* as a total"
+independent of whether its value is right — the natural candidate is
+`cell.formula` (Part 1 already captures `=SUM(...)` text per cell, see P-04)
+as a structural intent signal, but that isn't wired into `Record`/`ValueSlot`
+today. Logged here rather than attempted, since it needs new plumbing beyond
+this audit's scope.
+
+### Logged, not fixed (lower priority — no observed failure yet)
+
+- **`ai_schema()`'s `max_tokens=4096`** (`part2_schema.py`, Anthropic
+  backend only) — hardcoded. A table with 700+ `data_rows` addresses in the
+  expected JSON schema output could plausibly exceed this, truncating
+  mid-response and failing `_parse()`. Not yet observed because this
+  session's real runs all used `--backend openai` (whose payload sets no
+  `max_tokens` at all, relying on the API's own default). Latent risk the
+  day someone runs a large sheet through `--backend ai`.
+- **`_verify_totals()`'s `> 0.01` absolute tolerance** — fine at the cents
+  scale every fixture so far uses. Would misfire (or fail to catch a real
+  mismatch) on a report expressed in thousands/millions, or a currency with
+  different minor-unit conventions. A relative tolerance (e.g. a fraction of
+  the claimed total) would generalize further but wasn't changed here since
+  no fixture yet demonstrates the failure.
+
+### Already known (pre-existing "Known fragility" notes, not re-diagnosed)
+
+P-01's own (now-narrower) adjacency limitation, P-02's "leftmost not
+nearest" blank-key fallback, P-04's `=SUM(range)`-only regex (no comma
+lists, unions, `SUBTOTAL()`, cross-sheet refs, or `=A1+B1` arithmetic), and
+P-07's unresolved JS-date-string normalization for Sub-type B.
+

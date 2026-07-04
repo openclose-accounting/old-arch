@@ -2,24 +2,24 @@
   "file": "mike-a.xlsx",
   "path": "/Users/shannon.chu/Code/tax/backend/p1-sheet-extractor/tests/input/mike-a.xlsx",
   "backend": "openai",
-  "created_at": "2026-07-04T19:17:47",
+  "created_at": "2026-07-04T20:03:10",
   "phase": "3_result",
   "log": [
-    "[19:17:41] (+  0.0s) [start] mike-a.xlsx  (backend=openai)",
-    "[19:17:41] (+  0.0s) [Part 1] fidelity read (dual-pass openpyxl)\u2026",
-    "[19:17:41] (+  0.0s) [Part 1] read 2 sheet(s): Income, Expenses",
-    "[19:17:41] (+  0.0s) [Part 2] Income: structural pre-pass (12 cells)",
-    "[19:17:41] (+  0.0s) [Part 2] Income: relationship schema via 'openai' backend\u2026",
-    "[19:17:44] (+  2.7s) [Part 2] Income: mapped 1 table(s)",
-    "[19:17:44] (+  2.7s) [Part 3] Income: executing schema (copy + verify)\u2026",
-    "[19:17:44] (+  2.7s) [Part 3] Income: done \u2014 4 row(s), 3 warning(s)",
-    "[19:17:44] (+  2.7s) [Part 2] Expenses: structural pre-pass (28 cells)",
-    "[19:17:44] (+  2.7s) [Part 2] Expenses: relationship schema via 'openai' backend\u2026",
-    "[19:17:47] (+  5.5s) [Part 2] Expenses: mapped 2 table(s)",
-    "[19:17:47] (+  5.5s) [Part 3] Expenses: executing schema (copy + verify)\u2026",
-    "[19:17:47] (+  5.5s) [Part 3] Expenses: done \u2014 12 row(s), 0 warning(s)",
-    "[19:17:47] (+  5.5s) [Part 4] projecting clean output\u2026",
-    "[19:17:47] (+  5.5s) [done] saved tests/output/r_mike-a/ (4 phase files)"
+    "[20:03:06] (+  0.0s) [start] mike-a.xlsx  (backend=openai)",
+    "[20:03:06] (+  0.0s) [Part 1] fidelity read (dual-pass openpyxl)\u2026",
+    "[20:03:06] (+  0.0s) [Part 1] read 2 sheet(s): Income, Expenses",
+    "[20:03:06] (+  0.0s) [Part 2] Income: structural pre-pass (12 cells)",
+    "[20:03:06] (+  0.0s) [Part 2] Income: relationship schema via 'openai' backend\u2026",
+    "[20:03:08] (+  2.2s) [Part 2] Income: mapped 1 table(s)",
+    "[20:03:08] (+  2.2s) [Part 3] Income: executing schema (copy + verify)\u2026",
+    "[20:03:08] (+  2.2s) [Part 3] Income: done \u2014 4 row(s), 2 warning(s)",
+    "[20:03:08] (+  2.2s) [Part 2] Expenses: structural pre-pass (28 cells)",
+    "[20:03:08] (+  2.2s) [Part 2] Expenses: relationship schema via 'openai' backend\u2026",
+    "[20:03:10] (+  4.7s) [Part 2] Expenses: mapped 2 table(s)",
+    "[20:03:10] (+  4.7s) [Part 3] Expenses: executing schema (copy + verify)\u2026",
+    "[20:03:10] (+  4.7s) [Part 3] Expenses: done \u2014 12 row(s), 1 warning(s)",
+    "[20:03:10] (+  4.7s) [Part 4] projecting clean output\u2026",
+    "[20:03:10] (+  4.7s) [done] saved tests/output/r_mike-a/ (4 phase files)"
   ],
   "sheets": [
     {
@@ -28,17 +28,12 @@
       "tables": [
         {
           "table_title": null,
-          "ind_var_label": null,
+          "ind_var_label": "Item",
           "rows": [
             {
               "key": "SOCIAL SECURITY",
               "values": {
-                "Amount #1": {
-                  "value": 36400.4,
-                  "value_formatted": "$36,400.40",
-                  "source_cell": "D5"
-                },
-                "Amount #2": {
+                "Amount": {
                   "value": 36400.4,
                   "value_formatted": "$36,400.40",
                   "source_cell": "D5"
@@ -52,12 +47,7 @@
             {
               "key": "REAL ESTATE 1099",
               "values": {
-                "Amount #1": {
-                  "value": 31530,
-                  "value_formatted": "$31,530.00",
-                  "source_cell": "D6"
-                },
-                "Amount #2": {
+                "Amount": {
                   "value": 31530,
                   "value_formatted": "$31,530.00",
                   "source_cell": "D6"
@@ -71,12 +61,7 @@
             {
               "key": "RENTAL INCOME",
               "values": {
-                "Amount #1": {
-                  "value": 25163.22,
-                  "value_formatted": "$25,163.22",
-                  "source_cell": "D7"
-                },
-                "Amount #2": {
+                "Amount": {
                   "value": 25163.22,
                   "value_formatted": "$25,163.22",
                   "source_cell": "D7"
@@ -90,12 +75,7 @@
             {
               "key": "TOTAL",
               "values": {
-                "Amount #1": {
-                  "value": 93093.62,
-                  "value_formatted": "$93,093.62",
-                  "source_cell": "D9"
-                },
-                "Amount #2": {
+                "Amount": {
                   "value": 93093.62,
                   "value_formatted": "$93,093.62",
                   "source_cell": "D9"
@@ -112,9 +92,8 @@
             "title_cell": null
           },
           "warnings": [
-            "No explicit column headers above data rows; de_var columns inferred from numeric_columns.",
-            "No clear section header/title cell found above data block.",
-            "NAME COLLISION: 2 de vars named 'Amount' (blank header layer?); auto-suffixed #1..#2 \u2014 confirm labels with a human"
+            "No explicit column headers above data; inferred ind_var and de_var columns from structure and numeric_columns.",
+            "No section header cell found for title."
           ]
         }
       ],
@@ -288,7 +267,9 @@
             "sheet": "Expenses",
             "title_cell": null
           },
-          "warnings": []
+          "warnings": [
+            "header/title cell A2 has a value at C2=1727 in a de_var column \u2014 likely a real data row mistaken for a header/title, not in data_rows, value silently dropped. Confirm with a human."
+          ]
         },
         {
           "table_title": null,

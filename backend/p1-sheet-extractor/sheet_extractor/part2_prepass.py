@@ -80,21 +80,38 @@ def build_summary(store: CellStore) -> dict:
     ]
 
     # dimension_labels: text cells that sit in the same row as a number in an
-    # immediately adjacent column, the row has ≤ 3 populated cells total, AND
-    # the (text_col, number_col) pairing does not repeat elsewhere in the same
-    # contiguous block of populated rows. A one-off metadata pair (e.g.
-    # "YEAR "|2024) never repeats within its block; a genuine multi-row
-    # label:value table (AMEX|109.26, DCARD|476.81, ...) does — even when some
-    # rows in it are missing a label, or have an unrelated extra cell that
-    # would dodge the ≤3-cell gate on their own. Repetition within the block,
-    # not per-row cell count alone, is what distinguishes them (P-12).
+    # immediately adjacent column, where that (text_col, number_col) pairing
+    # does not repeat elsewhere in the same contiguous block of populated
+    # rows. A one-off metadata pair (e.g. "YEAR "|2024) never repeats within
+    # its block; a genuine multi-row label:value table (AMEX|109.26,
+    # DCARD|476.81, ...) does — even when some rows in it are missing a
+    # label, or have extra unrelated cells. Repetition within the block is
+    # the signal — no per-row cell-count ceiling — because a repeating
+    # pairing is never a one-off label no matter how many other cells share
+    # its row (P-01, generalised further in P-12; a fixed cell-count gate
+    # here was tuned to one file's 2-cell metadata row and wrongly excluded
+    # repeating tables whose rows carry an extra incidental column — removed
+    # rather than re-tuned, since repetition already subsumes what the gate
+    # was trying to approximate).
     #
     # Blocks are contiguous runs of populated row numbers (a gap of ≥1 blank
-    # row splits two blocks). Repetition is counted from EVERY row in the
-    # block with a matching adjacent (text, number) pair — including rows
-    # that don't themselves pass the ≤3-cell gate — so a label missing on one
-    # row, or an unrelated cell inflating another row's count, doesn't break
-    # the detection of the repeating pattern around them.
+    # row splits two blocks). This means a genuine repeating table's TOTAL
+    # row, if visually separated by a blank spacer row from its own data
+    # rows, lands in a different block and won't benefit from the repetition
+    # check — that's fine here: dimension_labels only suppresses TITLE
+    # candidacy (see the _SYSTEM prompt rule), and a TOTAL row's own label
+    # was never a good title candidate anyway.
+    #
+    # Exact same-column-adjacency (distance == 1, not "nearest number in the
+    # row") is a deliberate, narrower choice, not an oversight: widening it
+    # to "nearest number regardless of distance" was tried and reverted — on
+    # mike-a's Expenses sheet it paired the TOTAL row's blank ind_var cell
+    # and its real label with a value 2-3 columns away (the row's only
+    # number), producing two brand-new false positives that don't exist
+    # under exact adjacency. A label separated from its value by a blank
+    # gutter column (P-01's documented hypothetical) remains undetected —
+    # known fragility, not yet safe to widen without a real fixture to
+    # validate against.
     blocks: list[list[int]] = []
     for r in sorted(by_row):
         if blocks and r - blocks[-1][-1] == 1:
@@ -121,8 +138,6 @@ def build_summary(store: CellStore) -> dict:
 
     dimension_labels: list[str] = []
     for row_num, row_cells in by_row.items():
-        if len(row_cells) > 3:
-            continue
         text_in_row = [c for c in row_cells if c.type == "text"]
         num_in_row = [c for c in row_cells if c.type in ("number", "date")]
         if not text_in_row or not num_in_row:
@@ -241,11 +256,26 @@ def _profile(cells: list) -> str:
     return "mixed"
 
 
+# A short symbol list can never enumerate every currency a future client's
+# file might use — kept as a fast-path for the common ones seen so far, but
+# NOT the only signal (see _GROUPED_RE below, and P-11: the AI-facing
+# numeric_columns field is format-independent precisely so this list being
+# incomplete doesn't hide a value column from the model — only from this
+# summary's informational "currency" bucket).
+_CURRENCY_SYMBOLS = ("$", "rm", "€", "£", "¥", "₹", "₩", "₱",
+                     "usd", "myr", "sgd", "aud", "gbp", "eur", "jpy", "cny", "inr")
+# Thousands-grouping in a number format (a comma between digit/hash
+# placeholders) is currency-agnostic — it doesn't require knowing the
+# currency's symbol or code at all, so it catches formats the symbol list
+# above misses entirely.
+_GROUPED_RE = re.compile(r"[#0],[#0]")
+
+
 def _fmt_class(number_format: str) -> str:
     f = (number_format or "").lower()
     if "%" in f:
         return "percentage"
-    if any(s in f for s in ("$", "rm", "€", "£", "#,##0")):
+    if any(s in f for s in _CURRENCY_SYMBOLS) or _GROUPED_RE.search(f):
         return "currency"
     if any(s in f for s in ("yy", "mm", "dd", "mmm")):
         return "date"

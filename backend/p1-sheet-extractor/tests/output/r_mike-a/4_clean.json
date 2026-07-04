@@ -2,27 +2,15 @@
   "file": "mike-a.xlsx",
   "path": "/Users/shannon.chu/Code/tax/backend/p1-sheet-extractor/tests/input/mike-a.xlsx",
   "backend": "openai",
-  "created_at": "2026-07-04T19:17:47",
+  "created_at": "2026-07-04T20:03:10",
   "phase": "4_clean",
   "data": {
     "Income": {
-      "table_1": {
-        "SOCIAL SECURITY": {
-          "Amount #1": 36400.4,
-          "Amount #2": 36400.4
-        },
-        "REAL ESTATE 1099": {
-          "Amount #1": 31530,
-          "Amount #2": 31530
-        },
-        "RENTAL INCOME": {
-          "Amount #1": 25163.22,
-          "Amount #2": 25163.22
-        },
-        "TOTAL": {
-          "Amount #1": 93093.62,
-          "Amount #2": 93093.62
-        }
+      "Item": {
+        "SOCIAL SECURITY": 36400.4,
+        "REAL ESTATE 1099": 31530,
+        "RENTAL INCOME": 25163.22,
+        "TOTAL": 93093.62
       }
     },
     "Expenses": {

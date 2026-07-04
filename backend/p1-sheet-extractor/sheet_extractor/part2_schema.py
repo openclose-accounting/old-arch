@@ -100,8 +100,10 @@ Rules:
 - numeric_columns lists every column letter that has at least one real number or date
   cell. Use this to identify ALL de_var columns — do not rely solely on
   number_format_groups (which only captures non-general formats). If a column letter
-  appears in numeric_columns AND its row-7 (or header row) cell is in text_anchor_cells,
-  it is a de_var column. Map ALL such columns, not just a subset.
+  appears in numeric_columns AND that column's cell in the sheet's own header row (see
+  header_row_candidates) is in text_anchor_cells, it is a de_var column. The header row
+  is whatever header_row_candidates identifies for THIS sheet — it is not a fixed row
+  number and varies from sheet to sheet. Map ALL such columns, not just a subset.
 - If a text_anchor_cell is the anchor of a merged_anchors entry that spans MULTIPLE
   columns in the SAME row (e.g. a payment-method name merged across 3 columns with no
   sub-header row naming the individual sub-columns), still map exactly ONE de_var to
