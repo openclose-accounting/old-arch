@@ -1,8 +1,8 @@
 {
   "file": "chua-b.xlsx",
-  "path": "/Users/shannon.chu/Code/tax/backend/sheet-extractor/tests/input/chua-b.xlsx",
+  "path": "/Users/shannon.chu/Code/tax/backend/p1-sheet-extractor/tests/input/chua-b.xlsx",
   "backend": "openai",
-  "created_at": "2026-06-27T15:32:29",
+  "created_at": "2026-07-04T19:17:59",
   "phase": "1_fidelity",
   "sheets": {
     "Sheet1": {

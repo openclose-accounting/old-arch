@@ -51,8 +51,22 @@ def project_sheets(per_sheet: list[dict], *, formatted: bool = False) -> dict:
 
 
 def _project_table(table: dict, formatted: bool) -> dict:
+    rows = table.get("rows") or []
+    # Whether a row collapses to a bare scalar is a property of the TABLE
+    # (does it declare more than one de_var at all?), not of any individual
+    # row. A sparse table (e.g. one column per payment method) has many rows
+    # where only one de_var happens to be populated — deciding shape from
+    # that row's own populated count means the same column structure renders
+    # as a bare number on sparse rows and a dict on fuller ones, an
+    # inconsistent shape a downstream consumer can't rely on (P-19). Collect
+    # every de_var name that appears on ANY row first, and decide once.
+    all_de_names: set[str] = set()
+    for row in rows:
+        all_de_names.update((row.get("values") or {}).keys())
+    single_de_var = len(all_de_names) <= 1
+
     body: dict = {}
-    for i, row in enumerate(table.get("rows") or []):
+    for i, row in enumerate(rows):
         raw_key = row.get("key")
         key = str(raw_key).strip() if raw_key is not None else ""
         # Strip spurious midnight time component from date-keyed rows
@@ -65,10 +79,10 @@ def _project_table(table: dict, formatted: bool) -> dict:
             src = (row.get("source") or {}).get("ind_var_cell") or f"row_{i + 1}"
             key = f"({src})"
         values = row.get("values") or {}
-        if len(values) == 1:
-            val = _pick(next(iter(values.values())), formatted)
-        elif not values:
+        if not values:
             val = None
+        elif single_de_var:
+            val = _pick(next(iter(values.values())), formatted)
         else:
             val = {name: _pick(slot, formatted) for name, slot in values.items()}
         body[_unique(body, key)] = val

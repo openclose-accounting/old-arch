@@ -1,8 +1,8 @@
 {
   "file": "chua-b.xlsx",
-  "path": "/Users/shannon.chu/Code/tax/backend/sheet-extractor/tests/input/chua-b.xlsx",
+  "path": "/Users/shannon.chu/Code/tax/backend/p1-sheet-extractor/tests/input/chua-b.xlsx",
   "backend": "openai",
-  "created_at": "2026-06-27T15:32:29",
+  "created_at": "2026-07-04T19:17:59",
   "phase": "2_schema",
   "sheets": [
     {
@@ -305,9 +305,7 @@
               "text_from_cell": "A8"
             },
             "ind_var": {
-              "header_cells": [
-                "B7"
-              ],
+              "header_cells": [],
               "label": null
             },
             "de_vars": [
@@ -571,8 +569,12 @@
               "B36",
               "B37"
             ],
-            "confidence": 0.98,
-            "warnings": []
+            "confidence": 0.95,
+            "warnings": [
+              "Ind_var header_cells is empty because no explicit column header is present for the period/date axis; using period_anchors as data_rows.",
+              "Title cell A8 is a merged header spanning all columns.",
+              "No dimension_labels present; no ind_var label assigned."
+            ]
           }
         ],
         "refused": false,

@@ -1,8 +1,8 @@
 {
   "file": "mike-a.xlsx",
-  "path": "/Users/shannon.chu/Code/tax/backend/sheet-extractor/tests/input/mike-a.xlsx",
+  "path": "/Users/shannon.chu/Code/tax/backend/p1-sheet-extractor/tests/input/mike-a.xlsx",
   "backend": "openai",
-  "created_at": "2026-06-27T15:33:06",
+  "created_at": "2026-07-04T19:17:47",
   "phase": "2_schema",
   "sheets": [
     {
@@ -72,6 +72,10 @@
               {
                 "header_cells": [],
                 "label": "Amount"
+              },
+              {
+                "header_cells": [],
+                "label": "Amount"
               }
             ],
             "data_rows": [
@@ -80,10 +84,10 @@
               "B7",
               "B9"
             ],
-            "confidence": 0.9,
+            "confidence": 0.8,
             "warnings": [
-              "No explicit column headers or section title found; inferred ind_var and de_var columns from text_anchor_cells and numeric_columns.",
-              "Header row candidates are display_footer_rows and thus ignored."
+              "No explicit column headers above data rows; de_var columns inferred from numeric_columns.",
+              "No clear section header/title cell found above data block."
             ]
           }
         ],
@@ -187,7 +191,7 @@
               "A12",
               "A13"
             ],
-            "confidence": 0.95,
+            "confidence": 1.0,
             "warnings": []
           },
           {
@@ -207,7 +211,7 @@
             "data_rows": [
               "B14"
             ],
-            "confidence": 0.9,
+            "confidence": 1.0,
             "warnings": []
           }
         ],

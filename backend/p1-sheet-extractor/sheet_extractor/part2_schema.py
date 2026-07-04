@@ -102,6 +102,14 @@ Rules:
   number_format_groups (which only captures non-general formats). If a column letter
   appears in numeric_columns AND its row-7 (or header row) cell is in text_anchor_cells,
   it is a de_var column. Map ALL such columns, not just a subset.
+- If a text_anchor_cell is the anchor of a merged_anchors entry that spans MULTIPLE
+  columns in the SAME row (e.g. a payment-method name merged across 3 columns with no
+  sub-header row naming the individual sub-columns), still map exactly ONE de_var to
+  that anchor cell (header_cells: [the anchor address]). Do NOT guess which of the
+  spanned columns is "the" value column, and do NOT refuse the table over this — the
+  executor expands one such de_var into one column per cell in the merge span
+  automatically. Refusing an otherwise-mappable table only because one header group has
+  unlabeled sub-columns loses every other column's data too; map everything you can.
 - data_rows lists the ind-var (key) CELL addresses, one per data row. Every address
   you list MUST appear in either text_anchor_cells (text labels) OR period_anchors
   (date/period cells) — both are valid key cells. Never invent an address for a cell
@@ -235,9 +243,16 @@ def _parse(sheet: str, text: str) -> RelationshipSchema:
     )
 
 
-def _axis(d: dict | None) -> Axis:
-    """Build an Axis, coercing null/missing fields to safe defaults (the model
-    sometimes emits header_cells: null, which would otherwise crash iteration)."""
+def _axis(d) -> Axis:
+    """Build an Axis, coercing null/missing/malformed fields to safe defaults.
+    The model sometimes emits header_cells: null (would otherwise crash
+    iteration), or — rarer, seen on chua-a's CR sheet — a bare cell-address
+    string instead of the {"header_cells": [...]} object shape, e.g.
+    "de_vars": ["B1", "C1"] rather than [{"header_cells": ["B1"]}, ...]. The
+    intent is unambiguous (a single header cell), so treat a bare string as
+    shorthand rather than raising. (P-15)"""
+    if isinstance(d, str):
+        return Axis(header_cells=[d], label=None)
     d = d or {}
     return Axis(header_cells=d.get("header_cells") or [], label=d.get("label"))
 

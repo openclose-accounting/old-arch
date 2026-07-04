@@ -80,9 +80,45 @@ def build_summary(store: CellStore) -> dict:
     ]
 
     # dimension_labels: text cells that sit in the same row as a number in an
-    # immediately adjacent column, and the row has ≤ 3 populated cells total.
-    # These are period/metadata labels (e.g. "YEAR" next to 2024), NOT table
-    # titles or data-row labels. Signal for the AI to skip them as title candidates.
+    # immediately adjacent column, the row has ≤ 3 populated cells total, AND
+    # the (text_col, number_col) pairing does not repeat elsewhere in the same
+    # contiguous block of populated rows. A one-off metadata pair (e.g.
+    # "YEAR "|2024) never repeats within its block; a genuine multi-row
+    # label:value table (AMEX|109.26, DCARD|476.81, ...) does — even when some
+    # rows in it are missing a label, or have an unrelated extra cell that
+    # would dodge the ≤3-cell gate on their own. Repetition within the block,
+    # not per-row cell count alone, is what distinguishes them (P-12).
+    #
+    # Blocks are contiguous runs of populated row numbers (a gap of ≥1 blank
+    # row splits two blocks). Repetition is counted from EVERY row in the
+    # block with a matching adjacent (text, number) pair — including rows
+    # that don't themselves pass the ≤3-cell gate — so a label missing on one
+    # row, or an unrelated cell inflating another row's count, doesn't break
+    # the detection of the repeating pattern around them.
+    blocks: list[list[int]] = []
+    for r in sorted(by_row):
+        if blocks and r - blocks[-1][-1] == 1:
+            blocks[-1].append(r)
+        else:
+            blocks.append([r])
+    block_of: dict[int, int] = {r: i for i, blk in enumerate(blocks) for r in blk}
+
+    pair_count_in_block: dict[tuple[int, str, str], int] = defaultdict(int)
+    for row_num, row_cells in by_row.items():
+        text_in_row = [c for c in row_cells if c.type == "text"]
+        num_in_row = [c for c in row_cells if c.type in ("number", "date")]
+        seen_pairs = set()
+        for tc in text_in_row:
+            tc_col = split_addr(tc.address)[0]
+            tc_col_idx = column_index_from_string(tc_col)
+            for nc in num_in_row:
+                nc_col = split_addr(nc.address)[0]
+                nc_col_idx = column_index_from_string(nc_col)
+                if abs(tc_col_idx - nc_col_idx) == 1:
+                    seen_pairs.add((tc_col, nc_col))
+        for pair in seen_pairs:
+            pair_count_in_block[(block_of[row_num], *pair)] += 1
+
     dimension_labels: list[str] = []
     for row_num, row_cells in by_row.items():
         if len(row_cells) > 3:
@@ -91,13 +127,25 @@ def build_summary(store: CellStore) -> dict:
         num_in_row = [c for c in row_cells if c.type in ("number", "date")]
         if not text_in_row or not num_in_row:
             continue
+        block = block_of[row_num]
         for tc in text_in_row:
-            tc_col_idx = column_index_from_string(split_addr(tc.address)[0])
+            tc_col = split_addr(tc.address)[0]
+            tc_col_idx = column_index_from_string(tc_col)
+            adjacent_pairs = []
             for nc in num_in_row:
-                nc_col_idx = column_index_from_string(split_addr(nc.address)[0])
+                nc_col = split_addr(nc.address)[0]
+                nc_col_idx = column_index_from_string(nc_col)
                 if abs(tc_col_idx - nc_col_idx) == 1:
-                    dimension_labels.append(tc.address)
-                    break
+                    adjacent_pairs.append((tc_col, nc_col))
+            if not adjacent_pairs:
+                continue
+            # A row can have more than one adjacent number (e.g. a coincidental
+            # date in a neighboring column, plus the real value column) — only
+            # exclude tc as repeating if AT LEAST ONE of its adjacent pairings
+            # repeats in the block; picking just the first pairing (as a plain
+            # break would) can pick the one-off one and miss the real repeat.
+            if all(pair_count_in_block[(block, *pair)] <= 1 for pair in adjacent_pairs):
+                dimension_labels.append(tc.address)
 
     # trailing_anchor_cells: text cells that appear in the same column as a run of
     # period_anchors (date-keyed rows), but come AFTER the last period_anchor in

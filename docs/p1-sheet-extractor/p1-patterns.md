@@ -934,3 +934,729 @@ signal.
   that have a header cell in text_anchor_cells"
 - **Fixed 2026-06-27**: chua-b now extracts all 38 de_vars (was 9)
 
+---
+
+## P-12 — Dimension-label heuristic excludes legitimate repeated label:value rows
+
+### Problem
+
+The AI collapses a multi-row block of individually-labeled line items into a
+single row, using the block's date/period anchor as the key and only the
+*first* line item's value — every other row's label and value is silently
+dropped.
+
+### Description
+
+P-01's `dimension_labels` heuristic flags any row with ≤ 3 populated cells
+where a text cell sits adjacent (± 1 column) to a number — intended to catch
+one-off metadata pairs like `"YEAR " | 2024`. The same shape also matches an
+ordinary data row in a label:value table that has **no separate header row**
+(each row is just `{period-anchor-or-blank, label, value}`, 2–3 cells). When
+*every* row-label in a block gets excluded as a `dimension_label`, the AI has
+no valid text-based row-key candidate left in that region. Per the system
+prompt's documented fallback ("ind_var inferred from `period_anchors` in
+column A"), it then uses the block's date anchor as the *sole* row key —
+treating a whole multi-line block as if it were one row. This is a variant of
+P-01 — same detector, different failure mode: P-01 is about picking the wrong
+*title*; this is about the detector suppressing valid *data rows* wholesale.
+
+### Examples
+
+**Example 1 — chua-a.xlsx, sheet "SUMMARY ", Jan-26 block (rows 8–11)**
+
+```
+A8  = 2026-01-01 (date, block anchor)   B8  = "AMEX"   C8  = 109.26
+                                         B9  = "DCARD"  C9  = 476.81
+                                         B10 = "CCARD"  C10 = 2760.21
+                                         B11 = "TNG"    C11 = 69.1
+```
+
+`dimension_labels` flagged **all four**: B8, B9, B10, B11 (each row has
+exactly 3 populated cells with text adjacent to a number). With no valid
+label left, the AI's schema used `data_rows: ["A8"]` — one row, keyed by the
+date. Clean output: `{"2026-01-01": 109.26}`. DCARD + CCARD + TNG
+(476.81 + 2760.21 + 69.1 = 3306.12) vanished entirely, along with their labels.
+
+**Example 2 — chua-a.xlsx, sheet "SUMMARY ", Feb-25 block (rows 17–20)**
+
+```
+A17 = 2025-02-01 (date, block anchor)   B17 = "AMEX"  C17 = 477.13
+                                         B18 = "DCARD" C18 = 134.32
+                                                        C19 = 1078.25  (no label at all)
+                                         B20 = "TNG"   C20 = 194.24
+```
+
+`dimension_labels` flagged B18 and B20, but **not** B17 — row 17 happens to
+also contain `J17` (a value from an unrelated block at H16:J19 that shares the
+same row numbers), pushing it to 4 populated cells and clearing the ≤ 3 gate
+by coincidence. The AI's schema still used `data_rows: ["A17"]`, collapsing
+the block to `{"2025-02-01": 477.13}` — DCARD, the unlabeled row 19, and TNG
+(134.32 + 1078.25 + 194.24 = 1406.81) all vanished.
+
+### Solution log
+
+1. **Raise the cell-count threshold** — considered, rejected. Per Rule 3, a
+  higher magic number just moves the failure to a block with one more column;
+   it does not generalize.
+2. **Require isolation, not just cell count (current)** — a (text, number)
+  pair is only a `dimension_label` if it does **not** repeat: i.e. no other
+   row within ± 1 of it has the same "text in column X, number in column X±1"
+   shape. A pattern that recurs across ≥ 2 consecutive rows is structurally a
+   data table, not a one-off metadata pair — regardless of how few cells any
+   single row in it has. This is topological (repetition-based), not a count
+   tuned to one file (Rule 3), and needs no prompt change since it only
+   shrinks the `dimension_labels[]` list the AI already treats as an
+   exclusion signal (Rule 2 — the existing hard rule against that list keeps
+   working, the *input* to it just gets more accurate).
+
+### Current solution
+
+- `part2_prepass.py` → `build_summary()`: rows are grouped into contiguous
+  blocks (a gap of ≥ 1 blank row splits two blocks); for every row, every
+  adjacent (text_col, number_col) pairing is counted per block — including
+  rows that don't themselves pass the ≤ 3-cell gate, so a missing label on
+  one row or an unrelated extra cell on a neighbor doesn't hide the repeat.
+  A row is only reported as a `dimension_label` if **all** of its adjacent
+  pairings are non-repeating in their block (checking only the first match
+  and `break`-ing, as a first pass did, can pick the one coincidental
+  non-repeating pairing on a row that also has a real repeating one — fixed
+  before landing).
+- **Fixed 2026-07-04**: chua-a's SUMMARY sheet — `dimension_labels` went from
+  `['B8','B9','B10','B11','B18','B20']` to `[]`. Verified mike-a's original
+  P-01 case (`Income` sheet's `A1`) still correctly flagged — no regression.
+- **Partially verified end-to-end, not fully resolved for this sheet**: after
+  this fix, `DCARD`/`CCARD`/`TNG` now correctly extract as scalars
+  (476.81 / 2760.21 / 69.1) — a real improvement over the pre-fix collapse.
+  But the AI's resulting table split (one table for the date anchors, a
+  separate table for the now-unlocked line-item labels, both with headerless,
+  single-declared de_vars) surfaces a **new, distinct** problem — see P-16.
+  Fixing P-12 was a precondition for reaching this sheet's data at all; fully
+  correct extraction of this specific sheet needs P-16 as well.
+
+---
+
+## P-13 — Sparse allocation-matrix tables trigger false "missing value" warnings
+
+### Problem
+
+Extraction succeeds, but every legitimately-blank cell in a sparse
+per-category matrix (one row per date, one column per category, e.g. payment
+method) produces a `"missing value cell ... for key ..."` warning — thousands
+of them on real bank/merchant-statement sheets — burying any warning that is
+actually actionable.
+
+### Description
+
+`part3_execute.py`'s `_run_table()` computes `any_present` per row (line 99):
+if *any* de_var in the row is non-null, every *other* null de_var in that row
+gets a "missing value" warning. This is correct for a **dense multi-metric**
+table (e.g. Budget/Actual — if one is present the other normally should be
+too), but wrong for a **sparse allocation matrix**: a row where a transaction
+happened via one payment channel and not the others is not an error, it's the
+normal case, and it recurs on nearly every row. The one column that actually
+is present on every row is usually a TOTAL/summary column, which is exactly
+what trips `any_present` and fires warnings for every other, genuinely sparse,
+column on that row.
+
+### Examples
+
+**Example 1 — chua-a.xlsx, sheet "CBSB - CIH" (702 rows, 7 de_vars)**
+
+```
+Row 1 headers: C1="GRAB MART" D1="MBB" E1="AMEX" F1="TNG" G1="ONLINE" H1="VOUCHER" I1="TOTAL"
+Row 3:  A3=2024-04-01   I3=0        (C3..H3 all blank — zero-activity day)
+```
+
+`I3` (TOTAL) is present (value `0`, not null) → `any_present=True` for row 3 →
+warnings fire for C3, D3, E3, F3, G3, H3 — six warnings for a day with
+genuinely no transactions at all. This repeats for most of the 702 rows:
+**1,110 warnings** total, nearly all "missing value" noise.
+
+**Example 2 — chua-a.xlsx, sheet "MBB MERCHANT STATEMENT" (702 rows, 12 de_vars)**
+
+Same shape, wider matrix (12 payment-method columns + total): **2,920
+warnings**, of which only **1** is not a "missing value" line (a generic
+structural note). The `CR` sheet (721 rows) produces **1,234** more of the
+same. Three sheets, ~5,264 near-duplicate warnings — none of them flag an
+actual extraction problem.
+
+### Solution log
+
+1. **Row-wise `any_present` (current, pre-existing)** — designed for dense
+  multi-metric tables where blank-alongside-populated is the anomaly. Breaks
+   down for sparse allocation matrices where blank-alongside-populated is the
+   norm.
+2. **Column-wise fill-rate gate (proposed)** — precompute, once per table
+  across all `data_rows`, each de_var's fill rate (fraction of rows where it's
+   non-null). Only emit "missing value" for a (row, column) pair when that
+   **column's own fill rate is the majority case** (≥ 0.5) — i.e. a column
+   that is normally populated being blank on this one row is the anomaly
+   worth flagging; a column that's normally blank (like each individual
+   payment channel here) being blank again is not. This is majority-based,
+   not tuned to one file's column count (Rule 3), needs full cell-store access
+   which Part 3 already has (Rule 5 — Part 3 owns value-aware checks), and
+   touches no AI/prompt code at all (Rule 4/8 — pure deterministic fix).
+
+### Current solution
+
+- `part3_execute.py` → new `_fill_rates()`: computed once per table from
+  `t.data_rows`, before the row loop — fraction of rows where each de_var
+  column is non-null.
+- `_run_table()`'s per-row loop: a blank cell only warns when the row has
+  *some* data present (existing check) **and** that specific column's own
+  fill rate is ≥ 0.5 (new). A column that's sparse across the whole table
+  never triggers the warning just because a peer column happened to have
+  data that row.
+- **Fixed 2026-07-04**: re-ran all three affected sheets after the fix —
+  - `CBSB - CIH`: 1,110 → **3** warnings
+  - `MBB MERCHANT STATEMENT`: 2,920 → **13** warnings
+  - `SINOPAY MERCHANT STATEMENT` (after P-14 tripled its de_var count):
+    11,125 → **50** warnings
+  - Spot-checked the remaining warnings on SINOPAY: they're all on columns
+    E/Q (the "Net" sub-column of two payment groups, ~89% filled across the
+    table) — exactly the intended behavior: a usually-populated column blank
+    on one specific row is still flagged, a usually-sparse one no longer is.
+- **Not yet run 3× per Rule 6** — only one AI schema per sheet was exercised
+  after this fix; the fix itself is deterministic code, but the schema shape
+  it runs against varies AI run-to-run (see P-15 for a shape that crashed a
+  different sheet entirely), so re-confirming across a couple more schema
+  variations is still worth doing before calling this fully stable.
+
+---
+
+## P-14 — Merged header spanning multiple unlabeled value columns yields zero de_vars
+
+### Problem
+
+A payment-method/category header cell is merged across 2–3 columns (e.g. one
+label covering Gross/Fee/Net sub-amounts with no sub-header row to name them
+individually). The AI cannot map any de_var to it at all, and the whole
+region's data — every sub-column, every row — is silently dropped. This is
+worse than P-12/P-13: not degraded or noisy, but **complete data loss** for
+the affected columns.
+
+### Description
+
+`merged_anchors` already records the merge span (e.g. `C1:E1`), and the
+anchor cell's text (`C1 = "ALIPAY - WALLET"`) is a valid `text_anchor_cell`.
+But there is no row beneath it naming the individual sub-columns (no "Gross /
+Fee / Net" header row exists in the source file at all — it's genuinely
+absent, not just unmapped). Faced with one label but 2–3 candidate value
+columns and nothing to disambiguate them, the AI did not partially map the
+group (e.g. pick just the first column) — it refused the *entire table*,
+falling back to a single unlabeled column inferred from `data_rows[0]`'s
+column, which lands on the date column itself. Net effect: every row's
+`values` dict comes back empty.
+
+### Examples
+
+**Example 1 — chua-a.xlsx, sheet "SINOPAY MERCHANT STATEMENT", "TnG-Wallet (EDC)" group**
+
+```
+F1:H1 merged, text = "TnG-Wallet (EDC)"   (F1 is the anchor; G1, H1 blank — part of the merge)
+Row 73:  F73=27.5 (Gross)   G73=0.28 (Fee)   H73=27.22 (Net)
+```
+
+No cell anywhere names F/G/H individually as Gross/Fee/Net — the split is
+only inferable from the fact that `Gross - Fee ≈ Net` (27.5 - 0.28 = 27.22),
+which is a *value* computation the AI is not allowed to make (Rule 1). Same
+shape repeats for all 7 payment-method groups (`C1:E1`, `F1:H1`, `I1:K1`,
+`L1:N1`, `O1:Q1`, `R1:T1`, `U1:W1`).
+
+**Example 2 — chua-a.xlsx, sheet "SINOPAY MERCHANT STATEMENT", resulting schema**
+
+```json
+"ind_var": {"header_cells": [], "label": null}
+"de_vars": [{"header_cells": [], "label": null}]
+```
+
+One de_var, no header at all. Warning: *"No explicit column headers or
+section titles detected... All data assumed to be in column A."* Every one of
+the 702 extracted rows has `"values": {}` — zero data recovered from a sheet
+with 3,205 populated cells.
+
+### Solution log
+
+1. **Ask the AI to guess sub-column meaning from typical statement layout
+  (rejected)** — would mean the AI asserting a business-domain convention
+   (Gross/Fee/Net order) it cannot verify from structure or values. Violates
+   Rule 8 (AI reasons about content it can't see) and Rule 1.
+2. **Emit one de_var per column in the merge span, labeled positionally
+  (proposed, current)** — when a text header's cell is the anchor of a
+   `merged_anchors` entry, and the span covers N columns, treat it as N
+   de_vars sharing one base label, disambiguated the same way `_disambiguate()`
+   already handles name collisions (`"TnG-Wallet (EDC)" #1/#2/#3`). This
+   recovers every value with full provenance (source cell preserved) without
+   the AI inventing semantic labels it cannot confirm — a human names the
+   sub-columns later in review, same trust boundary as an unresolved name
+   collision (P-10's `_disambiguate`, Rule 8).
+
+### Current solution
+
+- `part2_schema.py` → `_SYSTEM` prompt: new rule — a text anchor of a
+  multi-column `merged_anchors` entry with no sub-header row still gets
+  exactly one de_var (`header_cells: [the anchor]`); the AI is told not to
+  guess sub-columns or refuse over this.
+- `part3_execute.py` → new `_merge_span_cols()`: given a de_var's leaf header
+  cell, returns every column letter in its merge span if it's a horizontal,
+  multi-column merge (else `None`). `_run_table()`'s de_var loop expands one
+  such de_var into N (`"<label> #1"`, `"#2"`, ... — positional, not guessed
+  semantics), each with its own column and source-cell provenance.
+- **Fixed 2026-07-04**: chua-a's SINOPAY MERCHANT STATEMENT — all 7
+  payment-method groups (21 sub-columns total) now correctly mapped by the
+  AI and expanded by the executor. Verified against raw cells: e.g.
+  `F73=27.5, G73=0.28, H73=27.22` → `"TnG-Wallet (EDC) #1/#2/#3"` with correct
+  `source_cell` provenance. Went from 702/702 rows extracting `{}` (total
+  data loss) to full recovery. Re-ran once; schema was stable (still mapped
+  the same 7 anchors as de_vars) — a second confirmation run is recommended
+  per Rule 6 before calling this fully stable.
+- **Side effect, not yet fixed**: expanding 1 de_var into 3 triples the
+  chances of a "missing value" warning per P-13 (this sheet's warning count
+  rose from 2 to 11,125 after this fix) — expected, and P-13's fill-rate gate
+  (below) addresses it directly; the two fixes are meant to land together.
+
+---
+
+## P-15 — Bare cell-address string instead of the expected axis object crashes the parser
+
+### Problem
+
+`part2_schema.py`'s `_parse()` raises `'str' object has no attribute 'get'`
+and the whole sheet fails with status `"error"` — even though the AI's
+intent was completely unambiguous.
+
+### Description
+
+The `_axis()` helper expects every `ind_var`/`de_vars` entry to be a JSON
+object shaped `{"header_cells": [...], "label": ...}`. On one non-deterministic
+run (see Rule 6) against chua-a's `CR` sheet, the model instead returned bare
+cell-address strings directly: `"de_vars": ["B1", "C1"]` instead of
+`[{"header_cells": ["B1"]}, {"header_cells": ["C1"]}]`. `_axis()` already
+defends against `null`/missing fields (its original docstring), but not
+against the field being the wrong *type* entirely — `d.get("header_cells")`
+on a string raises immediately, and the whole sheet's extraction is lost to a
+single malformed axis in one of (in this run) 23 tables.
+
+### Examples
+
+**Example 1 — chua-a.xlsx, sheet "CR" (one AI run, 23-table split)**
+
+```json
+{"tables": [
+  {"title": null, "ind_var": "A1", "de_vars": ["B1", "C1"], "data_rows": ["A2"]},
+  ...
+]}
+```
+
+vs. the expected shape used on every other successful run of this same
+sheet/prompt:
+
+```json
+{"ind_var": {"header_cells": ["A1"], "label": null},
+ "de_vars": [{"header_cells": ["B1"], "label": null}, {"header_cells": ["C1"], "label": null}]}
+```
+
+Same information, different envelope. The model collapsed the wrapper object
+away, keeping only the address — the intent (one header cell) is identical.
+
+**Example 2** (pattern generalisation)
+
+Any `RelationshipSchema` field defined as "a list of objects" is a place this
+can recur — the model treating a single-field object as unnecessary
+indirection and flattening it to the field's own value. `title` has the same
+shape (`{"text_from_cell": "..."}`) but wasn't observed to fail this way — a
+bare string there silently fails the `"text_from_cell" in t.title` substring
+check instead of crashing, so it degrades (loses the title) rather than
+losing the whole sheet. Only `_axis()` was hardened here since it's the one
+that actually crashed; `title`'s silent-degrade path is lower priority but
+noted for later.
+
+### Solution log
+
+1. **Fix (current)** — `_axis()` checks `isinstance(d, str)` first and treats
+  a bare string as shorthand for `{"header_cells": [d]}`. No prompt change:
+   the model's *intent* was already correct, this is purely a parser
+   robustness fix (Rule 4 — deterministic code, no AI change needed) for a
+   shape the trust boundary (Rule 8) doesn't actually care about — a coordinate
+   is still a coordinate, whichever envelope it arrived in.
+
+### Current solution
+
+- `part2_schema.py` → `_axis()`: bare-string branch added before the
+  dict-shaped path.
+- `part3_execute.py` → `_run_table()`: `t.title` normalized the same way at
+  the top of the function (a bare string becomes `{"text_from_cell": t.title}`)
+  — the crash on chua-a's CR sheet turned out to be this second, not-yet-hardened
+  spot (a table's `title` field flattened to a bare string, not its
+  `ind_var`/`de_vars`), caught via a second live crash after the first fix.
+- **Fixed 2026-07-04**: verified via a hand-built malformed schema
+  (`"ind_var": "A1", "de_vars": ["B1", "C1"]`) — parses to the same `Axis`
+  objects as the well-formed shape. Full test suite (17/17) still passes.
+  Re-ran chua-a's actual CR sheet against a fresh AI call end-to-end: no
+  crash, 23 tables, 722 rows, 25 warnings (down from a hard failure before).
+  Both hardening spots (`_axis()` and `_run_table()`'s title handling) were
+  needed — Rule 7 applies here too: the same shape-collapsing behavior can
+  recur at any object-typed schema field, not just the one that happened to
+  crash first.
+
+---
+
+## P-16 — Unrelated tables sharing row numbers bleed columns via headerless de_var inference
+
+### Problem
+
+Two structurally unrelated tables sit side by side in the same sheet but
+happen to occupy the same row *numbers* (e.g. one table at columns A–D, rows
+16–22; an entirely different one at columns H–J, rows 16–19). When either
+table has no explicit header row and a de_var with empty `header_cells`,
+the executor's headerless-column inference (`_numeric_cols`) scans *every*
+numeric cell on the matching row numbers — with no column-region boundary —
+and pulls in values from the *other* table's columns.
+
+### Description
+
+`_numeric_cols(store, data_rows, exclude=ind_col)` (part3_execute.py) finds
+"columns that hold a number on any of the data rows" by row *number* alone.
+This is the right heuristic when a sheet has exactly one table per row range
+(the normal case, and why P-10's escape hatch works everywhere else). It
+breaks down when two independent tables coincidentally share row numbers —
+common on hand-built reconciliation/summary sheets where a preparer places
+unrelated blocks side by side rather than stacked. The inferred column list
+ends up containing cells that belong to a completely different logical
+table, and — compounding P-12's fix, which correctly unlocked more rows as
+legitimate data_rows on chua-a's SUMMARY sheet — a single headerless de_var
+with only one inferred slot (`infer_i` only advances per de_var, and there
+was only one de_var here) picks inconsistently between the real value column
+and a foreign one depending on which row is being resolved.
+
+### Examples
+
+**Example 1 — chua-a.xlsx, sheet "SUMMARY ", rows 16–22**
+
+```
+Table A (A17:C20, "Feb-25" block): A17=date B17="AMEX" C17=477.13
+                                             B18="DCARD" C18=134.32
+                                             C19=1078.25 (unlabeled)
+                                             B20="TNG" C20=194.24
+Table B (H16:J19, unrelated "Feb-26" block): H16=date J16=1478.60
+                                              J17=6217.85
+                                              J18=29678.20
+                                              J19=7348.85
+```
+
+Both tables' rows fall within 16–22. A single headerless de_var resolving
+against `data_rows=["B17","B18","B20"]` for Table A's AI-declared table can
+pick up `J17`/`J18` (Table B's values) purely because they share row numbers
+17/18 — observed in the actual run: `"AMEX (2)"` (row 17) came back as
+`{"value_1": "2025-02-01T00:00:00", "value_2": 477.13, "value_3": 6217.85}` —
+the third value, 6217.85, is `J17` from Table B, not anything belonging to
+AMEX at all.
+
+**Example 2** (pattern generalisation)
+
+Any sheet where a preparer places two logically independent tables side by
+side (common when someone builds a summary sheet by hand in Excel rather
+than exporting one from a system) rather than stacking them vertically with
+a blank-row gap. Vertically stacked tables are already protected by the
+block-boundary concept introduced for P-12; side-by-side tables sharing row
+numbers are not — column adjacency, not just row-block membership, needs to
+bound the inference.
+
+### Solution log
+
+1. **Not yet fixed.** Candidate direction: scope `_numeric_cols` (and any
+  other headerless-inference path) to columns *contiguous with* the ind_var's
+   own column — i.e. don't cross a blank_column gap (already computed in the
+   prepass summary) when inferring value columns for a given table. This
+   would stop Table A's inference from ever considering column H/J, which
+   sits across a blank-column gap (columns E/F/G are unpopulated between the
+   two blocks). Needs verification against a fixture before landing — same
+   spirit as P-12 (topological signal: a real gap, not a magic count).
+2. **Alternative direction**: don't allow a single de_var to resolve
+  ambiguously across multiple inferred candidates at all when `ind_var` is
+   *also* headerless — require the AI to at least anchor the ind_var to a
+   real column in this case, since two structurally unrelated headerless
+   tables sharing row-space is precisely the scenario where the executor has
+   the least independent signal to disambiguate.
+
+### Current solution
+
+*Not fixed. Flagged for a future iteration — see task tracker.*
+
+---
+
+## P-17 — Over-declared de_vars silently collide on the same source column
+
+### Problem
+
+Found during a fresh full-run review of mike-a (not chua-a). The AI declared
+**two** headerless de_vars both labeled `"Amount"` over a table that only has
+**one** real value column. Both silently resolved to the same column, and
+the clean output showed the identical number twice under two different
+disambiguated keys — `"Amount #1": 36400.4, "Amount #2": 36400.4` — looking
+like two distinct sub-values when it's one cell read twice.
+
+### Description
+
+`_run_table()` resolves a headerless de_var's column two ways: the first
+`len(inferred)` headerless de_vars each claim one column from `_numeric_cols`
+(the real, data-derived list of value columns); any *additional* headerless
+de_var beyond that count falls through to `_infer_de_col()`, which guesses a
+column by a fixed offset from `ind_col` (`ind_col + 1 + i`). These two
+mechanisms don't share state — `_infer_de_col`'s guess has no way to know
+which column `inferred[]` already handed out, so when a table has exactly
+one real value column but the AI declares two de_vars for it, the second
+one's guessed offset can (and here, did) land on the exact same column the
+first one already claimed. `_disambiguate()` only catches the resulting
+same-*name* collision (both called "Amount") and renames it to "#1"/"#2" —
+it has no concept of a same-*column* collision, so it dutifully presents the
+one real value as if it were two.
+
+### Examples
+
+**Example 1 — mike-a.xlsx, sheet "Income"**
+
+```
+Schema: de_vars = [{"header_cells": [], "label": "Amount"},
+                    {"header_cells": [], "label": "Amount"}]
+        data_rows = ["B5", "B6", "B7", "B9"]
+ind_col inferred as "B" (from data_rows[0]); inferred numeric columns = ["D"]
+  (the sheet's only real value column)
+
+de_var #1 (i=0): infer_i=0 < len(inferred)=1 -> col = inferred[0] = "D"
+de_var #2 (i=1): infer_i=1 >= len(inferred)=1 -> col = _infer_de_col(t, i=1)
+                  = get_column_letter(column_index_from_string("B") + 1 + 1) = "D"
+```
+
+Both resolve to column D. Clean output before the fix:
+`"SOCIAL SECURITY": {"Amount #1": 36400.4, "Amount #2": 36400.4}` — same
+number, twice, dressed up as two fields. `_disambiguate()`'s own warning
+(`"NAME COLLISION: 2 de vars named 'Amount'..."`) fired and *did* flag this
+to a human — but only because the AI happened to reuse the literal string
+`"Amount"` for both. Two de_vars with genuinely different labels colliding
+on the same column would produce this exact duplication with **no warning
+at all**, since nothing was checking columns.
+
+**Example 2** (pattern generalisation)
+
+Any table where the AI over-declares de_vars relative to the sheet's real
+value-column count — most likely on headerless tables (no explicit header
+row for the model to count columns from), which is exactly when both
+`inferred[]` and the `_infer_de_col` fallback are in play simultaneously.
+
+### Solution log
+
+1. **Rely on the existing NAME-collision warning (rejected)** — only fires
+  when the AI happens to reuse the same label string; a coincidence, not a
+   structural guarantee. Two differently-named de_vars landing on the same
+   column would sail through with no signal at all.
+2. **Fix (current)** — after resolving every de_var's column (inference,
+  explicit header, or merge-span expansion all included), scan `de_cols` for
+   repeats. A later de_var whose column matches an earlier one is dropped —
+   not renamed, not kept side-by-side — with a loud `COLUMN COLLISION`
+   warning naming both de_vars and the shared column. Runs *before*
+   `_disambiguate()`, since by the time names are disambiguated the
+   information "these came from the same cell" is already lost. Pure
+   Part 3 code, no AI/prompt change (Rule 4) — the AI's overcounting is
+   exactly the kind of structural check code should own, not a soft prompt
+   preference.
+
+### Current solution
+
+- `part3_execute.py` → `_run_table()`: dedup pass on `de_cols` immediately
+  after de_var resolution, before `_disambiguate()`. First occurrence of a
+  column wins; later duplicates are dropped with a `COLUMN COLLISION`
+  warning identifying both the dropped and kept de_var names.
+- **Fixed 2026-07-04**: re-executed the exact captured schema that produced
+  the bug (2 headerless `"Amount"` de_vars, `data_rows=["B5","B6","B7","B9"]`)
+  against mike-a's real Income sheet — output now has one `"Amount"` field
+  per row (36400.4 / 31530 / 25163.22 / 93093.62, matching the raw cells
+  exactly), with the collision warning explaining why the duplicate was
+  dropped instead of silently disambiguating it into two fake fields. Full
+  test suite (17/17) unaffected — `test_collision_disambiguated_and_flagged`
+  still passes unchanged, since that fixture's two de_vars point at genuinely
+  different columns (B1/C1) and only collide on *name*, which this fix does
+  not touch.
+
+---
+
+## P-18 — Genuine data row mistaken for ind_var header, value silently dropped
+
+### Problem
+
+Also found reviewing mike-a's fresh run. `Expenses` sheet: row 2
+(`"Repairs, tools and parts"` | `1727`) is a real line item — it's summed
+into the sheet's own `TOTAL RENTAL PROPERTY EXPENSES` formula — but the AI
+used it as the **ind_var's header cell** rather than a data row. Its value
+(1727) never appears anywhere in the clean output. No warning fired; nothing
+looked wrong until the totals were cross-checked by hand.
+
+### Description
+
+A2 sits directly below the sheet's real section title (`A1 = "RENTAL
+PROPERTY EXPENSES"`) and is structurally identical to every row from A3–A13:
+same column, a real number one column over. The AI didn't treat A1 as the
+title either (`title: null` in the resulting schema) — it treated A2 as if
+it were a *column header* describing the `ind_var` axis (like "Item" would
+label a list beneath it), the way a genuinely headered table would. Since
+A2 is then only ever read via `_assemble_name()` (to build `ind_label`), its
+own row is never visited by the value-copying loop — `data_rows` starts at
+A3. The de_var's value at C2 (1727) has no path into the output at all. This
+is the mirror image of P-01: not the wrong cell picked *as* a title, but a
+genuine data row picked *as if it were* a header, which is worse — P-01's
+failure is visible (wrong title text appears), this one is invisible (a
+number just isn't there).
+
+### Examples
+
+**Example 1 — mike-a.xlsx, sheet "Expenses" (this run's actual schema)**
+
+```
+Schema: title: null
+        ind_var: {"header_cells": ["A2"], "label": null}
+        de_vars: [{"header_cells": [], "label": "Amount"}]
+        data_rows: ["A3", "A4", ..., "A13"]   (11 rows, A2 excluded)
+```
+
+Raw cells: `A1="RENTAL PROPERTY EXPENSES"`, `A2="Repairs, tools and parts"`
+`C2=1727`, `A3="Internet and TV"` `C3=2234.77`, ... `D14=9519.94
+formula="=SUM(C2:C13)"`. The formula's own range starts at C2 — the sheet's
+author clearly intended row 2 as data. Sum of the 11 extracted rows
+(2234.77+652.18+843.38+351.61+70+545+337+45+337+608+1769 = 7792.94) is short
+of `D14`'s 9519.94 by exactly 1727 — C2, unaccounted for anywhere in the
+output.
+
+**Example 2** (pattern generalisation)
+
+Any table where the section title (A1-equivalent) is one row further up than
+the AI expects, and the row immediately above the "obvious" data block
+happens to share the data block's exact column shape. The less a table looks
+like it has a real header row (P-13/P-14's sheets all lack one too), the
+more room there is for the AI to misjudge which row is structural label vs.
+real data — this and P-12 are both symptoms of the same underlying gap:
+headerless tables give the AI the least to go on.
+
+### Solution log
+
+1. **Ask the AI to double-check ind_var header rows for adjacent values
+  (rejected as the primary fix)** — would require the AI to reason about
+   cell *content* (is there a number here?) which it structurally cannot see
+   (Rule 1). The prepass could pass a signal, but the AI's title/header
+   picks are already governed by several existing rules it didn't apply
+   correctly on this run — adding one more soft rule doesn't guarantee it
+   fires next time either (Rule 6).
+2. **Warn, don't auto-correct (current)** — Part 3 already has full cell-store
+  access (Rule 5) and can check, deterministically, whether any header/title
+   cell the AI declared has a real value sitting in one of the table's own
+   de_var columns. If so, that value is about to be silently dropped. Emit a
+   loud warning naming the cell, its value, and the reason — but don't
+   auto-insert it into `data_rows`, since that would mean Part 3 overriding
+   the AI's declared structure on a guess (Rule 8 — code shouldn't invent
+   structure the AI didn't declare; a human should decide whether to correct
+   the schema and re-run, or manually add the row in review).
+
+### Current solution
+
+- `part3_execute.py` → `_run_table()`: after resolving `de_cols`, checks
+  every header cell referenced by `ind_var`, any `de_vars`, or the title —
+  if that cell's row has a real value in one of the table's own de_var
+  columns, and the cell isn't also (legitimately) in `data_rows`, emits a
+  warning naming the address, the value, and the column.
+- **Fixed 2026-07-04**: re-executed the exact captured schema
+  (`ind_var.header_cells: ["A2"]`, `data_rows` starting at A3) against
+  mike-a's real Expenses sheet — now emits: `"header/title cell A2 has a
+  value at C2=1727 in a de_var column — likely a real data row mistaken for
+  a header/title... Confirm with a human."` The value is still not
+  auto-included (by design, see solution log #2) — this makes the loss
+  visible instead of finding it only by manually cross-checking totals, as
+  happened here. Full test suite (17/17) unaffected.
+- **Bug found in this fix itself, fixed same day**: the first version scanned
+  every de_var column at the header's row and reported the *first* non-null
+  cell found — including *other header cells in the same header row*. On
+  chua-a's `MBB MERCHANT STATEMENT` (a merged 3-column group header, e.g.
+  `C1:E1 = "AMEX (AX)"`), checking header `D1` found `C1`'s own label text
+  and wrongly reported it as "D1 has a value at C1='AMEX (AX)'" — three near-
+  duplicate warnings per merged group, none of them a real problem (a header
+  row's own label cells always "have a value" — that's not the failure mode
+  P-18 targets). Fixed by skipping any candidate cell that is itself in
+  `header_addrs` — only a cell that ISN'T a known header/title is evidence of
+  a genuinely dropped data value. Re-verified: mike-a's real case still fires
+  correctly; MBB's merged-header group now produces zero P-18 warnings (only
+  the legitimate P-17 `COLUMN COLLISION` warnings remain for that group).
+
+---
+
+## P-19 — Same table's rows inconsistently render as bare scalar vs. dict
+
+### Problem
+
+Found reviewing chua-a's `CBSB - CIH` sheet (a 7-de_var sparse payment
+matrix). Zero-activity days project as a bare number (`"2024-04-01": 0`)
+while days with any real transaction project as a dict
+(`"2024-04-10": {"GRAB MART": 0, "MBB": 2239.9, ..., "TOTAL": 2338.4}`) —
+same table, same columns, two different value *shapes* depending on the day.
+A consumer can't reliably parse the column without branching on
+`isinstance(v, dict)` per row.
+
+### Description
+
+`part4_clean.py`'s `_project_table()` decided scalar-vs-dict **per row**,
+from `len(values)` — the count of *that row's* non-null de_vars. The
+docstring's intent ("single de var -> bare value, multiple de vars -> nested
+dict") is a **table**-level property (does this table have one declared
+value column, or several?), but the code measured it per row instead. For a
+genuinely single-de_var table (mike-a's Income/Expenses) every row always
+has exactly 0 or 1 populated values, so the two measurements coincide and the
+bug is invisible. For a sparse multi-de_var table, most rows only populate a
+subset of the real columns, so `len(values)` swings between 1 and 7 row to
+row, and the output shape swings with it.
+
+### Examples
+
+**Example 1 — chua-a.xlsx, sheet "CBSB - CIH" (7 de_vars: GRAB MART, MBB,
+AMEX, TNG, ONLINE, VOUCHER, TOTAL)**
+
+```
+Row 2024-04-01: only "TOTAL" populated (value 0, a genuine zero-activity day)
+  -> len(values) == 1 -> collapsed to bare 0
+Row 2024-04-10: "MBB", "TNG", "TOTAL" populated (GRAB MART/AMEX blank that day)
+  -> len(values) == 3 -> stays a dict {"GRAB MART": 0, "MBB": 2239.9, ...}
+```
+
+Same 7-column table. `clean.json`'s `"CBSB - CIH"."table_1"` has some values
+as `int`/`float` and others as `dict` — genuinely two different JSON types
+under sibling keys of the same logical column set.
+
+**Example 2** (pattern generalisation)
+
+Any table with ≥ 2 de_vars where at least one row happens to have only one
+of them populated — which is the *norm*, not an edge case, for any sparse
+allocation matrix (see P-13's examples — same sheets, same root sparsity,
+different symptom: P-13 was about spurious warnings, this is about the
+output's own type consistency).
+
+### Solution log
+
+1. **Fix (current)** — collect every de_var name that appears on *any* row
+  in the table first (one pass over all rows), and decide scalar-vs-dict
+   **once per table** from that count, not per row. A table with more than
+   one distinct de_var name always renders every row as a dict — even a row
+   where only one of them happens to be populated (e.g. `{"TOTAL": 0}`, not
+   bare `0`) — so the shape is uniform across the whole table regardless of
+   any individual row's sparsity. Pure Part 4 code (Rule 4/5 — Part 4 owns
+   presentation-shape decisions, no AI involvement).
+
+### Current solution
+
+- `part4_clean.py` → `_project_table()`: `all_de_names` computed once from
+  every row's `values` keys before the row loop; `single_de_var =
+  len(all_de_names) <= 1` decided once and applied uniformly.
+- **Fixed 2026-07-04**: re-projected chua-a's actual captured
+  `3_result.json` for `CBSB - CIH` via `reproject_file()` (no new AI call
+  needed — Part 4 is deterministic and re-runnable from the Part 3
+  artifact) — `"2024-04-01"` now renders as `{"TOTAL": 0}`, matching the
+  shape of every other row in the same table. Full test suite (17/17)
+  unaffected, including `test_part4_single_de_var_bare_number` (a genuinely
+  single-de_var table still collapses to a bare scalar, since
+  `all_de_names` for it has exactly one member).
+

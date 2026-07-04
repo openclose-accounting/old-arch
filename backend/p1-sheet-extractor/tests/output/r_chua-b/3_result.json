@@ -1,20 +1,20 @@
 {
   "file": "chua-b.xlsx",
-  "path": "/Users/shannon.chu/Code/tax/backend/sheet-extractor/tests/input/chua-b.xlsx",
+  "path": "/Users/shannon.chu/Code/tax/backend/p1-sheet-extractor/tests/input/chua-b.xlsx",
   "backend": "openai",
-  "created_at": "2026-06-27T15:32:29",
+  "created_at": "2026-07-04T19:17:59",
   "phase": "3_result",
   "log": [
-    "[15:32:24] (+  0.0s) [start] chua-b.xlsx  (backend=openai)",
-    "[15:32:24] (+  0.0s) [Part 1] fidelity read (dual-pass openpyxl)\u2026",
-    "[15:32:24] (+  0.0s) [Part 1] read 1 sheet(s): Sheet1",
-    "[15:32:24] (+  0.0s) [Part 2] Sheet1: structural pre-pass (1216 cells)",
-    "[15:32:24] (+  0.0s) [Part 2] Sheet1: relationship schema via 'openai' backend\u2026",
-    "[15:32:29] (+  4.5s) [Part 2] Sheet1: mapped 1 table(s)",
-    "[15:32:29] (+  4.5s) [Part 3] Sheet1: executing schema (copy + verify)\u2026",
-    "[15:32:29] (+  4.5s) [Part 3] Sheet1: done \u2014 29 row(s), 0 warning(s)",
-    "[15:32:29] (+  4.5s) [Part 4] projecting clean output\u2026",
-    "[15:32:29] (+  4.5s) [done] saved tests/output/r_chua-b/ (4 phase files)"
+    "[19:17:54] (+  0.0s) [start] chua-b.xlsx  (backend=openai)",
+    "[19:17:54] (+  0.0s) [Part 1] fidelity read (dual-pass openpyxl)\u2026",
+    "[19:17:54] (+  0.0s) [Part 1] read 1 sheet(s): Sheet1",
+    "[19:17:54] (+  0.0s) [Part 2] Sheet1: structural pre-pass (1216 cells)",
+    "[19:17:54] (+  0.0s) [Part 2] Sheet1: relationship schema via 'openai' backend\u2026",
+    "[19:17:59] (+  4.5s) [Part 2] Sheet1: mapped 1 table(s)",
+    "[19:17:59] (+  4.5s) [Part 3] Sheet1: executing schema (copy + verify)\u2026",
+    "[19:17:59] (+  4.5s) [Part 3] Sheet1: done \u2014 29 row(s), 3 warning(s)",
+    "[19:17:59] (+  4.5s) [Part 4] projecting clean output\u2026",
+    "[19:17:59] (+  4.5s) [done] saved tests/output/r_chua-b/ (4 phase files)"
   ],
   "sheets": [
     {
@@ -23,7 +23,7 @@
       "tables": [
         {
           "table_title": "Outlet: PAVILION-Harriston Chocolatier Cafe",
-          "ind_var_label": "Business Date",
+          "ind_var_label": null,
           "rows": [
             {
               "key": "2026-02-01T00:00:00",
@@ -5801,7 +5801,11 @@
             "sheet": "Sheet1",
             "title_cell": "A8"
           },
-          "warnings": []
+          "warnings": [
+            "Ind_var header_cells is empty because no explicit column header is present for the period/date axis; using period_anchors as data_rows.",
+            "Title cell A8 is a merged header spanning all columns.",
+            "No dimension_labels present; no ind_var label assigned."
+          ]
         }
       ],
       "reason": null,
