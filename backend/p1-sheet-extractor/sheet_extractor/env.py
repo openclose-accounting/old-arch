@@ -1,8 +1,9 @@
 """Tiny .env loader — stdlib only, no python-dotenv dependency.
 
-Reads KEY=VALUE lines from a .env file in the project root and populates os.environ
+Reads KEY=VALUE lines from the repo-root .env and populates os.environ
 (without overwriting variables already set in the real environment). Call load_env()
-once at startup, before anything reads the keys.
+once at startup, before anything reads the keys. Shared repo-root file (not
+per-module) — p2b's categorize/env.py reads the same location.
 """
 
 from __future__ import annotations
@@ -10,7 +11,8 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-_ROOT = Path(__file__).resolve().parent.parent
+# sheet_extractor/env.py -> sheet_extractor -> p1-sheet-extractor -> backend -> tax root
+_ROOT = Path(__file__).resolve().parents[3]
 _DEFAULT = _ROOT / ".env"
 
 
