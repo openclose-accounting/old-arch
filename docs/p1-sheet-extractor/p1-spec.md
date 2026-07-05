@@ -98,35 +98,62 @@ Source provenance at each level:
 Single-row titleless tables (e.g. an orphan TOTAL row) are promoted to the sheet
 level, bypassing the `table_N` intermediate key.
 
+> **This example shows the intended shape, not a guarantee of today's AI output.**
+> The AI has (non-deterministically, on some runs) used `"Repairs, tools and
+> parts"` — a genuine line item worth 1727, not a section title — as the
+> `ind_var`'s header instead of a data row, dropping its value from the output on
+> that run. Part 3 now warns loudly when this happens rather than staying silent
+> (see `p1-patterns.md` P-18) but does not auto-correct the schema. Check
+> `3_result.json`'s `warnings` on any new file for this pattern before trusting
+> `4_clean.json` matches this shape exactly.
+
 ### 2.2 Rich record shape (`3_result.json`)
 
-Every extracted record carries full provenance. Fields:
+Every extracted record carries full provenance. The actual shape (see
+`sheet_extractor/models.py`'s `Record` / `ValueSlot` dataclasses — this section
+previously documented `value_type`/`section`/`date` fields that were never
+implemented; corrected below to match reality):
 
 | Field | Always present | Description |
 |---|---|---|
-| `key` | Yes | Label — copied verbatim from key cell |
-| `value` | Yes | Raw value — number, string, or date as stored |
+| `key` | Yes | Label — copied verbatim from the ind_var (key) cell |
+| `values` | Yes | Dict of de_var name → `ValueSlot` (see below) — one entry per de_var populated on this row |
+| `source` | Yes | `{"sheet": ..., "ind_var_cell": ...}` — the key cell's coordinates |
+
+Each `ValueSlot` inside `values`:
+
+| Field | Always present | Description |
+|---|---|---|
+| `value` | Yes | Raw value — number, string, or date as stored (numbers-as-text are parsed to float, see P-05) |
 | `value_formatted` | Yes | What a human sees — value + number format applied |
-| `value_type` | Yes | `currency`, `percentage`, `date`, `integer`, `text` |
-| `section` | If sheet has sections | Parent group (e.g. `Assets`, `Operating Expenses`) |
-| `date` | If column headers are periods | Time dimension — copied from header cell |
-| `source` | Yes | Cell addresses for every field — full audit trail |
+| `source_cell` | Yes | The value cell's own address — full audit trail |
+
+A `TableResult` wraps a table's rows with `table_title`, `ind_var_label`,
+`rows: [Record, ...]`, `source`, and `warnings` (data-quality flags, arithmetic
+verification results, and — since 2026-07-04 — structural anomaly warnings like
+`COLUMN COLLISION` and header/title data-loss detection; see `p1-patterns.md`
+P-17/P-18).
 
 For `accounting_multicol` (multiple value columns per row), values are
-grouped under their column labels:
+grouped under their de_var names inside `values`:
 
 ```json
 {
-  "key":     "Revenue",
-  "section": "Income",
+  "key": "Revenue",
   "values": {
     "current": { "value": 142000, "value_formatted": "$142,000", "source_cell": "B3" },
     "prior":   { "value": 138000, "value_formatted": "$138,000", "source_cell": "C3" },
     "change":  { "value": 4000,   "value_formatted": "$4,000",   "source_cell": "D3" }
   },
-  "source": { "sheet": "Income Statement", "key_cell": "A3" }
+  "source": { "sheet": "Income Statement", "ind_var_cell": "A3" }
 }
 ```
+
+There is no `section` field — grouping by section happens one level up, via
+Part 4's sheet → table-title nesting (§2.1), not as a per-record field. There is
+no `date` field — a period/date axis is just an ind_var or de_var like any
+other; see `p1-patterns.md` P-07 for how date-typed and date-string-typed keys
+are handled.
 
 **Core rule: values are only ever copied from cells, never generated,
 inferred, or paraphrased. AI touches coordinates, not values.**
@@ -138,7 +165,7 @@ inferred, or paraphrased. AI touches coordinates, not values.**
 | Component | Tool |
 |---|---|
 | Excel reading | `openpyxl` (Python) |
-| AI classification | Claude API (cell relationship prediction) |
+| AI classification | Three interchangeable backends, selected via `--backend`: Claude API (`ai`, Anthropic SDK, not yet validated against real client files), any OpenAI-compatible Chat Completions endpoint (`openai` — currently `api.openai.com`/`gpt-4.1`; this is what every real run in this project has used), and a no-key heuristic single-table guess (`heuristic`, local smoke tests only) |
 | Extractor / verifier | Pure Python — no AI |
 | Output | JSON |
 
@@ -190,7 +217,7 @@ inferred, or paraphrased. AI touches coordinates, not values.**
     │
     ▼
 ┌─────────────────────────────────────────────────┐
-│ Step 3 — AI relationship prediction  (Claude)   │
+│ Step 3 — AI relationship prediction (ai/openai) │
 │                                                 │
 │ Input:  structural summary (no values)          │
 │ Task:   predict which cells are keys, which are │

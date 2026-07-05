@@ -1,46 +1,60 @@
 # Task — Sheet Extractor (local, no DB / no frontend)
 
-Implementation tracker for `backend/sheet-extractor/`. Scope is deliberately tiny:
-**drop an `.xlsx` into a directory, point the tool at it, get structured JSON.** No
-database, no API server, no UI. Results are written to `test-log/` with a run id and
-indexed in `test-log/index.json` (the "diff id array").
+Implementation tracker for `backend/p1-sheet-extractor/`. Scope is deliberately
+tiny: **drop an `.xlsx` into `tests/input/`, point the tool at it, get structured
+JSON.** No database, no API server, no UI. Results are written to
+`tests/output/r_<file-stem>/`, one folder per input file (mirrors p2a/p2b's own
+`tests/output/r_<client_id>/` convention — see
+[p2b-design.md](../p2b-transaction-categorization/p2b-design.md)'s Implementation
+status section).
 
-Design references: [`design-sheet-extraction.md`](./design-sheet-extraction.md),
-[`spec-sheet-extraction.md`](./spec-sheet-extraction.md), and the real-file findings
-in [`test-hypo.md`](./test-hypo.md).
+> **Directory rename note.** This tracker originally described
+> `backend/sheet-extractor/`, a `test-log/`-based run index, and a `make`-based
+> workflow (`make install`/`make run`/`make list`/`make test`). None of that
+> exists anymore — the module is `backend/p1-sheet-extractor/`, output goes to
+> `tests/output/r_<name>/`, and the CLI is invoked directly with `python`. Fixed
+> below to match what's actually there today.
+
+Design references: [`p1-design.md`](./p1-design.md), [`p1-spec.md`](./p1-spec.md),
+and the real-file findings + generalization audit in [`p1-patterns.md`](./p1-patterns.md).
 
 ## Layout
 
 ```
-backend/sheet-extractor/
+backend/p1-sheet-extractor/
   run.py                       # CLI entry
   requirements.txt
-  inbox/                       # drop .xlsx files here
-  test-log/                    # <id>.json results + index.json
-  sheet_extractor/
-    models.py                  # the shared contract (all 3 parts)
-    part1_fidelity.py          # Part 1
-    part2_prepass.py           # Part 2a — structural summary (no values)
-    part2_schema.py            # Part 2b — AI / heuristic relationship schema
-    part3_execute.py           # Part 3 — interpreter -> records + verifier
-    pipeline.py                # compose + persist to test-log/
+  run-config.txt               # optional: file/backend/sheet defaults for `python run.py` with no args
   tests/
+    input/                     # drop .xlsx files here (mike-a.xlsx, chua-a.xlsx, chua-b.xlsx)
+    output/                    # r_<file-stem>/{1_fidelity,2_schema,3_result,4_clean}.json
+    test_pipeline.py           # fixture-driven unit tests, no API key needed
+  sheet_extractor/
+    env.py                     # loads the repo-root .env (shared with p2b)
+    models.py                  # the shared contract (all 4 parts)
+    part1_fidelity.py          # Part 1 — fidelity read
+    part2_prepass.py           # Part 2a — structural summary (no values)
+    part2_schema.py            # Part 2b — ai / openai / heuristic relationship schema
+    part3_execute.py           # Part 3 — interpreter -> records + verifier
+    part4_clean.py             # Part 4 — clean projection
+    pipeline.py                # compose + persist to tests/output/
 ```
 
 ## How to run locally
 
 ```bash
-cd backend/sheet-extractor
-make install                 # deps
-cp .env.example .env         # paste API key into .env
-# edit run-config.txt: file = myfile.xlsx | backend = openai | sheet =
-make run                     # extract the configured file
-make list                    # show the test-log id array
-make test                    # run the suite
+cd backend/p1-sheet-extractor
+pip install -r requirements.txt
+# API keys live in the repo-root .env (shared with p2b) — see /Users/shannon.chu/Code/tax/.env.example
+python run.py mike-a.xlsx --backend openai        # bare filename resolves against tests/input/
+python run.py mike-a.xlsx --no-ai                 # heuristic backend, no API key needed
+python run.py mike-a.xlsx --sheet "Income"        # one sheet only (repeatable flag)
+python run.py --list                              # show existing tests/output/r_* result folders
+python tests/test_pipeline.py                     # run the test suite (or: python -m pytest)
 ```
 
-`run-config.txt` holds the file/backend/sheet so `make run` is one command. CLI flags
-still work and override the config (`python run.py sales.xlsx --backend heuristic`).
+`run-config.txt` (optional) holds default `file =` / `backend =` / `sheet =` values so
+`python run.py` with no args still works. CLI flags always override the config file.
 
 ---
 
@@ -67,15 +81,24 @@ Coordinates and structure only, never a value.
 - [x] Column type profiles, header-row candidates, blank rows/cols
 - [x] Merged anchors, number-format groups
 - [x] Period anchors (date/`mmm-yy` cells) — segmentation hint
+- [x] `dimension_labels`, `numeric_columns`, `trailing_anchor_cells`,
+      `display_footer_rows` — added after real files exposed gaps the fields above
+      didn't cover; see `p1-patterns.md` P-01/P-05/P-06/P-11/P-12
 
 ### 2b — Schema backends ✅
 - [x] `ai_schema` — Claude API (Anthropic SDK), strict-JSON contract, can `refuse`
-- [x] `openai_schema` — any OpenAI-compatible endpoint (e.g. ilmu.ai), stdlib urllib,
-      env-driven (`OPENAI_BASE_URL`/`OPENAI_API_KEY`/`OPENAI_MODEL`). `--backend openai`
+- [x] `openai_schema` — any OpenAI-compatible endpoint (currently `api.openai.com`,
+      `gpt-4.1`), stdlib urllib, env-driven (`OPENAI_BASE_URL`/`OPENAI_API_KEY`/
+      `OPENAI_MODEL`, read from the repo-root `.env`). `--backend openai`
 - [x] `heuristic_schema` — no-key single-table guess for local smoke tests
-- [ ] **Validate an AI backend** against the three real files (esp. ind-var-not-in-A,
-      multi-layer merged headers). Blocked on an active API key — the ilmu trial key
-      went inactive (401) mid-test; integration verified working, key expired.
+- [x] **Validate an AI backend against the three real files** — done 2026-07-04.
+      Ran `--backend openai` end to end on mike-a.xlsx, chua-a.xlsx (all 5 sheets),
+      and chua-b.xlsx; reviewed every sheet's output for correctness (arithmetic
+      cross-checks against each sheet's own formulas, duplicate detection, missing
+      data). Found and fixed 9 real extraction bugs in the process (P-12 through
+      P-19, generalization audit — see `p1-patterns.md`). The Anthropic (`ai`)
+      backend specifically remains unvalidated against real files — all real runs
+      this session used `openai_schema`.
 
 ### 2c — Flex the model (from test-hypo P1–P4) 🔜
 - [ ] **P1 Block segmentation** — split one sheet into N regions (period anchors,
@@ -145,57 +168,126 @@ map. See ADR 12.1, 13.1, 13.2.
 - [x] **Part 4: sheet-level nesting** — `{ sheet → title → key: value }` (ADR 13.1)
 - [x] **Part 4: single-row promotion** — orphan total rows promoted to sheet level (ADR 13.2)
 
+## Recent improvements (2026-07-04 iteration)
+
+Real end-to-end runs against all three client files (`--backend openai`), with
+every sheet's output reviewed by hand for correctness — arithmetic cross-checked
+against each sheet's own formulas, checked for duplicate/mismatched fields and
+silently-dropped rows. Found and fixed 9 real bugs; full detail, worked examples,
+and the exact before/after in `p1-patterns.md`:
+
+- [x] **P-12** — `dimension_labels` no longer misclassifies a genuine repeating
+      label:value table (AMEX/DCARD/CCARD/TNG rows) as one-off metadata; was
+      collapsing the whole group into a single row keyed by date, losing 3 of 4
+      line items
+- [x] **P-13** — "missing value" warnings gated by column fill rate (≥ 0.5) across
+      the whole table, not by whether any other cell in the row is populated;
+      cut CBSB-CIH from 1109 warnings and MBB from 2920 to a handful, without
+      losing genuine-anomaly detection
+- [x] **P-14** — a de_var header anchoring a same-row multi-column merge (no
+      sub-header row) expands positionally into one de_var per column instead of
+      collapsing to one or refusing the whole table; fixed SINOPAY from a full
+      refusal to a clean extraction
+- [x] **P-15** — schema parser tolerates the model flattening
+      `{"text_from_cell": "A32"}` to the bare string `"A32"` (seen on real runs)
+- [x] **P-17** — two de_vars resolving to the identical source column (the AI
+      over-declared de_vars beyond the table's real column count) are collapsed
+      to one instead of presented as duplicate fields with the same value twice
+- [x] **P-18** — a header/title cell that also carries a real de_var value (a
+      genuine data row the AI mistook for a structural label) is now flagged —
+      previously silently dropped with zero warning; found on mike-a's real
+      `Expenses` sheet by manually cross-checking against the sheet's own TOTAL
+      formula
+- [x] **P-19** — a table's rows now consistently render as bare scalar OR nested
+      dict (decided once, from the table's de_var count), never a mix of both
+      depending on each row's own sparsity
+- [x] **Generalization audit** — removed a literal example row number
+      ("row-7") that had leaked into the AI-facing prompt itself; removed
+      `dimension_labels`' file-tuned cell-count ceiling in favor of block
+      repetition detection; broadened currency-format detection past
+      `$`/`RM`/`€`/`£`; extended total-row detection with a language-independent
+      structural fallback so a non-English total label doesn't silently skip
+      verification entirely. Full audit, including one fix that was attempted and
+      reverted after it regressed real fixtures, in `p1-patterns.md`.
+
 ## Known limitations (to address in future iterations)
 
-- **SUMMARY/MBB sheets in chua-a**: API timeout (HTTP 524) on large complex sheets
-  (6000+ cells). The AI call exceeds the 300s timeout. Mitigation: block segmentation
-  (ADR P1) to break large sheets into smaller regions before the AI call.
-- **SINOPAY refused (period-key tables)**: Fixed in prompt (ADR 17.1) — will be
-  confirmed on next run.
-- **CBSB - CIH 1109 warnings**: Most are empty-cell warnings (many dates have no
-  payment data for some channels). These are structurally correct but noisy. Future
-  improvement: aggregate / summarise empty-column warnings per de_var rather than per row.
-- **JavaScript date strings in chua-b**: Dates stored as text "Sun Feb 01 2026 08:00:00
-  GMT+0800 (Malaysia Time)" — verbatim correct but ugly keys. Future: date normalisation
-  pass in Part 1 for common text-date patterns.
+- ~~**SUMMARY/MBB sheets in chua-a**: API timeout (HTTP 524) on large complex
+  sheets.~~ **Resolved 2026-07-04** — the 524s traced to a dead/expired API key
+  (the endpoint itself, `ilmu.ai`), not sheet size; with a working key all 5
+  chua-a sheets extract in 5-80 seconds each. The `openai` backend sets no
+  `max_tokens`, so it hasn't hit a real size ceiling. The Anthropic (`ai`)
+  backend's hardcoded `max_tokens=4096` remains a latent, unobserved risk for a
+  very large table's schema output — logged in `p1-patterns.md`'s generalization
+  audit, not yet fixed.
+- ~~**SINOPAY refused (period-key tables)**~~ **Resolved** — P-14's merge-span
+  expansion (this iteration) fixed the real cause; SINOPAY now extracts cleanly.
+- ~~**CBSB - CIH 1109 warnings**~~ **Resolved** — P-13's fill-rate gating (this
+  iteration) fixed the root cause rather than aggregating the noise.
+- **JavaScript date strings in chua-b**: Dates stored as text "Sun Feb 01 2026
+  08:00:00 GMT+0800 (Malaysia Time)" — verbatim correct but ugly keys. Still open
+  — see `p1-patterns.md` P-07 Sub-type B.
+- **Non-deterministic AI schema quality on ambiguous sheets**: chua-a's `SUMMARY`
+  sheet (two unrelated side-by-side tables sharing row numbers, no header row) has
+  produced a different, imperfect schema on different runs — see `p1-patterns.md`
+  P-16 (Open, unresolved) and Rule 6 (test a fix across multiple runs before
+  calling it solved).
 
 ## Harness — local runner  ✅ built
 
 - [x] `pipeline.extract_file` — read → per-sheet extract → persist
-- [x] Each run → `test-log/<id>.json`; appended to `test-log/index.json` (id array)
-- [x] CLI: positional file, `--sheet`, `--no-ai`, `--list`
-- [x] Fixtures + assertions under `tests/test_pipeline.py` (11 tests: verbatim copy +
+- [x] Each run → `tests/output/r_<file-stem>/` (four numbered phase files)
+- [x] CLI: positional file (resolves against `tests/input/` if bare), `--sheet`
+      (repeatable), `--backend ai|openai|heuristic`, `--no-ai`, `--formatted`, `--list`
+- [x] Fixtures + assertions under `tests/test_pipeline.py` (17 tests: verbatim copy +
       provenance, currency/%/date/accounting-negative formatting, text-number flag,
       totals reconcile + float tolerance, total mismatch flagged, text-total parsed,
-      blank-row nuance, fail-loud on missing coordinate, collision, refusal). Run with
-      `python tests/test_pipeline.py` or `pytest`. *All passing.*
+      blank-row nuance, fail-loud on missing coordinate, collision, refusal, plus
+      Part 4 projection tests). Run with `python tests/test_pipeline.py` or `pytest`.
+      *All passing.*
 
 ---
 
 ## Suggested order
 
 1. ~~Real `value_formatted` + numbers-as-text flag (Part 1).~~ ✅ done
-2. ~~Fixtures in `tests/`.~~ ✅ done (11 passing)
+2. ~~Fixtures in `tests/`.~~ ✅ done (17 passing)
 3. ~~Empty-cell nuance + blank-header collisions (Part 3).~~ ✅ done
-4. **Validate the AI backend on the three real files (Part 2b)** — needs
-   `ANTHROPIC_API_KEY`; this is the next thing to run. Confirms the core path
-   handles ind-var-not-in-A (Income labels in col B) and merged multi-layer headers
-   (MBB/SINOPAY) — the cases the heuristic can't.
+4. ~~Validate the AI backend on the three real files (Part 2b).~~ ✅ done
+   2026-07-04 — see "Recent improvements" above. `--backend openai` validated
+   end to end on all three files; `--backend ai` (Anthropic) still unvalidated
+   against real files specifically.
 5. Formula-driven structure inference (Part 2c / P3) — unlocks the SUMMARY sheet and
-   strengthens every formula-bearing tab. Highest-value remaining feature.
+   strengthens every formula-bearing tab. Highest-value remaining feature. Now has a
+   second, independent motivation from the 2026-07-04 generalization audit: closing
+   the total-row detection gap for a non-English-labeled *wrong* total (see
+   `p1-patterns.md`'s Generalization Audit, item 4's "Important asymmetry") needs
+   exactly this — a way to know a row is *intended* as a total (from its own
+   `=SUM(...)` formula) independent of whether its value turns out correct.
 6. Block segmentation + output shapes (P1/P4) — the flexible-format goal.
 
 Out of scope for now (per user): database, API server, frontend, non-`.xlsx` loaders.
 
-## Setup note — Part 2 AI backend needs a key
+## Setup note — API keys live in the repo-root `.env`
 
-The AI backend calls the Claude API, so it needs credentials:
+All three backends read credentials from `/Users/shannon.chu/Code/tax/.env` (shared
+with `p2b-transaction-categorization`, not a per-module file):
 
 ```bash
-export ANTHROPIC_API_KEY=sk-ant-...
-export ANTHROPIC_MODEL=claude-sonnet-4-6   # optional; this is the default
-python run.py inbox/myfile.xlsx            # AI backend
+# .env (repo root) — see .env.example for the full template
+ANTHROPIC_API_KEY=sk-ant-...        # used by --backend ai
+ANTHROPIC_MODEL=claude-sonnet-4-6   # optional; this is the default
+OPENAI_API_KEY=sk-...               # used by --backend openai
+OPENAI_BASE_URL=https://api.openai.com/v1
+OPENAI_MODEL=gpt-4.1
+```
+
+```bash
+python run.py mike-a.xlsx --backend openai   # real runs this session used this backend
+python run.py mike-a.xlsx --backend ai       # Anthropic — implemented, not yet validated on real files
+python run.py mike-a.xlsx --no-ai            # heuristic, no key needed
 ```
 
 Without a key, only `--no-ai` (heuristic, single-table guess) works — fine for smoke
-tests but it can't handle ind-var-not-in-column-A or multi-layer headers.
+tests but it can't handle ind-var-not-in-column-A, multi-layer headers, or any of the
+sparse/merged-header cases `p1-patterns.md` catalogs.

@@ -1105,3 +1105,408 @@ this. The constraint was too strict.
 
 **Log:**
 - 2026-06-26 — AI prompt updated. SINOPAY refusal was due to this over-constraint.
+
+---
+
+## Topic 20 — Dimension-Label Detection: Repetition Over Cell-Count
+
+### 20.1 A (text, number) pairing is a one-off metadata label only if it does not repeat within its block; a fixed cell-count ceiling was removed
+
+**Status:** accepted (supersedes part of 15.1's original ≤3-cell rule)
+
+**Context:**
+Topic 15's `dimension_labels` heuristic (mike-a's `"YEAR "`|`2024`) used two
+conditions together: the row has ≤ 3 populated cells, AND a text cell sits
+exactly one column from a number. Re-running the full pipeline against
+chua-a's `SUMMARY` sheet exposed the ceiling's failure mode directly: a
+genuine repeating label:value table (`AMEX`|109.26, `DCARD`|476.81,
+`CCARD`|2760.21, `TNG`|69.1 — four real line items, each its own row) was
+misclassified as four separate one-off metadata labels, because each row
+individually has only 3 populated cells. The AI, told to exclude all four
+from title candidacy AND left with no other row-label signal, fell back to
+using the block's date cell as the row key for the *entire* group — losing
+three of the four line items' values entirely (only the first survived).
+
+**Decision:**
+Replace the cell-count ceiling with block-level repetition detection.
+Contiguous runs of populated rows (a gap of ≥ 1 fully blank row splits two
+"blocks") are computed once. For every (text_col, number_col) pairing found
+anywhere in a block (adjacency still exactly one column, unchanged from
+15.1), count how many rows in that block exhibit the *same* pairing. A
+pairing that occurs more than once in its block is a real repeating table,
+not a one-off label — none of its rows are added to `dimension_labels`. A
+pairing occurring exactly once is still treated as a one-off metadata label,
+same as before.
+
+**Rationale:**
+The cell-count ceiling was only ever a proxy for "this looks like a
+sparse, one-time label," tuned to mike-a's specific 2-cell row. Repetition
+is the actual defining property: a one-off metadata pair inherently cannot
+repeat (there's only one `"YEAR "`/`2024` pair in the sheet), while a real
+table's rows inherently do repeat the same column shape. Testing directly
+for the real property, instead of a cell-count that only approximated it in
+one file, generalizes to any sheet regardless of how many incidental cells
+a repeating table's rows happen to carry.
+
+**Ruled out:**
+- **Raising the cell-count ceiling** (e.g. ≤ 5 instead of ≤ 3) — still a
+  number tuned to whatever files exist today; the next client's table with
+  6 incidental columns per row would break it the same way.
+- **Widening adjacency from "exactly 1 column" to "nearest number in the
+  row, any distance"** — tried, to also address 15.1's untested "gapped
+  label" hypothetical (`"TAX YEAR"`|gap|`2024`). Reverted: verified against
+  all three real fixtures before accepting, and it introduced two concrete
+  regressions on mike-a's actual `Expenses`/`Income` sheets (their TOTAL
+  rows' blank/label cells got wrongly paired with a value 2-3 columns away
+  and flagged as one-off, purely because the TOTAL row's own column shape
+  differs from its table's regular rows). A demonstrated regression on real
+  data outweighs an undemonstrated hypothetical; adjacency stays exactly 1.
+  See p1-patterns.md's Generalization Audit for the full before/after.
+
+**Log:**
+- 2026-07-04 — Repetition-based detection replaces the cell-count ceiling
+  (P-12 in p1-patterns.md). Adjacency-widening attempted and reverted same
+  day after fixture verification (see Ruled out).
+
+---
+
+## Topic 21 — Sparse-Matrix Warning Gating by Column Fill Rate
+
+### 21.1 "Missing value" warnings are gated per de_var by that column's fill rate across the whole table, not by whether any OTHER cell in the same row happens to be populated
+
+**Status:** accepted
+
+**Context:**
+Topic (part of the executor's "empty-cell nuance," originally: warn only
+when *some* de_vars in a row are filled and others aren't, since an
+entirely-blank row is a normal zero-activity/separator row). This works for
+dense multi-metric tables (Budget/Actual, both expected on every real row)
+but breaks down on a genuinely sparse allocation matrix — one row per date,
+one column per payment channel, plus a channel-agnostic TOTAL column that's
+*always* populated (even as 0 on a zero-activity day). Because TOTAL is
+always present, the "some filled, some not" trigger fired on nearly every
+row of chua-a's `CBSB - CIH` (1109 warnings for 702 rows), `MBB MERCHANT
+STATEMENT` (2920 warnings), and `CR` — genuinely correct, expected sparse
+data, buried under warning volume that made a real anomaly indistinguishable
+from routine noise.
+
+**Decision:**
+Before the row loop, compute each de_var's fill rate — the fraction of
+`data_rows` where that specific column has a non-null cell — once per table.
+A "missing value" warning only fires for a given (row, column) when: the row
+has at least one de_var populated (unchanged trigger, still excludes
+all-blank separator rows) AND that specific column's fill rate across the
+*whole table* is ≥ 0.5 (i.e. the column is normally populated, so this row's
+absence is the outlier, not the norm).
+
+**Rationale:**
+0.5 is a majority threshold, not a count tuned to one file's row length —
+it describes "is this column usually present," a property that holds
+regardless of how many rows or columns a future client's table has. A
+sparse allocation column (any individual payment channel, typically
+populated on a minority of days) never crosses 0.5 and stops generating
+per-row noise; a column that's normally dense (like TOTAL, or a Budget/
+Actual pair) still triggers correctly the moment it goes unexpectedly blank.
+
+**Ruled out:**
+- **Excluding only columns whose *name* matches `/total/i`** — fixes the
+  TOTAL-column case specifically but not the general sparse-matrix pattern;
+  a payment-channel column that's merely sparse (not a total) would still
+  spam warnings on every day it wasn't used.
+- **Suppressing all missing-value warnings on tables above some row count**
+  — a size-based cutoff, not a structural one; would silence a genuine
+  anomaly on a large table just as readily as real noise.
+
+**Log:**
+- 2026-07-04 — Fill-rate gating added (P-13 in p1-patterns.md). Reduced
+  CBSB-CIH from 1109 to single digits, MBB from 2920 to comparable levels,
+  with no loss of genuine anomaly detection (verified: a de_var that's
+  normally 100% filled still warns correctly when blank on one row).
+
+---
+
+## Topic 22 — Merged Multi-Column Header Expansion
+
+### 22.1 A de_var header cell anchoring a same-row, multi-column merge is expanded into one de_var per spanned column, positionally, without asking the AI to name the sub-columns
+
+**Status:** accepted
+
+**Context:**
+Some payment-method matrices (SINOPAY, MBB) merge a single label (e.g. a
+payment channel name) across 2-3 columns with no sub-header row naming the
+individual sub-columns (Gross / Fee / Net, say). The AI, given no text to
+disambiguate them and told not to reuse the ind_var column, either
+collapsed the group to a single de_var (silently dropping the other
+columns' values) or refused the table entirely rather than guess which
+spanned column was which — losing every other column's data too, not just
+the ambiguous group's.
+
+**Decision:**
+The `_SYSTEM` prompt tells the AI: map exactly ONE de_var to the merge's
+anchor cell, regardless of how many columns it spans, and never refuse a
+table solely because one header group has unlabeled sub-columns. Part 3
+detects (from `Cell.merged_span`, already captured in Part 1) that a
+de_var's header cell anchors a same-row, multi-column merge, and expands it
+positionally into one de_var per spanned column, named `"<base name> #1"`,
+`"<base name> #2"`, … A merge spanning multiple *rows* (a vertical merge) or
+a single column is left alone — this only expands the horizontal
+group-header pattern.
+
+**Rationale:**
+The AI cannot see values, so it has no way to know whether the first
+spanned column is Gross or Fee — asking it to guess would mean it is
+implicitly reasoning about content, not coordinates (Topic 1's trust
+boundary). But refusing the whole table over one ambiguous header group
+throws away every other column's real data along with it. Positional
+expansion is a Part 3 (code) decision, made deterministically from a
+structural fact already in the cell store (the merge span) — it names the
+sub-columns generically (`#1`/`#2`/`#3`) rather than inventing meaningful
+labels the AI never provided, and a human can rename them from the
+`source_cell` addresses already attached to each value.
+
+**Ruled out:**
+- **AI guesses the sub-column semantics from position** (leftmost = Gross,
+  etc.) — a content judgment disguised as a coordinate, the exact failure
+  mode Topic 1 exists to prevent.
+- **Refuse tables with unlabeled merged sub-columns** — the original
+  behavior; loses every mappable column in the table over one ambiguous
+  group, a disproportionate cost.
+
+**Log:**
+- 2026-07-04 — Merge-span expansion added (P-14 in p1-patterns.md). SINOPAY
+  went from a full refusal to a clean extraction; MBB's sparse-matrix
+  columns behind merged headers now all resolve.
+
+---
+
+## Topic 23 — Duplicate De-Var Collision Handling
+
+### 23.1 Two de_vars that resolve to the identical source column are collapsed to one, not presented as two identically-valued fields
+
+**Status:** accepted
+
+**Context:**
+The AI can declare more de_vars than a table has real, inferrable value
+columns — observed on mike-a's `Income` sheet, where the schema declared
+two headerless de_vars both labeled `"Amount"` over a table with exactly one
+real value column. The first claims the one real inferred column; the
+second, with no column left to infer, falls through to the positional
+fallback (`ind_var column + 1 + index`) — which, for this table's geometry,
+coincidentally re-derived the *same* column the first de_var already
+claimed. The existing same-*name* collision handling (Topic on de_var
+naming) renamed them to `"Amount #1"`/`"Amount #2"` and warned — but the
+underlying values were byte-identical, since both fields were reading the
+same cell. The warning explained the name clash; nothing explained that the
+data itself was duplicated, and a de_var pair with genuinely *different*
+labels landing on the same column by the same mechanism would have produced
+the duplication with no warning at all.
+
+**Decision:**
+After resolving every de_var's column (via explicit header, headerless
+inference, or merge-span expansion), scan the resolved columns for repeats.
+A later de_var whose column matches an earlier one is dropped — not
+renamed, not kept alongside the first — with a `COLUMN COLLISION` warning
+naming both de_vars and the shared column. This runs before the
+same-name disambiguation step, since by the time names are disambiguated
+the fact that two entries came from the same cell is no longer visible.
+
+**Rationale:**
+Two fields reading the identical cell are not two values — they are one
+value shown twice under different labels, which misrepresents the data as
+richer than it is. This is a Part 3 (code) concern: it needs the fully
+resolved column list, which only exists after inference and merge-expansion
+have both run, and it's a mechanical check (do two entries share a column?)
+with no AI judgment involved.
+
+**Ruled out:**
+- **Rely on the existing same-name warning alone** — only fires when the AI
+  happens to reuse an identical label string for both de_vars; a
+  coincidence, not a structural guarantee. Two differently-labeled de_vars
+  colliding on the same column would produce the duplication silently.
+
+**Log:**
+- 2026-07-04 — Column-collision dedup added (P-17 in p1-patterns.md).
+  Verified against the exact captured mike-a schema that exhibited the bug:
+  output changed from `{"Amount #1": 36400.4, "Amount #2": 36400.4}` to a
+  single `{"Amount": 36400.4}` with the collision explained in `warnings`.
+
+---
+
+## Topic 24 — Silent Data-Loss Detection: Warn, Don't Auto-Correct
+
+### 24.1 A header/title cell that also carries a real de_var-column value is flagged as a likely mis-scoped data row; Part 3 does not auto-fold it into data_rows
+
+**Status:** accepted
+
+**Context:**
+mike-a's `Expenses` sheet: row 2 (`"Repairs, tools and parts"` | `1727`) is
+a genuine line item — the sheet's own `=SUM(C2:C13)` TOTAL formula includes
+it — but the AI used it as the `ind_var`'s header cell (as if it were a
+column label like `"Item"`) rather than a data row. Because header cells
+are only ever read to assemble an axis's *name*, never copied as a value,
+1727 disappeared from the output with **no warning at all** — the loss was
+found only by manually summing the extracted rows and comparing against the
+sheet's own TOTAL cell.
+
+**Decision:**
+After resolving a table's de_var columns, check every header cell the AI
+declared (`ind_var`, any `de_var`, or the title) that is *not* also listed
+in `data_rows`. If that cell's own row has a real, non-null value in one of
+the table's own de_var columns — and that value isn't just another declared
+header/title cell's own label text — emit a warning identifying the
+address, the value, and the column. The value is **not** automatically
+folded into `data_rows`.
+
+**Rationale (warn, don't auto-correct):**
+Part 3 is a deterministic interpreter of what Part 2 (the AI) declared —
+inventing a new data_row the AI never listed would mean Part 3 second-
+guessing the AI's structural decision on a guess, the same trust-boundary
+concern as Topic 1 in reverse (code silently overriding declared structure,
+rather than the AI silently inventing a value). A human reviewing the
+warning can decide whether the schema needs a re-run with a corrected
+`data_rows` list, or whether the row should be added manually — either way,
+the decision is visible and attributable, not baked into the pipeline as an
+unreviewed heuristic.
+
+**Ruled out:**
+- **Auto-include the header's row into data_rows when this pattern is
+  detected** — would silently change the AI's declared table shape based on
+  a code-level guess; the exact kind of invented structure Rule 8 (see
+  p1-patterns.md's First Principles) warns against.
+- **Ask the AI to double-check its own header picks for adjacent values** —
+  requires the AI to reason about cell *content* (does this cell have a
+  number next to it?), which it structurally cannot see (Topic 1).
+
+**Log:**
+- 2026-07-04 — Warning added (P-18 in p1-patterns.md). A bug in the first
+  version of this same warning was found and fixed the same day: it
+  reported one merged-header group's own label cell as if it were a
+  *different* header's dropped value (checking `D1` found `C1`'s own text
+  and misattributed it). Fixed by excluding any candidate cell that is
+  itself a known header/title address — only a cell that is genuinely
+  neither a header nor a title is evidence of a real dropped value.
+
+---
+
+## Topic 25 — Consistent Clean-Projection Shape Per Table, Not Per Row
+
+### 25.1 Whether a table's rows collapse to a bare scalar or a nested dict is decided once per table, from its total de_var count — not per row, from how many of that row's de_vars happen to be populated
+
+**Status:** accepted (refines Topic 12's original projection rule)
+
+**Context:**
+Part 4's projection rule ("single de var → bare value, multiple de vars →
+nested dict," Topic 12) was implemented by counting each *row's* populated
+values, not the table's declared de_var count. For a genuinely single-
+de_var table (Income, Expenses) every row always has 0 or 1 populated
+values, so the two measurements happen to agree and the distinction was
+invisible. On chua-a's `CBSB - CIH` (7 de_vars: 6 sparse payment channels
+plus an always-populated TOTAL), a zero-activity day (only TOTAL populated)
+collapsed to a bare `0`, while a day with any real transaction (multiple
+channels populated) stayed a nested dict — the same 7-column table producing
+two different JSON *types* for sibling date keys, depending on that day's
+sparsity.
+
+**Decision:**
+Collect every de_var name that appears on *any* row in the table first (one
+pass). Decide scalar-vs-dict once, from `len(all_de_names)`, and apply it
+uniformly to every row regardless of that row's own populated count. A
+table with more than one distinct de_var always renders every row as a
+dict — even a row where only one of them happens to be populated (e.g.
+`{"TOTAL": 0}`, not a bare `0`).
+
+**Rationale:**
+The projection rule's own stated intent ("single de var → scalar") is a
+property of the *table's schema* (how many value columns does it have?),
+not of any individual row's sparsity. Measuring it per-row was an
+implementation shortcut that happened to be correct for every table shape
+seen until a genuinely sparse multi-column one appeared. A downstream
+consumer parsing `4_clean.json` needs to know, once, whether a column
+renders as a scalar or a dict — not branch on `isinstance(v, dict)` per row
+of the same table.
+
+**Ruled out:**
+- **Leave scalar-vs-dict per-row and document the inconsistency** — pushes
+  the type-branching burden onto every consumer of `4_clean.json`,
+  indefinitely, for a discrepancy Part 4 can resolve once and for all
+  cheaply.
+
+**Log:**
+- 2026-07-04 — Fixed (P-19 in p1-patterns.md). Re-projected chua-a's actual
+  captured `3_result.json` via `reproject_file()` (no new AI call needed —
+  Part 4 is deterministic and re-runnable from the Part 3 artifact) to
+  verify: `CBSB - CIH`'s zero-activity days now render as `{"TOTAL": 0}`,
+  matching every other row's shape in the same table.
+
+---
+
+## Topic 26 — Generalization Audit: Eliminating File-Specific Magic Numbers
+
+### 26.1 A cross-cutting review of every threshold/heuristic against "does this describe the pattern, or does it describe today's specific files?" (p1-patterns.md's Rule 3)
+
+**Status:** accepted
+
+**Context:**
+Requested directly: with the engine now handling three real client files
+across two different countries/currencies, is anything in it tuned narrowly
+enough that a *new* client's file would silently break it? A full read of
+Parts 1-4 against Rule 3 turned up one prompt-level issue and several
+code-level ones.
+
+**Decision — fixed:**
+1. **The AI-facing `_SYSTEM` prompt itself contained a literal example row
+   number** (`"...its row-7 (or header row) cell..."` — chua-b's specific
+   header row, sent as if it were a general instruction on *every* sheet,
+   every client). Reworded to reference `header_row_candidates` (an actual
+   per-sheet field), not a fixed number. This is the most severe of the
+   findings: unlike an internal code constant, a hardcoded number inside
+   the prompt actively steers the model's reasoning on files it was never
+   tuned against.
+2. **`dimension_labels`' cell-count ceiling** — removed; see Topic 20.
+3. **`_fmt_class()`'s currency-symbol list** (`$`, `RM`, `€`, `£` only) —
+   broadened (¥, ₹, ₩, ₱, common 3-letter codes), and a currency-agnostic
+   `_GROUPED_RE` regex added (thousands-grouping structure, independent of
+   any specific symbol) as a second, symbol-free signal.
+4. **`_verify_totals()`'s English-only keyword matching** (`total` /
+   `subtotal` / `grand total`) — extended with a language-independent
+   structural fallback: when no row's label matches the keywords, treat any
+   row whose own values equal the sum of every other row (on ≥ 2
+   corroborating de_vars) as a discovered total row.
+
+**Decision — logged, not fixed (no observed failure yet):**
+- `ai_schema()`'s hardcoded `max_tokens=4096` (Anthropic backend only) —
+  latent truncation risk on a table with hundreds of `data_rows` in the
+  expected schema output; not yet exercised since real runs this session
+  used `--backend openai`.
+- `_verify_totals()`'s absolute `0.01` tolerance — fine at cents scale;
+  would misfire on reports in thousands/millions or different minor-unit
+  conventions.
+
+**Rationale:**
+Rule 3 (p1-patterns.md) already states the principle; this was the first
+time it was applied as a deliberate audit pass rather than discovered
+reactively after a new file broke something. Fixing what's cheap and
+demonstrably safe now (symbol lists, keyword lists, the prompt leak) costs
+less than waiting for the next client's file to hit them. Logging the
+remaining two rather than speculatively fixing them follows the same
+discipline the rest of this document applies: don't tune a threshold (or
+invent one, like a "reasonable" max_tokens value or relative tolerance)
+against zero observed failures — that just relocates the overfitting risk,
+it doesn't remove it.
+
+**Ruled out:**
+- **Widening `dimension_labels`' adjacency check as part of the same pass**
+  — attempted, reverted; see Topic 20's Ruled-out. Kept out of this Topic's
+  "fixed" list specifically because it failed verification, unlike the
+  other four.
+- **Enumerating more total/subtotal keywords in more languages** — treats
+  the symptom (this list is missing language X) rather than the cause
+  (label-text matching can never be exhaustive); the structural fallback
+  generalizes to any language, including none, instead of a longer list
+  tuned to whichever languages happen to be known about today.
+
+**Log:**
+- 2026-07-04 — Audit performed and four fixes applied; two logged as
+  deferred. Full detail, including the exact regression story for the
+  reverted adjacency-widening attempt, in p1-patterns.md's "Generalization
+  Audit — 2026-07-04" section.

@@ -134,6 +134,18 @@ From this the model infers: column A is labels, B is numbers, there's a blank
 column C, then another text/number pair D/E — *looks like repeated table blocks*,
 and A1 / D1 sit above the column headers → those are **table titles**.
 
+> **The real summary carries more fields than shown above.** Real client files
+> surfaced several more structural signals the AI needs to avoid specific
+> misreadings — `dimension_labels` (one-off metadata pairs vs. real repeating
+> label:value tables), `numeric_columns` (value columns whose Excel format is
+> "General," invisible to `number_format_groups` alone), `period_anchors`
+> (date-typed cells as valid row keys), `trailing_anchor_cells` and
+> `display_footer_rows` (Subtotal rows to keep vs. all-text Grand Total display
+> duplicates to ignore), and `header_row_candidates` (which row is *this
+> sheet's* own header row — never a fixed row number). Each exists because a
+> real file broke without it. Full catalog, with the exact failure each signal
+> fixes and worked examples from real files: `p1-patterns.md`.
+
 ## 2.2 Output — the relationship schema (THE CONTRACT)
 
 This is the exact object Part 3 consumes. It is the heart of the design.
@@ -275,6 +287,28 @@ For each `table` in `schema.tables`:
 5. **Surface warnings** from the schema and any found here (e.g. blank value cell) on
   the output, don't drop them.
 
+**Additional safety checks, added after real files exposed gaps the algorithm above
+doesn't show** (each is a mechanical, value-aware code check — no AI involvement;
+full detail and worked examples in `p1-patterns.md`, ADR references in
+`p1-adr.md` Topics 20-25):
+
+- **Duplicate-column collapse** — if two de_vars resolve to the identical source
+  column (the AI declared more de_vars than the table has real value columns), the
+  later one is dropped, not presented as a second value under a different label.
+- **Sparse-column warning gating** — a "missing value" warning only fires for a
+  column that's normally populated across the whole table (fill rate ≥ 0.5); a
+  column that's sparse by construction (one channel in a payment-method matrix)
+  doesn't spam a warning on every row where it's legitimately blank.
+- **Header/title data-loss detection** — if a header or title cell the AI declared
+  also carries a real value in one of the table's own de_var columns (and isn't
+  itself a listed data row), that's very likely a genuine data row mistaken for a
+  structural label — warned loudly, not silently dropped and not auto-corrected
+  (Part 3 doesn't invent structure the AI didn't declare).
+- **Merged multi-column header expansion** — a de_var header anchoring a same-row
+  merge across multiple columns (no sub-header row naming them) is expanded
+  positionally into one de_var per spanned column, rather than collapsed to one or
+  refusing the table.
+
 ## 3.3 Output — final JSON
 
 For the running 4-table example, table 1 (Jan-25) yields:
@@ -376,6 +410,17 @@ The nesting is: **sheet/tab name → table title → row key → value**. This g
 reader instant source provenance: which file (from the JSON envelope), which tab (first
 nesting level), which table (second level), and which data row (third level).
 
+> **This example shows the intended shape, not a guarantee of today's AI output.**
+> On mike-a's real `Expenses` sheet, the AI has (non-deterministically, on some
+> runs) used `"Repairs, tools and parts"` — a genuine line item worth 1727, not a
+> section title — as the table's `ind_var` header instead of a data row, silently
+> dropping its value from the output entirely on that run. Part 3 now warns loudly
+> when this happens (it doesn't auto-correct — see §3.2's "header/title data-loss
+> detection" and `p1-patterns.md` P-18) rather than staying silent about it, but
+> the underlying AI schema-quality issue is not yet fixed. Treat this example as
+> the target shape when the schema is correct, and check `3_result.json`'s
+> `warnings` for this specific pattern on any new file.
+
 Pure code, no AI. Reads the Part 3 artifact and **projects** — it does not re-extract.
 
 ## 4.1 Why this is a separate phase (not a restructured Part 3)
@@ -401,6 +446,12 @@ For each table, emit `{ sheet_name: { table_title : { ind_var_value : value } } 
 - **Multiple de vars** (Budget/Actual, multi-layer headers) → can't collapse to one
   number, so the value is a nested dict keyed by de var name:
   `"Revenue": { "Budget": 100, "Actual": 90 }`.
+- **Scalar-vs-dict is decided once per table, not per row** — from the table's total
+  distinct de_var count, not from how many of a given row's de_vars happen to be
+  populated. A sparse table (e.g. one de_var per payment channel, plus an
+  always-populated TOTAL) still has plenty of rows where only one column is
+  filled — those rows render as `{"TOTAL": 0}`, not a bare `0`, so every row in the
+  table has the same JSON type regardless of that row's own sparsity (ADR Topic 25).
 - **Raw vs formatted** — default to **raw numbers** (computable); a flag switches to
   `value_formatted` (`"$36,400.40"`). Both already live in Part 3.
 - **Title fallback** — a table with no title is keyed by its ind var label, or
@@ -460,20 +511,45 @@ number it cannot point to.
 
 # Edge-case checklist (test fixtures)
 
-Each needs a fixture sheet + expected outcome (extract / flag / refuse):
+Each needs a fixture sheet + expected outcome (extract / flag / refuse). Checked
+items are covered either by a dedicated test in `tests/test_pipeline.py` or by
+concrete verification against a real client file this session (noted inline);
+unchecked items are still genuinely open.
 
-- [ ] Single table, Item/RM — the happy path
-- [ ] 4 tables in one tab, monthly titles — the running example
-- [ ] Multiple de vars (Item / Budget / Actual)
-- [ ] Multi-layer headers — 2, 3, 4 layers deep → de var names assembled from the stack
-- [ ] Merged upper-layer header (one `2024` over two child columns) fans down correctly
-- [ ] Merged title cell spanning table width
-- [ ] Subtotal row that reconciles; and one that doesn't → flag
-- [ ] Blank separator column between two tables
-- [ ] Currency / % / date / negative `(1,234)` formatting round-trips
-- [ ] Formula cell with cached value; and with cached value `null`
-- [ ] "Total" label case/whitespace variants
-- [ ] Number stored as text in a numeric column → data-quality flag
-- [ ] Schema references a cell not in the store / empty value cell → fail loud
-- [ ] Ambiguous multi-table boundary → Part 2 refuses with reason
+- [x] Single table, Item/RM — the happy path (`test_verbatim_values_and_provenance`)
+- [ ] 4 tables in one tab, monthly titles — the running example (real files exercise
+      2 tables (chua-a `SUMMARY`) and 23 tables (chua-a `CR`) in one tab, but no
+      controlled fixture pins the exact "4 tables, same layout" case)
+- [x] Multiple de vars (Item / Budget / Actual) (`test_part4_multi_de_var_nested`;
+      real multi-de_var tables confirmed on chua-b and chua-a's payment matrices)
+- [ ] Multi-layer headers — 2, 3, 4 layers deep → de var names assembled from the
+      stack (no real file seen yet needs more than one header layer; `_assemble_name`
+      exists and is exercised by real 1-layer headers, but the stacked case per §2.4
+      is untested)
+- [ ] Merged upper-layer header (one `2024` over two child columns) fans **down** to
+      child de vars per §2.4's vertical stacking — distinct from the *horizontal*
+      merge-span expansion (§3.2, ADR Topic 22) real files actually exercised
+      (SINOPAY/MBB's same-row multi-column merges). The vertical case is untested.
+- [ ] Merged title cell spanning table width (chua-b's `A8` merge was used as a
+      title in one run, but not asserted as a dedicated fixture case)
+- [x] Subtotal row that reconciles; and one that doesn't → flag
+      (`test_total_reconciles_and_float_tolerance`, `test_total_mismatch_flagged`)
+- [ ] Blank separator column between two tables (`blank_columns` is populated by
+      the prepass; no dedicated fixture asserts on it)
+- [x] Currency / % / date / negative `(1,234)` formatting round-trips
+      (`test_value_formatted_currency_percent_date`, `test_accounting_negative_parentheses`)
+- [x] Formula cell with cached value; and with cached value `null` — validated
+      against mike-a's real `D9`/`D14` `=SUM(...)` cells (both had null cached
+      values and were correctly computed), not a synthetic fixture
+- [x] "Total" label case/whitespace variants — `_TOTAL_RE` is case-insensitive;
+      as of the 2026-07-04 generalization audit, non-English labels also fall back
+      to structural detection (ADR Topic 26) rather than failing silently
+- [x] Number stored as text in a numeric column → data-quality flag
+      (`test_number_stored_as_text_flagged`)
+- [x] Schema references a cell not in the store / empty value cell → fail loud
+      (`test_fail_loud_on_missing_coordinate`)
+- [x] Ambiguous multi-table boundary → Part 2 refuses with reason
+      (`test_heuristic_refuses_when_no_clear_table`, heuristic backend; the AI
+      backends' refusal is prompt-driven and part of the schema contract, not
+      independently unit-tested)
 - [ ] Formula-only sheet → refuse with reason
