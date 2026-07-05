@@ -308,6 +308,24 @@ full detail and worked examples in `p1-patterns.md`, ADR references in
   merge across multiple columns (no sub-header row naming them) is expanded
   positionally into one de_var per spanned column, rather than collapsed to one or
   refusing the table.
+- **Row-completion** — the AI declares the data extent (first/last key cell); the
+  executor enumerates every row in that span mechanically, so an under-listed
+  schema (or a downsampled large-sheet summary) still yields every row (P-20).
+- **de_var-completion** — every numeric column inside a table's column band and
+  row-span becomes a value column, even ones the AI didn't map or that have no
+  header (P-21) — the column analogue of row-completion (cf. P-11).
+- **Fragment merge** — tables the AI split within one row-block/column-band (or a
+  matrix where it mistook value columns for keys) are merged onto the leftmost key
+  column, rows unioned so nothing is double-counted (P-22).
+- **Coverage safety-net** — any populated numeric cell no table captured is
+  recovered into a clearly-marked `(uncaptured cells)` table with a loud warning;
+  silent when coverage is already complete (P-23). This is the "nothing silently
+  dropped" guarantee.
+
+Together these make Part 3 the completeness authority: **Part 2 maps structure,
+Part 3 guarantees every value is either placed in a table or surfaced as
+uncaptured — never lost.** Large sheets are handled by downsampling only the
+row-level lists in the AI summary (structure kept in full) — see P-24.
 
 ## 3.3 Output — final JSON
 

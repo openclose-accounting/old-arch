@@ -112,3 +112,9 @@ class TableResult:
     rows: list[Record]
     source: dict
     warnings: list[str] = field(default_factory=list)
+    # The table's true left-to-right de_var order (by column position), as
+    # resolved by Part 3 — Part 4 uses this directly instead of inferring
+    # order from scanning rows, which breaks on sparse rows (P-30). Empty for
+    # table shapes that don't have a fixed column order (uncaptured cells,
+    # period-block single-value tables).
+    de_var_order: list[str] = field(default_factory=list)

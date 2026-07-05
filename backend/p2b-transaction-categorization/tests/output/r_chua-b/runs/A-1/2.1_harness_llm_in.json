@@ -1,0 +1,4 @@
+{
+  "system": null,
+  "user": "List the top-level section keys under sheet 'Sheet1' that are relevant to categorization. Sections: ['Outlet_PAVILION_Harriston_Chocolatier_Cafe']. Respond with ONLY a JSON array of section-key strings, no prose."
+}

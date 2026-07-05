@@ -2,7 +2,7 @@
   "file": "mike-a.xlsx",
   "path": "/Users/shannon.chu/Code/tax/backend/p1-sheet-extractor/tests/input/mike-a.xlsx",
   "backend": "openai",
-  "created_at": "2026-07-05T15:50:31",
+  "created_at": "2026-07-05T19:59:07",
   "phase": "2_schema",
   "sheets": [
     {
@@ -10,60 +10,91 @@
       "status": "ok",
       "summary": {
         "sheet": "Income",
-        "columns": {
-          "A": "all_text",
-          "B": "mixed",
-          "D": "all_numeric"
+        "dims": {
+          "rows": [
+            1,
+            9
+          ],
+          "cols": [
+            "A",
+            "D"
+          ],
+          "populated_cells": 12,
+          "region_count": 1
         },
-        "text_anchor_cells": [
-          "A1",
-          "A2",
-          "A4",
-          "B5",
-          "B6",
-          "B7",
-          "B9"
+        "regions": [
+          {
+            "id": "R1",
+            "band": [
+              "A",
+              "D"
+            ],
+            "rows": [
+              1,
+              9
+            ],
+            "col_types": {
+              "A": "text",
+              "B": "mixed",
+              "D": "number"
+            },
+            "titles": {
+              "A2": "INCOME TAX RETURN WORKSHEET",
+              "A4": "INCOME"
+            },
+            "key": {
+              "col": "B",
+              "kind": "text",
+              "extent": [
+                "B1",
+                "B9"
+              ],
+              "count": 5,
+              "labels": {
+                "B1": "2024",
+                "B5": "SOCIAL SECURITY",
+                "B6": "REAL ESTATE 1099",
+                "B7": "RENTAL INCOME",
+                "B9": "TOTAL"
+              }
+            },
+            "values": {
+              "cols": [
+                "D",
+                "D"
+              ],
+              "col_letters": [
+                "D"
+              ],
+              "rows": [
+                1,
+                9
+              ]
+            },
+            "dimension_labels": [
+              "A1"
+            ],
+            "footer": {
+              "display_only_rows": [
+                2,
+                4
+              ]
+            }
+          }
         ],
-        "header_row_candidates": [
-          2,
-          4
-        ],
-        "blank_rows": [
-          3,
-          8
-        ],
-        "blank_columns": [
-          "C"
-        ],
-        "merged_anchors": [],
-        "number_format_groups": {
-          "currency": [
-            "D5",
-            "D6",
-            "D7",
-            "D9"
-          ]
+        "preamble": {
+          "A1": "YEAR "
         },
-        "numeric_columns": [
-          "B",
-          "D"
-        ],
-        "period_anchors": [],
-        "dimension_labels": [
-          "A1"
-        ],
-        "trailing_anchor_cells": [],
-        "display_footer_rows": [
-          2,
-          4
-        ]
+        "_note": "SCHEMA summary \u2014 each region describes a table's SHAPE, not every cell. key.labels and values are SAMPLED/rectangular: the numeric body spans the whole values rectangle even though no individual number is listed, and a key column runs its full row extent even though only sample labels are shown. Emit data_rows as the FIRST and LAST key cell of each table (Part 3 fills in every row between them). A 'titles' cell that sits BELOW earlier data rows starts a NEW table beneath it."
       },
       "schema": {
         "sheet": "Income",
         "table_count": 1,
         "tables": [
           {
-            "title": null,
+            "title": {
+              "text_from_cell": "A4"
+            },
             "ind_var": {
               "header_cells": [],
               "label": null
@@ -75,15 +106,13 @@
               }
             ],
             "data_rows": [
-              "B5",
-              "B6",
-              "B7",
+              "B1",
               "B9"
             ],
-            "confidence": 0.8,
+            "confidence": 0.95,
             "warnings": [
-              "No explicit column headers above data; inferred ind_var and de_var columns from structure and numeric_columns.",
-              "No section header cell found to use as title."
+              "Key column B has no explicit header row; using as ind_var with no header_cells.",
+              "Value column D has no explicit header row; using as de_var with no header_cells and generic label."
             ]
           }
         ],
@@ -98,117 +127,118 @@
       "status": "ok",
       "summary": {
         "sheet": "Expenses",
-        "columns": {
-          "A": "all_text",
-          "C": "all_numeric",
-          "B": "all_text",
-          "D": "all_numeric"
+        "dims": {
+          "rows": [
+            1,
+            14
+          ],
+          "cols": [
+            "A",
+            "D"
+          ],
+          "populated_cells": 28,
+          "region_count": 1
         },
-        "text_anchor_cells": [
-          "A1",
-          "A2",
-          "A3",
-          "A4",
-          "A5",
-          "A6",
-          "A7",
-          "A8",
-          "A9",
-          "A10",
-          "A11",
-          "A12",
-          "A13",
-          "A14",
-          "B14"
+        "regions": [
+          {
+            "id": "R1",
+            "band": [
+              "A",
+              "D"
+            ],
+            "rows": [
+              1,
+              14
+            ],
+            "col_types": {
+              "A": "text",
+              "B": "text",
+              "C": "number",
+              "D": "number"
+            },
+            "titles": {
+              "A1": "RENTAL PROPERTY EXPENSES"
+            },
+            "key": {
+              "col": "A",
+              "kind": "text",
+              "extent": [
+                "A1",
+                "A13"
+              ],
+              "count": 13,
+              "labels": {
+                "A1": "RENTAL PROPERTY EXPENSES",
+                "A2": "Repairs, tools and parts",
+                "A3": "Internet and TV",
+                "A4": "Water, Sewer, Garbage",
+                "A5": "Idaho Power",
+                "A6": "Intermountain Gas",
+                "A7": "Lawn Maint",
+                "A8": "Cleaning",
+                "A9": "Other Maint",
+                "A10": "Irrigation",
+                "A11": "Supplies",
+                "A13": "Property Taxes "
+              }
+            },
+            "values": {
+              "cols": [
+                "C",
+                "D"
+              ],
+              "col_letters": [
+                "C",
+                "D"
+              ],
+              "rows": [
+                2,
+                14
+              ]
+            },
+            "footer": {
+              "display_only_rows": [
+                1
+              ]
+            }
+          }
         ],
-        "header_row_candidates": [
-          1,
-          14
-        ],
-        "blank_rows": [],
-        "blank_columns": [],
-        "merged_anchors": [],
-        "number_format_groups": {
-          "currency": [
-            "C2",
-            "C3",
-            "C4",
-            "C5",
-            "C6",
-            "C7",
-            "C8",
-            "C9",
-            "C10",
-            "C11",
-            "C12",
-            "C13",
-            "D14"
-          ]
+        "preamble": {
+          "A12": "Homeowners Insurance ",
+          "B14": "TOTAL RENTAL PROPERTY EXPENSES"
         },
-        "numeric_columns": [
-          "C",
-          "D"
-        ],
-        "period_anchors": [],
-        "dimension_labels": [],
-        "trailing_anchor_cells": [],
-        "display_footer_rows": [
-          1
-        ]
+        "_note": "SCHEMA summary \u2014 each region describes a table's SHAPE, not every cell. key.labels and values are SAMPLED/rectangular: the numeric body spans the whole values rectangle even though no individual number is listed, and a key column runs its full row extent even though only sample labels are shown. Emit data_rows as the FIRST and LAST key cell of each table (Part 3 fills in every row between them). A 'titles' cell that sits BELOW earlier data rows starts a NEW table beneath it."
       },
       "schema": {
         "sheet": "Expenses",
-        "table_count": 2,
+        "table_count": 1,
         "tables": [
           {
-            "title": null,
+            "title": {
+              "text_from_cell": "A1"
+            },
             "ind_var": {
-              "header_cells": [
-                "A2"
-              ],
+              "header_cells": [],
               "label": null
             },
             "de_vars": [
               {
                 "header_cells": [],
                 "label": "Amount"
+              },
+              {
+                "header_cells": [],
+                "label": "Amount"
               }
             ],
             "data_rows": [
-              "A3",
-              "A4",
-              "A5",
-              "A6",
-              "A7",
-              "A8",
-              "A9",
-              "A10",
-              "A11",
-              "A12",
+              "A2",
               "A13"
             ],
             "confidence": 0.95,
-            "warnings": []
-          },
-          {
-            "title": null,
-            "ind_var": {
-              "header_cells": [
-                "B14"
-              ],
-              "label": null
-            },
-            "de_vars": [
-              {
-                "header_cells": [],
-                "label": "Amount"
-              }
-            ],
-            "data_rows": [
-              "B14"
-            ],
-            "confidence": 0.9,
-            "warnings": []
+            "warnings": [
+              "No explicit header row for value columns; both C and D are mapped as de_vars with generic label."
+            ]
           }
         ],
         "refused": false,

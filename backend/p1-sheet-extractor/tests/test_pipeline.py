@@ -8,6 +8,7 @@ tests/test_pipeline.py`.
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -130,15 +131,29 @@ def test_blank_row_not_warned(tmp_path):
     assert not any("missing value" in w for w in results[0].warnings)
 
 
-def test_fail_loud_on_missing_coordinate(tmp_path):
+def test_fail_loud_on_missing_title_coordinate(tmp_path):
+    # A structural coordinate (title) pointing at a missing cell still fails loud.
     path = _book(tmp_path, [["Item", "RM"], ["Rent", 2000]])
-    schema = _simple_schema(["A2", "A99"])  # A99 doesn't exist
+    schema = RelationshipSchema("S", 1, [TableSchema(
+        title={"text_from_cell": "Z99"}, ind_var=Axis(["A1"]),
+        de_vars=[Axis(["B1"])], data_rows=["A2"])])
     store = p1.read_sheet(path, "S")
     try:
         p3.execute(schema, store)
     except p3.ExtractionError:
         return
-    raise AssertionError("expected ExtractionError on missing coordinate")
+    raise AssertionError("expected ExtractionError on missing title coordinate")
+
+
+def test_missing_data_row_skipped_not_fatal(tmp_path):
+    # A hallucinated data_row is skipped with a warning; the rest still extract.
+    path = _book(tmp_path, [["Item", "RM"], ["Rent", 2000]])
+    schema = _simple_schema(["A2", "A99"])  # A99 doesn't exist
+    store = p1.read_sheet(path, "S")
+    res = p3.execute(schema, store)
+    keys = {r.key for r in res[0].rows}
+    assert "Rent" in keys                       # real row survives
+    assert any("A99" in w and "skipped" in w for w in res[0].warnings)
 
 
 # --- Part 3: blank-header collision ----------------------------------------
@@ -178,6 +193,270 @@ def test_parse_tolerates_null_fields(tmp_path):
     assert results[0].rows[0].values["value_1"].value == 2000  # column D, skipping blank C
 
 
+# --- Part 3: row-completion, column-band, coverage net ---------------------
+
+def test_row_completion_recovers_unlisted_rows(tmp_path):
+    # Schema lists only the first data row; the executor must enumerate the rest
+    # of the block from the key column mechanically (fixes AI under-listing rows).
+    path = _book(tmp_path, [["Item", "RM"], ["Rent", 2000], ["Power", 350], ["Water", 120]])
+    store = p1.read_sheet(path, "S")
+    schema = RelationshipSchema("S", 1, [TableSchema(
+        title=None, ind_var=Axis(["A1"]), de_vars=[Axis(["B1"])], data_rows=["A2"])])
+    res = p3.execute(schema, store)
+    keys = {r.key for r in res[0].rows}
+    assert {"Rent", "Power", "Water"} <= keys  # Power/Water recovered though only A2 listed
+
+
+def test_side_by_side_no_column_bleed(tmp_path):
+    # Two independent blocks share row numbers, separated by a 2-column blank gap.
+    # Table A's headerless value column must resolve to B (its own block), never F. (P-16)
+    rows = [["AMEX", 100, None, None, "X", 900],
+            ["DCARD", 200, None, None, "Y", 800],
+            ["TNG", 300, None, None, None, None]]
+    path = _book(tmp_path, rows)
+    store = p1.read_sheet(path, "S")
+    schema = RelationshipSchema("S", 1, [TableSchema(
+        title=None, ind_var=Axis([]), de_vars=[Axis([])], data_rows=["A1", "A2", "A3"])])
+    res = p3.execute(schema, store)
+    amex = [r for r in res[0].rows if r.key == "AMEX"][0]
+    vals = [v.value for v in amex.values.values()]
+    assert 100 in vals and 900 not in vals  # never reaches across the blank gutter
+
+
+def test_single_gutter_still_bridged(tmp_path):
+    # A single cosmetic blank column between label and value IS crossed.
+    path = _book(tmp_path, [[None, "Rent", None, 2000], [None, "Power", None, 350]])
+    store = p1.read_sheet(path, "S")
+    schema = RelationshipSchema("S", 1, [TableSchema(
+        title=None, ind_var=Axis([]), de_vars=[Axis([])], data_rows=["B1", "B2"])])
+    res = p3.execute(schema, store)
+    assert res[0].rows[0].values["value_1"].value == 2000  # col D, across the single-gap C
+
+
+def test_keyless_table_value_column_not_used_as_key(tmp_path):
+    # A bare matrix with NO label column at all — data_rows are cell addresses
+    # that necessarily land in a value column (A), same as the AI does on a
+    # genuinely keyless side-block. A must be treated as a de_var, not promoted
+    # to the key (its own numbers must never become row KEYS). (P-29)
+    rows = [[100, 0], [200, 0], [300, 0]]
+    path = _book(tmp_path, rows)
+    store = p1.read_sheet(path, "S")
+    schema = RelationshipSchema("S", 1, [TableSchema(
+        title=None, ind_var=Axis([]), de_vars=[Axis([]), Axis([])],
+        data_rows=["A1", "A2", "A3"])])
+    res = p3.execute(schema, store)
+    main = [r for r in res if r.table_title != "(uncaptured cells)"][0]
+    values_seen = [v.value for row in main.rows for v in row.values.values()]
+    assert 100 in values_seen and 200 in values_seen and 300 in values_seen
+    keys = {r.key for r in main.rows}
+    assert 100 not in keys and 200 not in keys and 300 not in keys  # not used as a key
+
+
+def test_de_vars_ordered_left_to_right_not_declaration_order(tmp_path):
+    # The AI declared Beta (column D) before Alpha (column B), and left a
+    # third, headerless de_var with nothing left to infer (there's no real
+    # column left for it — C is genuinely unclaimed and gets recovered
+    # separately by de_var-completion). The row's values must come out in
+    # the sheet's own left-to-right column order (Alpha, col_C, Beta), not
+    # the AI's declared order (Beta, Alpha) with the recovered column
+    # tacked on at the end. (P-30)
+    path = _book(tmp_path, [["Item", "Alpha", None, "Beta"], ["Rent", 100, 50, 200]])
+    store = p1.read_sheet(path, "S")
+    schema = RelationshipSchema("S", 1, [TableSchema(
+        title=None, ind_var=Axis(["A1"]),
+        de_vars=[Axis(["D1"], label="Beta"), Axis(["B1"], label="Alpha"), Axis([])],
+        data_rows=["A2"])])
+    res = p3.execute(schema, store)
+    main = [r for r in res if r.table_title != "(uncaptured cells)"][0]
+    assert list(main.rows[0].values.keys()) == ["Alpha", "col_C", "Beta"]
+    assert main.de_var_order == ["Alpha", "col_C", "Beta"]
+
+
+def test_de_var_completion_adds_unmapped_column(tmp_path):
+    # The schema maps only B, but C is a headed numeric column in the same band —
+    # it must be folded into the table as a de_var, not left orphaned.
+    path = _book(tmp_path, [["Item", "B", "C"], ["Rent", 1, 10], ["Power", 2, 20]])
+    store = p1.read_sheet(path, "S")
+    schema = RelationshipSchema("S", 1, [TableSchema(
+        title=None, ind_var=Axis(["A1"]), de_vars=[Axis(["B1"])], data_rows=["A2", "A3"])])
+    res = p3.execute(schema, store)
+    main = [r for r in res if r.table_title != "(uncaptured cells)"][0]
+    rent = [r for r in main.rows if r.key == "Rent"][0]
+    assert rent.values["C"].value == 10          # column C recovered as a de_var
+    assert all(r.table_title != "(uncaptured cells)" for r in res)  # nothing orphaned
+
+
+def test_merge_span_extended_by_formula(tmp_path):
+    # A merged group header ("GROUP", B1:C1) covers Gross/Fee. Column D has no
+    # header of its own but is a Net = Gross - Fee formula referencing two columns
+    # already inside the span — it must be absorbed as "GROUP #3", not orphaned as
+    # "col_D" (the MBB "DEBIT CARD (DR)" / column K bug). Column E has its own real
+    # header ("OTHER") and must NOT be swallowed into the group.
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "S"
+    ws.append(["Item", "GROUP", None, None, "OTHER"])
+    ws.merge_cells("B1:C1")
+    for r, (item, gross, fee, val) in enumerate(
+            [("x", 100, 20, 5), ("y", 200, 30, 6), ("z", 300, 40, 7)], start=2):
+        ws.cell(r, 1, item)
+        ws.cell(r, 2, gross)
+        ws.cell(r, 3, fee)
+        ws.cell(r, 4, f"=+B{r}-C{r}")
+        ws.cell(r, 5, val)
+    path = tmp_path / "f.xlsx"
+    wb.save(path)
+    store = p1.read_sheet(str(path), "S")
+    schema = RelationshipSchema("S", 1, [TableSchema(
+        title=None, ind_var=Axis(["A1"]),
+        de_vars=[Axis(["B1"], label="GROUP"), Axis(["E1"])],
+        data_rows=["A2", "A4"])])
+    res = p3.execute(schema, store)
+    main = [r for r in res if r.table_title != "(uncaptured cells)"][0]
+    row_x = [r for r in main.rows if r.key == "x"][0]
+    assert row_x.values["GROUP #1"].value == 100        # B — Gross
+    assert row_x.values["GROUP #2"].value == 20          # C — Fee
+    assert row_x.values["GROUP #3"].value == 80          # D — Net, absorbed into the group
+    assert row_x.values["OTHER"].value == 5              # E — its own real header, not absorbed
+    assert "col_D" not in row_x.values
+
+
+def test_coverage_recovers_isolated_orphan(tmp_path):
+    # A stray numeric cell in its own block (blank-row separated, no header) can't
+    # be folded into any table — the coverage net must still surface it.
+    path = _book(tmp_path, [["Item", "RM"], ["Rent", 2000], [None, None], [None, 999]])
+    store = p1.read_sheet(path, "S")
+    schema = RelationshipSchema("S", 1, [TableSchema(
+        title=None, ind_var=Axis(["A1"]), de_vars=[Axis(["B1"])], data_rows=["A2"])])
+    res = p3.execute(schema, store)
+    unc = [r for r in res if r.table_title == "(uncaptured cells)"]
+    assert unc, "isolated B4=999 should be recovered"
+    allvals = [v.value for row in unc[0].rows for v in row.values.values()]
+    assert 999 in allvals
+
+
+def test_clean_schema_has_no_uncaptured_table(tmp_path):
+    # When every value column is mapped, the coverage net stays silent.
+    path = _book(tmp_path, [["Item", "RM"], ["Rent", 2000], ["Power", 350]])
+    store = p1.read_sheet(path, "S")
+    schema = RelationshipSchema("S", 1, [TableSchema(
+        title=None, ind_var=Axis(["A1"]), de_vars=[Axis(["B1"])], data_rows=["A2", "A3"])])
+    res = p3.execute(schema, store)
+    assert all(r.table_title != "(uncaptured cells)" for r in res)
+
+
+def test_large_summary_stays_small_by_construction(tmp_path):
+    # A region summary describes SHAPE, not cells, so a 800-row key column is a
+    # `count` int + a first/last sample, not 800 addresses — the summary is tiny
+    # regardless of row count, and _compact_summary trims labels but keeps the
+    # key extent and value rectangle intact.
+    import datetime
+    import os
+    rows = [["DATE", "AMT"]] + [[datetime.datetime(2024, 1, 1) + datetime.timedelta(days=d), d]
+                                for d in range(800)]
+    store = p1.read_sheet(_book(tmp_path, rows), "S")
+    summary = prepass.build_summary(store)
+    assert len(json.dumps(summary, default=str)) < 4000     # 800+ rows, still tiny
+    reg = summary["regions"][0]
+    assert reg["key"]["count"] >= 800                       # true row count kept
+    assert len(reg["key"]["labels"]) <= 12                  # labels only sampled
+    assert reg["values"]["rows"][1] - reg["values"]["rows"][0] > 700  # full extent
+
+    os.environ["P1_SUMMARY_CHAR_CAP"] = "10"                # force the trim path
+    try:
+        c = p2._compact_summary(summary)
+    finally:
+        del os.environ["P1_SUMMARY_CHAR_CAP"]
+    creg = c["regions"][0]
+    assert len(creg["key"]["labels"]) == 2                  # trimmed to first+last
+    assert creg["key"]["count"] >= 800                      # extent/count untouched
+    assert creg["values"]["cols"]                           # value rectangle kept
+
+
+def test_region_carries_header_text(tmp_path):
+    # The summary must carry the TEXT of headers (never numbers) so the AI can
+    # reason about which column is the key vs the value series.
+    path = _book(tmp_path, [["DATE", "GRAB MART", "TOTAL"], ["x", 5, 5]])
+    store = p1.read_sheet(path, "S")
+    summary = prepass.build_summary(store)
+    reg = summary["regions"][0]
+    headers = reg["header_rows"]["1"]
+    assert headers.get("A") == "DATE"
+    assert headers.get("B") == "GRAB MART"
+    assert headers.get("C") == "TOTAL"
+    # numbers never leak into the header/label text context
+    def _texts(s):
+        out = []
+        for r in s["regions"]:
+            for h in (r.get("header_rows") or {}).values():
+                out += list(h.values())
+            out += list((r.get("titles") or {}).values())
+            out += list(((r.get("key") or {}).get("labels") or {}).values())
+        return out
+    assert "5" not in _texts(summary)                       # the value 5 never appears
+
+
+def test_formula_signal_sanitized_and_sampled(tmp_path):
+    # A formula's REFERENCE structure (which columns it derives from) is surfaced to
+    # the AI, sanitized of any literal constant (a 5% fee rate here) — coordinates,
+    # never a value, even one hiding inside a formula (ADR 1.1/1.2). A formula
+    # copied down a column repeats the same relative shape on every row, so the
+    # sample truncates to 3 examples instead of listing every row.
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "S"
+    ws.append(["Item", "Gross", "Fee", "Net"])
+    for r, (item, gross) in enumerate(
+            [("a", 100), ("b", 200), ("c", 300), ("d", 400), ("e", 500)], start=2):
+        ws.cell(r, 1, item)
+        ws.cell(r, 2, gross)
+        ws.cell(r, 3, f"=ROUND(B{r}*0.05,2)")
+        ws.cell(r, 4, f"=+B{r}-C{r}")
+    path = tmp_path / "f.xlsx"
+    wb.save(path)
+    store = p1.read_sheet(str(path), "S")
+    summary = prepass.build_summary(store)
+    formulas = summary["regions"][0]["formulas"]
+    assert formulas["C"]["count"] == 5
+    assert len(formulas["C"]["sample"]) == 3                # truncated, not all 5 rows
+    assert all("0.05" not in f for f in formulas["C"]["sample"].values())  # literal stripped
+    assert formulas["C"]["sample"]["C2"] == "=ROUND(B2*#,#)"  # cell refs kept intact
+    assert formulas["D"]["count"] == 5
+    assert len(formulas["D"]["sample"]) == 3
+    assert formulas["D"]["sample"]["D2"] == "=+B2-C2"
+
+
+def test_period_block_tables_titled_by_date_with_formula_totals(tmp_path):
+    import datetime
+    d1, d2 = datetime.datetime(2025, 1, 1), datetime.datetime(2025, 2, 1)
+    rows = [
+        [d1, "AMEX", 100, None],
+        [None, "DCARD", 200, None],
+        [None, None, None, "=SUM(C1:C2)"],   # block total in column D
+        [d2, "AMEX", 50, None],
+        [None, "TNG", 25, None],
+    ]
+    store = p1.read_sheet(_book(tmp_path, rows), "S")
+    summary = prepass.build_summary(store)
+    schema = p2.heuristic_schema(summary)          # AI schema irrelevant; period-blocks are deterministic
+    res = p3.execute(schema, store)
+    titles = {r.table_title for r in res}
+    assert "2025-01-01" in titles and "2025-02-01" in titles
+    jan = [r for r in res if r.table_title == "2025-01-01"][0]
+    body = {rr.key: next(iter(rr.values.values())).value for rr in jan.rows}
+    assert body["AMEX"] == 100 and body["DCARD"] == 200
+    assert body["Total"] == 300                    # named from the =SUM formula
+
+
+def test_dense_date_table_not_period_blocked(tmp_path):
+    # A date on every row is a row-KEY table, not stacked period-blocks.
+    import datetime
+    rows = [["DATE", "AMT"]] + [[datetime.datetime(2025, 1, d), d * 10] for d in range(1, 6)]
+    store = p1.read_sheet(_book(tmp_path, rows), "S")
+    pblocks, _ = p3._period_block_tables(store, p3._row_blocks(store))
+    assert pblocks == []
+
+
 # --- Part 4: clean projection ----------------------------------------------
 
 def test_part4_single_de_var_bare_number(tmp_path):
@@ -211,6 +490,30 @@ def test_part4_multi_de_var_nested(tmp_path):
     }]
     clean = p4.project_sheets(per_sheet)
     assert clean == {"S": {"P&L": {"Revenue": {"Budget": 100, "Actual": 90}}}}
+
+
+def test_part4_uses_de_var_order_not_row_scan_order(tmp_path):
+    # A sparse first row (only the LAST column populated) must not push the
+    # earlier columns to the end of the key order. The old approach inferred
+    # order by scanning rows and appending each name the first time it was
+    # seen — a sparse leading row broke that. Part 3 now reports the table's
+    # true left-to-right column order as `de_var_order`; Part 4 must use it
+    # directly rather than re-deriving order from row content. (P-30)
+    from sheet_extractor import part4_clean as p4
+    per_sheet = [{
+        "sheet": "S", "status": "ok",
+        "tables": [{
+            "table_title": "T",
+            "de_var_order": ["X", "Y", "Z"],
+            "rows": [
+                {"key": "R1", "values": {"Z": {"value": 30}}},
+                {"key": "R2", "values": {"X": {"value": 10}, "Y": {"value": 20},
+                                         "Z": {"value": 30}}},
+            ],
+        }],
+    }]
+    clean = p4.project_sheets(per_sheet)
+    assert list(clean["S"]["T"]["R2"].keys()) == ["X", "Y", "Z"]
 
 
 def test_part4_formatted_flag(tmp_path):

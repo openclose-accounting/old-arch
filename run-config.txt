@@ -13,10 +13,10 @@
 # entity   — individual | sole_prop | s_corp | partnership   (p2a/p2b)
 # state    — state code, blank for entities with no state   (p2a/p2b)
 
-file    = mike-a.xlsx
+file    = chua-a.xlsx
 backend = openai
-sheet   =
-process = all
+sheet   = 
+process = p1
 client  =
 year    = 2024
 entity  = individual

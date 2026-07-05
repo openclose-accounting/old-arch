@@ -1781,3 +1781,265 @@ nearest" blank-key fallback, P-04's `=SUM(range)`-only regex (no comma
 lists, unions, `SUBTOTAL()`, cross-sheet refs, or `=A1+B1` arithmetic), and
 P-07's unresolved JS-date-string normalization for Sub-type B.
 
+---
+
+## Completeness Overhaul — 2026-07-05
+
+Prompted by a full re-run of chua-a that surfaced whole-sheet omissions
+(SUMMARY dropped `320.79`/`62.82`/`DCARD`/`CCARD`/`TNG`; MBB and SINOPAY were
+lost to `429 Too Many Requests`; CR was a 24-table over-split with mismatched
+values). Root theme: **the AI reliably identifies table STRUCTURE (key column,
+value columns, header row, data extent) but is unreliable at exhaustively
+LISTING every row and every column** — and it non-deterministically splits or
+merges tables run-to-run. The fix shifts enumeration from the AI to
+deterministic Part 3 code (Rule 4/5): the AI declares structure, code fills in
+the cells. Six mechanisms, all topology-based (Rule 3), all validated against
+mike-a, chua-b, and every chua-a sheet (25/25 tests pass).
+
+### P-20 — AI under-lists data rows → mechanical row-completion
+
+**Problem.** The model listed only some key cells (on SUMMARY, just the two
+date anchors `A2`/`A8`; on long statements, only the first + last row),
+silently dropping every unlisted row.
+
+**Current solution.** `part3_execute.py` → `_run_table()`: after resolving the
+key column and value columns, enumerate EVERY row in the table's row-span that
+has a value in a value column OR a key in the key column (a period-keyed
+statement has a row per date, even a zero-activity day). The span
+(`_span_rows`) runs from the block of the first declared row through the block
+of the last — so it crosses blank-row gaps *within* a table (missing dates in a
+daily statement) but not past its declared extent. Bounded by `others_claim`
+(rows another table owns) and this table's own header rows (P-18 stays
+warn-only — a value under a declared header is flagged, not folded in).
+
+### P-21 — AI under-counts value columns → mechanical de_var-completion
+
+**Problem.** The model mapped 4 of a statement's 7 payment-method columns on
+one run; the other 3 (and MBB's headerless column K, a sub-amount under no
+merged group header) were silently orphaned.
+
+**Current solution.** Any column inside the table's column band (`_col_band` —
+the contiguous run of columns around the key column, bridging a single cosmetic
+gutter but not a ≥2-column region break) that carries a value in the row-span is
+a value column of this table. Fold it in — named from its header on the header
+row if present, else `col_<letter>`. Mirrors P-11 ("map ALL numeric columns"),
+but deterministic and independent of AI variance.
+
+### P-22 — AI fragments one table / treats value columns as keys → merge
+
+**Problem.** Two shapes, both double-count or scatter data: (a) a single
+header-topped block fragmented into several tables by date range; (b) a
+date-keyed matrix where the AI declared VALUE columns as separate key columns
+(MBB: three tables keyed on `A`, `F`, `L`, each carrying the same 700+ dates —
+triple-counting every row).
+
+**Current solution.** `_merge_fragmented_tables()` groups tables by
+(row-block, column-band) and merges each group onto its LEFTMOST key column;
+every other member's key column and de_vars become value columns, rows are
+unioned by row number (no double-count). Protected: side-by-side tables differ
+by band (blank-column gap), stacked tables by block (blank-row gap), and
+fragments with DISTINCT explicit titles never merge. This is what collapsed
+MBB 3→1, SINOPAY 7→1, CBSB 2→1 with zero duplicate date keys.
+
+### P-23 — Coverage safety-net (nothing silently dropped)
+
+**Problem.** Even with the above, a badly mis-scoped schema (e.g. SUMMARY's
+side-by-side Feb blocks the AI merged) can leave real values captured by no
+table.
+
+**Current solution.** `_recover_orphans()` runs after every declared table:
+any populated numeric cell captured by no table (and not itself a header/title)
+is recovered into one clearly-marked `(uncaptured cells)` table, grouped by row
+and keyed by any text label in that row, with a loud `COVERAGE:` warning naming
+the schema mis-scope. **Silent when coverage is complete** — CBSB, MBB, CR,
+SINOPAY all produce zero orphans; only the genuinely hand-built SUMMARY (and
+mike-a's P-18 `Repairs 1727`) land a small residue here, all values present.
+
+### P-24 — Large sheets hit context/rate limits → downsample + backoff
+
+**Problem.** MBB/CR summaries are ~55 k chars (~14 k tokens); five sequential
+sheets tripped `429 Too Many Requests`, losing MBB and SINOPAY entirely.
+
+**Current solution.** `part2_schema.py` → `_compact_summary()`: when the
+values-free summary exceeds a char cap (`P1_SUMMARY_CHAR_CAP`, default 50 k),
+keep ALL structural signals in full and downsample only the row-level lists
+(`text_anchor_cells`, `period_anchors` → representative head+middle+tail sample;
+`number_format_groups` → collapsed to column letters), with a `_note` telling
+the model to map structure and list only first+last rows (Part 3's P-20
+row-completion fills the rest). Plus exponential backoff honoring `Retry-After`
+in `openai_schema()` (default 6 retries). This is the "omit just the
+transaction rows, keep the sheet context" requirement — no top-of-JSON context
+is ever dropped.
+
+### P-25 — Hallucinated data_row no longer fatal
+
+`_run_table()` used to raise `ExtractionError` (losing the whole sheet) when a
+declared data_row didn't exist — one bad address from the model killed 700 good
+rows. Now a missing DECLARED data row is skipped with a warning (structural
+TITLE coordinates still fail loud via `_read_verbatim`). Honors the trust
+boundary — not silent, not a wrong value — while surviving AI address noise.
+
+### Known limitations (documented, not yet closed)
+
+- Hand-built reconciliation sheets with unlabeled rows and side-by-side blocks
+  sharing row numbers (chua-a `SUMMARY`) extract completely but not always
+  tidily — unlabeled rows are keyed by source cell, and a block the AI merges
+  wrong lands in `(uncaptured cells)`. Nothing is lost; organization is
+  imperfect.
+- Two independent tables separated by exactly ONE blank column would merge
+  (the single-gutter bridge can't tell a cosmetic gap from a 1-column region
+  break); `others_claim` + header-row exclusion are the second line of defense.
+- Float display noise (`675.8499999999999`, `-4.26e-14`) is passed through
+  verbatim from openpyxl — not rounded, to preserve fidelity.
+- P-07 Sub-type B JS-date-string keys (chua-b) still not normalized to ISO.
+
+---
+
+## Context & Presentation Round — 2026-07-05 (later)
+
+Follow-up after the Completeness Overhaul: coverage was complete but some output
+was structurally awkward (CBSB nested under a meaningless `"DATE"` key; VOUCHER
+"missing" on most rows; SUMMARY still mis-mapped). Root cause identified by the
+user: **the AI was reasoning from coordinates alone with no idea what the columns
+MEAN.** Four changes.
+
+### P-26 — Inject label/header TEXT as context (not just coordinates)
+
+**Problem.** The AI summary was fully values-free (addresses only), so the model
+couldn't tell an independent (key) column from dependent (value) ones — on CBSB
+it mapped only some payment columns and split the sheet; on mike-a it missed the
+`INCOME` section title.
+
+**Refinement of Rule 1.** Rule 1 ("the AI cannot see values") is really about
+NUMERIC data — the AI must never emit or judge numbers it can't verify. The TEXT
+of header/label cells is structural metadata, not data, and is exactly what the
+model needs to understand relationships. So the summary now carries
+`column_headers` ({col → header text}) and `text_values` ({addr → text}) — text
+only, never numbers. The AI still emits coordinates and Part 3 still reads every
+value. Downsampled with the row lists on large sheets.
+
+**Effect.** CBSB maps in one clean table (150 warnings → 1); mike-a now finds the
+`INCOME`/`RENTAL PROPERTY EXPENSES` titles and captures the P-18 `Repairs 1727` in
+the main table instead of the coverage bucket. `part2_prepass.build_summary` +
+`part2_schema._SYSTEM` CONTEXT rule.
+
+### P-27 — Stacked period-blocks → one date-titled table per block
+
+**Problem.** chua-a `SUMMARY` stacks mini-tables: a DATE cell heads each block,
+then label:value rows, then a `=SUM` total. The AI maps this unreliably (keys
+`AMEX` on the date). Context alone didn't fix it.
+
+**Current solution.** `part3_execute._period_block_tables()` builds these
+deterministically from the store: a column whose date anchors are each followed
+by rows BLANK in that column but populated in the band is period-blocked; each
+anchor becomes one table titled by its date, rows are the label→value pairs, and
+total/difference cells are named from their formula (`=SUM` → `"Total"`, `A-B` →
+`"Difference"` — the AI never sees formulas, so this is Part 3's job). AI tables
+whose rows fall inside a period-block are dropped; covered cells are excluded from
+the coverage net. Self-limiting: a dense date-per-row statement (CBSB/MBB/CR/
+SINOPAY) has no blank-date body rows and never triggers. Result: SUMMARY → 4
+clean tables (`Dec-25`/`Jan-26`/`Feb-25`/`Feb-26`), each `{AMEX: …, Total: …,
+Difference: …}`.
+
+### P-28 — Presentation: sheet-level promotion + uniform rows
+
+`part4_clean`: (a) a sheet with exactly ONE untitled data table lifts its rows
+straight to the sheet namespace — `{"CBSB - CIH": {"2024-04-01": {...}}}` instead
+of a redundant `{"CBSB - CIH": {"DATE": {...}}}` wrapper. (b) A multi-de_var table
+renders EVERY row with ALL its de_var names (a payment method blank that day shows
+`null`, not omitted) so the shape is uniform and "VOUCHER missing on most rows"
+becomes "VOUCHER: null where absent". The `(uncaptured cells)` grab-bag is exempt
+from the fill (its rows have genuinely different columns).
+
+### P-29 — Keyless table's address-derived data_rows land in a VALUE column
+
+**Problem.** The region-schema prompt's bare-matrix rule (`ind_var.header_cells:
+[]` for a table with no real key column) tells the AI not to promote a value
+column to the key — but
+`data_rows` are still cell ADDRESSES, and for a genuinely keyless block those
+addresses necessarily point into whichever column comes first (e.g. CR's
+side-block: `data_rows: ['O262', 'O292']`, where O holds amounts, not labels).
+`_run_table`'s existing fallback (`ind_col = _leaf_col(header_cells) or
+column-of(data_rows[0])`) then treated O as the key column regardless, turning
+its amounts (206.8, 130.9, …) into row KEYS mapped to a neighboring column's
+zeros — 31 real values silently reinterpreted as identifiers instead of data.
+
+**Current solution.** When `ind_var.header_cells` is empty, `_run_table` no
+longer trusts the address-derived column as a real key by default: it checks
+whether that column holds TEXT on the declared data rows. Numeric there means
+the AI's addresses point at a value column, not a label column — the table is
+genuinely keyless (`keyless = True`). In that case: `ind_col` is set to `None`
+(so the column is no longer excluded from de_var inference — it becomes a
+regular value column like any other), row-completion anchors an unlisted row on
+any de_var column with a value on that row rather than `f"{ind_col}{r}"`
+(`None263` was a real crash before this), and each row's key is forced to `None`
+(bypassing the key cell's own value) so the existing blank-key fallback searches
+the row for a real text label, falling back to source-cell provenance if none
+exists — the same path already used for unlabeled recovered rows. `_col_band` is
+still computed from the address column BEFORE nulling it, so the value-column
+band bounding (P-16) is unaffected. Net effect on CR: the side-block's 31 values
+are now captured as real numbers in their own table, matching pre-refactor
+fidelity exactly (verified via a full baseline value-diff across all 5 chua-a
+sheets, chua-b, and mike-a — zero missing, zero extra).
+
+### P-30 — de_var order must follow the sheet's own column layout, not AI declaration order
+
+**Problem.** A row's `values` dict came out scrambled relative to the sheet —
+e.g. MBB's merge-span header (AMEX spans C:E, DEBIT spans F:J, CREDIT spans
+L:N, with orphan column K unmerged between DEBIT and CREDIT) rendered as
+`AMEX #1, DEBIT #1, CREDIT #1, AMEX #3, CREDIT #3, DEBIT #2, ..., col_K, AMEX
+#2` — not `AMEX #1, #2, #3, DEBIT #1..#5, col_K, CREDIT #1..#3`. Two
+compounding causes:
+1. **Part 3 mis-assigned columns.** `_infer_de_col()`, the fallback for a
+   headerless de_var once `_numeric_cols`'s inference list ran out, guessed
+   "next column after ind_var, in declaration-index order" — a positional
+   heuristic blind to merge-span groups. On a period-block table (P-24) whose
+   literal `data_rows` are just first+last row, the inference list starves
+   almost immediately (MBB: exactly 1 usable column found from 2 sample
+   rows), so 9 of the AI's 12 declared de_vars fell through to this guesser,
+   each colliding with an already-claimed column and getting silently
+   dropped by the P-17 dedup net — wasted slots, and zero help finding the
+   ONE genuinely orphaned column (K), which still needed de_var-completion
+   to recover it.
+2. **Part 4 re-derived order by scanning rows.** `project_sheets` built the
+   union of de_var names by appending each name the first time any row
+   mentioned it — correct only if the first row scanned happens to be fully
+   populated. A sparse row (a payment method blank that day) breaks it: a
+   name first seen on a LATER, fuller row lands at the END of the order
+   instead of its real position.
+
+**Current solution.** (a) `_infer_de_col` is deleted; when no inferable
+column remains, the placeholder de_var is dropped with a warning instead of
+guessed — any real orphaned column is still found by de_var-completion using
+actual structural signal (numeric presence in the band), never a blind
+guess. (b) `_run_table` re-sorts the final `de_names`/`de_cols` by column
+index once, after dedup and before disambiguation, so the row-building loop
+naturally inserts every value in true left-to-right order. (c) `TableResult`
+gained a `de_var_order` field carrying that resolved order; `part4_clean`
+uses it directly to seed the union instead of inferring order from row
+content (row-scanning stays only as a fallback for shapes that don't set it —
+uncaptured cells, period-block tables — which don't hit this branch in
+practice). Verified end-to-end on MBB: `AMEX #1, #2, #3, DEBIT #1..#5, col_K,
+CREDIT #1, #2, #3`, and the full baseline value-diff (all 5 chua-a sheets,
+chua-b, mike-a) still shows zero missing/extra — this was a presentation-order
+fix only, no value coverage changed.
+
+### llm_in / llm_out capture (parity with p2b)
+
+`build_schema`/`ai_schema`/`openai_schema` take a `capture` dict filled per sheet
+with `{llm_in: {system, user}, llm_out: raw}`; the pipeline writes `5_llm_in.json`
+and `5_llm_out.json` alongside the phase files, so a bad schema is debuggable
+without re-running the model. Heuristic backend / pre-call errors get a
+placeholder.
+
+**System-prompt dedup.** `_SYSTEM` (`part2_schema.py`) is a single hardcoded
+string constant — it never varies per sheet, per file, or per run; only the
+`user` message (the sheet's structural summary) differs. Writing `{system, user}`
+per sheet therefore duplicated the same ~7 KB block once per sheet for no
+reason (chua-a's 5 sheets → 5 copies). `pipeline.py`'s Phase 5 writer hoists
+`system` to the TOP LEVEL of `5_llm_in.json` (captured once, from whichever
+sheet's capture has it) and reduces each sheet's entry to just its `user`
+string: `{system: "...", sheets: {name: user_string}}`. This is a disk-capture
+optimization only — the actual API calls still legitimately send the system
+message on every request; only the saved-to-disk copy is deduplicated.
+

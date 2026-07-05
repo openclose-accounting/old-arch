@@ -82,7 +82,8 @@ def main(argv=None) -> int:
         elif status == "error":
             line += f" — {s.get('error')}"
         print(line)
-    print(f"saved: tests/output/{record['out_dir']}/  (1_fidelity, 2_schema, 3_result, 4_clean)")
+    print(f"saved: tests/output/{record['out_dir']}/  "
+          f"(1_fidelity, 2_schema, 3_result, 4_clean, 5_llm_in, 5_llm_out)")
     return 0
 
 

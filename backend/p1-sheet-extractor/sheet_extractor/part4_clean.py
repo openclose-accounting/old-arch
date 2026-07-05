@@ -33,24 +33,43 @@ def project_sheets(per_sheet: list[dict], *, formatted: bool = False) -> dict:
             continue
         sheet_name = (s.get("sheet") or "unknown_sheet").strip() or "unknown_sheet"
         sheet_out: dict = out.setdefault(sheet_name, {})
-        for i, table in enumerate(s.get("tables") or []):
+        tables = s.get("tables") or []
+        # A sheet with exactly ONE untitled data table (e.g. CBSB — a single
+        # date-keyed matrix the AI didn't title) shouldn't nest its rows under a
+        # meaningless "DATE"/"table_1" wrapper — the sheet name already identifies
+        # it. Lift the rows straight to the sheet level so it reads
+        # { "CBSB - CIH": { "2024-04-01": {...}, ... } }. A titled table, or more
+        # than one data table (e.g. SUMMARY's per-date blocks), keeps its key.
+        data_tables = [t for t in tables
+                       if t.get("table_title") != _UNCAPTURED]
+        promote_sheet = (len(data_tables) == 1
+                         and not data_tables[0].get("table_title"))
+        for i, table in enumerate(tables):
+            is_unc = table.get("table_title") == _UNCAPTURED
             has_explicit_title = bool(table.get("table_title"))
-            title = (table.get("table_title") or table.get("ind_var_label")
-                     or f"table_{i + 1}")
-            body = _project_table(table, formatted)
+            # the uncaptured grab-bag has wildly different columns per row — don't
+            # pad every row with the union (that spams col_A..col_J nulls); keep
+            # each orphan row to its own populated cells.
+            body = _project_table(table, formatted, fill=not is_unc)
             rows = table.get("rows") or []
-            # Promote a single-row table with no explicit title: lift its one entry
-            # directly to the sheet level instead of nesting under "table_N".
-            # This flattens orphan total/summary rows into the sheet's namespace.
-            if not has_explicit_title and len(rows) == 1 and body:
+            if promote_sheet and not is_unc:
+                for k, v in body.items():
+                    sheet_out[_unique(sheet_out, k)] = v
+            elif not has_explicit_title and len(rows) == 1 and body:
+                # single orphan/summary row → lift its one entry to sheet level
                 row_key, row_val = next(iter(body.items()))
                 sheet_out[_unique(sheet_out, row_key)] = row_val
             else:
+                title = (table.get("table_title") or table.get("ind_var_label")
+                         or f"table_{i + 1}")
                 sheet_out[_unique(sheet_out, str(title))] = body
     return out
 
 
-def _project_table(table: dict, formatted: bool) -> dict:
+_UNCAPTURED = "(uncaptured cells)"
+
+
+def _project_table(table: dict, formatted: bool, fill: bool = True) -> dict:
     rows = table.get("rows") or []
     # Whether a row collapses to a bare scalar is a property of the TABLE
     # (does it declare more than one de_var at all?), not of any individual
@@ -60,9 +79,28 @@ def _project_table(table: dict, formatted: bool) -> dict:
     # as a bare number on sparse rows and a dict on fuller ones, an
     # inconsistent shape a downstream consumer can't rely on (P-19). Collect
     # every de_var name that appears on ANY row first, and decide once.
-    all_de_names: set[str] = set()
+    #
+    # Part 3 already knows the table's true left-to-right column order (it
+    # resolves de_vars against real header/merge-span/completion structure)
+    # and reports it as `de_var_order` — use that directly. A sparse row's
+    # `values` dict omits whichever de_vars were blank that day, so it's only
+    # a SUBSEQUENCE of the true order; reconstructing the order by scanning
+    # rows (the old approach) breaks as soon as the first row encountered has
+    # gaps — a name first seen on a later, fuller row gets appended at the
+    # end instead of slotted where it belongs, scrambling the sheet's real
+    # header order (P-30). Fall back to row-scanning only for table shapes
+    # that don't set an order (uncaptured cells, period-block tables) — they
+    # don't hit this branch in practice (single de_var, or genuinely
+    # unstructured columns per row).
+    order_hint = table.get("de_var_order") or []
+    all_de_names: list[str] = [n for n in order_hint
+                                if any(n in (r.get("values") or {}) for r in rows)]
+    seen = set(all_de_names)
     for row in rows:
-        all_de_names.update((row.get("values") or {}).keys())
+        for name in (row.get("values") or {}):
+            if name not in seen:
+                seen.add(name)
+                all_de_names.append(name)
     single_de_var = len(all_de_names) <= 1
 
     body: dict = {}
@@ -79,10 +117,15 @@ def _project_table(table: dict, formatted: bool) -> dict:
             src = (row.get("source") or {}).get("ind_var_cell") or f"row_{i + 1}"
             key = f"({src})"
         values = row.get("values") or {}
-        if not values:
-            val = None
-        elif single_de_var:
-            val = _pick(next(iter(values.values())), formatted)
+        if single_de_var:
+            val = _pick(next(iter(values.values())), formatted) if values else None
+        elif fill:
+            # Every row shows EVERY de_var the table has (a payment method blank on
+            # a given day appears as null, not omitted) — a uniform, complete shape
+            # so a consumer sees the full key:value set per row instead of "VOUCHER
+            # missing on most rows". (extends P-19)
+            val = {name: (_pick(values[name], formatted) if name in values else None)
+                   for name in all_de_names}
         else:
             val = {name: _pick(slot, formatted) for name, slot in values.items()}
         body[_unique(body, key)] = val

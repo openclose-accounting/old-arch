@@ -13,6 +13,7 @@ import re
 from openpyxl.utils import column_index_from_string, get_column_letter
 
 from .models import (
+    Axis,
     CellStore,
     Record,
     RelationshipSchema,
@@ -20,10 +21,26 @@ from .models import (
     TableSchema,
     ValueSlot,
 )
-from .part2_prepass import split_addr
+from .part2_prepass import _ADDR, split_addr
 
 _HEADER_JOIN = " › "
 _TOTAL_RE = re.compile(r"\btotal\b|\bsubtotal\b|\bgrand\s*total\b", re.I)
+_SUM_FORMULA = re.compile(r"^\s*=\s*SUM\b", re.I)
+_DIFF_FORMULA = re.compile(r"^\s*=\s*[A-Z]+\d+\s*-\s*[A-Z]+\d+\s*$", re.I)
+
+
+def _formula_name(formula) -> str | None:
+    """A total/difference cell can be NAMED from its formula (the AI never sees
+    formulas — trust boundary — so this is Part 3's job). =SUM(...) -> 'Total',
+    a plain A-B subtraction of two cells -> 'Difference'. Anything else -> None
+    (fall back to a row label or the source cell)."""
+    if not isinstance(formula, str):
+        return None
+    if _SUM_FORMULA.match(formula):
+        return "Total"
+    if _DIFF_FORMULA.match(formula):
+        return "Difference"
+    return None
 
 
 class ExtractionError(RuntimeError):
@@ -33,11 +50,356 @@ class ExtractionError(RuntimeError):
 def execute(schema: RelationshipSchema, store: CellStore) -> list[TableResult]:
     if schema.refused:
         raise ExtractionError(f"Part 2 refused: {schema.refuse_reason}")
-    return [_run_table(t, store) for t in schema.tables]
+    blocks = _row_blocks(store)
+    # Stacked period-blocks (a date heading each mini-table) are built directly
+    # from the store — the AI maps this layout unreliably (it keys AMEX on the
+    # date). Any AI table whose rows are fully inside a period-block is dropped
+    # in favor of the deterministic build; the cells they cover are excluded from
+    # the coverage net so nothing double-counts.
+    pblocks, covered = _period_block_tables(store, blocks)
+    covered_rows = {split_addr(a)[1] for a in covered}
+    tables = _merge_fragmented_tables(schema.tables, store, blocks)
+    if pblocks:
+        tables = [t for t in tables
+                  if not ({split_addr(a)[1] for a in t.data_rows if _ADDR_OK(a)}
+                          and {split_addr(a)[1] for a in t.data_rows if _ADDR_OK(a)} <= covered_rows)]
+    schema = RelationshipSchema(sheet=schema.sheet, table_count=len(tables), tables=tables)
+    # Row numbers each table lays claim to (its data rows + its title row). A
+    # table's mechanical row-completion (below) must not swallow a row another
+    # table already owns — this is what keeps side-by-side / stacked tables that
+    # share a populated row-block from bleeding into each other. (P-16 family)
+    claims: list[set[int]] = []
+    for t in schema.tables:
+        rr = {split_addr(a)[1] for a in t.data_rows if _ADDR_OK(a)}
+        ts = {"text_from_cell": t.title} if isinstance(t.title, str) else t.title
+        if ts and ts.get("text_from_cell") and _ADDR_OK(ts["text_from_cell"]):
+            rr.add(split_addr(ts["text_from_cell"])[1])
+        claims.append(rr)
+    results = []
+    for i, t in enumerate(schema.tables):
+        others: set[int] = set()
+        for j, c in enumerate(claims):
+            if j != i:
+                others |= c
+        results.append(_run_table(t, store, others, blocks))
+    results = pblocks + results
+    orphan = _recover_orphans(schema, store, results, covered)
+    if orphan is not None:
+        results.append(orphan)
+    return results
 
 
-def _run_table(t: TableSchema, store: CellStore) -> TableResult:
+def _recover_orphans(schema: RelationshipSchema, store: CellStore,
+                     results: list[TableResult],
+                     also_covered: set[str] | None = None) -> TableResult | None:
+    """Coverage safety-net. After every declared table has run, find populated
+    numeric cells that NO table captured — data the schema mis-scoped (e.g. a
+    side-by-side table the AI merged into one, or a value under a cell it treated
+    as a header). Recover them into one clearly-marked table so nothing is ever
+    silently dropped, and warn that the schema needs review. Deterministic,
+    value-aware (Rule 4/5); silent when coverage is already complete (a
+    well-mapped sheet produces zero orphans). Grouped by row and keyed by any
+    text label in that row, so the recovery is structured, not a flat cell dump."""
+    captured: set[str] = set()
+    for r in results:
+        for rr in r.rows:
+            src = rr.source.get("ind_var_cell")
+            if src:
+                captured.add(src)
+            for v in rr.values.values():
+                captured.add(v.source_cell)
+    captured |= (also_covered or set())   # cells a period-block already owns
+    struct: set[str] = set()
+    for t in schema.tables:
+        struct.update(a for a in (t.ind_var.header_cells or []) if _ADDR_OK(a))
+        for d in t.de_vars:
+            struct.update(a for a in (d.header_cells or []) if _ADDR_OK(a))
+        ts = {"text_from_cell": t.title} if isinstance(t.title, str) else t.title
+        if ts and ts.get("text_from_cell") and _ADDR_OK(ts["text_from_cell"]):
+            struct.add(ts["text_from_cell"])
+
+    orphans = [
+        (a, c) for a, c in store.cells.items()
+        if c.value is not None and (c.type in ("number", "date") or c.is_text_number)
+        and a not in captured and a not in struct
+    ]
+    if not orphans:
+        return None
+
+    by_row: dict[int, list[tuple[str, object]]] = {}
+    for a, c in orphans:
+        by_row.setdefault(split_addr(a)[1], []).append((a, c))
+
+    rows: list[Record] = []
+    for rownum in sorted(by_row):
+        cells = sorted(by_row[rownum], key=lambda ac: column_index_from_string(split_addr(ac[0])[0]))
+        # a text label anywhere in this row makes the recovered row legible
+        label = label_src = None
+        for a, c in sorted(store.cells.items(), key=lambda kv: _addr_sort(kv[0])):
+            col, rw = split_addr(a)
+            if rw == rownum and c.type == "text" and c.value and str(c.value).strip():
+                label, label_src = c.value, a
+                break
+        values: dict[str, ValueSlot] = {}
+        for a, c in cells:
+            col = split_addr(a)[0]
+            val = c.value
+            if c.is_text_number and isinstance(val, str):
+                parsed = _to_number(val)
+                if parsed is not None:
+                    val = parsed
+            values[f"col_{col}"] = ValueSlot(
+                value=val, value_formatted=c.value_formatted, source_cell=a)
+        rows.append(Record(
+            key=label,
+            values=values,
+            source={"sheet": store.sheet, "ind_var_cell": label_src or cells[0][0]},
+        ))
+
+    shown = ", ".join(a for a, _ in sorted(orphans, key=lambda ac: _addr_sort(ac[0]))[:15])
+    warn = (f"COVERAGE: {len(orphans)} populated numeric cell(s) were captured by no "
+            f"declared table — recovered here so no data is lost, but the schema "
+            f"likely mis-scoped a table (merged side-by-side blocks, or treated a "
+            f"data cell as a header). Review. Cells: {shown}"
+            f"{'…' if len(orphans) > 15 else ''}")
+    return TableResult(
+        table_title="(uncaptured cells)", ind_var_label=None, rows=rows,
+        source={"sheet": store.sheet, "title_cell": None}, warnings=[warn])
+
+
+def _ADDR_OK(a) -> bool:
+    return isinstance(a, str) and bool(_ADDR.match(a))
+
+
+def _table_ind_col(t: TableSchema) -> str | None:
+    lead = _leaf_col(t.ind_var.header_cells)
+    if lead:
+        return lead
+    for a in t.data_rows:
+        if _ADDR_OK(a):
+            return split_addr(a)[0]
+    return None
+
+
+def _block_index(rownum: int, blocks: list[list[int]]) -> int | None:
+    for i, blk in enumerate(blocks):
+        if blk and blk[0] <= rownum <= blk[-1]:
+            return i
+    return None
+
+
+def _block_containing_row(rownum: int, blocks: list[list[int]]) -> list[int] | None:
+    for blk in blocks:
+        if blk and blk[0] <= rownum <= blk[-1]:
+            return blk
+    return None
+
+
+def _period_block_tables(store: CellStore, blocks: list[list[int]]):
+    """Detect and build 'stacked period-block' tables — the layout where each
+    logical mini-table is introduced by a DATE cell heading a group of label:value
+    rows beneath it (chua-a SUMMARY: a date, then AMEX/DCARD/… rows, then a SUM
+    total). Each such block becomes ONE table titled by its date; the rows are the
+    label→value pairs, and total/difference cells are named from their formula
+    (=SUM → 'Total', A-B → 'Difference') since the AI can't see formulas.
+
+    Detection is structural and self-limiting: a column is period-blocked only if a
+    date anchor is followed by rows that are BLANK in that column but carry values
+    in the band (the block's body). A dense date-keyed statement (CBSB/MBB/CR/
+    SINOPAY — a date on every row) has no blank-date body rows, so it never
+    triggers. Returns (tables, covered_cell_addresses).
+    """
+    from collections import defaultdict
+    anchors: dict[str, list[tuple[int, str]]] = defaultdict(list)
+    for addr, cell in store.cells.items():
+        if cell.type == "date":
+            anchors[split_addr(addr)[0]].append((split_addr(addr)[1], addr))
+
+    tables: list[TableResult] = []
+    covered: set[str] = set()
+    for col, ars in anchors.items():
+        ars.sort()
+        band = _col_band(store, col)
+        if not band:
+            continue
+        bandcols = sorted((c for c in band if c != col), key=column_index_from_string)
+        arows = [r for r, _ in ars]
+        for a, addr in ars:
+            blk = _block_containing_row(a, blocks)
+            if blk is None:
+                continue
+            end = blk[-1]
+            for r2 in arows:                       # bound by the next anchor in this column
+                if a < r2 <= end:
+                    end = r2 - 1
+            body = [r for r in range(a + 1, end + 1) if blk[0] <= r <= blk[-1]]
+            heads = any(f"{col}{r}" not in store.cells
+                        and any(_num_present(store, f"{bc}{r}") for bc in bandcols)
+                        for r in body)
+            if not heads:
+                continue
+            recs: list[Record] = []
+            for r in range(a, end + 1):
+                label = label_addr = None
+                for bc in bandcols:
+                    if _is_text(store, f"{bc}{r}"):
+                        label, label_addr = store.get(f"{bc}{r}").value, f"{bc}{r}"
+                        break
+                for bc in bandcols:
+                    va = f"{bc}{r}"
+                    cell = store.get(va)
+                    if cell is None or cell.value is None:
+                        continue
+                    if not (cell.type in ("number", "date") or cell.is_text_number):
+                        continue
+                    val = cell.value
+                    if cell.is_text_number and isinstance(val, str):
+                        parsed = _to_number(val)
+                        val = parsed if parsed is not None else val
+                    recs.append(Record(
+                        key=_formula_name(cell.formula) or label,
+                        values={"value": ValueSlot(val, cell.value_formatted, va)},
+                        source={"sheet": store.sheet, "ind_var_cell": label_addr or va}))
+                    covered.add(va)
+                covered.add(f"{col}{r}")
+            anchor_cell = store.get(addr)
+            title = anchor_cell.value_formatted or str(anchor_cell.value)
+            tables.append(TableResult(
+                table_title=str(title), ind_var_label=None, rows=recs,
+                source={"sheet": store.sheet, "title_cell": addr},
+                warnings=[f"period-block: keyed under the date at {addr}; "
+                          f"total/difference columns named from their formula"]))
+    return tables, covered
+
+
+def _span_rows(declared_rows: set[int], blocks: list[list[int]]) -> set[int]:
+    """Every populated row from the block containing the FIRST declared data row
+    through the block containing the LAST. The AI lists the first and last row of
+    a table as its extent; everything between is the table — including rows in
+    intervening blocks separated by blank rows (missing dates in a daily
+    statement) that no declared row happens to sit in. Bounded to the declared
+    span so it can't run past the table into unrelated blocks; `others_claim`
+    handles any table that shares this span."""
+    if not declared_rows:
+        return set()
+    lo = _block_index(min(declared_rows), blocks)
+    hi = _block_index(max(declared_rows), blocks)
+    if lo is None or hi is None:
+        return set()
+    out: set[int] = set()
+    for bi in range(lo, hi + 1):
+        out.update(blocks[bi])
+    return out
+
+
+def _merge_fragmented_tables(tables: list[TableSchema], store: CellStore,
+                             blocks: list[list[int]]) -> list[TableSchema]:
+    """Merge tables the AI split apart that are really one table. Two failure
+    modes, both collapsed here:
+
+    1. A single header-topped block fragmented by date range or by which columns
+       happen to be populated in different stretches — same key column, same block.
+    2. A date/label-keyed matrix where the AI treated VALUE columns as separate
+       key columns (MBB: three tables keyed on A, F, L — all the same dates, each
+       carrying a different column group), triple-counting every row.
+
+    Both are caught by grouping on (row-block, column-band): tables in the SAME
+    contiguous row-block whose key columns fall in the SAME contiguous column
+    band (no blank gutter between them) are one table. It is re-keyed on the
+    LEFTMOST key column; every other member's key column and de_vars become value
+    columns of that one table, and rows are unioned (de-duplicated) so nothing is
+    double-counted. Genuinely separate tables are protected: side-by-side blocks
+    are separated by a blank column (different band), stacked tables by a blank
+    row (different block), and fragments with DISTINCT explicit titles are never
+    merged. Deterministic (Rule 4) — the split/no-split call is a structural one
+    code should backstop, not leave to a non-deterministic model."""
+    def band_sig(t: TableSchema):
+        b = _col_band(store, _table_ind_col(t))
+        return frozenset(b) if b else None
+
+    groups: dict[tuple, list[int]] = {}
+    order: list[tuple] = []
+    singletons: list[TableSchema] = []
+    for idx, t in enumerate(tables):
+        ind_col = _table_ind_col(t)
+        rows = [split_addr(a)[1] for a in t.data_rows if _ADDR_OK(a)]
+        bi = _block_index(min(rows), blocks) if rows else None
+        bs = band_sig(t)
+        if ind_col is None or bi is None or bs is None:
+            singletons.append(t)
+            continue
+        key = (bi, bs)
+        if key not in groups:
+            groups[key] = []
+            order.append(key)
+        groups[key].append(idx)
+
+    out: list[TableSchema] = []
+    for key in order:
+        members = [tables[i] for i in groups[key]]
+        by_title: dict[str, list[TableSchema]] = {}
+        torder: list[str] = []
+        for t in members:
+            ts = {"text_from_cell": t.title} if isinstance(t.title, str) else t.title
+            tkey = ts["text_from_cell"] if ts and ts.get("text_from_cell") else ""
+            if tkey not in by_title:
+                by_title[tkey] = []
+                torder.append(tkey)
+            by_title[tkey].append(t)
+        for tkey in torder:
+            grp = by_title[tkey]
+            if len(grp) == 1:
+                out.append(grp[0])
+                continue
+            # the true key is the leftmost key column among the fragments
+            leftmost = min((_table_ind_col(t) for t in grp),
+                           key=column_index_from_string)
+            ind = next((t.ind_var for t in grp
+                        if _table_ind_col(t) == leftmost and t.ind_var.header_cells),
+                       Axis(header_cells=[], label=None))
+            # value columns = every member's de_vars + every non-leftmost key column
+            de_by_col: dict[str, Axis] = {}
+            de_order: list[str] = []
+            def add(ax: Axis):
+                col = _leaf_col(ax.header_cells)
+                ck = col or f"__headerless_{len(de_order)}"
+                if ck not in de_by_col:
+                    de_by_col[ck] = ax
+                    de_order.append(ck)
+                elif not de_by_col[ck].header_cells and ax.header_cells:
+                    de_by_col[ck] = ax
+            for t in grp:
+                if _table_ind_col(t) != leftmost:
+                    add(t.ind_var)      # a misidentified key column is really a value column
+                for dv in t.de_vars:
+                    add(dv)
+            de_by_col.pop(leftmost, None)   # never list the key column as a value
+            de_order = [c for c in de_order if c != leftmost]
+            # rows re-keyed onto the leftmost column, de-duplicated by row number
+            rownums = sorted({split_addr(a)[1] for t in grp for a in t.data_rows
+                              if _ADDR_OK(a)})
+            rows_u = [f"{leftmost}{r}" for r in rownums]
+            warns = [w for t in grp for w in t.warnings]
+            warns.append(
+                f"merged {len(grp)} schema fragments in the same row-block/column-band "
+                f"onto key column '{leftmost}' (AI over-split one table"
+                f"{' / treated value columns as keys' if len({_table_ind_col(t) for t in grp}) > 1 else ''})")
+            out.append(TableSchema(
+                title=next((t.title for t in grp if t.title), None),
+                ind_var=ind, de_vars=[de_by_col[c] for c in de_order],
+                data_rows=rows_u,
+                confidence=min((t.confidence for t in grp if t.confidence is not None),
+                               default=None),
+                warnings=warns))
+    return singletons + out
+
+
+def _run_table(t: TableSchema, store: CellStore,
+               others_claim: set[int] | None = None,
+               blocks: list[list[int]] | None = None) -> TableResult:
     warnings = list(t.warnings)
+    others_claim = others_claim or set()
+    blocks = blocks if blocks is not None else _row_blocks(store)
 
     # 1. title. Normalized once: the model has been seen to flatten
     # {"text_from_cell": "A32"} to the bare string "A32" — same
@@ -51,9 +413,28 @@ def _run_table(t: TableSchema, store: CellStore) -> TableResult:
     # a header; when header_cells is empty (headerless value column) we infer the
     # column by scanning the data rows for the actual numeric columns — this skips
     # blank gutter columns the model can't see (e.g. labels in B, blank C, values in D).
-    ind_col = _leaf_col(t.ind_var.header_cells) or (
-        split_addr(t.data_rows[0])[0] if t.data_rows else None)
-    inferred = _numeric_cols(store, t.data_rows, exclude=ind_col)
+    addr_col = (split_addr(t.data_rows[0])[0]
+                if t.data_rows and _ADDR_OK(t.data_rows[0]) else None)
+    ind_col = _leaf_col(t.ind_var.header_cells) or addr_col
+    # A table the AI declared keyless (ind_var.header_cells == [], per the
+    # bare-matrix rule) still has data_rows made of cell ADDRESSES — those
+    # addresses land in whatever column comes first, which is often a VALUE
+    # column, not a label column (e.g. CR's side block: data_rows=['O262',
+    # 'O292'] where O holds amounts, not keys). Trust the address-derived
+    # ind_col as a real key only when it actually holds TEXT on the data
+    # rows; numeric there means it's a value column mistaken for the key, and
+    # the table is genuinely keyless — every column in its band is a de_var,
+    # rows are keyed by label-search/source-cell fallback below. (P-29)
+    keyless = False
+    if not t.ind_var.header_cells and ind_col and t.data_rows:
+        data_row_nums = {split_addr(a)[1] for a in t.data_rows if _ADDR_OK(a)}
+        if data_row_nums and not any(_is_text(store, f"{ind_col}{r}")
+                                      for r in data_row_nums):
+            keyless = True
+    band = _col_band(store, addr_col if keyless else ind_col)
+    if keyless:
+        ind_col = None
+    inferred = _numeric_cols(store, t.data_rows, exclude=ind_col, band=band)
     de_names: list[str] = []
     de_cols: list[str] = []
     infer_i = 0
@@ -66,16 +447,77 @@ def _run_table(t: TableSchema, store: CellStore) -> TableResult:
         # (it can't see values, and there's no text to disambiguate them). (P-14)
         span_cols = _merge_span_cols(store, dv.header_cells)
         if span_cols:
+            header_row = split_addr(dv.header_cells[-1])[1] if dv.header_cells else None
+            span_cols = _extend_span_by_formula(store, span_cols, header_row)
             for j, col in enumerate(span_cols, start=1):
                 de_names.append(f"{base_name} #{j}")
                 de_cols.append(col)
             continue
         col = _leaf_col(dv.header_cells)
         if col is None:
-            col = inferred[infer_i] if infer_i < len(inferred) else _infer_de_col(t, i)
-            infer_i += 1
+            if infer_i < len(inferred):
+                col = inferred[infer_i]
+                infer_i += 1
+            else:
+                # No real numeric column left to infer from the declared data
+                # rows (this starves fast on a downsampled/period-block table,
+                # P-24, whose literal data_rows are just first+last row). A
+                # positional guess ("next column after ind_var, in declaration
+                # order") is actively wrong once a merge-span header (P-14)
+                # has already claimed several columns — it walks past the real
+                # group structure and collides with an already-claimed column
+                # (observed on MBB: 9 of 12 declared de_vars guessed a column
+                # already used by AMEX/DEBIT/CREDIT's span expansion, and the
+                # one genuinely orphaned column, K, still had to be recovered
+                # by de_var-completion below). Drop the placeholder instead of
+                # inventing a column for it — de_var-completion recovers any
+                # REAL orphaned column afterward using structural signal
+                # (numeric presence in the band), not a blind guess. (P-30)
+                warnings.append(
+                    f"de_var '{base_name}' has no header and no inferable "
+                    f"numeric column remained — dropped (a real orphaned "
+                    f"column, if any, is recovered separately by "
+                    f"de_var-completion)")
+                continue
         de_names.append(base_name)
         de_cols.append(col)
+
+    # de_var completion. The AI reliably picks the key column and header row but
+    # sometimes under-counts VALUE columns (mapped 4 of a statement's 7
+    # payment-method columns on one run — the other 3 would be silently orphaned).
+    # Any column in the table's band that carries a text header on the SAME header
+    # row as the mapped de_vars, and a numeric value somewhere in the data block,
+    # is a value column of THIS table — add it, so coverage is complete and stable
+    # across AI runs (same principle as row-completion; mirrors P-11's "map ALL
+    # numeric_columns"). Anchoring to the mapped de_vars' own header row is what
+    # keeps it from grabbing a neighbor block's columns — those sit past a blank
+    # gutter (outside band) or have no header on this row.
+    header_rows = {split_addr(a)[1] for a in (t.ind_var.header_cells or []) if _ADDR_OK(a)}
+    for dv in t.de_vars:
+        header_rows |= {split_addr(a)[1] for a in (dv.header_cells or []) if _ADDR_OK(a)}
+    if header_rows and band:
+        declared_rows = {split_addr(a)[1] for a in t.data_rows if _ADDR_OK(a)}
+        blk_rows = _span_rows(declared_rows, blocks)
+        for ci in sorted(column_index_from_string(c) for c in band):
+            c = get_column_letter(ci)
+            if c == ind_col or c in de_cols:
+                continue
+            if not any(_num_present(store, f"{c}{r}") for r in blk_rows):
+                continue
+            # any numeric column inside the table's band + row-span is a value
+            # column of this table — a header on the header row makes it legible
+            # (name from the header), but a genuinely headerless one (e.g. MBB's
+            # column K, a sub-amount not covered by any merged group header) is
+            # still folded in as col_<letter> rather than orphaned. Band + span
+            # bound it to this table's own region (P-11: map ALL value columns).
+            hdr = next((f"{c}{hr}" for hr in sorted(header_rows)
+                        if _is_text(store, f"{c}{hr}")), None)
+            de_names.append((hdr and _assemble_name(store, [hdr])) or f"col_{c}")
+            de_cols.append(c)
+            warnings.append(
+                f"de_var-completion: added value column {c}"
+                f"{f' (header {hdr})' if hdr else ' (no header)'} — in the table's "
+                f"band/row-span but not mapped by the schema")
 
     # The AI can declare more de_vars than there are real inferrable value
     # columns (e.g. two headerless "Amount" de_vars over a table with only
@@ -103,6 +545,21 @@ def _run_table(t: TableSchema, store: CellStore) -> TableResult:
         deduped_names.append(name)
         deduped_cols.append(col)
     de_names, de_cols = deduped_names, deduped_cols
+
+    # The de_var construction above walks the AI's DECLARED order (anchor,
+    # anchor, anchor, ...), interleaved with span-expansion and
+    # de_var-completion appending discovered columns at the END regardless of
+    # where they physically sit — so a row's `values` dict can come out
+    # scrambled relative to the sheet (e.g. AMEX #1, DEBIT #1, CREDIT #1, AMEX
+    # #3, ... with a completion-recovered column landing last even though it
+    # sits in the MIDDLE of the sheet). A table's own header/sub-header
+    # layout already encodes a left-to-right reading order — the row should
+    # honor it instead of the AI's declaration order. Re-sort by column index
+    # once, after dedup (so collisions are already resolved) and before
+    # disambiguation (name-only, order-independent). (P-30)
+    order = sorted(range(len(de_cols)), key=lambda i: column_index_from_string(de_cols[i]))
+    de_names = [de_names[i] for i in order]
+    de_cols = [de_cols[i] for i in order]
 
     # blank lower header layers can make two de vars assemble to the same name
     # (e.g. unlabelled gross/fee/net sub-columns under one merged group header).
@@ -148,28 +605,99 @@ def _run_table(t: TableSchema, store: CellStore) -> TableResult:
     # being blank here is worth a warning. Fill rate is computed once per
     # table, across every data_row, and used to gate the per-row check below.
     # Majority-based (not a count tuned to one file), per Rule 3. (P-13)
-    fill_rates = _fill_rates(store, de_cols, t.data_rows)
+    # Mechanical row-completion. The AI declares the table's STRUCTURE (key
+    # column, value columns, and — via the data_rows it did list — the data
+    # block's extent); the executor then enumerates EVERY row in that block that
+    # carries a value in one of the de_var columns, including rows the AI failed
+    # to list. This is what makes extraction complete on messy, headerless, or
+    # very long sheets where the model reliably identifies the columns but
+    # under-lists the rows (it dropped unlabeled line items and whole sub-blocks
+    # on chua-a's SUMMARY). It is deterministic and value-aware — squarely Part
+    # 3's job (Rule 4/5) — and bounded so it can't over-reach:
+    #   • only within the contiguous row-block(s) the declared rows already touch
+    #     (never crosses a blank-row separator into the next table),
+    #   • never a row another table claims (others_claim),
+    #   • never a header/title row of THIS table (P-18 stays warn-only, by design
+    #     — a value under a declared header is surfaced as a warning, not folded
+    #     in on a guess),
+    #   • only rows that actually have a de_var-column value (pure label/header
+    #     rows carry none, so they're skipped automatically).
+    declared = [a for a in t.data_rows if _ADDR_OK(a)]
+    declared_set = {split_addr(a)[1] for a in declared}
+    header_rows = {split_addr(a)[1] for a in header_addrs if _ADDR_OK(a)}
+    touched = _span_rows(declared_set, blocks)
+    recovered: list[str] = []
+    for r in sorted(touched - declared_set):
+        if r in others_claim or r in header_rows:
+            continue
+        # a row belongs to the table if it has a value in one of its columns OR a
+        # key in the key column (a period-keyed statement has a row for every date,
+        # even a zero-activity day with no amounts — it should appear as an empty
+        # row keyed by the date, not get flagged as an uncaptured stray).
+        if not (any(_present(store, f"{c}{r}") for c in de_cols)
+                or (ind_col and _present(store, f"{ind_col}{r}"))):
+            continue
+        if ind_col:
+            recovered.append(f"{ind_col}{r}")
+        else:
+            # keyless table — there's no key column to anchor on, so use any
+            # de_var column with a value on this row as the row's address
+            # (the value is discarded as a "key" downstream since `keyless`
+            # forces key_value=None; this is provenance only).
+            anchor_col = next((c for c in de_cols if _present(store, f"{c}{r}")),
+                               None)
+            if anchor_col:
+                recovered.append(f"{anchor_col}{r}")
+    if recovered:
+        warnings.append(
+            f"row-completion: recovered {len(recovered)} data row(s) not listed "
+            f"by the schema but carrying values in the table's own columns "
+            f"({', '.join(recovered[:8])}{'…' if len(recovered) > 8 else ''})"
+        )
+    eff_rows = [(a, True) for a in declared] + [(a, False) for a in recovered]
+    eff_rows.sort(key=lambda ab: _addr_sort(ab[0]))
+
+    fill_rates = _fill_rates(store, de_cols, [a for a, _ in eff_rows])
 
     # 3. rows
     rows: list[Record] = []
-    for key_addr in t.data_rows:
+    for key_addr, is_declared in eff_rows:
         key_col, key_row = split_addr(key_addr)
         key_cell = store.get(key_addr)
-        if key_cell is None:
-            raise ExtractionError(f"data_row {key_addr} not in sheet {store.sheet}")
-        # If the key cell is blank/whitespace, look for a better label in the same row.
-        # This handles total rows where the label is in a different column from the
-        # primary ind_var (e.g. A14=" " but B14="TOTAL RENTAL PROPERTY EXPENSES").
-        key_val_raw = key_cell.value
-        if key_val_raw is None or (isinstance(key_val_raw, str) and not key_val_raw.strip()):
-            for other_addr, other_cell in store.cells.items():
+        if key_cell is None and is_declared:
+            # The AI declared a data row that doesn't exist (a hallucinated /
+            # mis-columned address). Losing the entire sheet over one bad address
+            # is too brittle — skip it loudly and keep the rest. Not silent, and
+            # not a wrong value: the trust boundary is preserved. Any real value
+            # the AI mis-pointed at is still caught by the coverage net below.
+            warnings.append(
+                f"declared data_row {key_addr} not in sheet — skipped "
+                f"(likely a hallucinated or mis-columned address)")
+            continue
+        # A recovered row (or a declared total row) may have a blank/whitespace key
+        # cell with the real label in another column (e.g. A14=" " but B14="TOTAL
+        # RENTAL PROPERTY EXPENSES"), or no label at all (an unlabeled line item in
+        # a hand-built block). Look for a label elsewhere in the row; if none, keep
+        # the row anyway keyed by None — a real value must never be dropped for lack
+        # of a label (Part 4 falls back to the source cell address). key_src is the
+        # address recorded as the row's provenance.
+        # A keyless table's key_addr is itself a value cell (see `keyless`
+        # above) — its own value is a data point, not a label, so it must
+        # never be read as the key. Go straight to the label-search fallback.
+        key_value = None if keyless else (
+            key_cell.value if key_cell is not None else None)
+        key_src = key_addr
+        if key_value is None or (isinstance(key_value, str) and not key_value.strip()):
+            for other_addr, other_cell in sorted(store.cells.items(),
+                                                 key=lambda kv: _addr_sort(kv[0])):
                 ocol, orow = split_addr(other_addr)
                 if orow == key_row and other_addr != key_addr and other_cell.type == "text" \
                         and other_cell.value and str(other_cell.value).strip():
-                    key_cell = other_cell
-                    warnings.append(
-                        f"{key_addr} key was blank; using {other_addr} as label instead"
-                    )
+                    key_value = other_cell.value
+                    if is_declared:
+                        warnings.append(
+                            f"{key_addr} key was blank; using {other_addr} as label instead"
+                        )
                     break
         values: dict[str, ValueSlot] = {}
         present = [store.get(f"{col}{key_row}") for col in de_cols]
@@ -196,10 +724,15 @@ def _run_table(t: TableSchema, store: CellStore) -> TableResult:
                 value_formatted=vcell.value_formatted,
                 source_cell=vaddr,
             )
+        if key_value is None and values:
+            # unlabeled recovered row — point provenance at the first real value
+            # cell so Part 4's "(source_cell)" fallback references a populated
+            # cell rather than the empty key column.
+            key_src = next(iter(values.values())).source_cell
         rows.append(Record(
-            key=key_cell.value,
+            key=key_value,
             values=values,
-            source={"sheet": store.sheet, "ind_var_cell": key_addr},
+            source={"sheet": store.sheet, "ind_var_cell": key_src},
         ))
 
     # 4. arithmetic verifier (flag, never alter)
@@ -212,6 +745,7 @@ def _run_table(t: TableSchema, store: CellStore) -> TableResult:
         source={"sheet": store.sheet,
                 "title_cell": (title_spec or {}).get("text_from_cell")},
         warnings=warnings,
+        de_var_order=de_names,
     )
 
 
@@ -275,17 +809,101 @@ def _fill_rates(store: CellStore, de_cols: list[str], data_rows: list[str]) -> l
     return rates
 
 
-def _numeric_cols(store: CellStore, data_rows: list[str], exclude: str | None) -> list[str]:
+def _numeric_cols(store: CellStore, data_rows: list[str], exclude: str | None,
+                  band: set[str] | None = None) -> list[str]:
     """Columns (left-to-right) that hold a number on any of the data rows — used to
-    locate headerless value columns, skipping blank gutters."""
-    rows = {split_addr(a)[1] for a in data_rows}
+    locate headerless value columns, skipping blank gutters.
+
+    `band`, when given, restricts inference to the contiguous run of populated
+    columns around the ind_var (see `_col_band`). Without it, a headerless de_var
+    on a table that shares row NUMBERS with an unrelated table elsewhere on the
+    sheet would pull in that other table's value columns purely by row overlap —
+    e.g. a Feb block in columns A–C reaching across a blank gutter to grab a
+    side-by-side block's column J. Bounding by the blank-column gap is
+    topological, not a count tuned to one file. (P-16)"""
+    rows = {split_addr(a)[1] for a in data_rows if _ADDR_OK(a)}
     cols: set[str] = set()
     for a, cell in store.cells.items():
         c, r = split_addr(a)
-        if r in rows and c != exclude and (
+        if r in rows and c != exclude and (band is None or c in band) and (
                 cell.type in ("number", "date") or cell.is_text_number):
             cols.add(c)
     return sorted(cols, key=column_index_from_string)
+
+
+def _blank_columns(store: CellStore) -> set[str]:
+    """Column letters with NO populated cell anywhere, within the sheet's
+    populated column span — the gutters that separate side-by-side tables."""
+    idxs = {column_index_from_string(split_addr(a)[0]) for a in store.cells}
+    if not idxs:
+        return set()
+    return {get_column_letter(i) for i in range(min(idxs), max(idxs) + 1)
+            if i not in idxs}
+
+
+def _col_band(store: CellStore, ind_col: str | None) -> set[str] | None:
+    """The run of populated columns around `ind_col`, bridging a SINGLE blank
+    gutter column but stopping at a run of ≥2 consecutive blanks.
+
+    The distinction is structural, not a count tuned to a file: a one-column
+    blank gap is the near-universal cosmetic-gutter idiom (labels in B, blank C,
+    values in D — the headerless-inference path is documented to skip exactly
+    this), while two or more empty columns in a row is a deliberate region break
+    separating independent blocks. Bridging everything reintroduces P-16 (a Feb
+    block in A–C reaching across a wide gutter to a side-by-side block's column
+    J); bridging nothing breaks the cosmetic-gutter idiom. Residual fragility
+    (documented, not yet observed on a real file): two independent tables
+    separated by exactly ONE blank column would still merge — the row-level
+    `others_claim` and header-row exclusion in `_run_table` are the second line
+    of defense there."""
+    if not ind_col:
+        return None
+    idxs = {column_index_from_string(split_addr(a)[0]) for a in store.cells}
+    if not idxs:
+        return None
+    ci = column_index_from_string(ind_col)
+    lo = hi = ci
+    while (lo - 1 in idxs) or (lo - 2 in idxs):   # bridge a single-column gutter
+        lo -= 1 if lo - 1 in idxs else 2
+    while (hi + 1 in idxs) or (hi + 2 in idxs):
+        hi += 1 if hi + 1 in idxs else 2
+    return {get_column_letter(c) for c in range(lo, hi + 1) if c in idxs}
+
+
+def _row_blocks(store: CellStore) -> list[list[int]]:
+    """Contiguous runs of populated row numbers (a fully-blank row splits two
+    blocks). Used to bound mechanical row-completion to the data block a table
+    actually sits in, so it never crosses a blank-row separator into the next."""
+    rows = sorted({split_addr(a)[1] for a in store.cells})
+    blocks: list[list[int]] = []
+    for r in rows:
+        if blocks and r - blocks[-1][-1] == 1:
+            blocks[-1].append(r)
+        else:
+            blocks.append([r])
+    return blocks
+
+
+def _present(store: CellStore, addr: str) -> bool:
+    cell = store.get(addr)
+    return cell is not None and cell.value is not None
+
+
+def _num_present(store: CellStore, addr: str) -> bool:
+    cell = store.get(addr)
+    return (cell is not None and cell.value is not None
+            and (cell.type in ("number", "date") or cell.is_text_number))
+
+
+def _is_text(store: CellStore, addr: str) -> bool:
+    cell = store.get(addr)
+    return (cell is not None and cell.type == "text"
+            and bool(cell.value) and bool(str(cell.value).strip()))
+
+
+def _addr_sort(addr: str) -> tuple[int, int]:
+    col, row = split_addr(addr)
+    return (row, column_index_from_string(col))
 
 
 def _leaf_col(header_cells: list[str]) -> str | None:
@@ -315,14 +933,51 @@ def _merge_span_cols(store: CellStore, header_cells: list[str]) -> list[str] | N
     return [get_column_letter(c) for c in range(c1, c2 + 1)]
 
 
-def _infer_de_col(t: TableSchema, i: int) -> str:
-    """Fallback when a de var has no header cell: assume value columns sit
-    immediately to the right of the ind var column, in order."""
-    ind_col = _leaf_col(t.ind_var.header_cells)
-    if ind_col is None and t.data_rows:
-        ind_col = split_addr(t.data_rows[0])[0]
-    base = column_index_from_string(ind_col) if ind_col else 1
-    return get_column_letter(base + 1 + i)
+_GROUP_DIFF_RE = re.compile(r"^\s*=\s*\+?\s*([A-Za-z]+)(\d+)\s*-\s*([A-Za-z]+)(\d+)\s*$")
+
+
+def _extend_span_by_formula(store: CellStore, span_cols: list[str],
+                            header_row: int | None) -> list[str]:
+    """A merge-span header (P-14) only covers the columns the sheet's author visually
+    merged (e.g. "DEBIT CARD (DR)" merged across one Gross/Fee pair, F1:J1) but a
+    same-row 'Net = Gross - Fee' column can sit just past the merge with no header of
+    its own (MBB column K: `=+I12-J12`, the same shape as H `=+F12-G12` already inside
+    the span — a second Gross/Fee/Net triplet the merge cell itself doesn't cover).
+    The AI never sees formulas (trust boundary, ADR 1.1/1.2) so it cannot know K
+    belongs to the group — but Part 3 already has the cell store, so it extends the
+    span whenever the next unclaimed column's formula subtracts two columns already
+    inside the span, on the SAME row as the cell itself. Stops the moment a candidate
+    column either has no such formula or carries its own header text (a real,
+    separately-labeled group must never be absorbed).
+
+    Scans the candidate column's OWN populated rows from the store directly, not the
+    AI-declared `data_rows` — those are only a first/last sample (or, as observed on
+    MBB, can be off entirely: the AI declared A1/A705 as the table's extent, where A1
+    is the header row and A705 is past the sheet's real data). A column's formula
+    shape is a fact about the column itself, independent of which rows the AI thought
+    the table spanned."""
+    cols = list(span_cols)
+    while True:
+        next_col = get_column_letter(column_index_from_string(cols[-1]) + 1)
+        if header_row is not None and _is_text(store, f"{next_col}{header_row}"):
+            break  # a labeled column is its own group — never absorb it
+        rows = sorted(split_addr(a)[1] for a in store.cells if split_addr(a)[0] == next_col)
+        if not any(_derives_from_cols(store, next_col, r, cols) for r in rows):
+            break
+        cols.append(next_col)
+    return cols
+
+
+def _derives_from_cols(store: CellStore, col: str, row: int, claimed: list[str]) -> bool:
+    cell = store.get(f"{col}{row}")
+    if cell is None or not cell.formula:
+        return False
+    m = _GROUP_DIFF_RE.match(cell.formula)
+    if not m:
+        return False
+    c1, r1, c2, r2 = m.groups()
+    return (int(r1) == row and int(r2) == row
+            and c1.upper() in claimed and c2.upper() in claimed)
 
 
 def _to_number(v):

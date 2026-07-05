@@ -40,7 +40,10 @@ def extract_sheet(store: CellStore, *, backend: str = "ai",
     out["summary"] = summary
 
     log.log("Part 2", f"{sheet}: relationship schema via '{backend}' backend…")
-    schema = p2.build_schema(summary, backend=backend)
+    capture: dict = {}
+    schema = p2.build_schema(summary, backend=backend, capture=capture)
+    out["llm_in"] = capture.get("llm_in")
+    out["llm_out"] = capture.get("llm_out")
     out["schema"] = _asdict(schema)
     if schema.refused:
         log.log("Part 2", f"{sheet}: REFUSED — {schema.refuse_reason}")
@@ -95,7 +98,7 @@ def extract_file(path: str, *, backend: str = "ai", sheets: list[str] | None = N
     log.log("Part 4", "projecting clean output…")
     clean = p4.project_sheets(per_sheet, formatted=formatted)
 
-    log.log("done", f"saved {out_dir.relative_to(OUTPUT.parent.parent)}/ (4 phase files)")
+    log.log("done", f"saved {out_dir.relative_to(OUTPUT.parent.parent)}/ (phase files + llm i/o)")
     _persist_phases(out_dir, meta, stores, targets, per_sheet, log.lines, clean)
 
     return {
@@ -141,6 +144,37 @@ def _persist_phases(out_dir: Path, meta: dict, stores: dict[str, CellStore],
     # Phase 4 — clean projection (the consumable shape)
     phase4 = {**meta, "phase": "4_clean", "data": clean}
     _write(out_dir / "4_clean.json", phase4)
+
+    # Phase 5 — exact LLM input / output per sheet (mirrors p2b's llm_in/llm_out
+    # capture). The prompt actually sent (system + user summary, downsampled if
+    # large) and the raw model response, so a bad schema is debuggable without
+    # re-running. A sheet with no capture (heuristic backend, or an error before
+    # the call) gets a placeholder string.
+    #
+    # The `system` prompt is identical for every sheet (it's a static template),
+    # so it is hoisted to the file's top level and written ONCE — the per-sheet
+    # `sheets` map carries only each sheet's own `user` summary (the part that
+    # actually differs), not a duplicate copy of the ~7 KB system block per sheet.
+    ph = "no llm output (backend error or non-AI backend)"
+    system_prompt = next(
+        (s["llm_in"]["system"] for s in per_sheet
+         if isinstance(s.get("llm_in"), dict) and "system" in s["llm_in"]),
+        None,
+    )
+
+    def _user_only(cap):
+        if cap is None:
+            return ph
+        if isinstance(cap, dict):          # {"system", "user"} -> keep just user
+            return cap.get("user")
+        return cap                          # heuristic placeholder string
+
+    llm_in = {s["sheet"]: _user_only(s.get("llm_in")) for s in per_sheet}
+    llm_out = {s["sheet"]: (s.get("llm_out") if s.get("llm_out") is not None else ph)
+               for s in per_sheet}
+    _write(out_dir / "5_llm_in.json",
+           {**meta, "phase": "5_llm_in", "system": system_prompt, "sheets": llm_in})
+    _write(out_dir / "5_llm_out.json", {**meta, "phase": "5_llm_out", "sheets": llm_out})
 
 
 def _write(path: Path, obj) -> None:

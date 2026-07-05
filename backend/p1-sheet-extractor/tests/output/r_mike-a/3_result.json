@@ -2,24 +2,24 @@
   "file": "mike-a.xlsx",
   "path": "/Users/shannon.chu/Code/tax/backend/p1-sheet-extractor/tests/input/mike-a.xlsx",
   "backend": "openai",
-  "created_at": "2026-07-05T15:50:31",
+  "created_at": "2026-07-05T19:59:07",
   "phase": "3_result",
   "log": [
-    "[15:50:27] (+  0.0s) [start] mike-a.xlsx  (backend=openai)",
-    "[15:50:27] (+  0.0s) [Part 1] fidelity read (dual-pass openpyxl)\u2026",
-    "[15:50:27] (+  0.0s) [Part 1] read 2 sheet(s): Income, Expenses",
-    "[15:50:27] (+  0.0s) [Part 2] Income: structural pre-pass (12 cells)",
-    "[15:50:27] (+  0.0s) [Part 2] Income: relationship schema via 'openai' backend\u2026",
-    "[15:50:29] (+  2.0s) [Part 2] Income: mapped 1 table(s)",
-    "[15:50:29] (+  2.0s) [Part 3] Income: executing schema (copy + verify)\u2026",
-    "[15:50:29] (+  2.0s) [Part 3] Income: done \u2014 4 row(s), 2 warning(s)",
-    "[15:50:29] (+  2.0s) [Part 2] Expenses: structural pre-pass (28 cells)",
-    "[15:50:29] (+  2.0s) [Part 2] Expenses: relationship schema via 'openai' backend\u2026",
-    "[15:50:31] (+  3.8s) [Part 2] Expenses: mapped 2 table(s)",
-    "[15:50:31] (+  3.8s) [Part 3] Expenses: executing schema (copy + verify)\u2026",
-    "[15:50:31] (+  3.8s) [Part 3] Expenses: done \u2014 12 row(s), 1 warning(s)",
-    "[15:50:31] (+  3.8s) [Part 4] projecting clean output\u2026",
-    "[15:50:31] (+  3.8s) [done] saved tests/output/r_mike-a/ (4 phase files)"
+    "[19:59:03] (+  0.0s) [start] mike-a.xlsx  (backend=openai)",
+    "[19:59:03] (+  0.0s) [Part 1] fidelity read (dual-pass openpyxl)\u2026",
+    "[19:59:03] (+  0.0s) [Part 1] read 2 sheet(s): Income, Expenses",
+    "[19:59:03] (+  0.0s) [Part 2] Income: structural pre-pass (12 cells)",
+    "[19:59:03] (+  0.0s) [Part 2] Income: relationship schema via 'openai' backend\u2026",
+    "[19:59:05] (+  2.3s) [Part 2] Income: mapped 1 table(s)",
+    "[19:59:05] (+  2.3s) [Part 3] Income: executing schema (copy + verify)\u2026",
+    "[19:59:05] (+  2.3s) [Part 3] Income: done \u2014 5 row(s), 3 warning(s)",
+    "[19:59:05] (+  2.3s) [Part 2] Expenses: structural pre-pass (28 cells)",
+    "[19:59:05] (+  2.3s) [Part 2] Expenses: relationship schema via 'openai' backend\u2026",
+    "[19:59:07] (+  4.0s) [Part 2] Expenses: mapped 1 table(s)",
+    "[19:59:07] (+  4.0s) [Part 3] Expenses: executing schema (copy + verify)\u2026",
+    "[19:59:07] (+  4.0s) [Part 3] Expenses: done \u2014 14 row(s), 4 warning(s)",
+    "[19:59:07] (+  4.0s) [Part 4] projecting clean output\u2026",
+    "[19:59:07] (+  4.0s) [done] saved tests/output/r_mike-a/ (phase files + llm i/o)"
   ],
   "sheets": [
     {
@@ -27,9 +27,17 @@
       "status": "ok",
       "tables": [
         {
-          "table_title": null,
+          "table_title": "INCOME",
           "ind_var_label": null,
           "rows": [
+            {
+              "key": 2024,
+              "values": {},
+              "source": {
+                "sheet": "Income",
+                "ind_var_cell": "B1"
+              }
+            },
             {
               "key": "SOCIAL SECURITY",
               "values": {
@@ -89,11 +97,15 @@
           ],
           "source": {
             "sheet": "Income",
-            "title_cell": null
+            "title_cell": "A4"
           },
           "warnings": [
-            "No explicit column headers above data; inferred ind_var and de_var columns from structure and numeric_columns.",
-            "No section header cell found to use as title."
+            "Key column B has no explicit header row; using as ind_var with no header_cells.",
+            "Value column D has no explicit header row; using as de_var with no header_cells and generic label.",
+            "row-completion: recovered 3 data row(s) not listed by the schema but carrying values in the table's own columns (B5, B6, B7)"
+          ],
+          "de_var_order": [
+            "Amount"
           ]
         }
       ],
@@ -105,9 +117,23 @@
       "status": "ok",
       "tables": [
         {
-          "table_title": null,
-          "ind_var_label": "Repairs, tools and parts",
+          "table_title": "RENTAL PROPERTY EXPENSES",
+          "ind_var_label": null,
           "rows": [
+            {
+              "key": "Repairs, tools and parts",
+              "values": {
+                "Amount": {
+                  "value": 1727,
+                  "value_formatted": "1,727.00",
+                  "source_cell": "C2"
+                }
+              },
+              "source": {
+                "sheet": "Expenses",
+                "ind_var_cell": "A2"
+              }
+            },
             {
               "key": "Internet and TV",
               "values": {
@@ -261,24 +287,37 @@
                 "sheet": "Expenses",
                 "ind_var_cell": "A13"
               }
+            },
+            {
+              "key": "TOTAL RENTAL PROPERTY EXPENSES",
+              "values": {},
+              "source": {
+                "sheet": "Expenses",
+                "ind_var_cell": "A14"
+              }
             }
           ],
           "source": {
             "sheet": "Expenses",
-            "title_cell": null
+            "title_cell": "A1"
           },
           "warnings": [
-            "header/title cell A2 has a value at C2=1727 in a de_var column \u2014 likely a real data row mistaken for a header/title, not in data_rows, value silently dropped. Confirm with a human."
+            "No explicit header row for value columns; both C and D are mapped as de_vars with generic label.",
+            "de_var 'Amount' has no header and no inferable numeric column remained \u2014 dropped (a real orphaned column, if any, is recovered separately by de_var-completion)",
+            "row-completion: recovered 11 data row(s) not listed by the schema but carrying values in the table's own columns (A3, A4, A5, A6, A7, A8, A9, A10\u2026)"
+          ],
+          "de_var_order": [
+            "Amount"
           ]
         },
         {
-          "table_title": null,
-          "ind_var_label": "TOTAL RENTAL PROPERTY EXPENSES",
+          "table_title": "(uncaptured cells)",
+          "ind_var_label": null,
           "rows": [
             {
               "key": "TOTAL RENTAL PROPERTY EXPENSES",
               "values": {
-                "Amount": {
+                "col_D": {
                   "value": 9519.94,
                   "value_formatted": "$9,519.94",
                   "source_cell": "D14"
@@ -294,7 +333,10 @@
             "sheet": "Expenses",
             "title_cell": null
           },
-          "warnings": []
+          "warnings": [
+            "COVERAGE: 1 populated numeric cell(s) were captured by no declared table \u2014 recovered here so no data is lost, but the schema likely mis-scoped a table (merged side-by-side blocks, or treated a data cell as a header). Review. Cells: D14"
+          ],
+          "de_var_order": []
         }
       ],
       "reason": null,

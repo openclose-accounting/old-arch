@@ -2,19 +2,19 @@
   "file": "chua-b.xlsx",
   "path": "/Users/shannon.chu/Code/tax/backend/p1-sheet-extractor/tests/input/chua-b.xlsx",
   "backend": "openai",
-  "created_at": "2026-07-04T19:17:59",
+  "created_at": "2026-07-05T20:30:56",
   "phase": "3_result",
   "log": [
-    "[19:17:54] (+  0.0s) [start] chua-b.xlsx  (backend=openai)",
-    "[19:17:54] (+  0.0s) [Part 1] fidelity read (dual-pass openpyxl)\u2026",
-    "[19:17:54] (+  0.0s) [Part 1] read 1 sheet(s): Sheet1",
-    "[19:17:54] (+  0.0s) [Part 2] Sheet1: structural pre-pass (1216 cells)",
-    "[19:17:54] (+  0.0s) [Part 2] Sheet1: relationship schema via 'openai' backend\u2026",
-    "[19:17:59] (+  4.5s) [Part 2] Sheet1: mapped 1 table(s)",
-    "[19:17:59] (+  4.5s) [Part 3] Sheet1: executing schema (copy + verify)\u2026",
-    "[19:17:59] (+  4.5s) [Part 3] Sheet1: done \u2014 29 row(s), 3 warning(s)",
-    "[19:17:59] (+  4.5s) [Part 4] projecting clean output\u2026",
-    "[19:17:59] (+  4.5s) [done] saved tests/output/r_chua-b/ (4 phase files)"
+    "[20:30:50] (+  0.0s) [start] chua-b.xlsx  (backend=openai)",
+    "[20:30:50] (+  0.0s) [Part 1] fidelity read (dual-pass openpyxl)\u2026",
+    "[20:30:50] (+  0.0s) [Part 1] read 1 sheet(s): Sheet1",
+    "[20:30:50] (+  0.0s) [Part 2] Sheet1: structural pre-pass (1214 cells)",
+    "[20:30:50] (+  0.0s) [Part 2] Sheet1: relationship schema via 'openai' backend\u2026",
+    "[20:30:56] (+  6.0s) [Part 2] Sheet1: mapped 1 table(s)",
+    "[20:30:56] (+  6.0s) [Part 3] Sheet1: executing schema (copy + verify)\u2026",
+    "[20:30:56] (+  6.0s) [Part 3] Sheet1: done \u2014 31 row(s), 3 warning(s)",
+    "[20:30:56] (+  6.0s) [Part 4] projecting clean output\u2026",
+    "[20:30:56] (+  6.0s) [done] saved tests/output/r_chua-b/ (phase files + llm i/o)"
   ],
   "sheets": [
     {
@@ -22,11 +22,210 @@
       "status": "ok",
       "tables": [
         {
-          "table_title": "Outlet: PAVILION-Harriston Chocolatier Cafe",
-          "ind_var_label": null,
+          "table_title": null,
+          "ind_var_label": "Business Date",
           "rows": [
             {
-              "key": "2026-02-01T00:00:00",
+              "key": "Business Date",
+              "values": {
+                "Trans. Count": {
+                  "value": "Trans. Count",
+                  "value_formatted": "Trans. Count",
+                  "source_cell": "C7"
+                },
+                "Guest Count": {
+                  "value": "Guest Count",
+                  "value_formatted": "Guest Count",
+                  "source_cell": "D7"
+                },
+                "Gross Amount Excl.": {
+                  "value": "Gross Amount Excl.",
+                  "value_formatted": "Gross Amount Excl.",
+                  "source_cell": "E7"
+                },
+                "Discount": {
+                  "value": "Discount",
+                  "value_formatted": "Discount",
+                  "source_cell": "F7"
+                },
+                "Net Sales": {
+                  "value": "Net Sales",
+                  "value_formatted": "Net Sales",
+                  "source_cell": "G7"
+                },
+                "Tax": {
+                  "value": "Tax",
+                  "value_formatted": "Tax",
+                  "source_cell": "H7"
+                },
+                "Inclusive Tax Amount": {
+                  "value": "Inclusive Tax Amount",
+                  "value_formatted": "Inclusive Tax Amount",
+                  "source_cell": "I7"
+                },
+                "Exclusive Tax Amount": {
+                  "value": "Exclusive Tax Amount",
+                  "value_formatted": "Exclusive Tax Amount",
+                  "source_cell": "J7"
+                },
+                "Charges": {
+                  "value": "Charges",
+                  "value_formatted": "Charges",
+                  "source_cell": "K7"
+                },
+                "Charges Amt Incl.": {
+                  "value": "Charges Amt Incl.",
+                  "value_formatted": "Charges Amt Incl.",
+                  "source_cell": "L7"
+                },
+                "Charges Amt Excl.": {
+                  "value": "Charges Amt Excl.",
+                  "value_formatted": "Charges Amt Excl.",
+                  "source_cell": "M7"
+                },
+                "Adj. Amount": {
+                  "value": "Adj. Amount",
+                  "value_formatted": "Adj. Amount",
+                  "source_cell": "N7"
+                },
+                "Net Total": {
+                  "value": "Net Total",
+                  "value_formatted": "Net Total",
+                  "source_cell": "O7"
+                },
+                "AIRASIA": {
+                  "value": "AIRASIA",
+                  "value_formatted": "AIRASIA",
+                  "source_cell": "P7"
+                },
+                "ALIPAY": {
+                  "value": "ALIPAY",
+                  "value_formatted": "ALIPAY",
+                  "source_cell": "Q7"
+                },
+                "AMEX": {
+                  "value": "AMEX",
+                  "value_formatted": "AMEX",
+                  "source_cell": "R7"
+                },
+                "BEEPIT": {
+                  "value": "BEEPIT",
+                  "value_formatted": "BEEPIT",
+                  "source_cell": "S7"
+                },
+                "CASH": {
+                  "value": "CASH",
+                  "value_formatted": "CASH",
+                  "source_cell": "T7"
+                },
+                "CREDIT": {
+                  "value": "CREDIT",
+                  "value_formatted": "CREDIT",
+                  "source_cell": "U7"
+                },
+                "CV50": {
+                  "value": "CV50",
+                  "value_formatted": "CV50",
+                  "source_cell": "V7"
+                },
+                "CXMPOINT": {
+                  "value": "CXMPOINT",
+                  "value_formatted": "CXMPOINT",
+                  "source_cell": "W7"
+                },
+                "CXMWALLET": {
+                  "value": "CXMWALLET",
+                  "value_formatted": "CXMWALLET",
+                  "source_cell": "X7"
+                },
+                "DIANPING": {
+                  "value": "DIANPING",
+                  "value_formatted": "DIANPING",
+                  "source_cell": "Y7"
+                },
+                "MASTER": {
+                  "value": "MASTER",
+                  "value_formatted": "MASTER",
+                  "source_cell": "Z7"
+                },
+                "MYDEBIT": {
+                  "value": "MYDEBIT",
+                  "value_formatted": "MYDEBIT",
+                  "source_cell": "AA7"
+                },
+                "OC": {
+                  "value": "OC",
+                  "value_formatted": "OC",
+                  "source_cell": "AB7"
+                },
+                "ONLINETRANSFER": {
+                  "value": "ONLINETRANSFER",
+                  "value_formatted": "ONLINETRANSFER",
+                  "source_cell": "AC7"
+                },
+                "OTHER": {
+                  "value": "OTHER",
+                  "value_formatted": "OTHER",
+                  "source_cell": "AD7"
+                },
+                "PREPAID": {
+                  "value": "PREPAID",
+                  "value_formatted": "PREPAID",
+                  "source_cell": "AE7"
+                },
+                "SHOPEEPAY": {
+                  "value": "SHOPEEPAY",
+                  "value_formatted": "SHOPEEPAY",
+                  "source_cell": "AF7"
+                },
+                "STAFF": {
+                  "value": "STAFF",
+                  "value_formatted": "STAFF",
+                  "source_cell": "AG7"
+                },
+                "TNG": {
+                  "value": "TNG",
+                  "value_formatted": "TNG",
+                  "source_cell": "AH7"
+                },
+                "UNION": {
+                  "value": "UNION",
+                  "value_formatted": "UNION",
+                  "source_cell": "AI7"
+                },
+                "UNIONPAY": {
+                  "value": "UNIONPAY",
+                  "value_formatted": "UNIONPAY",
+                  "source_cell": "AJ7"
+                },
+                "UPI": {
+                  "value": "UPI",
+                  "value_formatted": "UPI",
+                  "source_cell": "AK7"
+                },
+                "VISA": {
+                  "value": "VISA",
+                  "value_formatted": "VISA",
+                  "source_cell": "AL7"
+                },
+                "VOUCHER": {
+                  "value": "VOUCHER",
+                  "value_formatted": "VOUCHER",
+                  "source_cell": "AM7"
+                },
+                "WECHATPAY": {
+                  "value": "WECHATPAY",
+                  "value_formatted": "WECHATPAY",
+                  "source_cell": "AN7"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B7"
+              }
+            },
+            {
+              "key": "Sun Feb 01 2026 08:00:00 GMT+0800 (Malaysia Time)",
               "values": {
                 "Trans. Count": {
                   "value": 30,
@@ -225,7 +424,7 @@
               }
             },
             {
-              "key": "2026-02-02T00:00:00",
+              "key": "Mon Feb 02 2026 08:00:00 GMT+0800 (Malaysia Time)",
               "values": {
                 "Trans. Count": {
                   "value": 18,
@@ -424,7 +623,7 @@
               }
             },
             {
-              "key": "2026-02-03T00:00:00",
+              "key": "Tue Feb 03 2026 08:00:00 GMT+0800 (Malaysia Time)",
               "values": {
                 "Trans. Count": {
                   "value": 18,
@@ -623,7 +822,7 @@
               }
             },
             {
-              "key": "2026-02-04T00:00:00",
+              "key": "Wed Feb 04 2026 08:00:00 GMT+0800 (Malaysia Time)",
               "values": {
                 "Trans. Count": {
                   "value": 18,
@@ -822,7 +1021,7 @@
               }
             },
             {
-              "key": "2026-02-05T00:00:00",
+              "key": "Thu Feb 05 2026 08:00:00 GMT+0800 (Malaysia Time)",
               "values": {
                 "Trans. Count": {
                   "value": 28,
@@ -1021,7 +1220,7 @@
               }
             },
             {
-              "key": "2026-02-06T00:00:00",
+              "key": "Fri Feb 06 2026 08:00:00 GMT+0800 (Malaysia Time)",
               "values": {
                 "Trans. Count": {
                   "value": 25,
@@ -1220,7 +1419,7 @@
               }
             },
             {
-              "key": "2026-02-07T00:00:00",
+              "key": "Sat Feb 07 2026 08:00:00 GMT+0800 (Malaysia Time)",
               "values": {
                 "Trans. Count": {
                   "value": 25,
@@ -1419,7 +1618,7 @@
               }
             },
             {
-              "key": "2026-02-08T00:00:00",
+              "key": "Sun Feb 08 2026 08:00:00 GMT+0800 (Malaysia Time)",
               "values": {
                 "Trans. Count": {
                   "value": 32,
@@ -1618,7 +1817,7 @@
               }
             },
             {
-              "key": "2026-02-09T00:00:00",
+              "key": "Mon Feb 09 2026 08:00:00 GMT+0800 (Malaysia Time)",
               "values": {
                 "Trans. Count": {
                   "value": 30,
@@ -1817,7 +2016,7 @@
               }
             },
             {
-              "key": "2026-02-10T00:00:00",
+              "key": "Tue Feb 10 2026 08:00:00 GMT+0800 (Malaysia Time)",
               "values": {
                 "Trans. Count": {
                   "value": 23,
@@ -2016,7 +2215,7 @@
               }
             },
             {
-              "key": "2026-02-11T00:00:00",
+              "key": "Wed Feb 11 2026 08:00:00 GMT+0800 (Malaysia Time)",
               "values": {
                 "Trans. Count": {
                   "value": 33,
@@ -2215,7 +2414,7 @@
               }
             },
             {
-              "key": "2026-02-12T00:00:00",
+              "key": "Thu Feb 12 2026 08:00:00 GMT+0800 (Malaysia Time)",
               "values": {
                 "Trans. Count": {
                   "value": 22,
@@ -2414,7 +2613,7 @@
               }
             },
             {
-              "key": "2026-02-13T00:00:00",
+              "key": "Fri Feb 13 2026 08:00:00 GMT+0800 (Malaysia Time)",
               "values": {
                 "Trans. Count": {
                   "value": 25,
@@ -2613,7 +2812,7 @@
               }
             },
             {
-              "key": "2026-02-14T00:00:00",
+              "key": "Sat Feb 14 2026 08:00:00 GMT+0800 (Malaysia Time)",
               "values": {
                 "Trans. Count": {
                   "value": 39,
@@ -2812,7 +3011,7 @@
               }
             },
             {
-              "key": "2026-02-15T00:00:00",
+              "key": "Sun Feb 15 2026 08:00:00 GMT+0800 (Malaysia Time)",
               "values": {
                 "Trans. Count": {
                   "value": 31,
@@ -3011,7 +3210,7 @@
               }
             },
             {
-              "key": "2026-02-16T00:00:00",
+              "key": "Mon Feb 16 2026 08:00:00 GMT+0800 (Malaysia Time)",
               "values": {
                 "Trans. Count": {
                   "value": 25,
@@ -3210,7 +3409,7 @@
               }
             },
             {
-              "key": "2026-02-17T00:00:00",
+              "key": "Tue Feb 17 2026 08:00:00 GMT+0800 (Malaysia Time)",
               "values": {
                 "Trans. Count": {
                   "value": 29,
@@ -3409,7 +3608,7 @@
               }
             },
             {
-              "key": "2026-02-18T00:00:00",
+              "key": "Wed Feb 18 2026 08:00:00 GMT+0800 (Malaysia Time)",
               "values": {
                 "Trans. Count": {
                   "value": 34,
@@ -3608,7 +3807,7 @@
               }
             },
             {
-              "key": "2026-02-19T00:00:00",
+              "key": "Thu Feb 19 2026 08:00:00 GMT+0800 (Malaysia Time)",
               "values": {
                 "Trans. Count": {
                   "value": 25,
@@ -3807,7 +4006,7 @@
               }
             },
             {
-              "key": "2026-02-20T00:00:00",
+              "key": "Fri Feb 20 2026 08:00:00 GMT+0800 (Malaysia Time)",
               "values": {
                 "Trans. Count": {
                   "value": 22,
@@ -4006,7 +4205,7 @@
               }
             },
             {
-              "key": "2026-02-21T00:00:00",
+              "key": "Sat Feb 21 2026 08:00:00 GMT+0800 (Malaysia Time)",
               "values": {
                 "Trans. Count": {
                   "value": 17,
@@ -4205,7 +4404,7 @@
               }
             },
             {
-              "key": "2026-02-22T00:00:00",
+              "key": "Sun Feb 22 2026 08:00:00 GMT+0800 (Malaysia Time)",
               "values": {
                 "Trans. Count": {
                   "value": 24,
@@ -4404,7 +4603,7 @@
               }
             },
             {
-              "key": "2026-02-23T00:00:00",
+              "key": "Mon Feb 23 2026 08:00:00 GMT+0800 (Malaysia Time)",
               "values": {
                 "Trans. Count": {
                   "value": 18,
@@ -4603,7 +4802,7 @@
               }
             },
             {
-              "key": "2026-02-24T00:00:00",
+              "key": "Tue Feb 24 2026 08:00:00 GMT+0800 (Malaysia Time)",
               "values": {
                 "Trans. Count": {
                   "value": 24,
@@ -4802,7 +5001,7 @@
               }
             },
             {
-              "key": "2026-02-25T00:00:00",
+              "key": "Wed Feb 25 2026 08:00:00 GMT+0800 (Malaysia Time)",
               "values": {
                 "Trans. Count": {
                   "value": 16,
@@ -5001,7 +5200,7 @@
               }
             },
             {
-              "key": "2026-02-26T00:00:00",
+              "key": "Thu Feb 26 2026 08:00:00 GMT+0800 (Malaysia Time)",
               "values": {
                 "Trans. Count": {
                   "value": 24,
@@ -5200,7 +5399,7 @@
               }
             },
             {
-              "key": "2026-02-27T00:00:00",
+              "key": "Fri Feb 27 2026 08:00:00 GMT+0800 (Malaysia Time)",
               "values": {
                 "Trans. Count": {
                   "value": 14,
@@ -5399,7 +5598,7 @@
               }
             },
             {
-              "key": "2026-02-28T00:00:00",
+              "key": "Sat Feb 28 2026 08:00:00 GMT+0800 (Malaysia Time)",
               "values": {
                 "Trans. Count": {
                   "value": 22,
@@ -5601,7 +5800,7 @@
               "key": "Subtotal",
               "values": {
                 "Trans. Count": {
-                  "value": 691.0,
+                  "value": 691,
                   "value_formatted": "691",
                   "source_cell": "C37"
                 },
@@ -5657,7 +5856,7 @@
                 },
                 "Adj. Amount": {
                   "value": -0.04,
-                  "value_formatted": "-0.04",
+                  "value_formatted": "-0",
                   "source_cell": "N37"
                 },
                 "Net Total": {
@@ -5795,16 +5994,255 @@
                 "sheet": "Sheet1",
                 "ind_var_cell": "B37"
               }
+            },
+            {
+              "key": "Grand Total",
+              "values": {
+                "Trans. Count": {
+                  "value": 691,
+                  "value_formatted": "691",
+                  "source_cell": "C38"
+                },
+                "Guest Count": {
+                  "value": 1143.0,
+                  "value_formatted": "1,143",
+                  "source_cell": "D38"
+                },
+                "Gross Amount Excl.": {
+                  "value": 62087.0,
+                  "value_formatted": "62,087.00",
+                  "source_cell": "E38"
+                },
+                "Discount": {
+                  "value": 1495.4,
+                  "value_formatted": "1,495.40",
+                  "source_cell": "F38"
+                },
+                "Net Sales": {
+                  "value": 60591.6,
+                  "value_formatted": "60,591.60",
+                  "source_cell": "G38"
+                },
+                "Tax": {
+                  "value": 0.0,
+                  "value_formatted": "0.00",
+                  "source_cell": "H38"
+                },
+                "Inclusive Tax Amount": {
+                  "value": 0.0,
+                  "value_formatted": "0.00",
+                  "source_cell": "I38"
+                },
+                "Exclusive Tax Amount": {
+                  "value": 0.0,
+                  "value_formatted": "0.00",
+                  "source_cell": "J38"
+                },
+                "Charges": {
+                  "value": 3340.59,
+                  "value_formatted": "3,340.59",
+                  "source_cell": "K38"
+                },
+                "Charges Amt Incl.": {
+                  "value": 0.0,
+                  "value_formatted": "0.00",
+                  "source_cell": "L38"
+                },
+                "Charges Amt Excl.": {
+                  "value": 3340.59,
+                  "value_formatted": "3,340.59",
+                  "source_cell": "M38"
+                },
+                "Adj. Amount": {
+                  "value": -0.04,
+                  "value_formatted": "-0",
+                  "source_cell": "N38"
+                },
+                "Net Total": {
+                  "value": 63932.15,
+                  "value_formatted": "63,932.15",
+                  "source_cell": "O38"
+                },
+                "AIRASIA": {
+                  "value": 0.0,
+                  "value_formatted": "0.00",
+                  "source_cell": "P38"
+                },
+                "ALIPAY": {
+                  "value": 0.0,
+                  "value_formatted": "0.00",
+                  "source_cell": "Q38"
+                },
+                "AMEX": {
+                  "value": 1478.6,
+                  "value_formatted": "1,478.60",
+                  "source_cell": "R38"
+                },
+                "BEEPIT": {
+                  "value": 0.0,
+                  "value_formatted": "0.00",
+                  "source_cell": "S38"
+                },
+                "CASH": {
+                  "value": 8637.45,
+                  "value_formatted": "8,637.45",
+                  "source_cell": "T38"
+                },
+                "CREDIT": {
+                  "value": 0.0,
+                  "value_formatted": "0.00",
+                  "source_cell": "U38"
+                },
+                "CV50": {
+                  "value": 2135.0,
+                  "value_formatted": "2,135.00",
+                  "source_cell": "V38"
+                },
+                "CXMPOINT": {
+                  "value": 0.0,
+                  "value_formatted": "0.00",
+                  "source_cell": "W38"
+                },
+                "CXMWALLET": {
+                  "value": 0.0,
+                  "value_formatted": "0.00",
+                  "source_cell": "X38"
+                },
+                "DIANPING": {
+                  "value": 0.0,
+                  "value_formatted": "0.00",
+                  "source_cell": "Y38"
+                },
+                "MASTER": {
+                  "value": 10290.7,
+                  "value_formatted": "10,290.70",
+                  "source_cell": "Z38"
+                },
+                "MYDEBIT": {
+                  "value": 5895.25,
+                  "value_formatted": "5,895.25",
+                  "source_cell": "AA38"
+                },
+                "OC": {
+                  "value": 0.0,
+                  "value_formatted": "0.00",
+                  "source_cell": "AB38"
+                },
+                "ONLINETRANSFER": {
+                  "value": 12234.2,
+                  "value_formatted": "12,234.20",
+                  "source_cell": "AC38"
+                },
+                "OTHER": {
+                  "value": 0.0,
+                  "value_formatted": "0.00",
+                  "source_cell": "AD38"
+                },
+                "PREPAID": {
+                  "value": 0.0,
+                  "value_formatted": "0.00",
+                  "source_cell": "AE38"
+                },
+                "SHOPEEPAY": {
+                  "value": 0.0,
+                  "value_formatted": "0.00",
+                  "source_cell": "AF38"
+                },
+                "STAFF": {
+                  "value": 0.0,
+                  "value_formatted": "0.00",
+                  "source_cell": "AG38"
+                },
+                "TNG": {
+                  "value": 5557.85,
+                  "value_formatted": "5,557.85",
+                  "source_cell": "AH38"
+                },
+                "UNION": {
+                  "value": 0.0,
+                  "value_formatted": "0.00",
+                  "source_cell": "AI38"
+                },
+                "UNIONPAY": {
+                  "value": 0.0,
+                  "value_formatted": "0.00",
+                  "source_cell": "AJ38"
+                },
+                "UPI": {
+                  "value": 0.0,
+                  "value_formatted": "0.00",
+                  "source_cell": "AK38"
+                },
+                "VISA": {
+                  "value": 17703.1,
+                  "value_formatted": "17,703.10",
+                  "source_cell": "AL38"
+                },
+                "VOUCHER": {
+                  "value": 0.0,
+                  "value_formatted": "0.00",
+                  "source_cell": "AM38"
+                },
+                "WECHATPAY": {
+                  "value": 0.0,
+                  "value_formatted": "0.00",
+                  "source_cell": "AN38"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B38"
+              }
             }
           ],
           "source": {
             "sheet": "Sheet1",
-            "title_cell": "A8"
+            "title_cell": null
           },
           "warnings": [
-            "Ind_var header_cells is empty because no explicit column header is present for the period/date axis; using period_anchors as data_rows.",
-            "Title cell A8 is a merged header spanning all columns.",
-            "No dimension_labels present; no ind_var label assigned."
+            "No title cell found directly above the header or first data row; title set to null.",
+            "Subtotal and Grand Total rows are included in data_rows as per key extent.",
+            "row-completion: recovered 29 data row(s) not listed by the schema but carrying values in the table's own columns (B9, B10, B11, B12, B13, B14, B15, B16\u2026)"
+          ],
+          "de_var_order": [
+            "Trans. Count",
+            "Guest Count",
+            "Gross Amount Excl.",
+            "Discount",
+            "Net Sales",
+            "Tax",
+            "Inclusive Tax Amount",
+            "Exclusive Tax Amount",
+            "Charges",
+            "Charges Amt Incl.",
+            "Charges Amt Excl.",
+            "Adj. Amount",
+            "Net Total",
+            "AIRASIA",
+            "ALIPAY",
+            "AMEX",
+            "BEEPIT",
+            "CASH",
+            "CREDIT",
+            "CV50",
+            "CXMPOINT",
+            "CXMWALLET",
+            "DIANPING",
+            "MASTER",
+            "MYDEBIT",
+            "OC",
+            "ONLINETRANSFER",
+            "OTHER",
+            "PREPAID",
+            "SHOPEEPAY",
+            "STAFF",
+            "TNG",
+            "UNION",
+            "UNIONPAY",
+            "UPI",
+            "VISA",
+            "VOUCHER",
+            "WECHATPAY"
           ]
         }
       ],

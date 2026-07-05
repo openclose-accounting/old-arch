@@ -25,10 +25,15 @@ import time
 import urllib.error
 import urllib.request
 
-from openpyxl.utils import column_index_from_string, get_column_letter
+from openpyxl.utils import column_index_from_string
 
 from .models import Axis, RelationshipSchema, TableSchema
 from .part2_prepass import split_addr
+
+
+def _addr_key(addr: str):
+    col, row = split_addr(addr)
+    return (row, column_index_from_string(col))
 
 # Read at call-time (not import-time) so a .env loaded at startup is picked up.
 def _anthropic_model() -> str:
@@ -43,16 +48,61 @@ def _openai_cfg() -> tuple[str, str | None, str]:
 
 
 # ---------------------------------------------------------------------------
+# Large-sheet handling — the region schema is already small by construction
+# ---------------------------------------------------------------------------
+# The region summary describes a table's SHAPE (bbox, header text, key extent,
+# value rectangle), not its cells, so a 700-row statement and a 30-row one produce
+# summaries of nearly the same size — the row count only changes a `count` int and
+# the key's first/last sample addresses. That removes the context bloat P-24 used
+# to fight with row-downsampling. This guard only fires on a pathological sheet
+# with very many wide regions: it trims the key-label samples and the redundant
+# per-column value list, never a structural field.
+
+def _summary_char_cap() -> int:
+    return int(os.environ.get("P1_SUMMARY_CHAR_CAP", "50000"))  # ~12k tokens
+
+
+def _compact_summary(summary: dict) -> dict:
+    cap = _summary_char_cap()
+    if len(json.dumps(summary)) <= cap:
+        return summary
+    s = json.loads(json.dumps(summary))  # deep copy
+    trimmed = False
+    for reg in s.get("regions", []):
+        key = reg.get("key")
+        if key and len(key.get("labels") or {}) > 2:
+            labels = key["labels"]
+            first, last = min(labels, key=_addr_key), max(labels, key=_addr_key)
+            key["labels"] = {a: labels[a] for a in (first, last)}
+            trimmed = True
+        vals = reg.get("values")
+        if vals and "col_letters" in vals:  # `cols` [lo,hi] already conveys the span
+            vals.pop("col_letters")
+            trimmed = True
+    if trimmed:
+        s["_note"] = (s.get("_note", "") +
+                      " (LARGE SHEET: key labels trimmed to first+last — the key column "
+                      "still spans its full extent; enumerate rows via extent, not labels.)")
+    return s
+
+
+# ---------------------------------------------------------------------------
 # Public entry
 # ---------------------------------------------------------------------------
 
-def build_schema(summary: dict, *, backend: str = "ai") -> RelationshipSchema:
+def build_schema(summary: dict, *, backend: str = "ai",
+                 capture: dict | None = None) -> RelationshipSchema:
+    """`capture`, if given, is filled with {"llm_in": {system, user}, "llm_out": raw}
+    so the pipeline can persist the exact prompt and response (mirrors p2b)."""
     if backend == "heuristic":
+        if capture is not None:
+            capture["llm_in"] = "no llm used (heuristic backend)"
+            capture["llm_out"] = "no llm used (heuristic backend)"
         return heuristic_schema(summary)
     if backend == "ai":
-        return ai_schema(summary)
+        return ai_schema(summary, capture=capture)
     if backend == "openai":
-        return openai_schema(summary)
+        return openai_schema(summary, capture=capture)
     raise ValueError(f"unknown backend: {backend!r}")
 
 
@@ -61,8 +111,8 @@ def build_schema(summary: dict, *, backend: str = "ai") -> RelationshipSchema:
 # ---------------------------------------------------------------------------
 
 _SYSTEM = """You map the STRUCTURE of an accounting spreadsheet. You are given a \
-values-free structural summary of one sheet. You output ONLY coordinates and labels \
-that describe the tables — never a cell value.
+values-free SCHEMA summary of one sheet, organised as a list of `regions`. You output \
+ONLY coordinates and labels that describe the tables — never a numeric cell value.
 
 Return strict JSON matching this shape:
 {
@@ -81,68 +131,92 @@ Return strict JSON matching this shape:
   "refuse_reason": null
 }
 
-Rules:
+HOW TO READ THE SUMMARY — each region describes ONE table's shape, not its cells:
+- `band` / `rows` — the region's column and row extent (its bounding box).
+- `col_types` — the data type of each column (text / number / date / mixed).
+- `header_rows` — {row: {col: header TEXT}} — the column-header row(s). This is the
+  actual text of each column's header (e.g. {"7": {"B":"Business Date","O":"Net Total",
+  "R":"AMEX", ...}}). USE this text to tell the key column from the value columns: the
+  independent variable is the column the others are looked up BY (a date, an item, a
+  name); the dependent variables are the measured series. A header cell's address is
+  its column letter + the header row number (col "O", row 7 -> "O7").
+- `key` — the summary's best guess at the key (ind_var) column: {col, kind, extent:
+  [first,last], count, labels:{sample}}. `extent` gives the FIRST and LAST key cell of
+  the column; `labels` is only a SAMPLE (a long column shows a few, not all). `count`
+  is the true number of rows. This is a hint — trust the header text over it if they
+  disagree.
+- `values` — the numeric body as a RECTANGLE: {cols:[lo,hi], col_letters:[...],
+  rows:[lo,hi]}. EVERY column in `col_letters` is a de_var value column — map ALL of
+  them, not a subset. No individual numbers are listed; the rectangle stands for the
+  whole body.
+- `titles` — {addr: text} standalone/merged all-text cells (section headers like
+  "INCOME"). A titles cell ABOVE the first data row is this region's title candidate;
+  a titles cell BELOW earlier data rows (mid-region) STARTS A NEW TABLE beneath it
+  (e.g. a "FEBRUARY INCOME" row splitting a sheet into stacked monthly tables).
+- `dimension_labels`, `merged`, `footer` — pattern signals, described in the rules.
+- `formulas` — {col: {count, sample: {addr: formula}}} — a SAMPLE (not every row) of
+  the formula pattern found in that column, with every literal number replaced by
+  '#' (you must never see a value, even one hiding inside a formula — same boundary
+  as the rest of this summary). Use it ONLY to recognise that a column is COMPUTED
+  (`=SUM(...)` -> a total; `=+colA-colB` -> derived from two other columns) rather
+  than raw-entered — a computed column is still real numeric data and belongs in
+  `values`/de_vars exactly like a raw-entered one. Do NOT use `formulas` to decide
+  which columns belong to which merged group, or to extend a merge span beyond what
+  `merged` reports — that is resolved deterministically downstream from the actual
+  (unsanitized) formulas; just map the merge's anchor cell as usual and let the
+  executor handle it.
+- `preamble` (sheet-level) — report metadata above the data (report name, print date,
+  filters). NEVER a title, header, or data row; ignore it.
+
+RULES:
+- Emit ONE table per region normally. Emit MULTIPLE tables from one region only when a
+  `titles` cell sits below that region's earlier data rows (a stacked section starts
+  there) — one table per section. Emit SEPARATE regions' tables separately: two regions
+  are already split by a blank-column gap (side-by-side independent blocks) and must
+  never be merged.
+- ind_var is the key axis; de_vars are the value series. One ind_var, N de_vars.
+  ind_var is the column holding the row LABELS/dates (the `key` col, unless header text
+  says otherwise) — NOT always column A. de_vars are ALL the `values` columns.
+- KEYLESS REGION: if a region has NO `key` field, it is a bare numeric matrix with no
+  label axis. Set ind_var.header_cells: [] and map EVERY `values` column as a de_var —
+  NEVER promote one of the numeric value columns to be the key/ind_var (that would turn
+  its numbers into row labels and lose them). The executor keys such rows by position.
 - header_cells is always a list: top header layer first, leaf last. One element for a
-  flat header; multiple for a stacked header. Use [] when the axis has NO column header
-  in the sheet (the executor will infer the column from data-row positions).
-- ind_var is the key axis (independent variable); de_vars are the value series
-  (dependent variables). One ind_var, N de_vars per table.
-- The ind_var is the leftmost column whose cells actually contain the row LABELS — this
-  is NOT always column A. If column A has section headers and the row labels sit in
-  column B, the ind_var column is B.
-- de_var header_cells must be in the VALUE column, never in the ind_var column. If the
-  value column has no explicit column header, use header_cells: [] and optionally
-  supply a label. Do NOT reuse ind_var or title cells as de_var header_cells.
-- title should be the standalone section-header cell nearest above the data block
-  (e.g. "INCOME", "RENTAL PROPERTY EXPENSES"). Do NOT pick a cell listed in
-  dimension_labels as the title — those are period/metadata labels (e.g. "YEAR"
-  adjacent to a year number), not section headers.
-- numeric_columns lists every column letter that has at least one real number or date
-  cell. Use this to identify ALL de_var columns — do not rely solely on
-  number_format_groups (which only captures non-general formats). If a column letter
-  appears in numeric_columns AND that column's cell in the sheet's own header row (see
-  header_row_candidates) is in text_anchor_cells, it is a de_var column. The header row
-  is whatever header_row_candidates identifies for THIS sheet — it is not a fixed row
-  number and varies from sheet to sheet. Map ALL such columns, not just a subset.
-- If a text_anchor_cell is the anchor of a merged_anchors entry that spans MULTIPLE
-  columns in the SAME row (e.g. a payment-method name merged across 3 columns with no
-  sub-header row naming the individual sub-columns), still map exactly ONE de_var to
-  that anchor cell (header_cells: [the anchor address]). Do NOT guess which of the
-  spanned columns is "the" value column, and do NOT refuse the table over this — the
-  executor expands one such de_var into one column per cell in the merge span
-  automatically. Refusing an otherwise-mappable table only because one header group has
-  unlabeled sub-columns loses every other column's data too; map everything you can.
-- data_rows lists the ind-var (key) CELL addresses, one per data row. Every address
-  you list MUST appear in either text_anchor_cells (text labels) OR period_anchors
-  (date/period cells) — both are valid key cells. Never invent an address for a cell
-  not in either list — if a cell isn't in the summary, it's empty.
-- TOTAL/SUBTOTAL rows belong in the same table as the data rows they summarize, even if
-  separated by a blank separator row, PROVIDED the label cell is in the SAME column as
-  the other data_rows AND the total's numeric value appears in the SAME column family as
-  the other de_var values (visible from number_format_groups). If the total row's label
-  or value is in a DIFFERENT column from the rest, create a separate one-row table for
-  it. In that separate table, use the cell that contains the meaningful label text as
-  the sole data_row. If the ind_var column cell is blank or whitespace and a nearby cell
-  (in the same row) has a meaningful label in text_anchor_cells, use THAT cell as the
-  data_row — never prefer a blank/whitespace cell over a populated label cell.
-- trailing_anchor_cells are summary/footer rows (e.g. "Subtotal") that appear in the
-  same column as a period-keyed data block but AFTER the last date row. If a
-  trailing_anchor_cell is in the same column as the ind_var, INCLUDE it in that
-  table's data_rows — do NOT create a separate table for it.
-- display_footer_rows lists row NUMBERS that are all-text display duplicates of
-  summary rows (e.g. a "Grand Total" row where every value is a formatted text string).
-  Do NOT use any cell from a display_footer_row as a data_row, title, or de_var
-  header. Ignore these rows entirely.
-- de_var header_cells MUST come from rows whose row number is LESS THAN the row number
-  of the first entry in data_rows (i.e. above the data, not below it). Never pick a
-  de_var header from a row that is at the same level or below the data rows. This
-  means trailing_anchor_cells and footer rows MUST NEVER be used as de_var header_cells.
-- Do NOT emit any value. Even titles are cell references, not text.
+  flat header; multiple for a stacked header. Use [] when a column has NO header row in
+  the region (the executor infers the column from the data rows). Build a header cell
+  address as <column letter><header row number> from `header_rows`.
+- de_var header_cells must be in a VALUE column, never the ind_var column, and must come
+  from a `header_rows` row (above the data). NEVER reuse ind_var or title cells, and
+  NEVER use a `footer` row, as a de_var header. If a value column has no header, use
+  header_cells: [] with an optional label.
+- title: the `titles` cell nearest ABOVE the region's first data row (e.g. "INCOME",
+  "RENTAL PROPERTY EXPENSES"). Do NOT pick a `dimension_labels` cell as a title — those
+  are one-off metadata labels (e.g. "YEAR" next to a year number), not section headers.
+  title is a cell REFERENCE, never text.
+- data_rows: list just the FIRST and LAST key cell of each table (from `key.extent`, or
+  the region's row span in the key column). The executor mechanically enumerates every
+  row between them — do NOT try to list all rows, even for a long sheet.
+- MERGED GROUP HEADERS: if a value column's header is the anchor of a `merged` entry
+  spanning MULTIPLE columns in one row (a group name over unlabeled sub-columns), map
+  exactly ONE de_var to that anchor (header_cells: [the anchor]). Do NOT guess the
+  sub-columns and do NOT refuse — the executor expands it into one de_var per spanned
+  column automatically. Never lose a whole region's data over one unlabeled group.
+- TOTAL/SUBTOTAL rows: a `footer.subtotal_rows` cell in the SAME column as the ind_var
+  belongs IN that table's data_rows (its extent already covers it) — do NOT make a
+  separate table for it. If a total's label/value sits in a DIFFERENT column from the
+  rest, make a separate one-row table keyed by the meaningful label cell.
+- `footer.display_only_rows` are all-text duplicate rows (e.g. a "Grand Total" of
+  formatted strings). NEVER use any cell from these rows as a data_row, title, or
+  de_var header. Ignore them.
+- PERIOD-NAMED SUBTOTAL ROWS ARE NOT TITLES: a row labelled with a month/period name
+  that sums the dated rows above it closes that block — it is not the title of the block
+  below. Do not use it as a title.
+- Do NOT emit any numeric value. Even titles are cell references, not text.
 - If you cannot confidently map the sheet, set "refused": true and give a
   "refuse_reason". Refusing is correct and preferred over guessing."""
 
 
-def ai_schema(summary: dict) -> RelationshipSchema:
+def ai_schema(summary: dict, capture: dict | None = None) -> RelationshipSchema:
     try:
         import anthropic
     except ImportError as e:  # pragma: no cover
@@ -152,21 +226,25 @@ def ai_schema(summary: dict) -> RelationshipSchema:
         ) from e
 
     client = anthropic.Anthropic()  # reads ANTHROPIC_API_KEY
+    summary = _compact_summary(summary)
+    user = "Structural summary (NO numeric values):\n\n" + json.dumps(summary, indent=2)
+    if capture is not None:
+        capture["llm_in"] = {"system": _SYSTEM, "user": user}
     msg = client.messages.create(
         model=_anthropic_model(),
-        max_tokens=4096,
+        # Row enumeration is mechanical in Part 3, so the model emits only a small
+        # sample of data_rows — the output stays compact even for huge sheets.
+        max_tokens=int(os.environ.get("ANTHROPIC_MAX_TOKENS", "8192")),
         system=_SYSTEM,
-        messages=[{
-            "role": "user",
-            "content": "Structural summary (NO values):\n\n"
-                       + json.dumps(summary, indent=2),
-        }],
+        messages=[{"role": "user", "content": user}],
     )
     text = "".join(b.text for b in msg.content if getattr(b, "type", "") == "text")
+    if capture is not None:
+        capture["llm_out"] = text
     return _parse(summary["sheet"], text)
 
 
-def openai_schema(summary: dict) -> RelationshipSchema:
+def openai_schema(summary: dict, capture: dict | None = None) -> RelationshipSchema:
     """Call any OpenAI-compatible Chat Completions endpoint (default: ilmu.ai).
     Stdlib-only, so no extra dependency. Requests JSON output via response_format."""
     base_url, api_key, model = _openai_cfg()
@@ -175,12 +253,16 @@ def openai_schema(summary: dict) -> RelationshipSchema:
             "no API key: set OPENAI_API_KEY (or ILMU_API_KEY) in .env or the environment. "
             "Or run with backend='heuristic' for no-key local testing."
         )
+    summary = _compact_summary(summary)
+    user = ("Structural summary (NO numeric values). Respond with ONLY the JSON "
+            "object, no prose:\n\n" + json.dumps(summary, indent=2))
+    if capture is not None:
+        capture["llm_in"] = {"system": _SYSTEM, "user": user}
     payload = {
         "model": model,
         "messages": [
             {"role": "system", "content": _SYSTEM},
-            {"role": "user", "content": "Structural summary (NO values). Respond with "
-             "ONLY the JSON object, no prose:\n\n" + json.dumps(summary, indent=2)},
+            {"role": "user", "content": user},
         ],
         "response_format": {"type": "json_object"},
         "temperature": 0,
@@ -195,23 +277,37 @@ def openai_schema(summary: dict) -> RelationshipSchema:
         method="POST",
     )
     timeout = float(os.environ.get("OPENAI_TIMEOUT", "300"))
-    retries = int(os.environ.get("OPENAI_RETRIES", "2"))
+    retries = int(os.environ.get("OPENAI_RETRIES", "6"))
+    base = float(os.environ.get("OPENAI_BACKOFF_BASE", "2"))
+    backoff_cap = float(os.environ.get("OPENAI_BACKOFF_CAP", "60"))
     last_err = None
     for attempt in range(retries + 1):
+        retry_after = None
         try:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 body = json.loads(resp.read().decode())
             text = body["choices"][0]["message"]["content"]
+            if capture is not None:
+                capture["llm_out"] = text
             return _parse(summary["sheet"], text)
         except (TimeoutError, socket.timeout, urllib.error.URLError) as e:
             last_err = e  # transient (slow model / network) — retry
         except urllib.error.HTTPError as e:
-            # 429/5xx are worth a retry; 4xx auth/validation are not
+            # 429 (rate limit) and 5xx are worth a retry; 4xx auth/validation are not
             if e.code in (429, 500, 502, 503, 504):
                 last_err = e
+                ra = e.headers.get("Retry-After") if e.headers else None
+                if ra and str(ra).strip().isdigit():
+                    retry_after = float(ra)  # honor server's backoff directive
             else:
                 raise
-        time.sleep(2 * (attempt + 1))
+        if attempt == retries:
+            break
+        # Exponential backoff (2s, 4s, 8s, …, capped), or the server's Retry-After
+        # if it gave one. This is what a 429 storm needs — a fixed 2s×n ramp gives
+        # up far too early when several sheets hit the limit back-to-back.
+        delay = retry_after if retry_after is not None else min(base ** (attempt + 1), backoff_cap)
+        time.sleep(delay)
     raise RuntimeError(
         f"openai backend failed after {retries + 1} attempt(s) "
         f"(timeout={timeout}s): {last_err}"
@@ -264,43 +360,37 @@ def _axis(d) -> Axis:
 # ---------------------------------------------------------------------------
 
 def heuristic_schema(summary: dict) -> RelationshipSchema:
-    """Single-table guess: pick the first header-candidate row, treat the first
-    all_text column as the ind var and each all_numeric column as a de var. Good
-    enough to smoke-test the pipeline end to end without the API.
+    """One table per region that has both a key column and a value rectangle: the
+    key column is the ind_var, every `values` column a de_var, and the key's extent
+    the data_rows (Part 3 fills the rest). Good enough to smoke-test the pipeline
+    end to end without the API; the AI backend is the real mapper.
     """
     sheet = summary["sheet"]
-    cols = summary["columns"]
-    headers = summary["header_row_candidates"]
-
-    text_cols = [c for c, p in cols.items() if p in ("all_text", "mixed")]
-    num_cols = [c for c, p in cols.items() if p == "all_numeric"]
-    if not text_cols or not num_cols:
+    tables = []
+    for reg in summary.get("regions", []):
+        key = reg.get("key")
+        vals = reg.get("values")
+        if not key or not vals:
+            continue
+        header_rows = reg.get("header_rows") or {}
+        hdr_row = min((int(r) for r in header_rows), default=None)
+        ind_col = key["col"]
+        ind_header = f"{ind_col}{hdr_row}" if hdr_row is not None else None
+        ind_var = Axis(header_cells=[ind_header] if ind_header else [], label=None)
+        de_vars = [
+            Axis(header_cells=[f"{c}{hdr_row}"] if hdr_row is not None else [],
+                 label=None)
+            for c in vals.get("col_letters") or []
+        ]
+        tables.append(TableSchema(
+            title=None, ind_var=ind_var, de_vars=de_vars,
+            data_rows=list(key.get("extent") or []),
+            confidence=0.4,
+            warnings=["heuristic backend: region guess, not AI-mapped"],
+        ))
+    if not tables:
         return RelationshipSchema(
             sheet=sheet, table_count=0, tables=[], refused=True,
-            refuse_reason="heuristic: no clear text-key + numeric-value columns",
+            refuse_reason="heuristic: no region with a clear key + value rectangle",
         )
-
-    ind_col = min(text_cols, key=column_index_from_string)
-    header_row = headers[0] if headers else None
-
-    # data rows = ind-var-column cells below the header row that have a numeric
-    # neighbour in some de var column.
-    data_rows = []
-    for addr in summary["text_anchor_cells"]:
-        col, row = split_addr(addr)
-        if col == ind_col and (header_row is None or row > header_row):
-            data_rows.append(addr)
-
-    ind_header = f"{ind_col}{header_row}" if header_row else None
-    ind_var = Axis(header_cells=[ind_header] if ind_header else [], label=None)
-    de_vars = [
-        Axis(header_cells=[f"{c}{header_row}"] if header_row else [], label=None)
-        for c in sorted(num_cols, key=column_index_from_string)
-    ]
-
-    table = TableSchema(
-        title=None, ind_var=ind_var, de_vars=de_vars, data_rows=data_rows,
-        confidence=0.4,
-        warnings=["heuristic backend: single-table guess, not AI-mapped"],
-    )
-    return RelationshipSchema(sheet=sheet, table_count=1, tables=[table])
+    return RelationshipSchema(sheet=sheet, table_count=len(tables), tables=tables)

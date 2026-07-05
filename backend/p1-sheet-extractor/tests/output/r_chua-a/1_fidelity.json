@@ -2,7 +2,7 @@
   "file": "chua-a.xlsx",
   "path": "/Users/shannon.chu/Code/tax/backend/p1-sheet-extractor/tests/input/chua-a.xlsx",
   "backend": "openai",
-  "created_at": "2026-07-04T19:39:00",
+  "created_at": "2026-07-05T20:32:04",
   "phase": "1_fidelity",
   "sheets": {
     "SUMMARY ": {
