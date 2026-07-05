@@ -27,33 +27,52 @@ from typing import Optional
 from .harness import paths_in_focus
 
 
-def run_agent(session, focus: dict, memory_in: str, *, backend: str = "ai") -> tuple[dict, Optional[str]]:
+def run_agent(session, focus: dict, memory_in: str, *, backend: str = "ai",
+              capture: Optional[dict] = None) -> tuple[dict, Optional[str]]:
+    """Every call returns (output_map, memory_out). If `capture` is passed, it's
+    filled in-place with {"llm_in": {"system", "user"}, "llm_out": <raw text,
+    or None for the heuristic backend, which never produces one>} — the exact
+    prompt built for this turn and the model's unparsed response, for audit."""
+    if capture is not None:
+        capture["llm_in"] = build_llm_input(session, focus, memory_in)
     if backend == "heuristic":
-        return heuristic_agent(session, focus, memory_in)
-    if backend == "ai":
-        return ai_agent(session, focus, memory_in)
-    if backend == "openai":
-        return openai_agent(session, focus, memory_in)
-    raise ValueError(f"unknown backend: {backend!r}")
+        output, memory_out, raw = heuristic_agent(session, focus, memory_in)
+    elif backend == "ai":
+        output, memory_out, raw = ai_agent(session, focus, memory_in)
+    elif backend == "openai":
+        output, memory_out, raw = openai_agent(session, focus, memory_in)
+    else:
+        raise ValueError(f"unknown backend: {backend!r}")
+    if capture is not None:
+        capture["llm_out"] = raw
+    return output, memory_out
 
 
-def skim_sections(session, *, backend: str = "ai") -> list[str]:
+def skim_sections(session, *, backend: str = "ai", capture: Optional[dict] = None) -> list[str]:
     """Large-shape skim pass: Sub-A marks which top-level sections of its
     assigned sheet are relevant. heuristic default: everything (mike-a never
-    exercises a real relevance judgment here; keep it simple per task doc)."""
+    exercises a real relevance judgment here; keep it simple per task doc).
+
+    `capture`, if passed, is filled the same way as run_agent's: {"llm_in",
+    "llm_out"} — the prompt is built regardless of backend so it's visible even
+    when the heuristic stand-in never sends it anywhere."""
     sheet_tree = (session.assembled_context["shape"].get("tree") or {}).get(
         session.assembled_context["sheet"]) or {}
+    prompt = (
+        f"List the top-level section keys under sheet {session.assembled_context['sheet']!r} "
+        f"that are relevant to categorization. Sections: {list(sheet_tree.keys())}. "
+        "Respond with ONLY a JSON array of section-key strings, no prose."
+    )
+    if capture is not None:
+        capture["llm_in"] = {"system": None, "user": prompt}
     if backend == "heuristic":
+        if capture is not None:
+            capture["llm_out"] = None
         return list(sheet_tree.keys())
     if backend in ("ai", "openai"):
-        # Same three-field envelope, simpler prompt — reuse the main call with
-        # a focus of the whole sheet and ask only for relevant section names.
-        prompt = (
-            f"List the top-level section keys under sheet {session.assembled_context['sheet']!r} "
-            f"that are relevant to categorization. Sections: {list(sheet_tree.keys())}. "
-            "Respond with ONLY a JSON array of section-key strings, no prose."
-        )
         text = _call_text(prompt, backend)
+        if capture is not None:
+            capture["llm_out"] = text
         try:
             return json.loads(_strip_fence(text))
         except (json.JSONDecodeError, TypeError):
@@ -110,6 +129,13 @@ def _build_prompt(session, focus: dict, memory_in: str) -> str:
     }, indent=2)
 
 
+def build_llm_input(session, focus: dict, memory_in: str) -> dict:
+    """The exact system + user content sent to (or, for the heuristic backend,
+    that would be sent to) the model for one turn — built the same way
+    regardless of backend so it's inspectable even without a real API call."""
+    return {"system": _SYSTEM, "user": _build_prompt(session, focus, memory_in)}
+
+
 def _strip_fence(text: str) -> str:
     text = text.strip()
     if text.startswith("```"):
@@ -131,7 +157,7 @@ def _anthropic_model() -> str:
     return os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-4-6")
 
 
-def ai_agent(session, focus: dict, memory_in: str) -> tuple[dict, Optional[str]]:
+def ai_agent(session, focus: dict, memory_in: str) -> tuple[dict, Optional[str], str]:
     try:
         import anthropic
     except ImportError as e:  # pragma: no cover
@@ -148,7 +174,8 @@ def ai_agent(session, focus: dict, memory_in: str) -> tuple[dict, Optional[str]]
         messages=[{"role": "user", "content": _build_prompt(session, focus, memory_in)}],
     )
     text = "".join(b.text for b in msg.content if getattr(b, "type", "") == "text")
-    return _parse_envelope(text)
+    output, memory_out = _parse_envelope(text)
+    return output, memory_out, text
 
 
 def _call_text(prompt: str, backend: str) -> str:
@@ -187,7 +214,7 @@ def _openai_cfg() -> tuple[str, Optional[str], str]:
     return base, key, model
 
 
-def openai_agent(session, focus: dict, memory_in: str) -> tuple[dict, Optional[str]]:
+def openai_agent(session, focus: dict, memory_in: str) -> tuple[dict, Optional[str], str]:
     base_url, api_key, model = _openai_cfg()
     if not api_key:
         raise RuntimeError(
@@ -217,7 +244,8 @@ def openai_agent(session, focus: dict, memory_in: str) -> tuple[dict, Optional[s
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 body = json.loads(resp.read().decode())
             text = body["choices"][0]["message"]["content"]
-            return _parse_envelope(text)
+            output, memory_out = _parse_envelope(text)
+            return output, memory_out, text
         except (TimeoutError, socket.timeout, urllib.error.URLError) as e:
             last_err = e
         except urllib.error.HTTPError as e:
@@ -275,7 +303,7 @@ def _note_for(path: str, session) -> Optional[dict]:
     return None
 
 
-def heuristic_agent(session, focus: dict, memory_in: str) -> tuple[dict, Optional[str]]:
+def heuristic_agent(session, focus: dict, memory_in: str) -> tuple[dict, Optional[str], None]:
     sheet = session.assembled_context["sheet"]
     paths = paths_in_focus(focus)
     output: dict = {}
@@ -316,4 +344,4 @@ def heuristic_agent(session, focus: dict, memory_in: str) -> tuple[dict, Optiona
     if learned:
         prior = memory_in or ""
         memory_out = (prior + ("\n" if prior else "") + "\n".join(learned)).strip()
-    return output, memory_out
+    return output, memory_out, None  # deterministic, no network — no raw text form exists
