@@ -1,0 +1,543 @@
+{
+  "file": "chua-a-Sales-Summary-Feb'26.xlsx",
+  "path": "/Users/shannon.chu/Code/tax/input/chua-a-Sales-Summary-Feb'26.xlsx",
+  "backend": "openai",
+  "created_at": "2026-07-05T22:08:45",
+  "phase": "2_schema",
+  "sheets": [
+    {
+      "sheet": "Sheet1",
+      "status": "ok",
+      "summary": {
+        "sheet": "Sheet1",
+        "dims": {
+          "rows": [
+            1,
+            40
+          ],
+          "cols": [
+            "A",
+            "AN"
+          ],
+          "populated_cells": 1216,
+          "region_count": 1
+        },
+        "regions": [
+          {
+            "id": "R1",
+            "band": [
+              "A",
+              "AN"
+            ],
+            "rows": [
+              1,
+              40
+            ],
+            "col_types": {
+              "A": "text",
+              "B": "mixed",
+              "C": "mixed",
+              "D": "mixed",
+              "E": "mixed",
+              "F": "mixed",
+              "G": "mixed",
+              "H": "mixed",
+              "I": "mixed",
+              "J": "mixed",
+              "K": "mixed",
+              "L": "mixed",
+              "M": "mixed",
+              "N": "mixed",
+              "O": "mixed",
+              "P": "mixed",
+              "Q": "mixed",
+              "R": "mixed",
+              "S": "mixed",
+              "T": "mixed",
+              "U": "mixed",
+              "V": "mixed",
+              "W": "mixed",
+              "X": "mixed",
+              "Y": "mixed",
+              "Z": "mixed",
+              "AA": "mixed",
+              "AB": "mixed",
+              "AC": "mixed",
+              "AD": "mixed",
+              "AE": "mixed",
+              "AF": "mixed",
+              "AG": "mixed",
+              "AH": "mixed",
+              "AI": "mixed",
+              "AJ": "mixed",
+              "AK": "mixed",
+              "AL": "mixed",
+              "AM": "mixed",
+              "AN": "mixed"
+            },
+            "header_rows": {
+              "7": {
+                "B": "Business Date",
+                "C": "Trans. Count",
+                "D": "Guest Count",
+                "E": "Gross Amount Excl.",
+                "F": "Discount",
+                "G": "Net Sales",
+                "H": "Tax",
+                "I": "Inclusive Tax Amount",
+                "J": "Exclusive Tax Amount",
+                "K": "Charges",
+                "L": "Charges Amt Incl.",
+                "M": "Charges Amt Excl.",
+                "N": "Adj. Amount",
+                "O": "Net Total",
+                "P": "AIRASIA",
+                "Q": "ALIPAY",
+                "R": "AMEX",
+                "S": "BEEPIT",
+                "T": "CASH",
+                "U": "CREDIT",
+                "V": "CV50",
+                "W": "CXMPOINT",
+                "X": "CXMWALLET",
+                "Y": "DIANPING",
+                "Z": "MASTER",
+                "AA": "MYDEBIT",
+                "AB": "OC",
+                "AC": "ONLINETRANSFER",
+                "AD": "OTHER",
+                "AE": "PREPAID",
+                "AF": "SHOPEEPAY",
+                "AG": "STAFF",
+                "AH": "TNG",
+                "AI": "UNION",
+                "AJ": "UNIONPAY",
+                "AK": "UPI",
+                "AL": "VISA",
+                "AM": "VOUCHER",
+                "AN": "WECHATPAY"
+              }
+            },
+            "titles": {
+              "A1": "Bill Summary Listing",
+              "A4": "Printed On: 6/3/2026 2:36 PM",
+              "A5": "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active",
+              "A8": "Outlet: PAVILION-Harriston Chocolatier Cafe"
+            },
+            "key": {
+              "col": "B",
+              "kind": "date",
+              "extent": [
+                "B7",
+                "B38"
+              ],
+              "count": 31,
+              "labels": {
+                "B7": "Business Date",
+                "B10": "2026-02-02 00:00:00",
+                "B12": "2026-02-04 00:00:00",
+                "B14": "2026-02-06 00:00:00",
+                "B16": "2026-02-08 00:00:00",
+                "B18": "2026-02-10 00:00:00",
+                "B20": "2026-02-12 00:00:00",
+                "B22": "2026-02-14 00:00:00",
+                "B24": "2026-02-16 00:00:00",
+                "B26": "2026-02-18 00:00:00",
+                "B28": "2026-02-20 00:00:00",
+                "B38": "Grand Total"
+              }
+            },
+            "values": {
+              "cols": [
+                "C",
+                "AN"
+              ],
+              "col_letters": [
+                "C",
+                "D",
+                "E",
+                "F",
+                "G",
+                "H",
+                "I",
+                "J",
+                "K",
+                "L",
+                "M",
+                "N",
+                "O",
+                "P",
+                "Q",
+                "R",
+                "S",
+                "T",
+                "U",
+                "V",
+                "W",
+                "X",
+                "Y",
+                "Z",
+                "AA",
+                "AB",
+                "AC",
+                "AD",
+                "AE",
+                "AF",
+                "AG",
+                "AH",
+                "AI",
+                "AJ",
+                "AK",
+                "AL",
+                "AM",
+                "AN"
+              ],
+              "rows": [
+                9,
+                40
+              ]
+            },
+            "merged": [
+              {
+                "anchor": "A8",
+                "span": "A8:AN8"
+              }
+            ],
+            "dimension_labels": [
+              "N37",
+              "P37",
+              "Q37"
+            ],
+            "footer": {
+              "subtotal_rows": {
+                "B37": "Subtotal"
+              },
+              "display_only_rows": [
+                38
+              ]
+            },
+            "formulas": {
+              "M": {
+                "count": 1,
+                "sample": {
+                  "M40": "=G37+K37"
+                }
+              }
+            }
+          }
+        ],
+        "preamble": {
+          "B37": "Subtotal",
+          "C37": "691",
+          "D37": "1,143",
+          "E37": "62,087.00",
+          "F37": "1,495.40",
+          "G37": "60,591.60",
+          "H37": "0.00",
+          "I37": "0.00",
+          "J37": "0.00",
+          "K37": "3,340.59",
+          "L37": "0.00",
+          "M37": "3,340.59",
+          "N37": "-0.04",
+          "P37": "0.00",
+          "Q37": "0.00",
+          "C38": "691",
+          "D38": "1,143",
+          "E38": "62,087.00",
+          "F38": "1,495.40",
+          "G38": "60,591.60",
+          "H38": "0.00",
+          "I38": "0.00",
+          "J38": "0.00",
+          "K38": "3,340.59",
+          "L38": "0.00",
+          "M38": "3,340.59",
+          "N38": "-0.04",
+          "O38": "63,932.15",
+          "P38": "0.00",
+          "Q38": "0.00",
+          "R38": "1,478.60",
+          "S38": "0.00",
+          "T38": "8,637.45",
+          "U38": "0.00",
+          "V38": "2,135.00",
+          "W38": "0.00",
+          "X38": "0.00",
+          "Y38": "0.00",
+          "Z38": "10,290.70",
+          "AA38": "5,895.25",
+          "AB38": "0.00",
+          "AC38": "12,234.20",
+          "AD38": "0.00",
+          "AE38": "0.00",
+          "AF38": "0.00",
+          "AG38": "0.00",
+          "AH38": "5,557.85",
+          "AI38": "0.00",
+          "AJ38": "0.00",
+          "AK38": "0.00",
+          "AL38": "17,703.10",
+          "AM38": "0.00",
+          "AN38": "0.00"
+        },
+        "_note": "SCHEMA summary \u2014 each region describes a table's SHAPE, not every cell. key.labels and values are SAMPLED/rectangular: the numeric body spans the whole values rectangle even though no individual number is listed, and a key column runs its full row extent even though only sample labels are shown. Emit data_rows as the FIRST and LAST key cell of each table (Part 3 fills in every row between them). A 'titles' cell that sits BELOW earlier data rows starts a NEW table beneath it."
+      },
+      "schema": {
+        "sheet": "Sheet1",
+        "table_count": 1,
+        "tables": [
+          {
+            "title": null,
+            "ind_var": {
+              "header_cells": [
+                "B7"
+              ],
+              "label": "Business Date"
+            },
+            "de_vars": [
+              {
+                "header_cells": [
+                  "C7"
+                ],
+                "label": "Trans. Count"
+              },
+              {
+                "header_cells": [
+                  "D7"
+                ],
+                "label": "Guest Count"
+              },
+              {
+                "header_cells": [
+                  "E7"
+                ],
+                "label": "Gross Amount Excl."
+              },
+              {
+                "header_cells": [
+                  "F7"
+                ],
+                "label": "Discount"
+              },
+              {
+                "header_cells": [
+                  "G7"
+                ],
+                "label": "Net Sales"
+              },
+              {
+                "header_cells": [
+                  "H7"
+                ],
+                "label": "Tax"
+              },
+              {
+                "header_cells": [
+                  "I7"
+                ],
+                "label": "Inclusive Tax Amount"
+              },
+              {
+                "header_cells": [
+                  "J7"
+                ],
+                "label": "Exclusive Tax Amount"
+              },
+              {
+                "header_cells": [
+                  "K7"
+                ],
+                "label": "Charges"
+              },
+              {
+                "header_cells": [
+                  "L7"
+                ],
+                "label": "Charges Amt Incl."
+              },
+              {
+                "header_cells": [
+                  "M7"
+                ],
+                "label": "Charges Amt Excl."
+              },
+              {
+                "header_cells": [
+                  "N7"
+                ],
+                "label": "Adj. Amount"
+              },
+              {
+                "header_cells": [
+                  "O7"
+                ],
+                "label": "Net Total"
+              },
+              {
+                "header_cells": [
+                  "P7"
+                ],
+                "label": "AIRASIA"
+              },
+              {
+                "header_cells": [
+                  "Q7"
+                ],
+                "label": "ALIPAY"
+              },
+              {
+                "header_cells": [
+                  "R7"
+                ],
+                "label": "AMEX"
+              },
+              {
+                "header_cells": [
+                  "S7"
+                ],
+                "label": "BEEPIT"
+              },
+              {
+                "header_cells": [
+                  "T7"
+                ],
+                "label": "CASH"
+              },
+              {
+                "header_cells": [
+                  "U7"
+                ],
+                "label": "CREDIT"
+              },
+              {
+                "header_cells": [
+                  "V7"
+                ],
+                "label": "CV50"
+              },
+              {
+                "header_cells": [
+                  "W7"
+                ],
+                "label": "CXMPOINT"
+              },
+              {
+                "header_cells": [
+                  "X7"
+                ],
+                "label": "CXMWALLET"
+              },
+              {
+                "header_cells": [
+                  "Y7"
+                ],
+                "label": "DIANPING"
+              },
+              {
+                "header_cells": [
+                  "Z7"
+                ],
+                "label": "MASTER"
+              },
+              {
+                "header_cells": [
+                  "AA7"
+                ],
+                "label": "MYDEBIT"
+              },
+              {
+                "header_cells": [
+                  "AB7"
+                ],
+                "label": "OC"
+              },
+              {
+                "header_cells": [
+                  "AC7"
+                ],
+                "label": "ONLINETRANSFER"
+              },
+              {
+                "header_cells": [
+                  "AD7"
+                ],
+                "label": "OTHER"
+              },
+              {
+                "header_cells": [
+                  "AE7"
+                ],
+                "label": "PREPAID"
+              },
+              {
+                "header_cells": [
+                  "AF7"
+                ],
+                "label": "SHOPEEPAY"
+              },
+              {
+                "header_cells": [
+                  "AG7"
+                ],
+                "label": "STAFF"
+              },
+              {
+                "header_cells": [
+                  "AH7"
+                ],
+                "label": "TNG"
+              },
+              {
+                "header_cells": [
+                  "AI7"
+                ],
+                "label": "UNION"
+              },
+              {
+                "header_cells": [
+                  "AJ7"
+                ],
+                "label": "UNIONPAY"
+              },
+              {
+                "header_cells": [
+                  "AK7"
+                ],
+                "label": "UPI"
+              },
+              {
+                "header_cells": [
+                  "AL7"
+                ],
+                "label": "VISA"
+              },
+              {
+                "header_cells": [
+                  "AM7"
+                ],
+                "label": "VOUCHER"
+              },
+              {
+                "header_cells": [
+                  "AN7"
+                ],
+                "label": "WECHATPAY"
+              }
+            ],
+            "data_rows": [
+              "B7",
+              "B38"
+            ],
+            "confidence": 1.0,
+            "warnings": []
+          }
+        ],
+        "refused": false,
+        "refuse_reason": null
+      },
+      "reason": null,
+      "error": null
+    }
+  ]
+}

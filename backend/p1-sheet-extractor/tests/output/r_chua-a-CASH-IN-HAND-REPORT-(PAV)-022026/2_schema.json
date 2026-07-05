@@ -1,0 +1,327 @@
+{
+  "file": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+  "path": "/Users/shannon.chu/Code/tax/input/chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+  "backend": "openai",
+  "created_at": "2026-07-05T22:07:42",
+  "phase": "2_schema",
+  "sheets": [
+    {
+      "sheet": "CASH COLLECTION",
+      "status": "ok",
+      "summary": {
+        "sheet": "CASH COLLECTION",
+        "dims": {
+          "rows": [
+            1,
+            42
+          ],
+          "cols": [
+            "A",
+            "N"
+          ],
+          "populated_cells": 211,
+          "region_count": 1
+        },
+        "regions": [
+          {
+            "id": "R1",
+            "band": [
+              "A",
+              "N"
+            ],
+            "rows": [
+              1,
+              42
+            ],
+            "col_types": {
+              "A": "text",
+              "B": "text",
+              "C": "text",
+              "D": "text",
+              "E": "mixed",
+              "F": "text",
+              "G": "blank",
+              "H": "text",
+              "I": "mixed",
+              "J": "text",
+              "K": "blank",
+              "L": "text",
+              "M": "mixed",
+              "N": "blank"
+            },
+            "header_rows": {
+              "1": {
+                "A": "COMPANY ",
+                "B": ":"
+              },
+              "2": {
+                "A": "REPORT      ",
+                "B": ":",
+                "C": "CASH IN HAND "
+              },
+              "3": {
+                "A": "MONTH       ",
+                "B": ":",
+                "C": "FEBRAUARY'26",
+                "E": "**Change date"
+              },
+              "5": {
+                "A": "DATE",
+                "D": "DEBIT",
+                "H": "CREDIT"
+              },
+              "6": {
+                "C": "BAL B/F",
+                "D": "GENERAL",
+                "E": "CASHIER (RM)",
+                "F": "Total(RM)",
+                "H": "BANK IN (P)",
+                "I": "PETTY CASH",
+                "J": "Total (RM)",
+                "L": "BAL C/F"
+              }
+            },
+            "titles": {
+              "M7": "**amount from system"
+            },
+            "key": {
+              "col": "A",
+              "kind": "text",
+              "extent": [
+                "A1",
+                "A35"
+              ],
+              "count": 32,
+              "labels": {
+                "A1": "COMPANY ",
+                "A3": "MONTH       ",
+                "A8": "Sun Feb 01 2026 08:00:00 GMT+0800 (Malaysia Time)",
+                "A10": "Tue Feb 03 2026 08:00:00 GMT+0800 (Malaysia Time)",
+                "A12": "Thu Feb 05 2026 08:00:00 GMT+0800 (Malaysia Time)",
+                "A14": "Sat Feb 07 2026 08:00:00 GMT+0800 (Malaysia Time)",
+                "A16": "Mon Feb 09 2026 08:00:00 GMT+0800 (Malaysia Time)",
+                "A18": "Wed Feb 11 2026 08:00:00 GMT+0800 (Malaysia Time)",
+                "A20": "Fri Feb 13 2026 08:00:00 GMT+0800 (Malaysia Time)",
+                "A22": "Sun Feb 15 2026 08:00:00 GMT+0800 (Malaysia Time)",
+                "A24": "Tue Feb 17 2026 08:00:00 GMT+0800 (Malaysia Time)",
+                "A35": "Sat Feb 28 2026 08:00:00 GMT+0800 (Malaysia Time)"
+              }
+            },
+            "values": {
+              "cols": [
+                "E",
+                "M"
+              ],
+              "col_letters": [
+                "E",
+                "I",
+                "M"
+              ],
+              "rows": [
+                8,
+                42
+              ]
+            },
+            "merged": [
+              {
+                "anchor": "A5",
+                "span": "A5:A6"
+              },
+              {
+                "anchor": "D5",
+                "span": "D5:F5"
+              },
+              {
+                "anchor": "H5",
+                "span": "H5:J5"
+              }
+            ],
+            "footer": {
+              "display_only_rows": [
+                1,
+                2,
+                3,
+                5,
+                6,
+                7,
+                36,
+                37,
+                38
+              ]
+            },
+            "formulas": {
+              "D": {
+                "count": 1,
+                "sample": {
+                  "D40": "=SUBTOTAL(#,D7:D36)"
+                }
+              },
+              "E": {
+                "count": 1,
+                "sample": {
+                  "E40": "=SUBTOTAL(#,E7:E38)"
+                }
+              },
+              "F": {
+                "count": 32,
+                "sample": {
+                  "F8": "=SUBTOTAL(#,D8:E8)",
+                  "F9": "=SUBTOTAL(#,D9:E9)",
+                  "F10": "=SUBTOTAL(#,D10:E10)",
+                  "F40": "=SUBTOTAL(#,F7:F37)"
+                }
+              },
+              "G": {
+                "count": 1,
+                "sample": {
+                  "G40": "=SUBTOTAL(#,G7:G36)"
+                }
+              },
+              "H": {
+                "count": 32,
+                "sample": {
+                  "H8": "=E8",
+                  "H9": "=E9",
+                  "H10": "=E10",
+                  "H40": "=SUBTOTAL(#,H7:H38)"
+                }
+              },
+              "I": {
+                "count": 1,
+                "sample": {
+                  "I40": "=SUM(I8:I39)"
+                }
+              },
+              "J": {
+                "count": 32,
+                "sample": {
+                  "J8": "=SUBTOTAL(#,H8:I8)",
+                  "J9": "=SUBTOTAL(#,H9:I9)",
+                  "J10": "=SUBTOTAL(#,H10:I10)",
+                  "J40": "=SUBTOTAL(#,J7:J36)"
+                }
+              },
+              "K": {
+                "count": 1,
+                "sample": {
+                  "K40": "=SUBTOTAL(#,K7:K36)"
+                }
+              },
+              "L": {
+                "count": 31,
+                "sample": {
+                  "L8": "=L7+F8-J8",
+                  "L9": "=L8+F9-J9",
+                  "L10": "=L9+F10-J10",
+                  "L11": "=L10+F11-J11",
+                  "L12": "=L11+F12-J12",
+                  "L13": "=L12+F13-J13",
+                  "L14": "=L13+F14-J14",
+                  "L15": "=L14+F15-J15",
+                  "L16": "=L15+F16-J16",
+                  "L17": "=L16+F17-J17",
+                  "L18": "=L17+F18-J18",
+                  "L19": "=L18+F19-J19",
+                  "L20": "=L19+F20-J20",
+                  "L21": "=L20+F21-J21",
+                  "L22": "=L21+F22-J22",
+                  "L23": "=L22+F23-J23",
+                  "L24": "=L23+F24-J24",
+                  "L25": "=L24+F25-J25",
+                  "L26": "=L25+F26-J26",
+                  "L27": "=L26+F27-J27",
+                  "L28": "=L27+F28-J28",
+                  "L29": "=L28+F29-J29",
+                  "L30": "=L29+F30-J30",
+                  "L31": "=L30+F31-J31",
+                  "L32": "=L31+F32-J32",
+                  "L33": "=L32+F33-J33",
+                  "L34": "=L33+F34-J34",
+                  "L35": "=L34+F35-J35",
+                  "L36": "=L35+F36-J36",
+                  "L37": "=L36+F37-J37",
+                  "L40": "=#REF!"
+                }
+              },
+              "N": {
+                "count": 1,
+                "sample": {
+                  "N40": "=SUBTOTAL(#,N7:N36)"
+                }
+              }
+            }
+          }
+        ],
+        "preamble": {
+          "A9": "Mon Feb 02 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "A11": "Wed Feb 04 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "A13": "Fri Feb 06 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "A15": "Sun Feb 08 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "A17": "Tue Feb 10 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "A19": "Thu Feb 12 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "A21": "Sat Feb 14 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "A23": "Mon Feb 16 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "A25": "Wed Feb 18 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "A26": "Thu Feb 19 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "A27": "Fri Feb 20 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "A28": "Sat Feb 21 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "A29": "Sun Feb 22 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "A30": "Mon Feb 23 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "A31": "Tue Feb 24 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "A32": "Wed Feb 25 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "A33": "Thu Feb 26 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "A34": "Fri Feb 27 2026 08:00:00 GMT+0800 (Malaysia Time)"
+        },
+        "_note": "SCHEMA summary \u2014 each region describes a table's SHAPE, not every cell. key.labels and values are SAMPLED/rectangular: the numeric body spans the whole values rectangle even though no individual number is listed, and a key column runs its full row extent even though only sample labels are shown. Emit data_rows as the FIRST and LAST key cell of each table (Part 3 fills in every row between them). A 'titles' cell that sits BELOW earlier data rows starts a NEW table beneath it."
+      },
+      "schema": {
+        "sheet": "CASH COLLECTION",
+        "table_count": 1,
+        "tables": [
+          {
+            "title": null,
+            "ind_var": {
+              "header_cells": [
+                "A5"
+              ],
+              "label": "DATE"
+            },
+            "de_vars": [
+              {
+                "header_cells": [
+                  "E6"
+                ],
+                "label": "CASHIER (RM)"
+              },
+              {
+                "header_cells": [
+                  "I6"
+                ],
+                "label": "PETTY CASH"
+              },
+              {
+                "header_cells": [
+                  "M7"
+                ],
+                "label": "Amount"
+              }
+            ],
+            "data_rows": [
+              "A8",
+              "A35"
+            ],
+            "confidence": 0.85,
+            "warnings": [
+              "Header structure is complex with merged group headers and some columns lacking clear headers; mapped only columns with explicit headers in the values rectangle.",
+              "Title cell M7 is below the header and appears to be a note, not a section title."
+            ]
+          }
+        ],
+        "refused": false,
+        "refuse_reason": null
+      },
+      "reason": null,
+      "error": null
+    }
+  ]
+}

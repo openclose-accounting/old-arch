@@ -1,0 +1,10 @@
+{
+  "file": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+  "path": "/Users/shannon.chu/Code/tax/input/chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+  "backend": "openai",
+  "created_at": "2026-07-05T22:07:42",
+  "phase": "5_llm_out",
+  "sheets": {
+    "CASH COLLECTION": "{\n  \"table_count\": 1,\n  \"tables\": [\n    {\n      \"title\": null,\n      \"ind_var\": {\n        \"header_cells\": [\"A5\"],\n        \"label\": \"DATE\"\n      },\n      \"de_vars\": [\n        {\n          \"header_cells\": [\"E6\"],\n          \"label\": \"CASHIER (RM)\"\n        },\n        {\n          \"header_cells\": [\"I6\"],\n          \"label\": \"PETTY CASH\"\n        },\n        {\n          \"header_cells\": [\"M7\"],\n          \"label\": \"Amount\"\n        }\n      ],\n      \"data_rows\": [\"A8\", \"A35\"],\n      \"confidence\": 0.85,\n      \"warnings\": [\n        \"Header structure is complex with merged group headers and some columns lacking clear headers; mapped only columns with explicit headers in the values rectangle.\",\n        \"Title cell M7 is below the header and appears to be a note, not a section title.\"\n      ]\n    }\n  ],\n  \"refused\": false,\n  \"refuse_reason\": null\n}"
+  }
+}

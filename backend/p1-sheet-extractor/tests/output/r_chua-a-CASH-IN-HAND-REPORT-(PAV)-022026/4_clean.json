@@ -1,0 +1,327 @@
+{
+  "file": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+  "path": "/Users/shannon.chu/Code/tax/input/chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+  "backend": "openai",
+  "created_at": "2026-07-05T22:07:42",
+  "phase": "4_clean",
+  "data": {
+    "CASH COLLECTION": {
+      "Sun Feb 01 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+        "BAL B/F": null,
+        "DEBIT #1": null,
+        "CASHIER (RM)": 280.2,
+        "DEBIT #3": null,
+        "CREDIT #1": null,
+        "PETTY CASH": null,
+        "CREDIT #3": null,
+        "BAL C/F": null,
+        "Amount": null
+      },
+      "Mon Feb 02 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+        "BAL B/F": null,
+        "DEBIT #1": null,
+        "CASHIER (RM)": 151.4,
+        "DEBIT #3": null,
+        "CREDIT #1": null,
+        "PETTY CASH": null,
+        "CREDIT #3": null,
+        "BAL C/F": null,
+        "Amount": null
+      },
+      "Tue Feb 03 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+        "BAL B/F": null,
+        "DEBIT #1": null,
+        "CASHIER (RM)": 83.5,
+        "DEBIT #3": null,
+        "CREDIT #1": null,
+        "PETTY CASH": null,
+        "CREDIT #3": null,
+        "BAL C/F": null,
+        "Amount": null
+      },
+      "Wed Feb 04 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+        "BAL B/F": null,
+        "DEBIT #1": null,
+        "CASHIER (RM)": 134.2,
+        "DEBIT #3": null,
+        "CREDIT #1": null,
+        "PETTY CASH": null,
+        "CREDIT #3": null,
+        "BAL C/F": null,
+        "Amount": null
+      },
+      "Thu Feb 05 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+        "BAL B/F": null,
+        "DEBIT #1": null,
+        "CASHIER (RM)": 313,
+        "DEBIT #3": null,
+        "CREDIT #1": null,
+        "PETTY CASH": null,
+        "CREDIT #3": null,
+        "BAL C/F": null,
+        "Amount": null
+      },
+      "Fri Feb 06 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+        "BAL B/F": null,
+        "DEBIT #1": null,
+        "CASHIER (RM)": 100.1,
+        "DEBIT #3": null,
+        "CREDIT #1": null,
+        "PETTY CASH": null,
+        "CREDIT #3": null,
+        "BAL C/F": null,
+        "Amount": null
+      },
+      "Sat Feb 07 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+        "BAL B/F": null,
+        "DEBIT #1": null,
+        "CASHIER (RM)": 598.25,
+        "DEBIT #3": null,
+        "CREDIT #1": null,
+        "PETTY CASH": null,
+        "CREDIT #3": null,
+        "BAL C/F": null,
+        "Amount": null
+      },
+      "Sun Feb 08 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+        "BAL B/F": null,
+        "DEBIT #1": null,
+        "CASHIER (RM)": 221.1,
+        "DEBIT #3": null,
+        "CREDIT #1": null,
+        "PETTY CASH": null,
+        "CREDIT #3": null,
+        "BAL C/F": null,
+        "Amount": null
+      },
+      "Mon Feb 09 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+        "BAL B/F": null,
+        "DEBIT #1": null,
+        "CASHIER (RM)": 16,
+        "DEBIT #3": null,
+        "CREDIT #1": null,
+        "PETTY CASH": null,
+        "CREDIT #3": null,
+        "BAL C/F": null,
+        "Amount": null
+      },
+      "Tue Feb 10 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+        "BAL B/F": null,
+        "DEBIT #1": null,
+        "CASHIER (RM)": 87.6,
+        "DEBIT #3": null,
+        "CREDIT #1": null,
+        "PETTY CASH": null,
+        "CREDIT #3": null,
+        "BAL C/F": null,
+        "Amount": null
+      },
+      "Wed Feb 11 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+        "BAL B/F": null,
+        "DEBIT #1": null,
+        "CASHIER (RM)": 413,
+        "DEBIT #3": null,
+        "CREDIT #1": null,
+        "PETTY CASH": null,
+        "CREDIT #3": null,
+        "BAL C/F": null,
+        "Amount": null
+      },
+      "Thu Feb 12 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+        "BAL B/F": null,
+        "DEBIT #1": null,
+        "CASHIER (RM)": 0,
+        "DEBIT #3": null,
+        "CREDIT #1": null,
+        "PETTY CASH": null,
+        "CREDIT #3": null,
+        "BAL C/F": null,
+        "Amount": null
+      },
+      "Fri Feb 13 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+        "BAL B/F": null,
+        "DEBIT #1": null,
+        "CASHIER (RM)": 65.8,
+        "DEBIT #3": null,
+        "CREDIT #1": null,
+        "PETTY CASH": null,
+        "CREDIT #3": null,
+        "BAL C/F": null,
+        "Amount": null
+      },
+      "Sat Feb 14 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+        "BAL B/F": null,
+        "DEBIT #1": null,
+        "CASHIER (RM)": 375.9,
+        "DEBIT #3": null,
+        "CREDIT #1": null,
+        "PETTY CASH": null,
+        "CREDIT #3": null,
+        "BAL C/F": null,
+        "Amount": null
+      },
+      "Sun Feb 15 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+        "BAL B/F": null,
+        "DEBIT #1": null,
+        "CASHIER (RM)": 614.3,
+        "DEBIT #3": null,
+        "CREDIT #1": null,
+        "PETTY CASH": null,
+        "CREDIT #3": null,
+        "BAL C/F": null,
+        "Amount": null
+      },
+      "Mon Feb 16 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+        "BAL B/F": null,
+        "DEBIT #1": null,
+        "CASHIER (RM)": 289.3,
+        "DEBIT #3": null,
+        "CREDIT #1": null,
+        "PETTY CASH": null,
+        "CREDIT #3": null,
+        "BAL C/F": null,
+        "Amount": null
+      },
+      "Tue Feb 17 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+        "BAL B/F": null,
+        "DEBIT #1": null,
+        "CASHIER (RM)": 487.4,
+        "DEBIT #3": null,
+        "CREDIT #1": null,
+        "PETTY CASH": null,
+        "CREDIT #3": null,
+        "BAL C/F": null,
+        "Amount": null
+      },
+      "Wed Feb 18 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+        "BAL B/F": null,
+        "DEBIT #1": null,
+        "CASHIER (RM)": 190.3,
+        "DEBIT #3": null,
+        "CREDIT #1": null,
+        "PETTY CASH": null,
+        "CREDIT #3": null,
+        "BAL C/F": null,
+        "Amount": null
+      },
+      "Thu Feb 19 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+        "BAL B/F": null,
+        "DEBIT #1": null,
+        "CASHIER (RM)": 710.7,
+        "DEBIT #3": null,
+        "CREDIT #1": null,
+        "PETTY CASH": null,
+        "CREDIT #3": null,
+        "BAL C/F": null,
+        "Amount": null
+      },
+      "Fri Feb 20 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+        "BAL B/F": null,
+        "DEBIT #1": null,
+        "CASHIER (RM)": 38,
+        "DEBIT #3": null,
+        "CREDIT #1": null,
+        "PETTY CASH": null,
+        "CREDIT #3": null,
+        "BAL C/F": null,
+        "Amount": null
+      },
+      "Sat Feb 21 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+        "BAL B/F": null,
+        "DEBIT #1": null,
+        "CASHIER (RM)": 1234.2,
+        "DEBIT #3": null,
+        "CREDIT #1": null,
+        "PETTY CASH": null,
+        "CREDIT #3": null,
+        "BAL C/F": null,
+        "Amount": null
+      },
+      "Sun Feb 22 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+        "BAL B/F": null,
+        "DEBIT #1": null,
+        "CASHIER (RM)": 248.6,
+        "DEBIT #3": null,
+        "CREDIT #1": null,
+        "PETTY CASH": null,
+        "CREDIT #3": null,
+        "BAL C/F": null,
+        "Amount": null
+      },
+      "Mon Feb 23 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+        "BAL B/F": null,
+        "DEBIT #1": null,
+        "CASHIER (RM)": 176.6,
+        "DEBIT #3": null,
+        "CREDIT #1": null,
+        "PETTY CASH": null,
+        "CREDIT #3": null,
+        "BAL C/F": null,
+        "Amount": null
+      },
+      "Tue Feb 24 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+        "BAL B/F": null,
+        "DEBIT #1": null,
+        "CASHIER (RM)": 497.9,
+        "DEBIT #3": null,
+        "CREDIT #1": null,
+        "PETTY CASH": null,
+        "CREDIT #3": null,
+        "BAL C/F": null,
+        "Amount": null
+      },
+      "Wed Feb 25 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+        "BAL B/F": null,
+        "DEBIT #1": null,
+        "CASHIER (RM)": 588.8,
+        "DEBIT #3": null,
+        "CREDIT #1": null,
+        "PETTY CASH": null,
+        "CREDIT #3": null,
+        "BAL C/F": null,
+        "Amount": null
+      },
+      "Thu Feb 26 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+        "BAL B/F": null,
+        "DEBIT #1": null,
+        "CASHIER (RM)": 344.8,
+        "DEBIT #3": null,
+        "CREDIT #1": null,
+        "PETTY CASH": null,
+        "CREDIT #3": null,
+        "BAL C/F": null,
+        "Amount": null
+      },
+      "Fri Feb 27 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+        "BAL B/F": null,
+        "DEBIT #1": null,
+        "CASHIER (RM)": 109.7,
+        "DEBIT #3": null,
+        "CREDIT #1": null,
+        "PETTY CASH": null,
+        "CREDIT #3": null,
+        "BAL C/F": null,
+        "Amount": null
+      },
+      "Sat Feb 28 2026 08:00:00 GMT+0800 (Malaysia Time)": {
+        "BAL B/F": null,
+        "DEBIT #1": null,
+        "CASHIER (RM)": 266.8,
+        "DEBIT #3": null,
+        "CREDIT #1": null,
+        "PETTY CASH": null,
+        "CREDIT #3": null,
+        "BAL C/F": null,
+        "Amount": null
+      },
+      "(uncaptured cells)": {
+        "(I40)": {
+          "col_I": 0.0
+        },
+        "(M42)": {
+          "col_M": 0
+        }
+      }
+    }
+  }
+}

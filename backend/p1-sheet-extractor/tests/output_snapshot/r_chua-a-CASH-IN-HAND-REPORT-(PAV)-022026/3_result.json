@@ -1,0 +1,486 @@
+{
+  "file": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+  "path": "/Users/shannon.chu/Code/tax/input/chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+  "backend": "snapshot-openai",
+  "created_at": "2026-07-05T23:54:12",
+  "phase": "3_result",
+  "log": [
+    "[23:54:06] (+  0.0s) [start] chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx  (backend=snapshot-openai)",
+    "[23:54:06] (+  0.0s) [Part 1] fidelity read (dual-pass openpyxl)\u2026",
+    "[23:54:06] (+  0.0s) [Part 1] read 1 sheet(s): CASH COLLECTION",
+    "[23:54:06] (+  0.0s) [Part 2] CASH COLLECTION: full-sheet snapshot (211 cells) via 'openai' \u2014 EXPERIMENTAL, see part2_snapshot.py",
+    "[23:54:06] (+  0.0s) [Part 2] CASH COLLECTION: relationship schema via snapshot backend (model='openai')\u2026",
+    "[23:54:12] (+  6.2s) [Part 2] CASH COLLECTION: mapped 1 table(s)",
+    "[23:54:12] (+  6.2s) [Part 3] CASH COLLECTION: executing schema (copy + verify)\u2026",
+    "[23:54:12] (+  6.2s) [Part 3] CASH COLLECTION: done \u2014 30 row(s), 2 warning(s)",
+    "[23:54:12] (+  6.2s) [Part 4] projecting clean output\u2026",
+    "[23:54:12] (+  6.2s) [done] saved tests/output_snapshot/r_chua-a-CASH-IN-HAND-REPORT-(PAV)-022026/ (phase files + llm i/o)"
+  ],
+  "sheets": [
+    {
+      "sheet": "CASH COLLECTION",
+      "status": "ok",
+      "tables": [
+        {
+          "table_title": null,
+          "ind_var_label": "DATE",
+          "rows": [
+            {
+              "key": "Sun Feb 01 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "DEBIT > CASHIER (RM)": {
+                  "value": 280.2,
+                  "value_formatted": "280.20",
+                  "source_cell": "E8"
+                }
+              },
+              "source": {
+                "sheet": "CASH COLLECTION",
+                "ind_var_cell": "A8"
+              }
+            },
+            {
+              "key": "Mon Feb 02 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "DEBIT > CASHIER (RM)": {
+                  "value": 151.4,
+                  "value_formatted": "151.40",
+                  "source_cell": "E9"
+                }
+              },
+              "source": {
+                "sheet": "CASH COLLECTION",
+                "ind_var_cell": "A9"
+              }
+            },
+            {
+              "key": "Tue Feb 03 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "DEBIT > CASHIER (RM)": {
+                  "value": 83.5,
+                  "value_formatted": "83.50",
+                  "source_cell": "E10"
+                }
+              },
+              "source": {
+                "sheet": "CASH COLLECTION",
+                "ind_var_cell": "A10"
+              }
+            },
+            {
+              "key": "Wed Feb 04 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "DEBIT > CASHIER (RM)": {
+                  "value": 134.2,
+                  "value_formatted": "134.20",
+                  "source_cell": "E11"
+                }
+              },
+              "source": {
+                "sheet": "CASH COLLECTION",
+                "ind_var_cell": "A11"
+              }
+            },
+            {
+              "key": "Thu Feb 05 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "DEBIT > CASHIER (RM)": {
+                  "value": 313,
+                  "value_formatted": "313.00",
+                  "source_cell": "E12"
+                }
+              },
+              "source": {
+                "sheet": "CASH COLLECTION",
+                "ind_var_cell": "A12"
+              }
+            },
+            {
+              "key": "Fri Feb 06 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "DEBIT > CASHIER (RM)": {
+                  "value": 100.1,
+                  "value_formatted": "100.10",
+                  "source_cell": "E13"
+                }
+              },
+              "source": {
+                "sheet": "CASH COLLECTION",
+                "ind_var_cell": "A13"
+              }
+            },
+            {
+              "key": "Sat Feb 07 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "DEBIT > CASHIER (RM)": {
+                  "value": 598.25,
+                  "value_formatted": "598.25",
+                  "source_cell": "E14"
+                }
+              },
+              "source": {
+                "sheet": "CASH COLLECTION",
+                "ind_var_cell": "A14"
+              }
+            },
+            {
+              "key": "Sun Feb 08 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "DEBIT > CASHIER (RM)": {
+                  "value": 221.1,
+                  "value_formatted": "221.10",
+                  "source_cell": "E15"
+                }
+              },
+              "source": {
+                "sheet": "CASH COLLECTION",
+                "ind_var_cell": "A15"
+              }
+            },
+            {
+              "key": "Mon Feb 09 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "DEBIT > CASHIER (RM)": {
+                  "value": 16,
+                  "value_formatted": "16.00",
+                  "source_cell": "E16"
+                }
+              },
+              "source": {
+                "sheet": "CASH COLLECTION",
+                "ind_var_cell": "A16"
+              }
+            },
+            {
+              "key": "Tue Feb 10 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "DEBIT > CASHIER (RM)": {
+                  "value": 87.6,
+                  "value_formatted": "87.60",
+                  "source_cell": "E17"
+                }
+              },
+              "source": {
+                "sheet": "CASH COLLECTION",
+                "ind_var_cell": "A17"
+              }
+            },
+            {
+              "key": "Wed Feb 11 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "DEBIT > CASHIER (RM)": {
+                  "value": 413,
+                  "value_formatted": "413.00",
+                  "source_cell": "E18"
+                }
+              },
+              "source": {
+                "sheet": "CASH COLLECTION",
+                "ind_var_cell": "A18"
+              }
+            },
+            {
+              "key": "Thu Feb 12 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "DEBIT > CASHIER (RM)": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "E19"
+                }
+              },
+              "source": {
+                "sheet": "CASH COLLECTION",
+                "ind_var_cell": "A19"
+              }
+            },
+            {
+              "key": "Fri Feb 13 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "DEBIT > CASHIER (RM)": {
+                  "value": 65.8,
+                  "value_formatted": "65.80",
+                  "source_cell": "E20"
+                }
+              },
+              "source": {
+                "sheet": "CASH COLLECTION",
+                "ind_var_cell": "A20"
+              }
+            },
+            {
+              "key": "Sat Feb 14 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "DEBIT > CASHIER (RM)": {
+                  "value": 375.9,
+                  "value_formatted": "375.90",
+                  "source_cell": "E21"
+                }
+              },
+              "source": {
+                "sheet": "CASH COLLECTION",
+                "ind_var_cell": "A21"
+              }
+            },
+            {
+              "key": "Sun Feb 15 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "DEBIT > CASHIER (RM)": {
+                  "value": 614.3,
+                  "value_formatted": "614.30",
+                  "source_cell": "E22"
+                }
+              },
+              "source": {
+                "sheet": "CASH COLLECTION",
+                "ind_var_cell": "A22"
+              }
+            },
+            {
+              "key": "Mon Feb 16 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "DEBIT > CASHIER (RM)": {
+                  "value": 289.3,
+                  "value_formatted": "289.30",
+                  "source_cell": "E23"
+                }
+              },
+              "source": {
+                "sheet": "CASH COLLECTION",
+                "ind_var_cell": "A23"
+              }
+            },
+            {
+              "key": "Tue Feb 17 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "DEBIT > CASHIER (RM)": {
+                  "value": 487.4,
+                  "value_formatted": "487.40",
+                  "source_cell": "E24"
+                }
+              },
+              "source": {
+                "sheet": "CASH COLLECTION",
+                "ind_var_cell": "A24"
+              }
+            },
+            {
+              "key": "Wed Feb 18 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "DEBIT > CASHIER (RM)": {
+                  "value": 190.3,
+                  "value_formatted": "190.30",
+                  "source_cell": "E25"
+                }
+              },
+              "source": {
+                "sheet": "CASH COLLECTION",
+                "ind_var_cell": "A25"
+              }
+            },
+            {
+              "key": "Thu Feb 19 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "DEBIT > CASHIER (RM)": {
+                  "value": 710.7,
+                  "value_formatted": "710.70",
+                  "source_cell": "E26"
+                }
+              },
+              "source": {
+                "sheet": "CASH COLLECTION",
+                "ind_var_cell": "A26"
+              }
+            },
+            {
+              "key": "Fri Feb 20 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "DEBIT > CASHIER (RM)": {
+                  "value": 38,
+                  "value_formatted": "38.00",
+                  "source_cell": "E27"
+                }
+              },
+              "source": {
+                "sheet": "CASH COLLECTION",
+                "ind_var_cell": "A27"
+              }
+            },
+            {
+              "key": "Sat Feb 21 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "DEBIT > CASHIER (RM)": {
+                  "value": 1234.2,
+                  "value_formatted": "1,234.20",
+                  "source_cell": "E28"
+                }
+              },
+              "source": {
+                "sheet": "CASH COLLECTION",
+                "ind_var_cell": "A28"
+              }
+            },
+            {
+              "key": "Sun Feb 22 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "DEBIT > CASHIER (RM)": {
+                  "value": 248.6,
+                  "value_formatted": "248.60",
+                  "source_cell": "E29"
+                }
+              },
+              "source": {
+                "sheet": "CASH COLLECTION",
+                "ind_var_cell": "A29"
+              }
+            },
+            {
+              "key": "Mon Feb 23 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "DEBIT > CASHIER (RM)": {
+                  "value": 176.6,
+                  "value_formatted": "176.60",
+                  "source_cell": "E30"
+                }
+              },
+              "source": {
+                "sheet": "CASH COLLECTION",
+                "ind_var_cell": "A30"
+              }
+            },
+            {
+              "key": "Tue Feb 24 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "DEBIT > CASHIER (RM)": {
+                  "value": 497.9,
+                  "value_formatted": "497.90",
+                  "source_cell": "E31"
+                }
+              },
+              "source": {
+                "sheet": "CASH COLLECTION",
+                "ind_var_cell": "A31"
+              }
+            },
+            {
+              "key": "Wed Feb 25 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "DEBIT > CASHIER (RM)": {
+                  "value": 588.8,
+                  "value_formatted": "588.80",
+                  "source_cell": "E32"
+                }
+              },
+              "source": {
+                "sheet": "CASH COLLECTION",
+                "ind_var_cell": "A32"
+              }
+            },
+            {
+              "key": "Thu Feb 26 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "DEBIT > CASHIER (RM)": {
+                  "value": 344.8,
+                  "value_formatted": "344.80",
+                  "source_cell": "E33"
+                }
+              },
+              "source": {
+                "sheet": "CASH COLLECTION",
+                "ind_var_cell": "A33"
+              }
+            },
+            {
+              "key": "Fri Feb 27 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "DEBIT > CASHIER (RM)": {
+                  "value": 109.7,
+                  "value_formatted": "109.70",
+                  "source_cell": "E34"
+                }
+              },
+              "source": {
+                "sheet": "CASH COLLECTION",
+                "ind_var_cell": "A34"
+              }
+            },
+            {
+              "key": "Sat Feb 28 2026 08:00:00 GMT+0800 (Malaysia Time)",
+              "values": {
+                "DEBIT > CASHIER (RM)": {
+                  "value": 266.8,
+                  "value_formatted": "266.80",
+                  "source_cell": "E35"
+                }
+              },
+              "source": {
+                "sheet": "CASH COLLECTION",
+                "ind_var_cell": "A35"
+              }
+            }
+          ],
+          "source": {
+            "sheet": "CASH COLLECTION",
+            "title_cell": null
+          },
+          "warnings": [
+            "row-completion: recovered 26 data row(s) not listed by the schema but carrying values in the table's own columns (A9, A10, A11, A12, A13, A14, A15, A16\u2026)"
+          ],
+          "de_var_order": [
+            "BAL B/F",
+            "DEBIT > GENERAL",
+            "DEBIT > CASHIER (RM)",
+            "DEBIT > Total(RM)",
+            "CREDIT > BANK IN (P)",
+            "CREDIT > PETTY CASH",
+            "CREDIT > Total (RM)",
+            "BAL C/F"
+          ]
+        },
+        {
+          "table_title": "(uncaptured cells)",
+          "ind_var_label": null,
+          "rows": [
+            {
+              "key": null,
+              "values": {
+                "col_I": {
+                  "value": 0.0,
+                  "value_formatted": "0.00",
+                  "source_cell": "I40"
+                }
+              },
+              "source": {
+                "sheet": "CASH COLLECTION",
+                "ind_var_cell": "I40"
+              }
+            },
+            {
+              "key": null,
+              "values": {
+                "col_M": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "M42"
+                }
+              },
+              "source": {
+                "sheet": "CASH COLLECTION",
+                "ind_var_cell": "M42"
+              }
+            }
+          ],
+          "source": {
+            "sheet": "CASH COLLECTION",
+            "title_cell": null
+          },
+          "warnings": [
+            "COVERAGE: 2 populated numeric cell(s) were captured by no declared table \u2014 recovered here so no data is lost, but the schema likely mis-scoped a table (merged side-by-side blocks, or treated a data cell as a header). Review. Cells: I40, M42"
+          ],
+          "de_var_order": []
+        }
+      ],
+      "reason": null,
+      "error": null
+    }
+  ]
+}

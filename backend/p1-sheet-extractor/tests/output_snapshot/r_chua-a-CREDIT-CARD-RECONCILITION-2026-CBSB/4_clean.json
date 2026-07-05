@@ -1,0 +1,4954 @@
+{
+  "file": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+  "path": "/Users/shannon.chu/Code/tax/input/chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+  "backend": "snapshot-openai",
+  "created_at": "2026-07-06T01:58:05",
+  "phase": "4_clean",
+  "data": {
+    "SUMMARY": {
+      "Dec-25": {
+        "(C2)": 1137.18,
+        "(C3)": 320.79,
+        "(C4)": 62.82,
+        "Total": 1520.79
+      },
+      "Jan-26": {
+        "AMEX": 109.26,
+        "DCARD": 476.81,
+        "CCARD": 2760.21,
+        "TNG": 69.1,
+        "Total": 3415.38,
+        "Difference": -1894.5900000000001
+      },
+      "Feb-25": {
+        "AMEX": 477.13,
+        "DCARD": 134.32,
+        "(C19)": 1078.25,
+        "TNG": 194.24,
+        "Total": 1883.94,
+        "Difference": -363.1500000000001
+      },
+      "Feb-26": {
+        "(J16)": 1478.5999999999997,
+        "(J17)": 6217.85,
+        "(J18)": 29678.200000000004,
+        "(J19)": 7348.85
+      }
+    },
+    "CBSB - CIH": {
+      "2026-01-01": {
+        "GRAB MART": null,
+        "MBB": 3086.3,
+        "AMEX": 85.8,
+        "TNG": 180,
+        "ONLINE": 75,
+        "VOUCHER": 100,
+        "TOTAL": 3527.1000000000004
+      },
+      "2026-01-02": {
+        "GRAB MART": null,
+        "MBB": 694.2,
+        "AMEX": 0,
+        "TNG": 0,
+        "ONLINE": 0,
+        "VOUCHER": 0,
+        "TOTAL": 694.2
+      },
+      "2026-01-03": {
+        "GRAB MART": null,
+        "MBB": 1617.85,
+        "AMEX": 0,
+        "TNG": 151.4,
+        "ONLINE": 0,
+        "VOUCHER": 0,
+        "TOTAL": 1769.25
+      },
+      "2026-01-04": {
+        "GRAB MART": null,
+        "MBB": 1470.9,
+        "AMEX": 61.6,
+        "TNG": 18,
+        "ONLINE": 100,
+        "VOUCHER": 0,
+        "TOTAL": 1650.5
+      },
+      "2026-01-05": {
+        "GRAB MART": null,
+        "MBB": 481.25,
+        "AMEX": 0,
+        "TNG": 28,
+        "ONLINE": 0,
+        "VOUCHER": 0,
+        "TOTAL": 509.25
+      },
+      "2026-01-06": {
+        "GRAB MART": null,
+        "MBB": 559.6999999999999,
+        "AMEX": 78.1,
+        "TNG": 0,
+        "ONLINE": 0,
+        "VOUCHER": 0,
+        "TOTAL": 637.8
+      },
+      "2026-01-07": {
+        "GRAB MART": null,
+        "MBB": 818,
+        "AMEX": 120,
+        "TNG": 395.6,
+        "ONLINE": 50,
+        "VOUCHER": 0,
+        "TOTAL": 1383.6
+      },
+      "2026-01-08": {
+        "GRAB MART": null,
+        "MBB": 780.5,
+        "AMEX": 0,
+        "TNG": 20,
+        "ONLINE": 0,
+        "VOUCHER": 0,
+        "TOTAL": 800.5
+      },
+      "2026-01-09": {
+        "GRAB MART": null,
+        "MBB": 831.65,
+        "AMEX": 0,
+        "TNG": 361.35,
+        "ONLINE": 0,
+        "VOUCHER": 0,
+        "TOTAL": 1193
+      },
+      "2026-01-10": {
+        "GRAB MART": null,
+        "MBB": 1207,
+        "AMEX": 125.4,
+        "TNG": 114.4,
+        "ONLINE": 0,
+        "VOUCHER": 0,
+        "TOTAL": 1446.8000000000002
+      },
+      "2026-01-11": {
+        "GRAB MART": null,
+        "MBB": 1119.1,
+        "AMEX": 0,
+        "TNG": 273.8,
+        "ONLINE": 325,
+        "VOUCHER": 100,
+        "TOTAL": 1817.8999999999999
+      },
+      "2026-01-12": {
+        "GRAB MART": null,
+        "MBB": 827,
+        "AMEX": 0,
+        "TNG": 0,
+        "ONLINE": 50,
+        "VOUCHER": 0,
+        "TOTAL": 877
+      },
+      "2026-01-13": {
+        "GRAB MART": null,
+        "MBB": 1492.15,
+        "AMEX": 0,
+        "TNG": 39.6,
+        "ONLINE": 100,
+        "VOUCHER": 0,
+        "TOTAL": 1631.75
+      },
+      "2026-01-14": {
+        "GRAB MART": null,
+        "MBB": 1400.3,
+        "AMEX": 0,
+        "TNG": 34.1,
+        "ONLINE": 0,
+        "VOUCHER": 0,
+        "TOTAL": 1434.3999999999999
+      },
+      "2026-01-15": {
+        "GRAB MART": null,
+        "MBB": 475.70000000000005,
+        "AMEX": 0,
+        "TNG": 236.6,
+        "ONLINE": 50,
+        "VOUCHER": 50,
+        "TOTAL": 812.3000000000001
+      },
+      "2026-01-16": {
+        "GRAB MART": null,
+        "MBB": 1900.95,
+        "AMEX": 0,
+        "TNG": 149.6,
+        "ONLINE": 250,
+        "VOUCHER": 0,
+        "TOTAL": 2300.55
+      },
+      "2026-01-17": {
+        "GRAB MART": null,
+        "MBB": 1521.4,
+        "AMEX": 0,
+        "TNG": 94.8,
+        "ONLINE": 100,
+        "VOUCHER": 0,
+        "TOTAL": 1716.2
+      },
+      "2026-01-18": {
+        "GRAB MART": null,
+        "MBB": 1762.1,
+        "AMEX": 0,
+        "TNG": 107.8,
+        "ONLINE": 150,
+        "VOUCHER": 0,
+        "TOTAL": 2019.8999999999999
+      },
+      "2026-01-19": {
+        "GRAB MART": null,
+        "MBB": 1060.25,
+        "AMEX": 57.4,
+        "TNG": 100.3,
+        "ONLINE": 150,
+        "VOUCHER": 0,
+        "TOTAL": 1367.95
+      },
+      "2026-01-20": {
+        "GRAB MART": null,
+        "MBB": 299.9,
+        "AMEX": 0,
+        "TNG": 52.45,
+        "ONLINE": 175,
+        "VOUCHER": 0,
+        "TOTAL": 527.3499999999999
+      },
+      "2026-01-21": {
+        "GRAB MART": null,
+        "MBB": 1113.05,
+        "AMEX": 37.6,
+        "TNG": 39.6,
+        "ONLINE": 200,
+        "VOUCHER": 0,
+        "TOTAL": 1390.2499999999998
+      },
+      "2026-01-22": {
+        "GRAB MART": null,
+        "MBB": 944.5,
+        "AMEX": 0,
+        "TNG": 0,
+        "ONLINE": 275,
+        "VOUCHER": 0,
+        "TOTAL": 1219.5
+      },
+      "2026-01-23": {
+        "GRAB MART": null,
+        "MBB": 916.9,
+        "AMEX": 81.4,
+        "TNG": 161.6,
+        "ONLINE": 175,
+        "VOUCHER": 0,
+        "TOTAL": 1334.8999999999999
+      },
+      "2026-01-24": {
+        "GRAB MART": null,
+        "MBB": 507.4,
+        "AMEX": 0,
+        "TNG": 222.2,
+        "ONLINE": 75,
+        "VOUCHER": 0,
+        "TOTAL": 804.5999999999999
+      },
+      "2026-01-25": {
+        "GRAB MART": null,
+        "MBB": 1621,
+        "AMEX": 0,
+        "TNG": 0,
+        "ONLINE": 0,
+        "VOUCHER": 0,
+        "TOTAL": 1621
+      },
+      "2026-01-26": {
+        "GRAB MART": null,
+        "MBB": 483,
+        "AMEX": 0,
+        "TNG": 30.8,
+        "ONLINE": 339,
+        "VOUCHER": 0,
+        "TOTAL": 852.8
+      },
+      "2026-01-27": {
+        "GRAB MART": null,
+        "MBB": 1223.7,
+        "AMEX": 0,
+        "TNG": 114.4,
+        "ONLINE": 325,
+        "VOUCHER": 0,
+        "TOTAL": 1663.1000000000001
+      },
+      "2026-01-28": {
+        "GRAB MART": null,
+        "MBB": 1150.4499999999998,
+        "AMEX": 0,
+        "TNG": 134.2,
+        "ONLINE": 325,
+        "VOUCHER": 0,
+        "TOTAL": 1609.6499999999999
+      },
+      "2026-01-29": {
+        "GRAB MART": null,
+        "MBB": 1167.65,
+        "AMEX": 0,
+        "TNG": 287.6,
+        "ONLINE": 425,
+        "VOUCHER": 0,
+        "TOTAL": 1880.25
+      },
+      "2026-01-30": {
+        "GRAB MART": null,
+        "MBB": 1067.5,
+        "AMEX": 111.6,
+        "TNG": 30.8,
+        "ONLINE": 100,
+        "VOUCHER": 0,
+        "TOTAL": 1309.8999999999999
+      },
+      "2026-01-31": {
+        "GRAB MART": null,
+        "MBB": 2222.8,
+        "AMEX": 0,
+        "TNG": 39,
+        "ONLINE": 875,
+        "VOUCHER": 100,
+        "TOTAL": 3236.8
+      },
+      "2026-02-01": {
+        "GRAB MART": null,
+        "MBB": 1612.3000000000002,
+        "AMEX": 116.6,
+        "TNG": 120,
+        "ONLINE": 425,
+        "VOUCHER": 0,
+        "TOTAL": 2273.9
+      },
+      "2026-02-02": {
+        "GRAB MART": null,
+        "MBB": 621.4000000000001,
+        "AMEX": 101.2,
+        "TNG": 19.8,
+        "ONLINE": 650,
+        "VOUCHER": 0,
+        "TOTAL": 1392.4
+      },
+      "2026-02-03": {
+        "GRAB MART": null,
+        "MBB": 817.15,
+        "AMEX": 80.3,
+        "TNG": 0,
+        "ONLINE": 175,
+        "VOUCHER": 0,
+        "TOTAL": 1072.4499999999998
+      },
+      "2026-02-04": {
+        "GRAB MART": null,
+        "MBB": 652.8,
+        "AMEX": 0,
+        "TNG": 294.8,
+        "ONLINE": 150,
+        "VOUCHER": 0,
+        "TOTAL": 1097.6
+      },
+      "2026-02-05": {
+        "GRAB MART": null,
+        "MBB": 2079.8,
+        "AMEX": 0,
+        "TNG": 97.25,
+        "ONLINE": 100,
+        "VOUCHER": 0,
+        "TOTAL": 2277.05
+      },
+      "2026-02-06": {
+        "GRAB MART": null,
+        "MBB": 1336.6999999999998,
+        "AMEX": 112.2,
+        "TNG": 277.2,
+        "ONLINE": 325,
+        "VOUCHER": 0,
+        "TOTAL": 2051.1
+      },
+      "2026-02-07": {
+        "GRAB MART": null,
+        "MBB": 1073.4,
+        "AMEX": 0,
+        "TNG": 193.5,
+        "ONLINE": 50,
+        "VOUCHER": 200,
+        "TOTAL": 1516.9
+      },
+      "2026-02-08": {
+        "GRAB MART": null,
+        "MBB": 1381.6,
+        "AMEX": 112.1,
+        "TNG": 112.2,
+        "ONLINE": 285,
+        "VOUCHER": 250,
+        "TOTAL": 2140.8999999999996
+      },
+      "2026-02-09": {
+        "GRAB MART": null,
+        "MBB": 2784.6,
+        "AMEX": 120,
+        "TNG": 158.5,
+        "ONLINE": 150,
+        "VOUCHER": 0,
+        "TOTAL": 3213.1
+      },
+      "2026-02-10": {
+        "GRAB MART": null,
+        "MBB": 1593.5,
+        "AMEX": 0,
+        "TNG": 103.4,
+        "ONLINE": 1093.4,
+        "VOUCHER": 0,
+        "TOTAL": 2790.3
+      },
+      "2026-02-11": {
+        "GRAB MART": null,
+        "MBB": 1348.2,
+        "AMEX": 0,
+        "TNG": 72.6,
+        "ONLINE": 300,
+        "VOUCHER": 50,
+        "TOTAL": 1770.8
+      },
+      "2026-02-12": {
+        "GRAB MART": null,
+        "MBB": 1409.6,
+        "AMEX": 0,
+        "TNG": 543.9,
+        "ONLINE": 300,
+        "VOUCHER": 50,
+        "TOTAL": 2303.5
+      },
+      "2026-02-13": {
+        "GRAB MART": null,
+        "MBB": 1631.2,
+        "AMEX": 0,
+        "TNG": 309.6,
+        "ONLINE": 650,
+        "VOUCHER": 138,
+        "TOTAL": 2728.8
+      },
+      "2026-02-14": {
+        "GRAB MART": null,
+        "MBB": 1948.9,
+        "AMEX": 196.2,
+        "TNG": 116.2,
+        "ONLINE": 325,
+        "VOUCHER": 399,
+        "TOTAL": 2985.2999999999997
+      },
+      "2026-02-15": {
+        "GRAB MART": null,
+        "MBB": 1193.3000000000002,
+        "AMEX": 72.6,
+        "TNG": 265.8,
+        "ONLINE": 550,
+        "VOUCHER": 48,
+        "TOTAL": 2129.7
+      },
+      "2026-02-16": {
+        "GRAB MART": null,
+        "MBB": 1147.3000000000002,
+        "AMEX": 0,
+        "TNG": 91.8,
+        "ONLINE": 100,
+        "VOUCHER": 0,
+        "TOTAL": 1339.1000000000001
+      },
+      "2026-02-17": {
+        "GRAB MART": null,
+        "MBB": 1331.6,
+        "AMEX": 50.6,
+        "TNG": 128.7,
+        "ONLINE": 1025,
+        "VOUCHER": 300,
+        "TOTAL": 2835.8999999999996
+      },
+      "2026-02-18": {
+        "GRAB MART": null,
+        "MBB": 1835.6,
+        "AMEX": 30.8,
+        "TNG": 141.8,
+        "ONLINE": 525,
+        "VOUCHER": 100,
+        "TOTAL": 2633.2
+      },
+      "2026-02-19": {
+        "GRAB MART": null,
+        "MBB": 799.7,
+        "AMEX": 0,
+        "TNG": 1295,
+        "ONLINE": 650,
+        "VOUCHER": 0,
+        "TOTAL": 2744.7
+      },
+      "2026-02-20": {
+        "GRAB MART": null,
+        "MBB": 1161.6,
+        "AMEX": 0,
+        "TNG": 58,
+        "ONLINE": 725,
+        "VOUCHER": 0,
+        "TOTAL": 1944.6
+      },
+      "2026-02-21": {
+        "GRAB MART": null,
+        "MBB": 768.7,
+        "AMEX": 0,
+        "TNG": 0,
+        "ONLINE": 950,
+        "VOUCHER": 0,
+        "TOTAL": 1718.7
+      },
+      "2026-02-22": {
+        "GRAB MART": null,
+        "MBB": 1444,
+        "AMEX": 0,
+        "TNG": 202.6,
+        "ONLINE": 450,
+        "VOUCHER": 50,
+        "TOTAL": 2146.6
+      },
+      "2026-02-23": {
+        "GRAB MART": null,
+        "MBB": 465.5,
+        "AMEX": 0,
+        "TNG": 83.6,
+        "ONLINE": 150,
+        "VOUCHER": 50,
+        "TOTAL": 749.1
+      },
+      "2026-02-24": {
+        "GRAB MART": null,
+        "MBB": 623.9,
+        "AMEX": 0,
+        "TNG": 522.5,
+        "ONLINE": 1430.8,
+        "VOUCHER": 50,
+        "TOTAL": 2627.2
+      },
+      "2026-02-25": {
+        "GRAB MART": null,
+        "MBB": 562.1,
+        "AMEX": 0,
+        "TNG": 80.3,
+        "ONLINE": 50,
+        "VOUCHER": 300,
+        "TOTAL": 992.4
+      },
+      "2026-02-26": {
+        "GRAB MART": null,
+        "MBB": 1029.6,
+        "AMEX": 273.8,
+        "TNG": 72.6,
+        "ONLINE": 175,
+        "VOUCHER": 50,
+        "TOTAL": 1600.9999999999998
+      },
+      "2026-02-27": {
+        "GRAB MART": null,
+        "MBB": 470.20000000000005,
+        "AMEX": 150.6,
+        "TNG": 59.8,
+        "ONLINE": 0,
+        "VOUCHER": 0,
+        "TOTAL": 680.6
+      },
+      "2026-02-28": {
+        "GRAB MART": null,
+        "MBB": 764.2,
+        "AMEX": 61.6,
+        "TNG": 136.4,
+        "ONLINE": 474,
+        "VOUCHER": 100,
+        "TOTAL": 1536.2
+      },
+      "2026-03-01": {
+        "GRAB MART": null,
+        "MBB": null,
+        "AMEX": null,
+        "TNG": null,
+        "ONLINE": null,
+        "VOUCHER": null,
+        "TOTAL": 0
+      },
+      "2026-03-02": {
+        "GRAB MART": null,
+        "MBB": 33888.45,
+        "AMEX": 1478.5999999999997,
+        "TNG": 5557.850000000001,
+        "ONLINE": 12233.199999999999,
+        "VOUCHER": 2135,
+        "TOTAL": 55293.09999999998
+      },
+      "2026-03-03": {
+        "GRAB MART": null,
+        "MBB": null,
+        "AMEX": null,
+        "TNG": null,
+        "ONLINE": null,
+        "VOUCHER": null,
+        "TOTAL": 0
+      }
+    },
+    "MBB MERCHANT STATEMENT": {
+      "Mar-26": {
+        "Difference": 0,
+        "Difference (2)": 0,
+        "Difference (3)": 0,
+        "Difference (4)": 0,
+        "Difference (5)": 0,
+        "Difference (6)": 0,
+        "Difference (7)": 0,
+        "Difference (8)": 0,
+        "Difference (9)": 0,
+        "Difference (10)": 0,
+        "Difference (11)": 0,
+        "Difference (12)": 0,
+        "Difference (13)": 0,
+        "Difference (14)": 0,
+        "Difference (15)": 0,
+        "Difference (16)": 0,
+        "Difference (17)": 0,
+        "Difference (18)": 0,
+        "Difference (19)": 0,
+        "Difference (20)": 0,
+        "Difference (21)": 0,
+        "Difference (22)": 0,
+        "Difference (23)": 0,
+        "Difference (24)": 0,
+        "Difference (25)": 0,
+        "Difference (26)": 0,
+        "Difference (27)": 0,
+        "Difference (28)": 0,
+        "Difference (29)": 0,
+        "Difference (30)": 0,
+        "Difference (31)": 0,
+        "Difference (32)": 0,
+        "Difference (33)": 0,
+        "Difference (34)": 0,
+        "Difference (35)": 0,
+        "Difference (36)": 0,
+        "Difference (37)": 0,
+        "Difference (38)": 0
+      },
+      "DATE": {
+        "2026-01-01": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": 85.8,
+            "AMEX (AX) SALES #2": 1.67,
+            "AMEX (AX) SALES #3": 84.13
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 331.1,
+            "DEBIT CARD (DR) SALES #2": 1.66,
+            "DEBIT CARD (DR) SALES #3": 329.44,
+            "DEBIT CARD (DR) SALES #4": 171.4,
+            "DEBIT CARD (DR) SALES #5": 0.86,
+            "DEBIT CARD (DR) SALES #6": 170.54
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 2583.8,
+            "CREDIT CARD (CR) SALES #2": 49.76,
+            "CREDIT CARD (CR) SALES #3": 2534.04
+          }
+        },
+        "2026-01-02": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": null,
+            "AMEX (AX) SALES #2": null,
+            "AMEX (AX) SALES #3": 0
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": null,
+            "DEBIT CARD (DR) SALES #2": 0,
+            "DEBIT CARD (DR) SALES #3": 0,
+            "DEBIT CARD (DR) SALES #4": null,
+            "DEBIT CARD (DR) SALES #5": 0,
+            "DEBIT CARD (DR) SALES #6": 0
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 694.2,
+            "CREDIT CARD (CR) SALES #2": 12.47,
+            "CREDIT CARD (CR) SALES #3": 681.73
+          }
+        },
+        "2026-01-03": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": null,
+            "AMEX (AX) SALES #2": null,
+            "AMEX (AX) SALES #3": 0
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 265.1,
+            "DEBIT CARD (DR) SALES #2": 1.33,
+            "DEBIT CARD (DR) SALES #3": 263.77000000000004,
+            "DEBIT CARD (DR) SALES #4": 392.9,
+            "DEBIT CARD (DR) SALES #5": 1.96,
+            "DEBIT CARD (DR) SALES #6": 390.94
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 959.85,
+            "CREDIT CARD (CR) SALES #2": 20.89,
+            "CREDIT CARD (CR) SALES #3": 938.96
+          }
+        },
+        "2026-01-04": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": 61.6,
+            "AMEX (AX) SALES #2": 1.11,
+            "AMEX (AX) SALES #3": 60.49
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 73.1,
+            "DEBIT CARD (DR) SALES #2": 0.37,
+            "DEBIT CARD (DR) SALES #3": 72.72999999999999,
+            "DEBIT CARD (DR) SALES #4": 22,
+            "DEBIT CARD (DR) SALES #5": 0.11,
+            "DEBIT CARD (DR) SALES #6": 21.89
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 1375.8,
+            "CREDIT CARD (CR) SALES #2": 22.89,
+            "CREDIT CARD (CR) SALES #3": 1352.9099999999999
+          }
+        },
+        "2026-01-05": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": null,
+            "AMEX (AX) SALES #2": null,
+            "AMEX (AX) SALES #3": 0
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 57.2,
+            "DEBIT CARD (DR) SALES #2": 0.29,
+            "DEBIT CARD (DR) SALES #3": 56.910000000000004,
+            "DEBIT CARD (DR) SALES #4": null,
+            "DEBIT CARD (DR) SALES #5": 0,
+            "DEBIT CARD (DR) SALES #6": 0
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 424.05,
+            "CREDIT CARD (CR) SALES #2": 10.07,
+            "CREDIT CARD (CR) SALES #3": 413.98
+          }
+        },
+        "2026-01-06": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": 78.1,
+            "AMEX (AX) SALES #2": 1.64,
+            "AMEX (AX) SALES #3": 76.46
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 263.2,
+            "DEBIT CARD (DR) SALES #2": 1.32,
+            "DEBIT CARD (DR) SALES #3": 261.88,
+            "DEBIT CARD (DR) SALES #4": null,
+            "DEBIT CARD (DR) SALES #5": 0,
+            "DEBIT CARD (DR) SALES #6": 0
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 296.5,
+            "CREDIT CARD (CR) SALES #2": 5.12,
+            "CREDIT CARD (CR) SALES #3": 291.38
+          }
+        },
+        "2026-01-07": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": 120,
+            "AMEX (AX) SALES #2": 2.52,
+            "AMEX (AX) SALES #3": 117.48
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 61.6,
+            "DEBIT CARD (DR) SALES #2": 0.31,
+            "DEBIT CARD (DR) SALES #3": 61.29,
+            "DEBIT CARD (DR) SALES #4": 101.8,
+            "DEBIT CARD (DR) SALES #5": 0.51,
+            "DEBIT CARD (DR) SALES #6": 101.28999999999999
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 654.6,
+            "CREDIT CARD (CR) SALES #2": 8.62,
+            "CREDIT CARD (CR) SALES #3": 645.98
+          }
+        },
+        "2026-01-08": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": null,
+            "AMEX (AX) SALES #2": null,
+            "AMEX (AX) SALES #3": 0
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 163.9,
+            "DEBIT CARD (DR) SALES #2": 0.82,
+            "DEBIT CARD (DR) SALES #3": 163.08,
+            "DEBIT CARD (DR) SALES #4": null,
+            "DEBIT CARD (DR) SALES #5": 0,
+            "DEBIT CARD (DR) SALES #6": 0
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 616.6,
+            "CREDIT CARD (CR) SALES #2": 9.52,
+            "CREDIT CARD (CR) SALES #3": 607.08
+          }
+        },
+        "2026-01-09": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": null,
+            "AMEX (AX) SALES #2": null,
+            "AMEX (AX) SALES #3": 0
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 30.8,
+            "DEBIT CARD (DR) SALES #2": 0.15,
+            "DEBIT CARD (DR) SALES #3": 30.650000000000002,
+            "DEBIT CARD (DR) SALES #4": null,
+            "DEBIT CARD (DR) SALES #5": 0,
+            "DEBIT CARD (DR) SALES #6": 0
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 800.85,
+            "CREDIT CARD (CR) SALES #2": 13.71,
+            "CREDIT CARD (CR) SALES #3": 787.14
+          }
+        },
+        "2026-01-10": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": 125.4,
+            "AMEX (AX) SALES #2": 2.63,
+            "AMEX (AX) SALES #3": 122.77000000000001
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 78,
+            "DEBIT CARD (DR) SALES #2": 0.39,
+            "DEBIT CARD (DR) SALES #3": 77.61,
+            "DEBIT CARD (DR) SALES #4": 97.7,
+            "DEBIT CARD (DR) SALES #5": 0.49,
+            "DEBIT CARD (DR) SALES #6": 97.21000000000001
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 1031.3,
+            "CREDIT CARD (CR) SALES #2": 16.54,
+            "CREDIT CARD (CR) SALES #3": 1014.76
+          }
+        },
+        "2026-01-11": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": null,
+            "AMEX (AX) SALES #2": null,
+            "AMEX (AX) SALES #3": 0
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 130.9,
+            "DEBIT CARD (DR) SALES #2": 0.65,
+            "DEBIT CARD (DR) SALES #3": 130.25,
+            "DEBIT CARD (DR) SALES #4": 17.6,
+            "DEBIT CARD (DR) SALES #5": 0.09,
+            "DEBIT CARD (DR) SALES #6": 17.51
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 970.6,
+            "CREDIT CARD (CR) SALES #2": 13.84,
+            "CREDIT CARD (CR) SALES #3": 956.76
+          }
+        },
+        "2026-01-12": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": null,
+            "AMEX (AX) SALES #2": null,
+            "AMEX (AX) SALES #3": 0
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": null,
+            "DEBIT CARD (DR) SALES #2": 0,
+            "DEBIT CARD (DR) SALES #3": 0,
+            "DEBIT CARD (DR) SALES #4": null,
+            "DEBIT CARD (DR) SALES #5": 0,
+            "DEBIT CARD (DR) SALES #6": 0
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 827,
+            "CREDIT CARD (CR) SALES #2": 14.84,
+            "CREDIT CARD (CR) SALES #3": 812.16
+          }
+        },
+        "2026-01-13": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": null,
+            "AMEX (AX) SALES #2": null,
+            "AMEX (AX) SALES #3": 0
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 308.6,
+            "DEBIT CARD (DR) SALES #2": 1.54,
+            "DEBIT CARD (DR) SALES #3": 307.06,
+            "DEBIT CARD (DR) SALES #4": null,
+            "DEBIT CARD (DR) SALES #5": 0,
+            "DEBIT CARD (DR) SALES #6": 0
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 1183.55,
+            "CREDIT CARD (CR) SALES #2": 27.89,
+            "CREDIT CARD (CR) SALES #3": 1155.6599999999999
+          }
+        },
+        "2026-01-14": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": null,
+            "AMEX (AX) SALES #2": null,
+            "AMEX (AX) SALES #3": 0
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 299.2,
+            "DEBIT CARD (DR) SALES #2": 1.5,
+            "DEBIT CARD (DR) SALES #3": 297.7,
+            "DEBIT CARD (DR) SALES #4": null,
+            "DEBIT CARD (DR) SALES #5": 0,
+            "DEBIT CARD (DR) SALES #6": 0
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 1101.1,
+            "CREDIT CARD (CR) SALES #2": 18.16,
+            "CREDIT CARD (CR) SALES #3": 1082.9399999999998
+          }
+        },
+        "2026-01-15": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": null,
+            "AMEX (AX) SALES #2": null,
+            "AMEX (AX) SALES #3": 0
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 61.6,
+            "DEBIT CARD (DR) SALES #2": 0.31,
+            "DEBIT CARD (DR) SALES #3": 61.29,
+            "DEBIT CARD (DR) SALES #4": null,
+            "DEBIT CARD (DR) SALES #5": 0,
+            "DEBIT CARD (DR) SALES #6": 0
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 414.1,
+            "CREDIT CARD (CR) SALES #2": 7.25,
+            "CREDIT CARD (CR) SALES #3": 406.85
+          }
+        },
+        "2026-01-16": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": null,
+            "AMEX (AX) SALES #2": null,
+            "AMEX (AX) SALES #3": 0
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 145.2,
+            "DEBIT CARD (DR) SALES #2": 0.73,
+            "DEBIT CARD (DR) SALES #3": 144.47,
+            "DEBIT CARD (DR) SALES #4": 61.6,
+            "DEBIT CARD (DR) SALES #5": 0.31,
+            "DEBIT CARD (DR) SALES #6": 61.29
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 1694.15,
+            "CREDIT CARD (CR) SALES #2": 33.77,
+            "CREDIT CARD (CR) SALES #3": 1660.38
+          }
+        },
+        "2026-01-17": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": null,
+            "AMEX (AX) SALES #2": null,
+            "AMEX (AX) SALES #3": 0
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 41.8,
+            "DEBIT CARD (DR) SALES #2": 0.21,
+            "DEBIT CARD (DR) SALES #3": 41.589999999999996,
+            "DEBIT CARD (DR) SALES #4": 402.6,
+            "DEBIT CARD (DR) SALES #5": 2.01,
+            "DEBIT CARD (DR) SALES #6": 400.59000000000003
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 1077,
+            "CREDIT CARD (CR) SALES #2": 20.68,
+            "CREDIT CARD (CR) SALES #3": 1056.32
+          }
+        },
+        "2026-01-18": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": null,
+            "AMEX (AX) SALES #2": null,
+            "AMEX (AX) SALES #3": 0
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 92.6,
+            "DEBIT CARD (DR) SALES #2": 0.46,
+            "DEBIT CARD (DR) SALES #3": 92.14,
+            "DEBIT CARD (DR) SALES #4": 19.8,
+            "DEBIT CARD (DR) SALES #5": 0.1,
+            "DEBIT CARD (DR) SALES #6": 19.7
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 1649.7,
+            "CREDIT CARD (CR) SALES #2": 21.76,
+            "CREDIT CARD (CR) SALES #3": 1627.94
+          }
+        },
+        "2026-01-19": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": 57.4,
+            "AMEX (AX) SALES #2": 1.03,
+            "AMEX (AX) SALES #3": 56.37
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 586.95,
+            "DEBIT CARD (DR) SALES #2": 2.93,
+            "DEBIT CARD (DR) SALES #3": 584.0200000000001,
+            "DEBIT CARD (DR) SALES #4": 74.8,
+            "DEBIT CARD (DR) SALES #5": 0.37,
+            "DEBIT CARD (DR) SALES #6": 74.42999999999999
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 398.5,
+            "CREDIT CARD (CR) SALES #2": 8.64,
+            "CREDIT CARD (CR) SALES #3": 389.86
+          }
+        },
+        "2026-01-20": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": null,
+            "AMEX (AX) SALES #2": null,
+            "AMEX (AX) SALES #3": 0
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 22,
+            "DEBIT CARD (DR) SALES #2": 0.11,
+            "DEBIT CARD (DR) SALES #3": 21.89,
+            "DEBIT CARD (DR) SALES #4": null,
+            "DEBIT CARD (DR) SALES #5": 0,
+            "DEBIT CARD (DR) SALES #6": 0
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 277.9,
+            "CREDIT CARD (CR) SALES #2": 6.04,
+            "CREDIT CARD (CR) SALES #3": 271.85999999999996
+          }
+        },
+        "2026-01-21": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": 37.6,
+            "AMEX (AX) SALES #2": 0.68,
+            "AMEX (AX) SALES #3": 36.92
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 50.6,
+            "DEBIT CARD (DR) SALES #2": 0.25,
+            "DEBIT CARD (DR) SALES #3": 50.35,
+            "DEBIT CARD (DR) SALES #4": null,
+            "DEBIT CARD (DR) SALES #5": 0,
+            "DEBIT CARD (DR) SALES #6": 0
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 1062.45,
+            "CREDIT CARD (CR) SALES #2": 16.36,
+            "CREDIT CARD (CR) SALES #3": 1046.0900000000001
+          }
+        },
+        "2026-01-22": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": null,
+            "AMEX (AX) SALES #2": null,
+            "AMEX (AX) SALES #3": 0
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 200.2,
+            "DEBIT CARD (DR) SALES #2": 1,
+            "DEBIT CARD (DR) SALES #3": 199.2,
+            "DEBIT CARD (DR) SALES #4": 181.8,
+            "DEBIT CARD (DR) SALES #5": 0.91,
+            "DEBIT CARD (DR) SALES #6": 180.89000000000001
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 562.5,
+            "CREDIT CARD (CR) SALES #2": 8.7,
+            "CREDIT CARD (CR) SALES #3": 553.8
+          }
+        },
+        "2026-01-23": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": 81.4,
+            "AMEX (AX) SALES #2": 1.47,
+            "AMEX (AX) SALES #3": 79.93
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 30.8,
+            "DEBIT CARD (DR) SALES #2": 0.15,
+            "DEBIT CARD (DR) SALES #3": 30.650000000000002,
+            "DEBIT CARD (DR) SALES #4": null,
+            "DEBIT CARD (DR) SALES #5": 0,
+            "DEBIT CARD (DR) SALES #6": 0
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 886.1,
+            "CREDIT CARD (CR) SALES #2": 13.46,
+            "CREDIT CARD (CR) SALES #3": 872.64
+          }
+        },
+        "2026-01-24": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": null,
+            "AMEX (AX) SALES #2": null,
+            "AMEX (AX) SALES #3": 0
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 30.8,
+            "DEBIT CARD (DR) SALES #2": 0.15,
+            "DEBIT CARD (DR) SALES #3": 30.650000000000002,
+            "DEBIT CARD (DR) SALES #4": 51.7,
+            "DEBIT CARD (DR) SALES #5": 0.26,
+            "DEBIT CARD (DR) SALES #6": 51.440000000000005
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 424.9,
+            "CREDIT CARD (CR) SALES #2": 6.26,
+            "CREDIT CARD (CR) SALES #3": 418.64
+          }
+        },
+        "2026-01-25": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": null,
+            "AMEX (AX) SALES #2": null,
+            "AMEX (AX) SALES #3": 0
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 189.1,
+            "DEBIT CARD (DR) SALES #2": 0.95,
+            "DEBIT CARD (DR) SALES #3": 188.15,
+            "DEBIT CARD (DR) SALES #4": 234.8,
+            "DEBIT CARD (DR) SALES #5": 1.17,
+            "DEBIT CARD (DR) SALES #6": 233.63000000000002
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 1197.1,
+            "CREDIT CARD (CR) SALES #2": 18.86,
+            "CREDIT CARD (CR) SALES #3": 1178.24
+          }
+        },
+        "2026-01-26": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": null,
+            "AMEX (AX) SALES #2": null,
+            "AMEX (AX) SALES #3": 0
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 100,
+            "DEBIT CARD (DR) SALES #2": 0.5,
+            "DEBIT CARD (DR) SALES #3": 99.5,
+            "DEBIT CARD (DR) SALES #4": null,
+            "DEBIT CARD (DR) SALES #5": 0,
+            "DEBIT CARD (DR) SALES #6": 0
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 422,
+            "CREDIT CARD (CR) SALES #2": 7.75,
+            "CREDIT CARD (CR) SALES #3": 414.25
+          }
+        },
+        "2026-01-27": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": null,
+            "AMEX (AX) SALES #2": null,
+            "AMEX (AX) SALES #3": 0
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 113.4,
+            "DEBIT CARD (DR) SALES #2": 0.57,
+            "DEBIT CARD (DR) SALES #3": 112.83000000000001,
+            "DEBIT CARD (DR) SALES #4": null,
+            "DEBIT CARD (DR) SALES #5": 0,
+            "DEBIT CARD (DR) SALES #6": 0
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 1110.3,
+            "CREDIT CARD (CR) SALES #2": 18.38,
+            "CREDIT CARD (CR) SALES #3": 1091.9199999999998
+          }
+        },
+        "2026-01-28": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": null,
+            "AMEX (AX) SALES #2": null,
+            "AMEX (AX) SALES #3": 0
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 11,
+            "DEBIT CARD (DR) SALES #2": 0.06,
+            "DEBIT CARD (DR) SALES #3": 10.94,
+            "DEBIT CARD (DR) SALES #4": 53,
+            "DEBIT CARD (DR) SALES #5": 0.27,
+            "DEBIT CARD (DR) SALES #6": 52.73
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 1086.45,
+            "CREDIT CARD (CR) SALES #2": 19.15,
+            "CREDIT CARD (CR) SALES #3": 1067.3
+          }
+        },
+        "2026-01-29": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": null,
+            "AMEX (AX) SALES #2": null,
+            "AMEX (AX) SALES #3": 0
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 38.5,
+            "DEBIT CARD (DR) SALES #2": 0.19,
+            "DEBIT CARD (DR) SALES #3": 38.31,
+            "DEBIT CARD (DR) SALES #4": null,
+            "DEBIT CARD (DR) SALES #5": 0,
+            "DEBIT CARD (DR) SALES #6": 0
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 1129.15,
+            "CREDIT CARD (CR) SALES #2": 19.33,
+            "CREDIT CARD (CR) SALES #3": 1109.8200000000002
+          }
+        },
+        "2026-01-30": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": 111.6,
+            "AMEX (AX) SALES #2": 2.34,
+            "AMEX (AX) SALES #3": 109.25999999999999
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 66.8,
+            "DEBIT CARD (DR) SALES #2": 0.33,
+            "DEBIT CARD (DR) SALES #3": 66.47,
+            "DEBIT CARD (DR) SALES #4": 48,
+            "DEBIT CARD (DR) SALES #5": 0.24,
+            "DEBIT CARD (DR) SALES #6": 47.76
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 953,
+            "CREDIT CARD (CR) SALES #2": 15.72,
+            "CREDIT CARD (CR) SALES #3": 937.28
+          }
+        },
+        "2026-01-31": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": null,
+            "AMEX (AX) SALES #2": null,
+            "AMEX (AX) SALES #3": 0
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 22,
+            "DEBIT CARD (DR) SALES #2": 0.11,
+            "DEBIT CARD (DR) SALES #3": 21.89,
+            "DEBIT CARD (DR) SALES #4": 342.4,
+            "DEBIT CARD (DR) SALES #5": 1.71,
+            "DEBIT CARD (DR) SALES #6": 340.69
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 1858.4,
+            "CREDIT CARD (CR) SALES #2": 35.47,
+            "CREDIT CARD (CR) SALES #3": 1822.93
+          }
+        },
+        "2026-02-01": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": 116.6,
+            "AMEX (AX) SALES #2": 2.1,
+            "AMEX (AX) SALES #3": 114.5
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 106.4,
+            "DEBIT CARD (DR) SALES #2": 0.53,
+            "DEBIT CARD (DR) SALES #3": 105.87,
+            "DEBIT CARD (DR) SALES #4": null,
+            "DEBIT CARD (DR) SALES #5": 0,
+            "DEBIT CARD (DR) SALES #6": 0
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 1505.9,
+            "CREDIT CARD (CR) SALES #2": 19.33,
+            "CREDIT CARD (CR) SALES #3": 1486.5700000000002
+          }
+        },
+        "2026-02-02": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": 101.2,
+            "AMEX (AX) SALES #2": 1.82,
+            "AMEX (AX) SALES #3": 99.38000000000001
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 55,
+            "DEBIT CARD (DR) SALES #2": 0.28,
+            "DEBIT CARD (DR) SALES #3": 54.72,
+            "DEBIT CARD (DR) SALES #4": null,
+            "DEBIT CARD (DR) SALES #5": 0,
+            "DEBIT CARD (DR) SALES #6": 0
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 566.4,
+            "CREDIT CARD (CR) SALES #2": 7.48,
+            "CREDIT CARD (CR) SALES #3": 558.92
+          }
+        },
+        "2026-02-03": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": 80.3,
+            "AMEX (AX) SALES #2": 1.45,
+            "AMEX (AX) SALES #3": 78.85
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": null,
+            "DEBIT CARD (DR) SALES #2": 0,
+            "DEBIT CARD (DR) SALES #3": 0,
+            "DEBIT CARD (DR) SALES #4": null,
+            "DEBIT CARD (DR) SALES #5": 0,
+            "DEBIT CARD (DR) SALES #6": 0
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 817.15,
+            "CREDIT CARD (CR) SALES #2": 11.63,
+            "CREDIT CARD (CR) SALES #3": 805.52
+          }
+        },
+        "2026-02-04": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": null,
+            "AMEX (AX) SALES #2": null,
+            "AMEX (AX) SALES #3": 0
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 39.6,
+            "DEBIT CARD (DR) SALES #2": 0.2,
+            "DEBIT CARD (DR) SALES #3": 39.4,
+            "DEBIT CARD (DR) SALES #4": null,
+            "DEBIT CARD (DR) SALES #5": 0,
+            "DEBIT CARD (DR) SALES #6": 0
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 613.2,
+            "CREDIT CARD (CR) SALES #2": 8.59,
+            "CREDIT CARD (CR) SALES #3": 604.61
+          }
+        },
+        "2026-02-05": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": null,
+            "AMEX (AX) SALES #2": null,
+            "AMEX (AX) SALES #3": 0
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 257.5,
+            "DEBIT CARD (DR) SALES #2": 1.29,
+            "DEBIT CARD (DR) SALES #3": 256.21,
+            "DEBIT CARD (DR) SALES #4": 236.85,
+            "DEBIT CARD (DR) SALES #5": 1.18,
+            "DEBIT CARD (DR) SALES #6": 235.67
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 2359.45,
+            "CREDIT CARD (CR) SALES #2": 45.26,
+            "CREDIT CARD (CR) SALES #3": 2314.1899999999996
+          }
+        },
+        "2026-02-06": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": 112.2,
+            "AMEX (AX) SALES #2": 2.02,
+            "AMEX (AX) SALES #3": 110.18
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": null,
+            "DEBIT CARD (DR) SALES #2": 0,
+            "DEBIT CARD (DR) SALES #3": 0,
+            "DEBIT CARD (DR) SALES #4": null,
+            "DEBIT CARD (DR) SALES #5": 0,
+            "DEBIT CARD (DR) SALES #6": 0
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 1336.7,
+            "CREDIT CARD (CR) SALES #2": 23.58,
+            "CREDIT CARD (CR) SALES #3": 1313.1200000000001
+          }
+        },
+        "2026-02-07": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": null,
+            "AMEX (AX) SALES #2": null,
+            "AMEX (AX) SALES #3": 0
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 285.1,
+            "DEBIT CARD (DR) SALES #2": 1.43,
+            "DEBIT CARD (DR) SALES #3": 283.67,
+            "DEBIT CARD (DR) SALES #4": null,
+            "DEBIT CARD (DR) SALES #5": 0,
+            "DEBIT CARD (DR) SALES #6": 0
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 788.3,
+            "CREDIT CARD (CR) SALES #2": 13.58,
+            "CREDIT CARD (CR) SALES #3": 774.7199999999999
+          }
+        },
+        "2026-02-08": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": 112.1,
+            "AMEX (AX) SALES #2": 2.1,
+            "AMEX (AX) SALES #3": 110
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 40,
+            "DEBIT CARD (DR) SALES #2": 0.2,
+            "DEBIT CARD (DR) SALES #3": 39.8,
+            "DEBIT CARD (DR) SALES #4": 60,
+            "DEBIT CARD (DR) SALES #5": 0.3,
+            "DEBIT CARD (DR) SALES #6": 59.7
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 1281.6,
+            "CREDIT CARD (CR) SALES #2": 23.46,
+            "CREDIT CARD (CR) SALES #3": 1258.1399999999999
+          }
+        },
+        "2026-02-09": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": 120,
+            "AMEX (AX) SALES #2": 2.52,
+            "AMEX (AX) SALES #3": 117.48
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 142,
+            "DEBIT CARD (DR) SALES #2": 0.71,
+            "DEBIT CARD (DR) SALES #3": 141.29,
+            "DEBIT CARD (DR) SALES #4": 518.1,
+            "DEBIT CARD (DR) SALES #5": 2.59,
+            "DEBIT CARD (DR) SALES #6": 515.51
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 2124.5,
+            "CREDIT CARD (CR) SALES #2": 41.62,
+            "CREDIT CARD (CR) SALES #3": 2082.88
+          }
+        },
+        "2026-02-10": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": null,
+            "AMEX (AX) SALES #2": null,
+            "AMEX (AX) SALES #3": 0
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 103.4,
+            "DEBIT CARD (DR) SALES #2": 0.52,
+            "DEBIT CARD (DR) SALES #3": 102.88000000000001,
+            "DEBIT CARD (DR) SALES #4": 331.6,
+            "DEBIT CARD (DR) SALES #5": 1.66,
+            "DEBIT CARD (DR) SALES #6": 329.94
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 1158.5,
+            "CREDIT CARD (CR) SALES #2": 23.19,
+            "CREDIT CARD (CR) SALES #3": 1135.31
+          }
+        },
+        "2026-02-11": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": null,
+            "AMEX (AX) SALES #2": null,
+            "AMEX (AX) SALES #3": 0
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 225.6,
+            "DEBIT CARD (DR) SALES #2": 1.13,
+            "DEBIT CARD (DR) SALES #3": 224.47,
+            "DEBIT CARD (DR) SALES #4": 495.9,
+            "DEBIT CARD (DR) SALES #5": 2.48,
+            "DEBIT CARD (DR) SALES #6": 493.41999999999996
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 1848.7,
+            "CREDIT CARD (CR) SALES #2": 29.35,
+            "CREDIT CARD (CR) SALES #3": 1819.3500000000001
+          }
+        },
+        "2026-02-12": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": null,
+            "AMEX (AX) SALES #2": null,
+            "AMEX (AX) SALES #3": 0
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 95.7,
+            "DEBIT CARD (DR) SALES #2": 0.48,
+            "DEBIT CARD (DR) SALES #3": 95.22,
+            "DEBIT CARD (DR) SALES #4": 168.3,
+            "DEBIT CARD (DR) SALES #5": 0.84,
+            "DEBIT CARD (DR) SALES #6": 167.46
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 1145.6,
+            "CREDIT CARD (CR) SALES #2": 19.2,
+            "CREDIT CARD (CR) SALES #3": 1126.3999999999999
+          }
+        },
+        "2026-02-13": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": null,
+            "AMEX (AX) SALES #2": null,
+            "AMEX (AX) SALES #3": 0
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 72.6,
+            "DEBIT CARD (DR) SALES #2": 0.36,
+            "DEBIT CARD (DR) SALES #3": 72.24,
+            "DEBIT CARD (DR) SALES #4": null,
+            "DEBIT CARD (DR) SALES #5": 0,
+            "DEBIT CARD (DR) SALES #6": 0
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 1558.6,
+            "CREDIT CARD (CR) SALES #2": 23.35,
+            "CREDIT CARD (CR) SALES #3": 1535.25
+          }
+        },
+        "2026-02-14": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": 196.2,
+            "AMEX (AX) SALES #2": 3.53,
+            "AMEX (AX) SALES #3": 192.67
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 215.6,
+            "DEBIT CARD (DR) SALES #2": 1.08,
+            "DEBIT CARD (DR) SALES #3": 214.51999999999998,
+            "DEBIT CARD (DR) SALES #4": 572.2,
+            "DEBIT CARD (DR) SALES #5": 2.86,
+            "DEBIT CARD (DR) SALES #6": 569.34
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 1171.1,
+            "CREDIT CARD (CR) SALES #2": 25.02,
+            "CREDIT CARD (CR) SALES #3": 1146.08
+          }
+        },
+        "2026-02-15": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": 72.6,
+            "AMEX (AX) SALES #2": 1.52,
+            "AMEX (AX) SALES #3": 71.08
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 145.2,
+            "DEBIT CARD (DR) SALES #2": 0.73,
+            "DEBIT CARD (DR) SALES #3": 144.47,
+            "DEBIT CARD (DR) SALES #4": null,
+            "DEBIT CARD (DR) SALES #5": 0,
+            "DEBIT CARD (DR) SALES #6": 0
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 1048.1,
+            "CREDIT CARD (CR) SALES #2": 15.64,
+            "CREDIT CARD (CR) SALES #3": 1032.4599999999998
+          }
+        },
+        "2026-02-16": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": null,
+            "AMEX (AX) SALES #2": null,
+            "AMEX (AX) SALES #3": 0
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 152.3,
+            "DEBIT CARD (DR) SALES #2": 0.76,
+            "DEBIT CARD (DR) SALES #3": 151.54000000000002,
+            "DEBIT CARD (DR) SALES #4": 260.8,
+            "DEBIT CARD (DR) SALES #5": 1.3,
+            "DEBIT CARD (DR) SALES #6": 259.5
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 734.2,
+            "CREDIT CARD (CR) SALES #2": 15.97,
+            "CREDIT CARD (CR) SALES #3": 718.23
+          }
+        },
+        "2026-02-17": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": 50.6,
+            "AMEX (AX) SALES #2": 1.06,
+            "AMEX (AX) SALES #3": 49.54
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 214,
+            "DEBIT CARD (DR) SALES #2": 1.07,
+            "DEBIT CARD (DR) SALES #3": 212.93,
+            "DEBIT CARD (DR) SALES #4": 312.2,
+            "DEBIT CARD (DR) SALES #5": 1.56,
+            "DEBIT CARD (DR) SALES #6": 310.64
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 805.4,
+            "CREDIT CARD (CR) SALES #2": 14.35,
+            "CREDIT CARD (CR) SALES #3": 791.05
+          }
+        },
+        "2026-02-18": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": 30.8,
+            "AMEX (AX) SALES #2": 0.55,
+            "AMEX (AX) SALES #3": 30.25
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 72.6,
+            "DEBIT CARD (DR) SALES #2": 0.36,
+            "DEBIT CARD (DR) SALES #3": 72.24,
+            "DEBIT CARD (DR) SALES #4": 149.5,
+            "DEBIT CARD (DR) SALES #5": 0.75,
+            "DEBIT CARD (DR) SALES #6": 148.75
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 1614.5,
+            "CREDIT CARD (CR) SALES #2": 24.14,
+            "CREDIT CARD (CR) SALES #3": 1590.36
+          }
+        },
+        "2026-02-19": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": null,
+            "AMEX (AX) SALES #2": null,
+            "AMEX (AX) SALES #3": 0
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 41.8,
+            "DEBIT CARD (DR) SALES #2": 0.21,
+            "DEBIT CARD (DR) SALES #3": 41.589999999999996,
+            "DEBIT CARD (DR) SALES #4": 19.8,
+            "DEBIT CARD (DR) SALES #5": 0.1,
+            "DEBIT CARD (DR) SALES #6": 19.7
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 738.6,
+            "CREDIT CARD (CR) SALES #2": 14.25,
+            "CREDIT CARD (CR) SALES #3": 724.35
+          }
+        },
+        "2026-02-20": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": null,
+            "AMEX (AX) SALES #2": null,
+            "AMEX (AX) SALES #3": 0
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 30.8,
+            "DEBIT CARD (DR) SALES #2": 0.15,
+            "DEBIT CARD (DR) SALES #3": 30.650000000000002,
+            "DEBIT CARD (DR) SALES #4": 83.6,
+            "DEBIT CARD (DR) SALES #5": 0.42,
+            "DEBIT CARD (DR) SALES #6": 83.17999999999999
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 1047.2,
+            "CREDIT CARD (CR) SALES #2": 15.75,
+            "CREDIT CARD (CR) SALES #3": 1031.45
+          }
+        },
+        "2026-02-21": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": null,
+            "AMEX (AX) SALES #2": null,
+            "AMEX (AX) SALES #3": 0
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 41.8,
+            "DEBIT CARD (DR) SALES #2": 0.21,
+            "DEBIT CARD (DR) SALES #3": 41.589999999999996,
+            "DEBIT CARD (DR) SALES #4": null,
+            "DEBIT CARD (DR) SALES #5": 0,
+            "DEBIT CARD (DR) SALES #6": 0
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 727,
+            "CREDIT CARD (CR) SALES #2": 13.03,
+            "CREDIT CARD (CR) SALES #3": 713.97
+          }
+        },
+        "2026-02-22": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": null,
+            "AMEX (AX) SALES #2": null,
+            "AMEX (AX) SALES #3": 0
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 20,
+            "DEBIT CARD (DR) SALES #2": 0.1,
+            "DEBIT CARD (DR) SALES #3": 19.9,
+            "DEBIT CARD (DR) SALES #4": 109.4,
+            "DEBIT CARD (DR) SALES #5": 0.55,
+            "DEBIT CARD (DR) SALES #6": 108.85000000000001
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 1314.6,
+            "CREDIT CARD (CR) SALES #2": 25.55,
+            "CREDIT CARD (CR) SALES #3": 1289.05
+          }
+        },
+        "2026-02-23": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": null,
+            "AMEX (AX) SALES #2": null,
+            "AMEX (AX) SALES #3": 0
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 63.8,
+            "DEBIT CARD (DR) SALES #2": 0.32,
+            "DEBIT CARD (DR) SALES #3": 63.48,
+            "DEBIT CARD (DR) SALES #4": null,
+            "DEBIT CARD (DR) SALES #5": 0,
+            "DEBIT CARD (DR) SALES #6": 0
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 401.7,
+            "CREDIT CARD (CR) SALES #2": 6.16,
+            "CREDIT CARD (CR) SALES #3": 395.53999999999996
+          }
+        },
+        "2026-02-24": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": null,
+            "AMEX (AX) SALES #2": null,
+            "AMEX (AX) SALES #3": 0
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 167.2,
+            "DEBIT CARD (DR) SALES #2": 0.84,
+            "DEBIT CARD (DR) SALES #3": 166.35999999999999,
+            "DEBIT CARD (DR) SALES #4": null,
+            "DEBIT CARD (DR) SALES #5": 0,
+            "DEBIT CARD (DR) SALES #6": 0
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 456.7,
+            "CREDIT CARD (CR) SALES #2": 5.78,
+            "CREDIT CARD (CR) SALES #3": 450.92
+          }
+        },
+        "2026-02-25": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": null,
+            "AMEX (AX) SALES #2": null,
+            "AMEX (AX) SALES #3": 0
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 53.4,
+            "DEBIT CARD (DR) SALES #2": 0.27,
+            "DEBIT CARD (DR) SALES #3": 53.129999999999995,
+            "DEBIT CARD (DR) SALES #4": null,
+            "DEBIT CARD (DR) SALES #5": 0,
+            "DEBIT CARD (DR) SALES #6": 0
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 508.7,
+            "CREDIT CARD (CR) SALES #2": 8.33,
+            "CREDIT CARD (CR) SALES #3": 500.37
+          }
+        },
+        "2026-02-26": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": 273.8,
+            "AMEX (AX) SALES #2": 5.05,
+            "AMEX (AX) SALES #3": 268.75
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 123.2,
+            "DEBIT CARD (DR) SALES #2": 0.62,
+            "DEBIT CARD (DR) SALES #3": 122.58,
+            "DEBIT CARD (DR) SALES #4": null,
+            "DEBIT CARD (DR) SALES #5": 0,
+            "DEBIT CARD (DR) SALES #6": 0
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 906.4,
+            "CREDIT CARD (CR) SALES #2": 11.39,
+            "CREDIT CARD (CR) SALES #3": 895.01
+          }
+        },
+        "2026-02-27": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": 150.6,
+            "AMEX (AX) SALES #2": 2.71,
+            "AMEX (AX) SALES #3": 147.89
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 22,
+            "DEBIT CARD (DR) SALES #2": 0.11,
+            "DEBIT CARD (DR) SALES #3": 21.89,
+            "DEBIT CARD (DR) SALES #4": null,
+            "DEBIT CARD (DR) SALES #5": null,
+            "DEBIT CARD (DR) SALES #6": null
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 448.2,
+            "CREDIT CARD (CR) SALES #2": 7.48,
+            "CREDIT CARD (CR) SALES #3": 440.71999999999997
+          }
+        },
+        "2026-02-28": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": 61.6,
+            "AMEX (AX) SALES #2": 1.11,
+            "AMEX (AX) SALES #3": 60.49
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 113,
+            "DEBIT CARD (DR) SALES #2": 0.57,
+            "DEBIT CARD (DR) SALES #3": 112.43,
+            "DEBIT CARD (DR) SALES #4": null,
+            "DEBIT CARD (DR) SALES #5": null,
+            "DEBIT CARD (DR) SALES #6": null
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 651.2,
+            "CREDIT CARD (CR) SALES #2": 13.67,
+            "CREDIT CARD (CR) SALES #3": 637.5300000000001
+          }
+        },
+        "2026-03-01": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": 1478.5999999999997,
+            "AMEX (AX) SALES #2": 27.54,
+            "AMEX (AX) SALES #3": 1451.0600000000002
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": 2899.6000000000004,
+            "DEBIT CARD (DR) SALES #2": 14.530000000000001,
+            "DEBIT CARD (DR) SALES #3": 2885.07,
+            "DEBIT CARD (DR) SALES #4": 3318.2500000000005,
+            "DEBIT CARD (DR) SALES #5": 16.590000000000003,
+            "DEBIT CARD (DR) SALES #6": 3301.6599999999994
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": 29678.200000000004,
+            "CREDIT CARD (CR) SALES #2": 506.13,
+            "CREDIT CARD (CR) SALES #3": 29172.069999999992
+          }
+        },
+        "2026-03-02": {
+          "AMEX (AX)": {
+            "AMEX (AX) SALES #1": null,
+            "AMEX (AX) SALES #2": null,
+            "AMEX (AX) SALES #3": 0
+          },
+          "DEBIT CARD (DR)": {
+            "DEBIT CARD (DR) SALES #1": null,
+            "DEBIT CARD (DR) SALES #2": null,
+            "DEBIT CARD (DR) SALES #3": null,
+            "DEBIT CARD (DR) SALES #4": null,
+            "DEBIT CARD (DR) SALES #5": null,
+            "DEBIT CARD (DR) SALES #6": null
+          },
+          "CREDIT CARD (CR)": {
+            "CREDIT CARD (CR) SALES #1": null,
+            "CREDIT CARD (CR) SALES #2": null,
+            "CREDIT CARD (CR) SALES #3": null
+          }
+        }
+      }
+    },
+    "CR": {
+      "2026-01-01": {
+        "CBSB-CIH": 3527.1000000000004,
+        "TOTAL_1": 3527.1000000000004,
+        "col_D": null,
+        "TRXN AMT (MBB)": 3172.1000000000004,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 182,
+        "MBB MERCHANT FEE": 51.43,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 1.8199999999999998,
+        "TOTAL_2": 3300.8500000000004,
+        "DIFF": 173
+      },
+      "2026-01-02": {
+        "CBSB-CIH": 694.2,
+        "TOTAL_1": 694.2,
+        "col_D": null,
+        "TRXN AMT (MBB)": 694.2,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 36,
+        "MBB MERCHANT FEE": 12.47,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 0.36,
+        "TOTAL_2": 717.37,
+        "DIFF": -36
+      },
+      "2026-01-03": {
+        "CBSB-CIH": 1769.25,
+        "TOTAL_1": 1769.25,
+        "col_D": null,
+        "TRXN AMT (MBB)": 1617.85,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 151.4,
+        "MBB MERCHANT FEE": 20.89,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 1.51,
+        "TOTAL_2": 1746.85,
+        "DIFF": 0
+      },
+      "2026-01-04": {
+        "CBSB-CIH": 1650.5,
+        "TOTAL_1": 1650.5,
+        "col_D": null,
+        "TRXN AMT (MBB)": 1532.5,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 18,
+        "MBB MERCHANT FEE": 24,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 0.18,
+        "TOTAL_2": 1526.32,
+        "DIFF": 100
+      },
+      "2026-01-05": {
+        "CBSB-CIH": 509.25,
+        "TOTAL_1": 509.25,
+        "col_D": null,
+        "TRXN AMT (MBB)": 481.25,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 28,
+        "MBB MERCHANT FEE": 10.07,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 0.28,
+        "TOTAL_2": 498.90000000000003,
+        "DIFF": 0
+      },
+      "2026-01-06": {
+        "CBSB-CIH": 637.8,
+        "TOTAL_1": 637.8,
+        "col_D": null,
+        "TRXN AMT (MBB)": 637.8,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 0,
+        "MBB MERCHANT FEE": 6.76,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 0,
+        "TOTAL_2": 631.04,
+        "DIFF": 0
+      },
+      "2026-01-07": {
+        "CBSB-CIH": 1383.6,
+        "TOTAL_1": 1383.6,
+        "col_D": null,
+        "TRXN AMT (MBB)": 938,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 128.6,
+        "MBB MERCHANT FEE": 11.139999999999999,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 1.29,
+        "TOTAL_2": 1054.1699999999998,
+        "DIFF": 316.9999999999999
+      },
+      "2026-01-08": {
+        "CBSB-CIH": 800.5,
+        "TOTAL_1": 800.5,
+        "col_D": null,
+        "TRXN AMT (MBB)": 780.5,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 287,
+        "MBB MERCHANT FEE": 9.52,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 2.87,
+        "TOTAL_2": 1055.1100000000001,
+        "DIFF": -267
+      },
+      "2026-01-09": {
+        "CBSB-CIH": 1193,
+        "TOTAL_1": 1193,
+        "col_D": null,
+        "TRXN AMT (MBB)": 831.65,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 361.34999999999997,
+        "MBB MERCHANT FEE": 13.71,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 3.6100000000000003,
+        "TOTAL_2": 1175.68,
+        "DIFF": 0
+      },
+      "2026-01-10": {
+        "CBSB-CIH": 1446.8000000000002,
+        "TOTAL_1": 1446.8000000000002,
+        "col_D": null,
+        "TRXN AMT (MBB)": 1332.4,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 72.6,
+        "MBB MERCHANT FEE": 19.169999999999998,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 0.73,
+        "TOTAL_2": 1385.1,
+        "DIFF": 41.8000000000001
+      },
+      "2026-01-11": {
+        "CBSB-CIH": 1817.8999999999999,
+        "TOTAL_1": 1817.8999999999999,
+        "col_D": null,
+        "TRXN AMT (MBB)": 1119.1,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 215.60000000000002,
+        "MBB MERCHANT FEE": 13.84,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 2.16,
+        "TOTAL_2": 1318.6999999999998,
+        "DIFF": 483.19999999999993
+      },
+      "2026-01-12": {
+        "CBSB-CIH": 877,
+        "TOTAL_1": 877,
+        "col_D": null,
+        "TRXN AMT (MBB)": 827,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 100,
+        "MBB MERCHANT FEE": 14.84,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 1,
+        "TOTAL_2": 911.16,
+        "DIFF": -50
+      },
+      "2026-01-13": {
+        "CBSB-CIH": 1631.75,
+        "TOTAL_1": 1631.75,
+        "col_D": null,
+        "TRXN AMT (MBB)": 1492.15,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 39.6,
+        "MBB MERCHANT FEE": 27.89,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 0.4,
+        "TOTAL_2": 1503.4599999999998,
+        "DIFF": 99.99999999999991
+      },
+      "2026-01-14": {
+        "CBSB-CIH": 1434.3999999999999,
+        "TOTAL_1": 1434.3999999999999,
+        "col_D": null,
+        "TRXN AMT (MBB)": 1400.3,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 34.1,
+        "MBB MERCHANT FEE": 18.16,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 0.34,
+        "TOTAL_2": 1415.8999999999999,
+        "DIFF": -9.237055564881302e-14
+      },
+      "2026-01-15": {
+        "CBSB-CIH": 812.3000000000001,
+        "TOTAL_1": 812.3000000000001,
+        "col_D": null,
+        "TRXN AMT (MBB)": 475.70000000000005,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 136.6,
+        "MBB MERCHANT FEE": 7.25,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 1.37,
+        "TOTAL_2": 603.6800000000001,
+        "DIFF": 200.00000000000003
+      },
+      "2026-01-16": {
+        "CBSB-CIH": 2300.55,
+        "TOTAL_1": 2300.55,
+        "col_D": null,
+        "TRXN AMT (MBB)": 1900.95,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 249.6,
+        "MBB MERCHANT FEE": 33.77,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 2.5,
+        "TOTAL_2": 2114.28,
+        "DIFF": 150.00000000000014
+      },
+      "2026-01-17": {
+        "CBSB-CIH": 1716.2,
+        "TOTAL_1": 1716.2,
+        "col_D": null,
+        "TRXN AMT (MBB)": 1521.4,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 0,
+        "MBB MERCHANT FEE": 20.68,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 0,
+        "TOTAL_2": 1500.72,
+        "DIFF": 194.79999999999995
+      },
+      "2026-01-18": {
+        "CBSB-CIH": 2019.8999999999999,
+        "TOTAL_1": 2019.8999999999999,
+        "col_D": null,
+        "TRXN AMT (MBB)": 1762.1000000000001,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 202.6,
+        "MBB MERCHANT FEE": 21.76,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 2.0300000000000002,
+        "TOTAL_2": 1940.91,
+        "DIFF": 55.19999999999973
+      },
+      "2026-01-19": {
+        "CBSB-CIH": 1367.95,
+        "TOTAL_1": 1367.95,
+        "col_D": null,
+        "TRXN AMT (MBB)": 1117.65,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 100.3,
+        "MBB MERCHANT FEE": 9.67,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 1,
+        "TOTAL_2": 1207.28,
+        "DIFF": 149.99999999999994
+      },
+      "2026-01-20": {
+        "CBSB-CIH": 527.3499999999999,
+        "TOTAL_1": 527.3499999999999,
+        "col_D": null,
+        "TRXN AMT (MBB)": 299.9,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 52.45,
+        "MBB MERCHANT FEE": 6.04,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 0.52,
+        "TOTAL_2": 345.78999999999996,
+        "DIFF": 174.99999999999994
+      },
+      "2026-01-21": {
+        "CBSB-CIH": 1390.2499999999998,
+        "TOTAL_1": 1390.2499999999998,
+        "col_D": null,
+        "TRXN AMT (MBB)": 1150.65,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 39.6,
+        "MBB MERCHANT FEE": 17.04,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 0.4,
+        "TOTAL_2": 1172.81,
+        "DIFF": 199.9999999999997
+      },
+      "2026-01-22": {
+        "CBSB-CIH": 1219.5,
+        "TOTAL_1": 1219.5,
+        "col_D": null,
+        "TRXN AMT (MBB)": 944.5,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 0,
+        "MBB MERCHANT FEE": 8.7,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 0,
+        "TOTAL_2": 935.8,
+        "DIFF": 275
+      },
+      "2026-01-23": {
+        "CBSB-CIH": 1334.8999999999999,
+        "TOTAL_1": 1334.8999999999999,
+        "col_D": null,
+        "TRXN AMT (MBB)": 998.3000000000001,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 141.6,
+        "MBB MERCHANT FEE": 14.930000000000001,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 1.42,
+        "TOTAL_2": 1123.55,
+        "DIFF": 194.9999999999998
+      },
+      "2026-01-24": {
+        "CBSB-CIH": 804.5999999999999,
+        "TOTAL_1": 804.5999999999999,
+        "col_D": null,
+        "TRXN AMT (MBB)": 507.4,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 242.20000000000002,
+        "MBB MERCHANT FEE": 6.26,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 2.42,
+        "TOTAL_2": 740.9200000000001,
+        "DIFF": 54.999999999999915
+      },
+      "2026-01-25": {
+        "CBSB-CIH": 1621,
+        "TOTAL_1": 1621,
+        "col_D": null,
+        "TRXN AMT (MBB)": 1621,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 0,
+        "MBB MERCHANT FEE": 18.86,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 0,
+        "TOTAL_2": 1602.14,
+        "DIFF": 0
+      },
+      "2026-01-26": {
+        "CBSB-CIH": 852.8,
+        "TOTAL_1": 852.8,
+        "col_D": null,
+        "TRXN AMT (MBB)": 522,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 30.8,
+        "MBB MERCHANT FEE": 7.75,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 0.31,
+        "TOTAL_2": 544.74,
+        "DIFF": 299.99999999999994
+      },
+      "2026-01-27": {
+        "CBSB-CIH": 1663.1000000000001,
+        "TOTAL_1": 1663.1000000000001,
+        "col_D": null,
+        "TRXN AMT (MBB)": 1223.7,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 114.4,
+        "MBB MERCHANT FEE": 18.38,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 1.14,
+        "TOTAL_2": 1318.58,
+        "DIFF": 325.0000000000001
+      },
+      "2026-01-28": {
+        "CBSB-CIH": 1609.6499999999999,
+        "TOTAL_1": 1609.6499999999999,
+        "col_D": null,
+        "TRXN AMT (MBB)": 1150.45,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 134.2,
+        "MBB MERCHANT FEE": 19.15,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 1.34,
+        "TOTAL_2": 1264.16,
+        "DIFF": 324.99999999999983
+      },
+      "2026-01-29": {
+        "CBSB-CIH": 1880.25,
+        "TOTAL_1": 1880.25,
+        "col_D": null,
+        "TRXN AMT (MBB)": 1167.65,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 287.6,
+        "MBB MERCHANT FEE": 19.33,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 2.88,
+        "TOTAL_2": 1433.04,
+        "DIFF": 424.9999999999999
+      },
+      "2026-01-30": {
+        "CBSB-CIH": 1309.8999999999999,
+        "TOTAL_1": 1309.8999999999999,
+        "col_D": null,
+        "TRXN AMT (MBB)": 1179.4,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 30.8,
+        "MBB MERCHANT FEE": 18.060000000000002,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 0.31,
+        "TOTAL_2": 1191.8300000000002,
+        "DIFF": 99.69999999999978
+      },
+      "2026-01-31": {
+        "CBSB-CIH": 3236.8,
+        "TOTAL_1": 3236.8,
+        "col_D": null,
+        "TRXN AMT (MBB)": 2222.8,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 39,
+        "MBB MERCHANT FEE": 35.47,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 0.39,
+        "TOTAL_2": 2225.9400000000005,
+        "DIFF": 975
+      },
+      "JAN'26": {
+        "CBSB-CIH": 45040.05000000001,
+        "TOTAL_1": 45040.05000000001,
+        "col_D": 0,
+        "TRXN AMT (MBB)": 36622.35000000001,
+        "TRXN AMT (GHL)": 0,
+        "TRXN AMT (SINOPAY)": 3455.999999999999,
+        "MBB MERCHANT FEE": 536.99,
+        "MERCHANT FEES 2": 0,
+        "SINOPAY MERCHANT FEE": 34.580000000000005,
+        "TOTAL_2": 39506.780000000006,
+        "DIFF": 4961.699999999999
+      },
+      "2026-02-01": {
+        "CBSB-CIH": 2273.9,
+        "TOTAL_1": 2273.9,
+        "col_D": null,
+        "TRXN AMT (MBB)": 1728.9,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 240,
+        "MBB MERCHANT FEE": 21.43,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 2.4,
+        "TOTAL_2": 1945.07,
+        "DIFF": 305
+      },
+      "2026-02-02": {
+        "CBSB-CIH": 1392.4,
+        "TOTAL_1": 1392.4,
+        "col_D": null,
+        "TRXN AMT (MBB)": 722.5999999999999,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 0,
+        "MBB MERCHANT FEE": 9.3,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 0,
+        "TOTAL_2": 713.3,
+        "DIFF": 669.8000000000002
+      },
+      "2026-02-03": {
+        "CBSB-CIH": 1072.4499999999998,
+        "TOTAL_1": 1072.4499999999998,
+        "col_D": null,
+        "TRXN AMT (MBB)": 897.4499999999999,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 39.6,
+        "MBB MERCHANT FEE": 13.08,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 0.4,
+        "TOTAL_2": 923.5699999999999,
+        "DIFF": 135.3999999999999
+      },
+      "2026-02-04": {
+        "CBSB-CIH": 1097.6,
+        "TOTAL_1": 1097.6,
+        "col_D": null,
+        "TRXN AMT (MBB)": 652.8000000000001,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 83.6,
+        "MBB MERCHANT FEE": 8.59,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 0.84,
+        "TOTAL_2": 726.97,
+        "DIFF": 361.1999999999998
+      },
+      "2026-02-05": {
+        "CBSB-CIH": 2277.05,
+        "TOTAL_1": 2277.05,
+        "col_D": null,
+        "TRXN AMT (MBB)": 2853.7999999999997,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 2580.5,
+        "MBB MERCHANT FEE": 45.26,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 25.799999999999997,
+        "TOTAL_2": 5363.239999999999,
+        "DIFF": -3157.2499999999995
+      },
+      "2026-02-06": {
+        "CBSB-CIH": 2051.1,
+        "TOTAL_1": 2051.1,
+        "col_D": null,
+        "TRXN AMT (MBB)": 1448.9,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 598.4,
+        "MBB MERCHANT FEE": 25.599999999999998,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 5.98,
+        "TOTAL_2": 2015.7200000000003,
+        "DIFF": 3.799999999999841
+      },
+      "2026-02-07": {
+        "CBSB-CIH": 1516.9,
+        "TOTAL_1": 1516.9,
+        "col_D": null,
+        "TRXN AMT (MBB)": 1073.4,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 387,
+        "MBB MERCHANT FEE": 13.58,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 3.88,
+        "TOTAL_2": 1442.94,
+        "DIFF": 56.5
+      },
+      "2026-02-08": {
+        "CBSB-CIH": 2140.8999999999996,
+        "TOTAL_1": 2140.8999999999996,
+        "col_D": null,
+        "TRXN AMT (MBB)": 1493.6999999999998,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 224.4,
+        "MBB MERCHANT FEE": 25.560000000000002,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 2.24,
+        "TOTAL_2": 1690.3,
+        "DIFF": 422.79999999999984
+      },
+      "2026-02-09": {
+        "CBSB-CIH": 3213.1,
+        "TOTAL_1": 3213.1,
+        "col_D": null,
+        "TRXN AMT (MBB)": 2904.6,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 317,
+        "MBB MERCHANT FEE": 44.14,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 3.18,
+        "TOTAL_2": 3174.28,
+        "DIFF": -8.5
+      },
+      "2026-02-10": {
+        "CBSB-CIH": 2790.3,
+        "TOTAL_1": 2790.3,
+        "col_D": null,
+        "TRXN AMT (MBB)": 1593.5,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 206.8,
+        "MBB MERCHANT FEE": 23.19,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 2.06,
+        "TOTAL_2": 1775.05,
+        "DIFF": 990.0000000000002
+      },
+      "2026-02-11": {
+        "CBSB-CIH": 1770.8,
+        "TOTAL_1": 1770.8,
+        "col_D": null,
+        "TRXN AMT (MBB)": 2570.2,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 1803.2,
+        "MBB MERCHANT FEE": 29.35,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 18.04,
+        "TOTAL_2": 4326.009999999999,
+        "DIFF": -2602.6
+      },
+      "2026-02-12": {
+        "CBSB-CIH": 2303.5,
+        "TOTAL_1": 2303.5,
+        "col_D": null,
+        "TRXN AMT (MBB)": 1409.6,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 703.8,
+        "MBB MERCHANT FEE": 19.2,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 7.04,
+        "TOTAL_2": 2087.16,
+        "DIFF": 190.10000000000014
+      },
+      "2026-02-13": {
+        "CBSB-CIH": 2728.8,
+        "TOTAL_1": 2728.8,
+        "col_D": null,
+        "TRXN AMT (MBB)": 1631.1999999999998,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 923.2,
+        "MBB MERCHANT FEE": 23.35,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 9.24,
+        "TOTAL_2": 2521.81,
+        "DIFF": 174.40000000000032
+      },
+      "2026-02-14": {
+        "CBSB-CIH": 2985.2999999999997,
+        "TOTAL_1": 2985.2999999999997,
+        "col_D": null,
+        "TRXN AMT (MBB)": 2155.1,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 292.4,
+        "MBB MERCHANT FEE": 28.55,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 2.92,
+        "TOTAL_2": 2416.0299999999997,
+        "DIFF": 537.7999999999998
+      },
+      "2026-02-15": {
+        "CBSB-CIH": 2129.7,
+        "TOTAL_1": 2129.7,
+        "col_D": null,
+        "TRXN AMT (MBB)": 1265.8999999999999,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 476,
+        "MBB MERCHANT FEE": 17.16,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 4.76,
+        "TOTAL_2": 1719.9799999999998,
+        "DIFF": 387.79999999999995
+      },
+      "2026-02-16": {
+        "CBSB-CIH": 1339.1000000000001,
+        "TOTAL_1": 1339.1000000000001,
+        "col_D": null,
+        "TRXN AMT (MBB)": 1147.3000000000002,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 159.2,
+        "MBB MERCHANT FEE": 15.97,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 1.6,
+        "TOTAL_2": 1288.9300000000003,
+        "DIFF": 32.599999999999966
+      },
+      "2026-02-17": {
+        "CBSB-CIH": 2835.8999999999996,
+        "TOTAL_1": 2835.8999999999996,
+        "col_D": null,
+        "TRXN AMT (MBB)": 1382.1999999999998,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 357.4,
+        "MBB MERCHANT FEE": 15.41,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 3.58,
+        "TOTAL_2": 1720.61,
+        "DIFF": 1096.2999999999997
+      },
+      "2026-02-18": {
+        "CBSB-CIH": 2633.2,
+        "TOTAL_1": 2633.2,
+        "col_D": null,
+        "TRXN AMT (MBB)": 1867.4,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 83.6,
+        "MBB MERCHANT FEE": 24.69,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 0.84,
+        "TOTAL_2": 1925.47,
+        "DIFF": 682.1999999999997
+      },
+      "2026-02-19": {
+        "CBSB-CIH": 2744.7,
+        "TOTAL_1": 2744.7,
+        "col_D": null,
+        "TRXN AMT (MBB)": 800.2,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 442,
+        "MBB MERCHANT FEE": 14.25,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 4.42,
+        "TOTAL_2": 1223.53,
+        "DIFF": 1502.4999999999998
+      },
+      "2026-02-20": {
+        "CBSB-CIH": 1944.6,
+        "TOTAL_1": 1944.6,
+        "col_D": null,
+        "TRXN AMT (MBB)": 1161.6000000000001,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 2464,
+        "MBB MERCHANT FEE": 15.75,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 24.64,
+        "TOTAL_2": 3585.2100000000005,
+        "DIFF": -1681.0000000000002
+      },
+      "2026-02-21": {
+        "CBSB-CIH": 1718.7,
+        "TOTAL_1": 1718.7,
+        "col_D": null,
+        "TRXN AMT (MBB)": 768.8,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 0,
+        "MBB MERCHANT FEE": 13.03,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 0,
+        "TOTAL_2": 755.77,
+        "DIFF": 949.9000000000001
+      },
+      "2026-02-22": {
+        "CBSB-CIH": 2146.6,
+        "TOTAL_1": 2146.6,
+        "col_D": null,
+        "TRXN AMT (MBB)": 1444,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 260,
+        "MBB MERCHANT FEE": 25.55,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 2.6,
+        "TOTAL_2": 1675.8500000000001,
+        "DIFF": 442.5999999999999
+      },
+      "2026-02-23": {
+        "CBSB-CIH": 749.1,
+        "TOTAL_1": 749.1,
+        "col_D": null,
+        "TRXN AMT (MBB)": 465.5,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 268.4,
+        "MBB MERCHANT FEE": 6.16,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 2.7,
+        "TOTAL_2": 725.04,
+        "DIFF": 15.200000000000045
+      },
+      "2026-02-24": {
+        "CBSB-CIH": 2627.2,
+        "TOTAL_1": 2627.2,
+        "col_D": null,
+        "TRXN AMT (MBB)": 623.9,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 1089,
+        "MBB MERCHANT FEE": 5.78,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 10.9,
+        "TOTAL_2": 1696.22,
+        "DIFF": 914.2999999999997
+      },
+      "2026-02-25": {
+        "CBSB-CIH": 992.4,
+        "TOTAL_1": 992.4,
+        "col_D": null,
+        "TRXN AMT (MBB)": 562.1,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 160.6,
+        "MBB MERCHANT FEE": 8.33,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 1.6,
+        "TOTAL_2": 712.77,
+        "DIFF": 269.69999999999993
+      },
+      "2026-02-26": {
+        "CBSB-CIH": 1600.9999999999998,
+        "TOTAL_1": 1600.9999999999998,
+        "col_D": null,
+        "TRXN AMT (MBB)": 1303.4,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 145.2,
+        "MBB MERCHANT FEE": 16.44,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 1.46,
+        "TOTAL_2": 1430.7,
+        "DIFF": 152.3999999999997
+      },
+      "2026-02-27": {
+        "CBSB-CIH": 680.6,
+        "TOTAL_1": 680.6,
+        "col_D": null,
+        "TRXN AMT (MBB)": 620.8,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 119.6,
+        "MBB MERCHANT FEE": 10.190000000000001,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 1.2,
+        "TOTAL_2": 729.0099999999999,
+        "DIFF": -59.799999999999926
+      },
+      "2026-02-28": {
+        "CBSB-CIH": 1536.2,
+        "TOTAL_1": 1536.2,
+        "col_D": null,
+        "TRXN AMT (MBB)": 825.8000000000001,
+        "TRXN AMT (GHL)": null,
+        "TRXN AMT (SINOPAY)": 272.8,
+        "MBB MERCHANT FEE": 14.78,
+        "MERCHANT FEES 2": null,
+        "SINOPAY MERCHANT FEE": 2.72,
+        "TOTAL_2": 1081.1000000000001,
+        "DIFF": 437.59999999999997
+      },
+      "FEB'26": {
+        "CBSB-CIH": 55293.09999999998,
+        "TOTAL_1": 55293.09999999998,
+        "col_D": 0,
+        "TRXN AMT (MBB)": 37374.65,
+        "TRXN AMT (GHL)": 0,
+        "TRXN AMT (SINOPAY)": 14697.7,
+        "MBB MERCHANT FEE": 533.6700000000001,
+        "MERCHANT FEES 2": 0,
+        "SINOPAY MERCHANT FEE": 147.04,
+        "TOTAL_2": 51391.63999999999,
+        "DIFF": 3220.7499999999995
+      }
+    },
+    "SINOPAY MERCHANT STATEMENT": {
+      "2026-01-01": {
+        "ALIPAY - WALLET": {
+          "Amount #1": 38,
+          "Amount #2": 0.38,
+          "Amount #3": 37.62
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 144,
+          "Amount #2": 1.44,
+          "Amount #3": 142.56
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-01-02": {
+        "ALIPAY - WALLET": {
+          "Amount #1": 36,
+          "Amount #2": 0.36,
+          "Amount #3": 35.64
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-01-03": {
+        "ALIPAY - WALLET": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 151.4,
+          "Amount #2": 1.51,
+          "Amount #3": 149.89000000000001
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-01-04": {
+        "ALIPAY - WALLET": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 18,
+          "Amount #2": 0.18,
+          "Amount #3": 17.82
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-01-05": {
+        "ALIPAY - WALLET": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 28,
+          "Amount #2": 0.28,
+          "Amount #3": 27.72
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-01-06": {
+        "ALIPAY - WALLET": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-01-07": {
+        "ALIPAY - WALLET": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 128.6,
+          "Amount #2": 1.29,
+          "Amount #3": 127.30999999999999
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-01-08": {
+        "ALIPAY - WALLET": {
+          "Amount #1": 267,
+          "Amount #2": 2.67,
+          "Amount #3": 264.33
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 20,
+          "Amount #2": 0.2,
+          "Amount #3": 19.8
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-01-09": {
+        "ALIPAY - WALLET": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 305.9,
+          "Amount #2": 3.06,
+          "Amount #3": 302.84
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": 55.45,
+          "Amount #2": 0.55,
+          "Amount #3": 54.900000000000006
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-01-10": {
+        "ALIPAY - WALLET": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 72.6,
+          "Amount #2": 0.73,
+          "Amount #3": 71.86999999999999
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-01-11": {
+        "ALIPAY - WALLET": {
+          "Amount #1": 41.8,
+          "Amount #2": 0.42,
+          "Amount #3": 41.379999999999995
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 173.8,
+          "Amount #2": 1.74,
+          "Amount #3": 172.06
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-01-12": {
+        "ALIPAY - WALLET": {
+          "Amount #1": 100,
+          "Amount #2": 1,
+          "Amount #3": 99
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-01-13": {
+        "ALIPAY - WALLET": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 39.6,
+          "Amount #2": 0.4,
+          "Amount #3": 39.2
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-01-14": {
+        "ALIPAY - WALLET": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 34.1,
+          "Amount #2": 0.34,
+          "Amount #3": 33.76
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-01-15": {
+        "ALIPAY - WALLET": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 136.6,
+          "Amount #2": 1.37,
+          "Amount #3": 135.23
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-01-16": {
+        "ALIPAY - WALLET": {
+          "Amount #1": 100,
+          "Amount #2": 1,
+          "Amount #3": 99
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 149.6,
+          "Amount #2": 1.5,
+          "Amount #3": 148.1
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-01-17": {
+        "ALIPAY - WALLET": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-01-18": {
+        "ALIPAY - WALLET": {
+          "Amount #1": 94.8,
+          "Amount #2": 0.95,
+          "Amount #3": 93.85
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 107.8,
+          "Amount #2": 1.08,
+          "Amount #3": 106.72
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-01-19": {
+        "ALIPAY - WALLET": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 100.3,
+          "Amount #2": 1,
+          "Amount #3": 99.3
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-01-20": {
+        "ALIPAY - WALLET": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 52.45,
+          "Amount #2": 0.52,
+          "Amount #3": 51.93
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-01-21": {
+        "ALIPAY - WALLET": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 39.6,
+          "Amount #2": 0.4,
+          "Amount #3": 39.2
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-01-22": {
+        "ALIPAY - WALLET": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-01-23": {
+        "ALIPAY - WALLET": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 141.6,
+          "Amount #2": 1.42,
+          "Amount #3": 140.18
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-01-24": {
+        "ALIPAY - WALLET": {
+          "Amount #1": 20,
+          "Amount #2": 0.2,
+          "Amount #3": 19.8
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 191.4,
+          "Amount #2": 1.91,
+          "Amount #3": 189.49
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": 30.8,
+          "Amount #2": 0.31,
+          "Amount #3": 30.490000000000002
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-01-25": {
+        "ALIPAY - WALLET": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-01-26": {
+        "ALIPAY - WALLET": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 30.8,
+          "Amount #2": 0.31,
+          "Amount #3": 30.490000000000002
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-01-27": {
+        "ALIPAY - WALLET": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 114.4,
+          "Amount #2": 1.14,
+          "Amount #3": 113.26
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-01-28": {
+        "ALIPAY - WALLET": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 134.2,
+          "Amount #2": 1.34,
+          "Amount #3": 132.85999999999999
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-01-29": {
+        "ALIPAY - WALLET": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 287.6,
+          "Amount #2": 2.88,
+          "Amount #3": 284.72
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-01-30": {
+        "ALIPAY - WALLET": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 30.8,
+          "Amount #2": 0.31,
+          "Amount #3": 30.490000000000002
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-01-31": {
+        "ALIPAY - WALLET": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 39,
+          "Amount #2": 0.39,
+          "Amount #3": 38.61
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-02-01": {
+        "ALIPAY - WALLET": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 120,
+          "Amount #2": 1.2,
+          "Amount #3": 118.8
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": 120,
+          "Amount #2": 1.2,
+          "Amount #3": 118.8
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-02-02": {
+        "ALIPAY - WALLET": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": 0,
+          "Amount #2": 0,
+          "Amount #3": 0
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-02-03": {
+        "ALIPAY - WALLET": {
+          "Amount #1": 19.8,
+          "Amount #2": 0.2,
+          "Amount #3": 19.6
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": 19.8,
+          "Amount #2": 0.2,
+          "Amount #3": 19.6
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-02-04": {
+        "ALIPAY - WALLET": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 41.8,
+          "Amount #2": 0.42,
+          "Amount #3": 41.379999999999995
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": 41.8,
+          "Amount #2": 0.42,
+          "Amount #3": 41.379999999999995
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-02-05": {
+        "ALIPAY - WALLET": {
+          "Amount #1": 253,
+          "Amount #2": 2.53,
+          "Amount #3": 250.47
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 1037.25,
+          "Amount #2": 10.37,
+          "Amount #3": 1026.88
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": 1290.25,
+          "Amount #2": 12.899999999999999,
+          "Amount #3": 1277.3500000000001
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-02-06": {
+        "ALIPAY - WALLET": {
+          "Amount #1": 22,
+          "Amount #2": 0.22,
+          "Amount #3": 21.78
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 277.2,
+          "Amount #2": 2.77,
+          "Amount #3": 274.43
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": 299.2,
+          "Amount #2": 2.99,
+          "Amount #3": 296.21000000000004
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-02-07": {
+        "ALIPAY - WALLET": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 193.5,
+          "Amount #2": 1.94,
+          "Amount #3": 191.56
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": 193.5,
+          "Amount #2": 1.94,
+          "Amount #3": 191.56
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-02-08": {
+        "ALIPAY - WALLET": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 112.2,
+          "Amount #2": 1.12,
+          "Amount #3": 111.08
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": 112.2,
+          "Amount #2": 1.12,
+          "Amount #3": 111.08
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-02-09": {
+        "ALIPAY - WALLET": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 158.5,
+          "Amount #2": 1.59,
+          "Amount #3": 156.91
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": 158.5,
+          "Amount #2": 1.59,
+          "Amount #3": 156.91
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-02-10": {
+        "ALIPAY - WALLET": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 103.4,
+          "Amount #2": 1.03,
+          "Amount #3": 102.37
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": 103.4,
+          "Amount #2": 1.03,
+          "Amount #3": 102.37
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-02-11": {
+        "ALIPAY - WALLET": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 901.6,
+          "Amount #2": 9.02,
+          "Amount #3": 892.58
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": 901.6,
+          "Amount #2": 9.02,
+          "Amount #3": 892.58
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-02-12": {
+        "ALIPAY - WALLET": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 351.9,
+          "Amount #2": 3.52,
+          "Amount #3": 348.38
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": 351.9,
+          "Amount #2": 3.52,
+          "Amount #3": 348.38
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-02-13": {
+        "ALIPAY - WALLET": {
+          "Amount #1": 192,
+          "Amount #2": 1.92,
+          "Amount #3": 190.08
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 144.6,
+          "Amount #2": 1.45,
+          "Amount #3": 143.15
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": 125,
+          "Amount #2": 1.25,
+          "Amount #3": 123.75
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": 461.6,
+          "Amount #2": 4.62,
+          "Amount #3": 456.98
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-02-14": {
+        "ALIPAY - WALLET": {
+          "Amount #1": 40,
+          "Amount #2": 0.4,
+          "Amount #3": 39.6
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 106.2,
+          "Amount #2": 1.06,
+          "Amount #3": 105.14
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": 146.2,
+          "Amount #2": 1.46,
+          "Amount #3": 144.74
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-02-15": {
+        "ALIPAY - WALLET": {
+          "Amount #1": 10,
+          "Amount #2": 0.1,
+          "Amount #3": 9.9
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 228,
+          "Amount #2": 2.28,
+          "Amount #3": 225.72
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": 238,
+          "Amount #2": 2.38,
+          "Amount #3": 235.62
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-02-16": {
+        "ALIPAY - WALLET": {
+          "Amount #1": 37.8,
+          "Amount #2": 0.38,
+          "Amount #3": 37.419999999999995
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 41.8,
+          "Amount #2": 0.42,
+          "Amount #3": 41.379999999999995
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": 79.6,
+          "Amount #2": 0.8,
+          "Amount #3": 78.79999999999998
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-02-17": {
+        "ALIPAY - WALLET": {
+          "Amount #1": 50,
+          "Amount #2": 0.5,
+          "Amount #3": 49.5
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 128.7,
+          "Amount #2": 1.29,
+          "Amount #3": 127.40999999999998
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": 178.7,
+          "Amount #2": 1.79,
+          "Amount #3": 176.90999999999997
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-02-18": {
+        "ALIPAY - WALLET": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 41.8,
+          "Amount #2": 0.42,
+          "Amount #3": 41.379999999999995
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": 41.8,
+          "Amount #2": 0.42,
+          "Amount #3": 41.379999999999995
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-02-19": {
+        "ALIPAY - WALLET": {
+          "Amount #1": 100,
+          "Amount #2": 1,
+          "Amount #3": 99
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 121,
+          "Amount #2": 1.21,
+          "Amount #3": 119.79
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": 221,
+          "Amount #2": 2.21,
+          "Amount #3": 218.79000000000002
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-02-20": {
+        "ALIPAY - WALLET": {
+          "Amount #1": 1174,
+          "Amount #2": 11.74,
+          "Amount #3": 1162.26
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 58,
+          "Amount #2": 0.58,
+          "Amount #3": 57.42
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": 1232,
+          "Amount #2": 12.32,
+          "Amount #3": 1219.68
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-02-21": {
+        "ALIPAY - WALLET": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": 0,
+          "Amount #2": 0,
+          "Amount #3": 0
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-02-22": {
+        "ALIPAY - WALLET": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 130,
+          "Amount #2": 1.3,
+          "Amount #3": 128.7
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": 130,
+          "Amount #2": 1.3,
+          "Amount #3": 128.7
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-02-23": {
+        "ALIPAY - WALLET": {
+          "Amount #1": 72.6,
+          "Amount #2": 0.73,
+          "Amount #3": 71.86999999999999
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 61.6,
+          "Amount #2": 0.62,
+          "Amount #3": 60.980000000000004
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": 134.2,
+          "Amount #2": 1.35,
+          "Amount #3": 132.85
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-02-24": {
+        "ALIPAY - WALLET": {
+          "Amount #1": 22,
+          "Amount #2": 0.22,
+          "Amount #3": 21.78
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 522.5,
+          "Amount #2": 5.23,
+          "Amount #3": 517.27
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": 544.5,
+          "Amount #2": 5.45,
+          "Amount #3": 539.05
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-02-25": {
+        "ALIPAY - WALLET": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 80.3,
+          "Amount #2": 0.8,
+          "Amount #3": 79.5
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": 80.3,
+          "Amount #2": 0.8,
+          "Amount #3": 79.5
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-02-26": {
+        "ALIPAY - WALLET": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 72.6,
+          "Amount #2": 0.73,
+          "Amount #3": 71.86999999999999
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": 72.6,
+          "Amount #2": 0.73,
+          "Amount #3": 71.86999999999999
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-02-27": {
+        "ALIPAY - WALLET": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 59.8,
+          "Amount #2": 0.6,
+          "Amount #3": 59.199999999999996
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": 59.8,
+          "Amount #2": 0.6,
+          "Amount #3": 59.199999999999996
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-02-28": {
+        "ALIPAY - WALLET": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": 0
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 136.4,
+          "Amount #2": 1.36,
+          "Amount #3": 135.04
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": 136.4,
+          "Amount #2": 1.36,
+          "Amount #3": 135.04
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-03-01": {
+        "ALIPAY - WALLET": {
+          "Amount #1": 1993.1999999999998,
+          "Amount #2": 19.94,
+          "Amount #3": 1973.26
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": 5230.6500000000015,
+          "Amount #2": 52.33,
+          "Amount #3": 5178.319999999999
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-03-02": {
+        "ALIPAY - WALLET": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": 7348.85,
+          "Amount #2": 73.52,
+          "Amount #3": 7275.33
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      },
+      "2026-03-03": {
+        "ALIPAY - WALLET": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "TnG-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "UPI (Customer QR)-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "WeChat(Crossborder)-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "GrabPay-eWallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "Alipay+ - Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        },
+        "Boost-Wallet (EDC)": {
+          "Amount #1": null,
+          "Amount #2": null,
+          "Amount #3": null
+        }
+      }
+    }
+  }
+}

@@ -48,11 +48,21 @@ class CellStore:
     (Excel blanks every cell but the anchor) — they'd never qualify as a
     "populated cell", but their membership is still a real structural fact about
     the sheet (which columns move together as one group), independent of whether
-    any of them happen to carry data. See ADR 1.4 / P-32."""
+    any of them happen to carry data. See ADR 1.4 / P-32.
+
+    `hidden_rows`/`hidden_cols`: row numbers / column letters the sheet's author
+    hid (Excel's row/column hide, not a filter) — informational only for now, not
+    acted on anywhere downstream. Captured because "hidden" is a real structural
+    fact from the file (often means "supporting detail the author collapsed away,
+    not part of the intended visible report") that would otherwise be invisible:
+    openpyxl still returns a hidden cell's value like any other, so `cells` alone
+    can't tell a reader which rows/columns were actually meant to be seen."""
 
     sheet: str
     cells: dict[str, Cell] = field(default_factory=dict)
     merges: dict[str, str] = field(default_factory=dict)
+    hidden_rows: list[int] = field(default_factory=list)
+    hidden_cols: list[str] = field(default_factory=list)
 
     def get(self, address: str) -> Optional[Cell]:
         return self.cells.get(address)

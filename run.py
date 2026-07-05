@@ -10,6 +10,14 @@
 Edit run-config.txt for the common case; CLI flags override it. A stage you don't
 run is read back from its own last tests/output/r_<name>/ on disk, so you can
 re-run just p2b after tweaking p2a's output, etc.
+
+p1a is a standalone comparison stage, not a link in the p1->p2a->p2b chain: it
+re-runs sheet extraction through the truncated-raw-snapshot experiment (see
+backend/p1-sheet-extractor/sheet_extractor/part2_snapshot.py — deliberately crosses
+the ADR 1.2/1.3 "AI never sees a value" boundary) and writes to
+backend/p1-sheet-extractor/tests/output_snapshot/, never touching p1's own output,
+so `process = p1,p1a` lets you diff the two Part 2 strategies on the same file.
+p2a/p2b always read from p1's (not p1a's) output.
 """
 
 from __future__ import annotations
@@ -35,7 +43,7 @@ from sheet_extractor.env import load_env  # noqa: E402
 from shape_board import pipeline as p2a_pipeline  # noqa: E402
 from categorize import pipeline as p2b_pipeline  # noqa: E402
 
-STAGES = ("p1", "p2a", "p2b")
+STAGES = ("p1", "p1a", "p2a", "p2b")
 
 
 def read_config() -> dict:
@@ -57,10 +65,29 @@ def resolve_file(name: str) -> Path:
     return p if p.exists() or p.is_absolute() or len(p.parts) > 1 else INPUT / name
 
 
+def _print_sheet_summary(sheets: list[dict]) -> None:
+    for s in sheets:
+        status = s.get("status")
+        line = f"  [{status}] {s['sheet']}"
+        if status == "ok":
+            tables = s.get("tables") or []
+            nrows = sum(len(t["rows"]) for t in tables)
+            warns = sum(len(t.get("warnings", [])) for t in tables)
+            line += f" — {len(tables)} table(s), {nrows} row(s), {warns} warning(s)"
+        elif status == "refused":
+            line += f" — {s.get('reason')}"
+        elif status == "error":
+            line += f" — {s.get('error')}"
+        print(line)
+
+
 def resolve_process(raw: str) -> list[str]:
     raw = (raw or "all").strip().lower()
     if raw == "all":
-        return list(STAGES)
+        # p1a is a standalone experiment that sends real cell values to the LLM
+        # (see part2_snapshot.py) — never on by default, only via an explicit
+        # `process = p1a` / `p1,p1a`.
+        return [s for s in STAGES if s != "p1a"]
     requested = {p.strip() for p in raw.split(",") if p.strip()}
     unknown = requested - set(STAGES)
     if unknown:
@@ -90,6 +117,7 @@ def main(argv=None) -> int:
 
     if args.list:
         for label, out_dir in (("p1", P1_DIR / "tests" / "output"),
+                               ("p1a", P1_DIR / "tests" / "output_snapshot"),
                                ("p2a", P2A_DIR / "tests" / "output"),
                                ("p2b", P2B_DIR / "tests" / "output")):
             results = sorted(p.name for p in out_dir.glob("r_*") if p.is_dir()) if out_dir.exists() else []
@@ -132,21 +160,27 @@ def main(argv=None) -> int:
         record = p1_pipeline.extract_file(str(path), backend=backend, sheets=sheets,
                                           formatted=args.formatted)
         print(f"[p1] {record['file']}  ({record['backend']} backend)")
-        for s in record["sheets"]:
-            status = s.get("status")
-            line = f"  [{status}] {s['sheet']}"
-            if status == "ok":
-                tables = s.get("tables") or []
-                nrows = sum(len(t["rows"]) for t in tables)
-                warns = sum(len(t.get("warnings", [])) for t in tables)
-                line += f" — {len(tables)} table(s), {nrows} row(s), {warns} warning(s)"
-            elif status == "refused":
-                line += f" — {s.get('reason')}"
-            elif status == "error":
-                line += f" — {s.get('error')}"
-            print(line)
+        _print_sheet_summary(record["sheets"])
         print(f"[p1] saved: backend/p1-sheet-extractor/tests/output/{record['out_dir']}/")
         p1_out_dir = P1_DIR / "tests" / "output" / record["out_dir"]
+
+    # ---- p1a — truncated raw-snapshot experiment (standalone, see part2_snapshot.py) --
+    if "p1a" in processes:
+        if not file:
+            ap.error("no file: pass one, or set `file =` in run-config.txt")
+        path = resolve_file(file)
+        if not path.exists():
+            print(f"file not found: {path}", file=sys.stderr)
+            return 2
+        if backend not in ("ai", "openai"):
+            ap.error("p1a (snapshot experiment) needs backend ai or openai — "
+                     "heuristic has no LLM to map real values against")
+        snap_backend = "snapshot-openai" if backend == "openai" else "snapshot"
+        record = p1_pipeline.extract_file(str(path), backend=snap_backend, sheets=sheets,
+                                          formatted=args.formatted)
+        print(f"[p1a] {record['file']}  ({record['backend']} backend, EXPERIMENTAL)")
+        _print_sheet_summary(record["sheets"])
+        print(f"[p1a] saved: backend/p1-sheet-extractor/tests/output_snapshot/{record['out_dir']}/")
 
     if "p2a" in processes:
         if p1_out_dir is None or not (p1_out_dir / "4_clean.json").exists():

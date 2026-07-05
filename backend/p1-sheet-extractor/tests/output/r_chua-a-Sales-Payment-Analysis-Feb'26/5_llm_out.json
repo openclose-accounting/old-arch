@@ -1,0 +1,10 @@
+{
+  "file": "chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+  "path": "/Users/shannon.chu/Code/tax/input/chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+  "backend": "openai",
+  "created_at": "2026-07-05T22:08:29",
+  "phase": "5_llm_out",
+  "sheets": {
+    "Sheet1": "{\n  \"table_count\": 1,\n  \"tables\": [\n    {\n      \"title\": null,\n      \"ind_var\": {\n        \"header_cells\": [],\n        \"label\": null\n      },\n      \"de_vars\": [\n        {\n          \"header_cells\": [\"C7\"],\n          \"label\": \"Tender\"\n        },\n        {\n          \"header_cells\": [\"S7\"],\n          \"label\": \"Tender\"\n        }\n      ],\n      \"data_rows\": [\"B10\", \"B37\"],\n      \"confidence\": 0.95,\n      \"warnings\": [\n        \"The table uses multi-row, merged headers for value columns. Each merged anchor (e.g., C7, S7) is mapped as a single de_var; executor will expand to all spanned columns.\",\n        \"No clear title cell is present immediately above the data; titles in A1, A4, A5 are metadata/preamble.\",\n        \"ind_var header is absent; key column B is inferred from structure.\"\n      ]\n    }\n  ],\n  \"refused\": false,\n  \"refuse_reason\": null\n}"
+  }
+}

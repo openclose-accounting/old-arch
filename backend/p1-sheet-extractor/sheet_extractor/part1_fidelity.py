@@ -67,7 +67,11 @@ def read_sheet(path: str, sheet: str) -> CellStore:
     ws_fmla = wb_fmla[sheet]
 
     merges = _merged_anchor_map(ws_vals)
-    store = CellStore(sheet=sheet, merges=_merged_member_map(ws_vals))
+    hidden_rows = sorted(r for r, dim in ws_vals.row_dimensions.items() if dim.hidden)
+    hidden_cols = sorted((c for c, dim in ws_vals.column_dimensions.items() if dim.hidden),
+                        key=column_index_from_string)
+    store = CellStore(sheet=sheet, merges=_merged_member_map(ws_vals),
+                      hidden_rows=hidden_rows, hidden_cols=hidden_cols)
 
     for row in ws_vals.iter_rows():
         for c in row:

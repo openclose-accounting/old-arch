@@ -1,0 +1,3095 @@
+{
+  "file": "chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+  "path": "/Users/shannon.chu/Code/tax/input/chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+  "backend": "openai",
+  "created_at": "2026-07-05T22:08:29",
+  "phase": "3_result",
+  "log": [
+    "[22:08:27] (+  0.0s) [start] chua-a-Sales-Payment-Analysis-Feb'26.xlsx  (backend=openai)",
+    "[22:08:27] (+  0.0s) [Part 1] fidelity read (dual-pass openpyxl)\u2026",
+    "[22:08:27] (+  0.0s) [Part 1] read 1 sheet(s): Sheet1",
+    "[22:08:27] (+  0.0s) [Part 2] Sheet1: structural pre-pass (585 cells)",
+    "[22:08:27] (+  0.0s) [Part 2] Sheet1: relationship schema via 'openai' backend\u2026",
+    "[22:08:29] (+  2.4s) [Part 2] Sheet1: mapped 1 table(s)",
+    "[22:08:29] (+  2.4s) [Part 3] Sheet1: executing schema (copy + verify)\u2026",
+    "[22:08:29] (+  2.5s) [Part 3] Sheet1: done \u2014 31 row(s), 15 warning(s)",
+    "[22:08:29] (+  2.5s) [Part 4] projecting clean output\u2026",
+    "[22:08:29] (+  2.5s) [done] saved tests/output/r_chua-a-Sales-Payment-Analysis-Feb'26/ (phase files + llm i/o)"
+  ],
+  "sheets": [
+    {
+      "sheet": "Sheet1",
+      "status": "ok",
+      "tables": [
+        {
+          "table_title": null,
+          "ind_var_label": null,
+          "rows": [
+            {
+              "key": "AMEX-American Express",
+              "values": {
+                "Tender #1": {
+                  "value": "AMEX-American Express",
+                  "value_formatted": "AMEX-American Express",
+                  "source_cell": "C8"
+                },
+                "Tender #3": {
+                  "value": "CASH-Cash",
+                  "value_formatted": "CASH-Cash",
+                  "source_cell": "E8"
+                },
+                "Tender #5": {
+                  "value": "MASTER-Master",
+                  "value_formatted": "MASTER-Master",
+                  "source_cell": "G8"
+                },
+                "Tender #7": {
+                  "value": "MYDEBIT-MyDebit",
+                  "value_formatted": "MYDEBIT-MyDebit",
+                  "source_cell": "I8"
+                },
+                "Tender #9": {
+                  "value": "ONLINETRANSFER-Online Transfer",
+                  "value_formatted": "ONLINETRANSFER-Online Transfer",
+                  "source_cell": "K8"
+                },
+                "Tender #11": {
+                  "value": "TNG-Touch'N Go eWallet",
+                  "value_formatted": "TNG-Touch'N Go eWallet",
+                  "source_cell": "M8"
+                },
+                "Tender #13": {
+                  "value": "VISA-Visa",
+                  "value_formatted": "VISA-Visa",
+                  "source_cell": "O8"
+                },
+                "Tender #15": {
+                  "value": "CV50-RM50 Cash Voucher",
+                  "value_formatted": "CV50-RM50 Cash Voucher",
+                  "source_cell": "Q8"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B8"
+              }
+            },
+            {
+              "key": "Trans. Count",
+              "values": {
+                "Tender #1": {
+                  "value": "Trans. Count",
+                  "value_formatted": "Trans. Count",
+                  "source_cell": "C9"
+                },
+                "Tender #2": {
+                  "value": "Local Tender",
+                  "value_formatted": "Local Tender",
+                  "source_cell": "D9"
+                },
+                "Tender #3": {
+                  "value": "Trans. Count",
+                  "value_formatted": "Trans. Count",
+                  "source_cell": "E9"
+                },
+                "Tender #4": {
+                  "value": "Local Tender",
+                  "value_formatted": "Local Tender",
+                  "source_cell": "F9"
+                },
+                "Tender #5": {
+                  "value": "Trans. Count",
+                  "value_formatted": "Trans. Count",
+                  "source_cell": "G9"
+                },
+                "Tender #6": {
+                  "value": "Local Tender",
+                  "value_formatted": "Local Tender",
+                  "source_cell": "H9"
+                },
+                "Tender #7": {
+                  "value": "Trans. Count",
+                  "value_formatted": "Trans. Count",
+                  "source_cell": "I9"
+                },
+                "Tender #8": {
+                  "value": "Local Tender",
+                  "value_formatted": "Local Tender",
+                  "source_cell": "J9"
+                },
+                "Tender #9": {
+                  "value": "Trans. Count",
+                  "value_formatted": "Trans. Count",
+                  "source_cell": "K9"
+                },
+                "Tender #10": {
+                  "value": "Local Tender",
+                  "value_formatted": "Local Tender",
+                  "source_cell": "L9"
+                },
+                "Tender #11": {
+                  "value": "Trans. Count",
+                  "value_formatted": "Trans. Count",
+                  "source_cell": "M9"
+                },
+                "Tender #12": {
+                  "value": "Local Tender",
+                  "value_formatted": "Local Tender",
+                  "source_cell": "N9"
+                },
+                "Tender #13": {
+                  "value": "Trans. Count",
+                  "value_formatted": "Trans. Count",
+                  "source_cell": "O9"
+                },
+                "Tender #14": {
+                  "value": "Local Tender",
+                  "value_formatted": "Local Tender",
+                  "source_cell": "P9"
+                },
+                "Tender #15": {
+                  "value": "Trans. Count",
+                  "value_formatted": "Trans. Count",
+                  "source_cell": "Q9"
+                },
+                "Tender #16": {
+                  "value": "Local Tender",
+                  "value_formatted": "Local Tender",
+                  "source_cell": "R9"
+                },
+                "Tender": {
+                  "value": "Trans. Count",
+                  "value_formatted": "Trans. Count",
+                  "source_cell": "S9"
+                },
+                "col_T": {
+                  "value": "Local Tender",
+                  "value_formatted": "Local Tender",
+                  "source_cell": "T9"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B9"
+              }
+            },
+            {
+              "key": "1/2/2026",
+              "values": {
+                "Tender #1": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "C10"
+                },
+                "Tender #2": {
+                  "value": 116.6,
+                  "value_formatted": "117",
+                  "source_cell": "D10"
+                },
+                "Tender #3": {
+                  "value": 5,
+                  "value_formatted": "5",
+                  "source_cell": "E10"
+                },
+                "Tender #4": {
+                  "value": 280.2,
+                  "value_formatted": "280",
+                  "source_cell": "F10"
+                },
+                "Tender #5": {
+                  "value": 6,
+                  "value_formatted": "6",
+                  "source_cell": "G10"
+                },
+                "Tender #6": {
+                  "value": 677.2,
+                  "value_formatted": "677",
+                  "source_cell": "H10"
+                },
+                "Tender #7": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "I10"
+                },
+                "Tender #8": {
+                  "value": 106.4,
+                  "value_formatted": "106",
+                  "source_cell": "J10"
+                },
+                "Tender #9": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "K10"
+                },
+                "Tender #10": {
+                  "value": 425,
+                  "value_formatted": "425",
+                  "source_cell": "L10"
+                },
+                "Tender #11": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "M10"
+                },
+                "Tender #12": {
+                  "value": 120,
+                  "value_formatted": "120",
+                  "source_cell": "N10"
+                },
+                "Tender #13": {
+                  "value": 13,
+                  "value_formatted": "13",
+                  "source_cell": "O10"
+                },
+                "Tender #14": {
+                  "value": 828.7,
+                  "value_formatted": "829",
+                  "source_cell": "P10"
+                },
+                "Tender #15": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "Q10"
+                },
+                "Tender #16": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "R10"
+                },
+                "Tender": {
+                  "value": 30,
+                  "value_formatted": "30",
+                  "source_cell": "S10"
+                },
+                "col_T": {
+                  "value": 2554.1000000000004,
+                  "value_formatted": "2554",
+                  "source_cell": "T10"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B10"
+              }
+            },
+            {
+              "key": "2/2/2026",
+              "values": {
+                "Tender #1": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "C11"
+                },
+                "Tender #2": {
+                  "value": 101.2,
+                  "value_formatted": "101",
+                  "source_cell": "D11"
+                },
+                "Tender #3": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "E11"
+                },
+                "Tender #4": {
+                  "value": 151.4,
+                  "value_formatted": "151",
+                  "source_cell": "F11"
+                },
+                "Tender #5": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "G11"
+                },
+                "Tender #6": {
+                  "value": 129.8,
+                  "value_formatted": "130",
+                  "source_cell": "H11"
+                },
+                "Tender #7": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "I11"
+                },
+                "Tender #8": {
+                  "value": 55,
+                  "value_formatted": "55",
+                  "source_cell": "J11"
+                },
+                "Tender #9": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "K11"
+                },
+                "Tender #10": {
+                  "value": 650,
+                  "value_formatted": "650",
+                  "source_cell": "L11"
+                },
+                "Tender #11": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "M11"
+                },
+                "Tender #12": {
+                  "value": 19.8,
+                  "value_formatted": "20",
+                  "source_cell": "N11"
+                },
+                "Tender #13": {
+                  "value": 5,
+                  "value_formatted": "5",
+                  "source_cell": "O11"
+                },
+                "Tender #14": {
+                  "value": 436.6,
+                  "value_formatted": "437",
+                  "source_cell": "P11"
+                },
+                "Tender #15": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "Q11"
+                },
+                "Tender #16": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "R11"
+                },
+                "Tender": {
+                  "value": 18,
+                  "value_formatted": "18",
+                  "source_cell": "S11"
+                },
+                "col_T": {
+                  "value": 1543.8000000000002,
+                  "value_formatted": "1544",
+                  "source_cell": "T11"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B11"
+              }
+            },
+            {
+              "key": "3/2/2026",
+              "values": {
+                "Tender #1": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "C12"
+                },
+                "Tender #2": {
+                  "value": 80.3,
+                  "value_formatted": "80",
+                  "source_cell": "D12"
+                },
+                "Tender #3": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "E12"
+                },
+                "Tender #4": {
+                  "value": 83.5,
+                  "value_formatted": "84",
+                  "source_cell": "F12"
+                },
+                "Tender #5": {
+                  "value": 7,
+                  "value_formatted": "7",
+                  "source_cell": "G12"
+                },
+                "Tender #6": {
+                  "value": 577.5,
+                  "value_formatted": "578",
+                  "source_cell": "H12"
+                },
+                "Tender #7": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "I12"
+                },
+                "Tender #8": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "J12"
+                },
+                "Tender #9": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "K12"
+                },
+                "Tender #10": {
+                  "value": 175,
+                  "value_formatted": "175",
+                  "source_cell": "L12"
+                },
+                "Tender #11": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "M12"
+                },
+                "Tender #12": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "N12"
+                },
+                "Tender #13": {
+                  "value": 5,
+                  "value_formatted": "5",
+                  "source_cell": "O12"
+                },
+                "Tender #14": {
+                  "value": 239.65,
+                  "value_formatted": "240",
+                  "source_cell": "P12"
+                },
+                "Tender #15": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "Q12"
+                },
+                "Tender #16": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "R12"
+                },
+                "Tender": {
+                  "value": 18,
+                  "value_formatted": "18",
+                  "source_cell": "S12"
+                },
+                "col_T": {
+                  "value": 1155.95,
+                  "value_formatted": "1156",
+                  "source_cell": "T12"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B12"
+              }
+            },
+            {
+              "key": "4/2/2026",
+              "values": {
+                "Tender #1": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "C13"
+                },
+                "Tender #2": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "D13"
+                },
+                "Tender #3": {
+                  "value": 5,
+                  "value_formatted": "5",
+                  "source_cell": "E13"
+                },
+                "Tender #4": {
+                  "value": 134.2,
+                  "value_formatted": "134",
+                  "source_cell": "F13"
+                },
+                "Tender #5": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "G13"
+                },
+                "Tender #6": {
+                  "value": 173.25,
+                  "value_formatted": "173",
+                  "source_cell": "H13"
+                },
+                "Tender #7": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "I13"
+                },
+                "Tender #8": {
+                  "value": 39.6,
+                  "value_formatted": "40",
+                  "source_cell": "J13"
+                },
+                "Tender #9": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "K13"
+                },
+                "Tender #10": {
+                  "value": 150,
+                  "value_formatted": "150",
+                  "source_cell": "L13"
+                },
+                "Tender #11": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "M13"
+                },
+                "Tender #12": {
+                  "value": 294.8,
+                  "value_formatted": "295",
+                  "source_cell": "N13"
+                },
+                "Tender #13": {
+                  "value": 6,
+                  "value_formatted": "6",
+                  "source_cell": "O13"
+                },
+                "Tender #14": {
+                  "value": 439.95,
+                  "value_formatted": "440",
+                  "source_cell": "P13"
+                },
+                "Tender #15": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "Q13"
+                },
+                "Tender #16": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "R13"
+                },
+                "Tender": {
+                  "value": 18,
+                  "value_formatted": "18",
+                  "source_cell": "S13"
+                },
+                "col_T": {
+                  "value": 1231.8,
+                  "value_formatted": "1232",
+                  "source_cell": "T13"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B13"
+              }
+            },
+            {
+              "key": "5/2/2026",
+              "values": {
+                "Tender #1": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "C14"
+                },
+                "Tender #2": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "D14"
+                },
+                "Tender #3": {
+                  "value": 5,
+                  "value_formatted": "5",
+                  "source_cell": "E14"
+                },
+                "Tender #4": {
+                  "value": 313,
+                  "value_formatted": "313",
+                  "source_cell": "F14"
+                },
+                "Tender #5": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "G14"
+                },
+                "Tender #6": {
+                  "value": 328.55,
+                  "value_formatted": "329",
+                  "source_cell": "H14"
+                },
+                "Tender #7": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "I14"
+                },
+                "Tender #8": {
+                  "value": 241.35,
+                  "value_formatted": "241",
+                  "source_cell": "J14"
+                },
+                "Tender #9": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "K14"
+                },
+                "Tender #10": {
+                  "value": 100,
+                  "value_formatted": "100",
+                  "source_cell": "L14"
+                },
+                "Tender #11": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "M14"
+                },
+                "Tender #12": {
+                  "value": 97.25,
+                  "value_formatted": "97",
+                  "source_cell": "N14"
+                },
+                "Tender #13": {
+                  "value": 10,
+                  "value_formatted": "10",
+                  "source_cell": "O14"
+                },
+                "Tender #14": {
+                  "value": 1509.9,
+                  "value_formatted": "1510",
+                  "source_cell": "P14"
+                },
+                "Tender #15": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "Q14"
+                },
+                "Tender #16": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "R14"
+                },
+                "Tender": {
+                  "value": 28,
+                  "value_formatted": "28",
+                  "source_cell": "S14"
+                },
+                "col_T": {
+                  "value": 2590.05,
+                  "value_formatted": "2590",
+                  "source_cell": "T14"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B14"
+              }
+            },
+            {
+              "key": "6/2/2026",
+              "values": {
+                "Tender #1": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "C15"
+                },
+                "Tender #2": {
+                  "value": 112.2,
+                  "value_formatted": "112",
+                  "source_cell": "D15"
+                },
+                "Tender #3": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "E15"
+                },
+                "Tender #4": {
+                  "value": 100.1,
+                  "value_formatted": "100",
+                  "source_cell": "F15"
+                },
+                "Tender #5": {
+                  "value": 6,
+                  "value_formatted": "6",
+                  "source_cell": "G15"
+                },
+                "Tender #6": {
+                  "value": 415,
+                  "value_formatted": "415",
+                  "source_cell": "H15"
+                },
+                "Tender #7": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "I15"
+                },
+                "Tender #8": {
+                  "value": 118.8,
+                  "value_formatted": "119",
+                  "source_cell": "J15"
+                },
+                "Tender #9": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "K15"
+                },
+                "Tender #10": {
+                  "value": 325,
+                  "value_formatted": "325",
+                  "source_cell": "L15"
+                },
+                "Tender #11": {
+                  "value": 5,
+                  "value_formatted": "5",
+                  "source_cell": "M15"
+                },
+                "Tender #12": {
+                  "value": 277.2,
+                  "value_formatted": "277",
+                  "source_cell": "N15"
+                },
+                "Tender #13": {
+                  "value": 7,
+                  "value_formatted": "7",
+                  "source_cell": "O15"
+                },
+                "Tender #14": {
+                  "value": 802.9,
+                  "value_formatted": "803",
+                  "source_cell": "P15"
+                },
+                "Tender #15": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "Q15"
+                },
+                "Tender #16": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "R15"
+                },
+                "Tender": {
+                  "value": 25,
+                  "value_formatted": "25",
+                  "source_cell": "S15"
+                },
+                "col_T": {
+                  "value": 2151.2,
+                  "value_formatted": "2151",
+                  "source_cell": "T15"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B15"
+              }
+            },
+            {
+              "key": "7/2/2026",
+              "values": {
+                "Tender #1": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "C16"
+                },
+                "Tender #2": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "D16"
+                },
+                "Tender #3": {
+                  "value": 7,
+                  "value_formatted": "7",
+                  "source_cell": "E16"
+                },
+                "Tender #4": {
+                  "value": 598.25,
+                  "value_formatted": "598",
+                  "source_cell": "F16"
+                },
+                "Tender #5": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "G16"
+                },
+                "Tender #6": {
+                  "value": 94.6,
+                  "value_formatted": "95",
+                  "source_cell": "H16"
+                },
+                "Tender #7": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "I16"
+                },
+                "Tender #8": {
+                  "value": 357.7,
+                  "value_formatted": "358",
+                  "source_cell": "J16"
+                },
+                "Tender #9": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "K16"
+                },
+                "Tender #10": {
+                  "value": 50,
+                  "value_formatted": "50",
+                  "source_cell": "L16"
+                },
+                "Tender #11": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "M16"
+                },
+                "Tender #12": {
+                  "value": 193.5,
+                  "value_formatted": "194",
+                  "source_cell": "N16"
+                },
+                "Tender #13": {
+                  "value": 8,
+                  "value_formatted": "8",
+                  "source_cell": "O16"
+                },
+                "Tender #14": {
+                  "value": 621.1,
+                  "value_formatted": "621",
+                  "source_cell": "P16"
+                },
+                "Tender #15": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "Q16"
+                },
+                "Tender #16": {
+                  "value": 200,
+                  "value_formatted": "200",
+                  "source_cell": "R16"
+                },
+                "Tender": {
+                  "value": 26,
+                  "value_formatted": "26",
+                  "source_cell": "S16"
+                },
+                "col_T": {
+                  "value": 2115.15,
+                  "value_formatted": "2115",
+                  "source_cell": "T16"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B16"
+              }
+            },
+            {
+              "key": "8/2/2026",
+              "values": {
+                "Tender #1": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "C17"
+                },
+                "Tender #2": {
+                  "value": 112.1,
+                  "value_formatted": "112",
+                  "source_cell": "D17"
+                },
+                "Tender #3": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "E17"
+                },
+                "Tender #4": {
+                  "value": 221.1,
+                  "value_formatted": "221",
+                  "source_cell": "F17"
+                },
+                "Tender #5": {
+                  "value": 6,
+                  "value_formatted": "6",
+                  "source_cell": "G17"
+                },
+                "Tender #6": {
+                  "value": 455.8,
+                  "value_formatted": "456",
+                  "source_cell": "H17"
+                },
+                "Tender #7": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "I17"
+                },
+                "Tender #8": {
+                  "value": 100,
+                  "value_formatted": "100",
+                  "source_cell": "J17"
+                },
+                "Tender #9": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "K17"
+                },
+                "Tender #10": {
+                  "value": 285,
+                  "value_formatted": "285",
+                  "source_cell": "L17"
+                },
+                "Tender #11": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "M17"
+                },
+                "Tender #12": {
+                  "value": 112.2,
+                  "value_formatted": "112",
+                  "source_cell": "N17"
+                },
+                "Tender #13": {
+                  "value": 11,
+                  "value_formatted": "11",
+                  "source_cell": "O17"
+                },
+                "Tender #14": {
+                  "value": 825.8,
+                  "value_formatted": "826",
+                  "source_cell": "P17"
+                },
+                "Tender #15": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "Q17"
+                },
+                "Tender #16": {
+                  "value": 250,
+                  "value_formatted": "250",
+                  "source_cell": "R17"
+                },
+                "Tender": {
+                  "value": 33,
+                  "value_formatted": "33",
+                  "source_cell": "S17"
+                },
+                "col_T": {
+                  "value": 2362,
+                  "value_formatted": "2362",
+                  "source_cell": "T17"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B17"
+              }
+            },
+            {
+              "key": "9/2/2026",
+              "values": {
+                "Tender #1": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "C18"
+                },
+                "Tender #2": {
+                  "value": 120,
+                  "value_formatted": "120",
+                  "source_cell": "D18"
+                },
+                "Tender #3": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "E18"
+                },
+                "Tender #4": {
+                  "value": 16,
+                  "value_formatted": "16",
+                  "source_cell": "F18"
+                },
+                "Tender #5": {
+                  "value": 5,
+                  "value_formatted": "5",
+                  "source_cell": "G18"
+                },
+                "Tender #6": {
+                  "value": 1016.9,
+                  "value_formatted": "1017",
+                  "source_cell": "H18"
+                },
+                "Tender #7": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "I18"
+                },
+                "Tender #8": {
+                  "value": 660.1,
+                  "value_formatted": "660",
+                  "source_cell": "J18"
+                },
+                "Tender #9": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "K18"
+                },
+                "Tender #10": {
+                  "value": 150,
+                  "value_formatted": "150",
+                  "source_cell": "L18"
+                },
+                "Tender #11": {
+                  "value": 5,
+                  "value_formatted": "5",
+                  "source_cell": "M18"
+                },
+                "Tender #12": {
+                  "value": 158.5,
+                  "value_formatted": "158",
+                  "source_cell": "N18"
+                },
+                "Tender #13": {
+                  "value": 14,
+                  "value_formatted": "14",
+                  "source_cell": "O18"
+                },
+                "Tender #14": {
+                  "value": 1107.6,
+                  "value_formatted": "1108",
+                  "source_cell": "P18"
+                },
+                "Tender #15": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "Q18"
+                },
+                "Tender #16": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "R18"
+                },
+                "Tender": {
+                  "value": 30,
+                  "value_formatted": "30",
+                  "source_cell": "S18"
+                },
+                "col_T": {
+                  "value": 3229.1,
+                  "value_formatted": "3229",
+                  "source_cell": "T18"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B18"
+              }
+            },
+            {
+              "key": "10/2/2026",
+              "values": {
+                "Tender #1": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "C19"
+                },
+                "Tender #2": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "D19"
+                },
+                "Tender #3": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "E19"
+                },
+                "Tender #4": {
+                  "value": 87.6,
+                  "value_formatted": "88",
+                  "source_cell": "F19"
+                },
+                "Tender #5": {
+                  "value": 6,
+                  "value_formatted": "6",
+                  "source_cell": "G19"
+                },
+                "Tender #6": {
+                  "value": 701.8,
+                  "value_formatted": "702",
+                  "source_cell": "H19"
+                },
+                "Tender #7": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "I19"
+                },
+                "Tender #8": {
+                  "value": 435,
+                  "value_formatted": "435",
+                  "source_cell": "J19"
+                },
+                "Tender #9": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "K19"
+                },
+                "Tender #10": {
+                  "value": 1093.4,
+                  "value_formatted": "1093",
+                  "source_cell": "L19"
+                },
+                "Tender #11": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "M19"
+                },
+                "Tender #12": {
+                  "value": 103.4,
+                  "value_formatted": "103",
+                  "source_cell": "N19"
+                },
+                "Tender #13": {
+                  "value": 6,
+                  "value_formatted": "6",
+                  "source_cell": "O19"
+                },
+                "Tender #14": {
+                  "value": 456.7,
+                  "value_formatted": "457",
+                  "source_cell": "P19"
+                },
+                "Tender #15": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "Q19"
+                },
+                "Tender #16": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "R19"
+                },
+                "Tender": {
+                  "value": 23,
+                  "value_formatted": "23",
+                  "source_cell": "S19"
+                },
+                "col_T": {
+                  "value": 2877.9,
+                  "value_formatted": "2878",
+                  "source_cell": "T19"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B19"
+              }
+            },
+            {
+              "key": "11/2/2026",
+              "values": {
+                "Tender #1": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "C20"
+                },
+                "Tender #2": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "D20"
+                },
+                "Tender #3": {
+                  "value": 9,
+                  "value_formatted": "9",
+                  "source_cell": "E20"
+                },
+                "Tender #4": {
+                  "value": 413,
+                  "value_formatted": "413",
+                  "source_cell": "F20"
+                },
+                "Tender #5": {
+                  "value": 5,
+                  "value_formatted": "5",
+                  "source_cell": "G20"
+                },
+                "Tender #6": {
+                  "value": 349.5,
+                  "value_formatted": "350",
+                  "source_cell": "H20"
+                },
+                "Tender #7": {
+                  "value": 5,
+                  "value_formatted": "5",
+                  "source_cell": "I20"
+                },
+                "Tender #8": {
+                  "value": 446.5,
+                  "value_formatted": "446",
+                  "source_cell": "J20"
+                },
+                "Tender #9": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "K20"
+                },
+                "Tender #10": {
+                  "value": 300,
+                  "value_formatted": "300",
+                  "source_cell": "L20"
+                },
+                "Tender #11": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "M20"
+                },
+                "Tender #12": {
+                  "value": 72.6,
+                  "value_formatted": "73",
+                  "source_cell": "N20"
+                },
+                "Tender #13": {
+                  "value": 9,
+                  "value_formatted": "9",
+                  "source_cell": "O20"
+                },
+                "Tender #14": {
+                  "value": 552.2,
+                  "value_formatted": "552",
+                  "source_cell": "P20"
+                },
+                "Tender #15": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "Q20"
+                },
+                "Tender #16": {
+                  "value": 50,
+                  "value_formatted": "50",
+                  "source_cell": "R20"
+                },
+                "Tender": {
+                  "value": 34,
+                  "value_formatted": "34",
+                  "source_cell": "S20"
+                },
+                "col_T": {
+                  "value": 2183.8,
+                  "value_formatted": "2184",
+                  "source_cell": "T20"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B20"
+              }
+            },
+            {
+              "key": "12/2/2026",
+              "values": {
+                "Tender #1": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "C21"
+                },
+                "Tender #2": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "D21"
+                },
+                "Tender #3": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "E21"
+                },
+                "Tender #4": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "F21"
+                },
+                "Tender #5": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "G21"
+                },
+                "Tender #6": {
+                  "value": 417.4,
+                  "value_formatted": "417",
+                  "source_cell": "H21"
+                },
+                "Tender #7": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "I21"
+                },
+                "Tender #8": {
+                  "value": 264,
+                  "value_formatted": "264",
+                  "source_cell": "J21"
+                },
+                "Tender #9": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "K21"
+                },
+                "Tender #10": {
+                  "value": 300,
+                  "value_formatted": "300",
+                  "source_cell": "L21"
+                },
+                "Tender #11": {
+                  "value": 8,
+                  "value_formatted": "8",
+                  "source_cell": "M21"
+                },
+                "Tender #12": {
+                  "value": 543.9,
+                  "value_formatted": "544",
+                  "source_cell": "N21"
+                },
+                "Tender #13": {
+                  "value": 5,
+                  "value_formatted": "5",
+                  "source_cell": "O21"
+                },
+                "Tender #14": {
+                  "value": 728.2,
+                  "value_formatted": "728",
+                  "source_cell": "P21"
+                },
+                "Tender #15": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "Q21"
+                },
+                "Tender #16": {
+                  "value": 50,
+                  "value_formatted": "50",
+                  "source_cell": "R21"
+                },
+                "Tender": {
+                  "value": 23,
+                  "value_formatted": "23",
+                  "source_cell": "S21"
+                },
+                "col_T": {
+                  "value": 2303.5,
+                  "value_formatted": "2304",
+                  "source_cell": "T21"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B21"
+              }
+            },
+            {
+              "key": "13/2/2026",
+              "values": {
+                "Tender #1": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "C22"
+                },
+                "Tender #2": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "D22"
+                },
+                "Tender #3": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "E22"
+                },
+                "Tender #4": {
+                  "value": 65.8,
+                  "value_formatted": "66",
+                  "source_cell": "F22"
+                },
+                "Tender #5": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "G22"
+                },
+                "Tender #6": {
+                  "value": 173.6,
+                  "value_formatted": "174",
+                  "source_cell": "H22"
+                },
+                "Tender #7": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "I22"
+                },
+                "Tender #8": {
+                  "value": 72.6,
+                  "value_formatted": "73",
+                  "source_cell": "J22"
+                },
+                "Tender #9": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "K22"
+                },
+                "Tender #10": {
+                  "value": 650,
+                  "value_formatted": "650",
+                  "source_cell": "L22"
+                },
+                "Tender #11": {
+                  "value": 6,
+                  "value_formatted": "6",
+                  "source_cell": "M22"
+                },
+                "Tender #12": {
+                  "value": 309.6,
+                  "value_formatted": "310",
+                  "source_cell": "N22"
+                },
+                "Tender #13": {
+                  "value": 10,
+                  "value_formatted": "10",
+                  "source_cell": "O22"
+                },
+                "Tender #14": {
+                  "value": 1385,
+                  "value_formatted": "1385",
+                  "source_cell": "P22"
+                },
+                "Tender #15": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "Q22"
+                },
+                "Tender #16": {
+                  "value": 138,
+                  "value_formatted": "138",
+                  "source_cell": "R22"
+                },
+                "Tender": {
+                  "value": 27,
+                  "value_formatted": "27",
+                  "source_cell": "S22"
+                },
+                "col_T": {
+                  "value": 2794.6,
+                  "value_formatted": "2795",
+                  "source_cell": "T22"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B22"
+              }
+            },
+            {
+              "key": "14/2/2026",
+              "values": {
+                "Tender #1": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "C23"
+                },
+                "Tender #2": {
+                  "value": 196.2,
+                  "value_formatted": "196",
+                  "source_cell": "D23"
+                },
+                "Tender #3": {
+                  "value": 6,
+                  "value_formatted": "6",
+                  "source_cell": "E23"
+                },
+                "Tender #4": {
+                  "value": 375.9,
+                  "value_formatted": "376",
+                  "source_cell": "F23"
+                },
+                "Tender #5": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "G23"
+                },
+                "Tender #6": {
+                  "value": 94.6,
+                  "value_formatted": "95",
+                  "source_cell": "H23"
+                },
+                "Tender #7": {
+                  "value": 7,
+                  "value_formatted": "7",
+                  "source_cell": "I23"
+                },
+                "Tender #8": {
+                  "value": 777.8,
+                  "value_formatted": "778",
+                  "source_cell": "J23"
+                },
+                "Tender #9": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "K23"
+                },
+                "Tender #10": {
+                  "value": 325,
+                  "value_formatted": "325",
+                  "source_cell": "L23"
+                },
+                "Tender #11": {
+                  "value": 5,
+                  "value_formatted": "5",
+                  "source_cell": "M23"
+                },
+                "Tender #12": {
+                  "value": 116.2,
+                  "value_formatted": "116",
+                  "source_cell": "N23"
+                },
+                "Tender #13": {
+                  "value": 12,
+                  "value_formatted": "12",
+                  "source_cell": "O23"
+                },
+                "Tender #14": {
+                  "value": 1076.5,
+                  "value_formatted": "1076",
+                  "source_cell": "P23"
+                },
+                "Tender #15": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "Q23"
+                },
+                "Tender #16": {
+                  "value": 399,
+                  "value_formatted": "399",
+                  "source_cell": "R23"
+                },
+                "Tender": {
+                  "value": 40,
+                  "value_formatted": "40",
+                  "source_cell": "S23"
+                },
+                "col_T": {
+                  "value": 3361.2,
+                  "value_formatted": "3361",
+                  "source_cell": "T23"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B23"
+              }
+            },
+            {
+              "key": "15/2/2026",
+              "values": {
+                "Tender #1": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "C24"
+                },
+                "Tender #2": {
+                  "value": 72.6,
+                  "value_formatted": "73",
+                  "source_cell": "D24"
+                },
+                "Tender #3": {
+                  "value": 7,
+                  "value_formatted": "7",
+                  "source_cell": "E24"
+                },
+                "Tender #4": {
+                  "value": 614.3,
+                  "value_formatted": "614",
+                  "source_cell": "F24"
+                },
+                "Tender #5": {
+                  "value": 5,
+                  "value_formatted": "5",
+                  "source_cell": "G24"
+                },
+                "Tender #6": {
+                  "value": 669.7,
+                  "value_formatted": "670",
+                  "source_cell": "H24"
+                },
+                "Tender #7": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "I24"
+                },
+                "Tender #8": {
+                  "value": 145.2,
+                  "value_formatted": "145",
+                  "source_cell": "J24"
+                },
+                "Tender #9": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "K24"
+                },
+                "Tender #10": {
+                  "value": 550,
+                  "value_formatted": "550",
+                  "source_cell": "L24"
+                },
+                "Tender #11": {
+                  "value": 6,
+                  "value_formatted": "6",
+                  "source_cell": "M24"
+                },
+                "Tender #12": {
+                  "value": 265.8,
+                  "value_formatted": "266",
+                  "source_cell": "N24"
+                },
+                "Tender #13": {
+                  "value": 6,
+                  "value_formatted": "6",
+                  "source_cell": "O24"
+                },
+                "Tender #14": {
+                  "value": 378.4,
+                  "value_formatted": "378",
+                  "source_cell": "P24"
+                },
+                "Tender #15": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "Q24"
+                },
+                "Tender #16": {
+                  "value": 48,
+                  "value_formatted": "48",
+                  "source_cell": "R24"
+                },
+                "Tender": {
+                  "value": 31,
+                  "value_formatted": "31",
+                  "source_cell": "S24"
+                },
+                "col_T": {
+                  "value": 2744.0000000000005,
+                  "value_formatted": "2744",
+                  "source_cell": "T24"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B24"
+              }
+            },
+            {
+              "key": "16/2/2026",
+              "values": {
+                "Tender #1": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "C25"
+                },
+                "Tender #2": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "D25"
+                },
+                "Tender #3": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "E25"
+                },
+                "Tender #4": {
+                  "value": 289.3,
+                  "value_formatted": "289",
+                  "source_cell": "F25"
+                },
+                "Tender #5": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "G25"
+                },
+                "Tender #6": {
+                  "value": 338.8,
+                  "value_formatted": "339",
+                  "source_cell": "H25"
+                },
+                "Tender #7": {
+                  "value": 7,
+                  "value_formatted": "7",
+                  "source_cell": "I25"
+                },
+                "Tender #8": {
+                  "value": 437.1,
+                  "value_formatted": "437",
+                  "source_cell": "J25"
+                },
+                "Tender #9": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "K25"
+                },
+                "Tender #10": {
+                  "value": 100,
+                  "value_formatted": "100",
+                  "source_cell": "L25"
+                },
+                "Tender #11": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "M25"
+                },
+                "Tender #12": {
+                  "value": 91.8,
+                  "value_formatted": "92",
+                  "source_cell": "N25"
+                },
+                "Tender #13": {
+                  "value": 7,
+                  "value_formatted": "7",
+                  "source_cell": "O25"
+                },
+                "Tender #14": {
+                  "value": 371.4,
+                  "value_formatted": "371",
+                  "source_cell": "P25"
+                },
+                "Tender #15": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "Q25"
+                },
+                "Tender #16": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "R25"
+                },
+                "Tender": {
+                  "value": 25,
+                  "value_formatted": "25",
+                  "source_cell": "S25"
+                },
+                "col_T": {
+                  "value": 1628.4,
+                  "value_formatted": "1628",
+                  "source_cell": "T25"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B25"
+              }
+            },
+            {
+              "key": "17/2/2026",
+              "values": {
+                "Tender #1": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "C26"
+                },
+                "Tender #2": {
+                  "value": 50.6,
+                  "value_formatted": "51",
+                  "source_cell": "D26"
+                },
+                "Tender #3": {
+                  "value": 6,
+                  "value_formatted": "6",
+                  "source_cell": "E26"
+                },
+                "Tender #4": {
+                  "value": 487.4,
+                  "value_formatted": "487",
+                  "source_cell": "F26"
+                },
+                "Tender #5": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "G26"
+                },
+                "Tender #6": {
+                  "value": 34.1,
+                  "value_formatted": "34",
+                  "source_cell": "H26"
+                },
+                "Tender #7": {
+                  "value": 7,
+                  "value_formatted": "7",
+                  "source_cell": "I26"
+                },
+                "Tender #8": {
+                  "value": 526.2,
+                  "value_formatted": "526",
+                  "source_cell": "J26"
+                },
+                "Tender #9": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "K26"
+                },
+                "Tender #10": {
+                  "value": 1025,
+                  "value_formatted": "1025",
+                  "source_cell": "L26"
+                },
+                "Tender #11": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "M26"
+                },
+                "Tender #12": {
+                  "value": 128.7,
+                  "value_formatted": "129",
+                  "source_cell": "N26"
+                },
+                "Tender #13": {
+                  "value": 9,
+                  "value_formatted": "9",
+                  "source_cell": "O26"
+                },
+                "Tender #14": {
+                  "value": 771.3,
+                  "value_formatted": "771",
+                  "source_cell": "P26"
+                },
+                "Tender #15": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "Q26"
+                },
+                "Tender #16": {
+                  "value": 300,
+                  "value_formatted": "300",
+                  "source_cell": "R26"
+                },
+                "Tender": {
+                  "value": 30,
+                  "value_formatted": "30",
+                  "source_cell": "S26"
+                },
+                "col_T": {
+                  "value": 3323.3,
+                  "value_formatted": "3323",
+                  "source_cell": "T26"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B26"
+              }
+            },
+            {
+              "key": "18/2/2026",
+              "values": {
+                "Tender #1": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "C27"
+                },
+                "Tender #2": {
+                  "value": 30.8,
+                  "value_formatted": "31",
+                  "source_cell": "D27"
+                },
+                "Tender #3": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "E27"
+                },
+                "Tender #4": {
+                  "value": 190.3,
+                  "value_formatted": "190",
+                  "source_cell": "F27"
+                },
+                "Tender #5": {
+                  "value": 10,
+                  "value_formatted": "10",
+                  "source_cell": "G27"
+                },
+                "Tender #6": {
+                  "value": 884,
+                  "value_formatted": "884",
+                  "source_cell": "H27"
+                },
+                "Tender #7": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "I27"
+                },
+                "Tender #8": {
+                  "value": 222.1,
+                  "value_formatted": "222",
+                  "source_cell": "J27"
+                },
+                "Tender #9": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "K27"
+                },
+                "Tender #10": {
+                  "value": 525,
+                  "value_formatted": "525",
+                  "source_cell": "L27"
+                },
+                "Tender #11": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "M27"
+                },
+                "Tender #12": {
+                  "value": 141.8,
+                  "value_formatted": "142",
+                  "source_cell": "N27"
+                },
+                "Tender #13": {
+                  "value": 11,
+                  "value_formatted": "11",
+                  "source_cell": "O27"
+                },
+                "Tender #14": {
+                  "value": 729.5,
+                  "value_formatted": "730",
+                  "source_cell": "P27"
+                },
+                "Tender #15": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "Q27"
+                },
+                "Tender #16": {
+                  "value": 100,
+                  "value_formatted": "100",
+                  "source_cell": "R27"
+                },
+                "Tender": {
+                  "value": 35,
+                  "value_formatted": "35",
+                  "source_cell": "S27"
+                },
+                "col_T": {
+                  "value": 2823.5,
+                  "value_formatted": "2824",
+                  "source_cell": "T27"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B27"
+              }
+            },
+            {
+              "key": "19/2/2026",
+              "values": {
+                "Tender #1": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "C28"
+                },
+                "Tender #2": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "D28"
+                },
+                "Tender #3": {
+                  "value": 8,
+                  "value_formatted": "8",
+                  "source_cell": "E28"
+                },
+                "Tender #4": {
+                  "value": 710.7,
+                  "value_formatted": "711",
+                  "source_cell": "F28"
+                },
+                "Tender #5": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "G28"
+                },
+                "Tender #6": {
+                  "value": 276.1,
+                  "value_formatted": "276",
+                  "source_cell": "H28"
+                },
+                "Tender #7": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "I28"
+                },
+                "Tender #8": {
+                  "value": 61.6,
+                  "value_formatted": "62",
+                  "source_cell": "J28"
+                },
+                "Tender #9": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "K28"
+                },
+                "Tender #10": {
+                  "value": 650,
+                  "value_formatted": "650",
+                  "source_cell": "L28"
+                },
+                "Tender #11": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "M28"
+                },
+                "Tender #12": {
+                  "value": 1295,
+                  "value_formatted": "1295",
+                  "source_cell": "N28"
+                },
+                "Tender #13": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "O28"
+                },
+                "Tender #14": {
+                  "value": 462.5,
+                  "value_formatted": "462",
+                  "source_cell": "P28"
+                },
+                "Tender #15": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "Q28"
+                },
+                "Tender #16": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "R28"
+                },
+                "Tender": {
+                  "value": 25,
+                  "value_formatted": "25",
+                  "source_cell": "S28"
+                },
+                "col_T": {
+                  "value": 3455.9,
+                  "value_formatted": "3456",
+                  "source_cell": "T28"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B28"
+              }
+            },
+            {
+              "key": "20/2/2026",
+              "values": {
+                "Tender #1": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "C29"
+                },
+                "Tender #2": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "D29"
+                },
+                "Tender #3": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "E29"
+                },
+                "Tender #4": {
+                  "value": 38,
+                  "value_formatted": "38",
+                  "source_cell": "F29"
+                },
+                "Tender #5": {
+                  "value": 5,
+                  "value_formatted": "5",
+                  "source_cell": "G29"
+                },
+                "Tender #6": {
+                  "value": 339.6,
+                  "value_formatted": "340",
+                  "source_cell": "H29"
+                },
+                "Tender #7": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "I29"
+                },
+                "Tender #8": {
+                  "value": 114.4,
+                  "value_formatted": "114",
+                  "source_cell": "J29"
+                },
+                "Tender #9": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "K29"
+                },
+                "Tender #10": {
+                  "value": 725,
+                  "value_formatted": "725",
+                  "source_cell": "L29"
+                },
+                "Tender #11": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "M29"
+                },
+                "Tender #12": {
+                  "value": 58,
+                  "value_formatted": "58",
+                  "source_cell": "N29"
+                },
+                "Tender #13": {
+                  "value": 8,
+                  "value_formatted": "8",
+                  "source_cell": "O29"
+                },
+                "Tender #14": {
+                  "value": 707.6,
+                  "value_formatted": "708",
+                  "source_cell": "P29"
+                },
+                "Tender #15": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "Q29"
+                },
+                "Tender #16": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "R29"
+                },
+                "Tender": {
+                  "value": 22,
+                  "value_formatted": "22",
+                  "source_cell": "S29"
+                },
+                "col_T": {
+                  "value": 1982.6,
+                  "value_formatted": "1983",
+                  "source_cell": "T29"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B29"
+              }
+            },
+            {
+              "key": "21/2/2026",
+              "values": {
+                "Tender #1": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "C30"
+                },
+                "Tender #2": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "D30"
+                },
+                "Tender #3": {
+                  "value": 5,
+                  "value_formatted": "5",
+                  "source_cell": "E30"
+                },
+                "Tender #4": {
+                  "value": 1234.2,
+                  "value_formatted": "1234",
+                  "source_cell": "F30"
+                },
+                "Tender #5": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "G30"
+                },
+                "Tender #6": {
+                  "value": 387.1,
+                  "value_formatted": "387",
+                  "source_cell": "H30"
+                },
+                "Tender #7": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "I30"
+                },
+                "Tender #8": {
+                  "value": 41.8,
+                  "value_formatted": "42",
+                  "source_cell": "J30"
+                },
+                "Tender #9": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "K30"
+                },
+                "Tender #10": {
+                  "value": 950,
+                  "value_formatted": "950",
+                  "source_cell": "L30"
+                },
+                "Tender #11": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "M30"
+                },
+                "Tender #12": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "N30"
+                },
+                "Tender #13": {
+                  "value": 5,
+                  "value_formatted": "5",
+                  "source_cell": "O30"
+                },
+                "Tender #14": {
+                  "value": 339.9,
+                  "value_formatted": "340",
+                  "source_cell": "P30"
+                },
+                "Tender #15": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "Q30"
+                },
+                "Tender #16": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "R30"
+                },
+                "Tender": {
+                  "value": 17,
+                  "value_formatted": "17",
+                  "source_cell": "S30"
+                },
+                "col_T": {
+                  "value": 2953.0000000000005,
+                  "value_formatted": "2953",
+                  "source_cell": "T30"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B30"
+              }
+            },
+            {
+              "key": "22/2/2026",
+              "values": {
+                "Tender #1": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "C31"
+                },
+                "Tender #2": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "D31"
+                },
+                "Tender #3": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "E31"
+                },
+                "Tender #4": {
+                  "value": 248.6,
+                  "value_formatted": "249",
+                  "source_cell": "F31"
+                },
+                "Tender #5": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "G31"
+                },
+                "Tender #6": {
+                  "value": 245.4,
+                  "value_formatted": "245",
+                  "source_cell": "H31"
+                },
+                "Tender #7": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "I31"
+                },
+                "Tender #8": {
+                  "value": 129.4,
+                  "value_formatted": "129",
+                  "source_cell": "J31"
+                },
+                "Tender #9": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "K31"
+                },
+                "Tender #10": {
+                  "value": 450,
+                  "value_formatted": "450",
+                  "source_cell": "L31"
+                },
+                "Tender #11": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "M31"
+                },
+                "Tender #12": {
+                  "value": 202.6,
+                  "value_formatted": "203",
+                  "source_cell": "N31"
+                },
+                "Tender #13": {
+                  "value": 7,
+                  "value_formatted": "7",
+                  "source_cell": "O31"
+                },
+                "Tender #14": {
+                  "value": 1069.2,
+                  "value_formatted": "1069",
+                  "source_cell": "P31"
+                },
+                "Tender #15": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "Q31"
+                },
+                "Tender #16": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "R31"
+                },
+                "Tender": {
+                  "value": 24,
+                  "value_formatted": "24",
+                  "source_cell": "S31"
+                },
+                "col_T": {
+                  "value": 2345.2,
+                  "value_formatted": "2345",
+                  "source_cell": "T31"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B31"
+              }
+            },
+            {
+              "key": "23/2/2026",
+              "values": {
+                "Tender #1": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "C32"
+                },
+                "Tender #2": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "D32"
+                },
+                "Tender #3": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "E32"
+                },
+                "Tender #4": {
+                  "value": 176.6,
+                  "value_formatted": "177",
+                  "source_cell": "F32"
+                },
+                "Tender #5": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "G32"
+                },
+                "Tender #6": {
+                  "value": 244.7,
+                  "value_formatted": "245",
+                  "source_cell": "H32"
+                },
+                "Tender #7": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "I32"
+                },
+                "Tender #8": {
+                  "value": 63.8,
+                  "value_formatted": "64",
+                  "source_cell": "J32"
+                },
+                "Tender #9": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "K32"
+                },
+                "Tender #10": {
+                  "value": 150,
+                  "value_formatted": "150",
+                  "source_cell": "L32"
+                },
+                "Tender #11": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "M32"
+                },
+                "Tender #12": {
+                  "value": 83.6,
+                  "value_formatted": "84",
+                  "source_cell": "N32"
+                },
+                "Tender #13": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "O32"
+                },
+                "Tender #14": {
+                  "value": 157,
+                  "value_formatted": "157",
+                  "source_cell": "P32"
+                },
+                "Tender #15": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "Q32"
+                },
+                "Tender #16": {
+                  "value": 50,
+                  "value_formatted": "50",
+                  "source_cell": "R32"
+                },
+                "Tender": {
+                  "value": 19,
+                  "value_formatted": "19",
+                  "source_cell": "S32"
+                },
+                "col_T": {
+                  "value": 925.6999999999999,
+                  "value_formatted": "926",
+                  "source_cell": "T32"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B32"
+              }
+            },
+            {
+              "key": "24/2/2026",
+              "values": {
+                "Tender #1": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "C33"
+                },
+                "Tender #2": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "D33"
+                },
+                "Tender #3": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "E33"
+                },
+                "Tender #4": {
+                  "value": 497.9,
+                  "value_formatted": "498",
+                  "source_cell": "F33"
+                },
+                "Tender #5": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "G33"
+                },
+                "Tender #6": {
+                  "value": 251,
+                  "value_formatted": "251",
+                  "source_cell": "H33"
+                },
+                "Tender #7": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "I33"
+                },
+                "Tender #8": {
+                  "value": 167.2,
+                  "value_formatted": "167",
+                  "source_cell": "J33"
+                },
+                "Tender #9": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "K33"
+                },
+                "Tender #10": {
+                  "value": 1430.8,
+                  "value_formatted": "1431",
+                  "source_cell": "L33"
+                },
+                "Tender #11": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "M33"
+                },
+                "Tender #12": {
+                  "value": 522.5,
+                  "value_formatted": "522",
+                  "source_cell": "N33"
+                },
+                "Tender #13": {
+                  "value": 6,
+                  "value_formatted": "6",
+                  "source_cell": "O33"
+                },
+                "Tender #14": {
+                  "value": 205.7,
+                  "value_formatted": "206",
+                  "source_cell": "P33"
+                },
+                "Tender #15": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "Q33"
+                },
+                "Tender #16": {
+                  "value": 50,
+                  "value_formatted": "50",
+                  "source_cell": "R33"
+                },
+                "Tender": {
+                  "value": 25,
+                  "value_formatted": "25",
+                  "source_cell": "S33"
+                },
+                "col_T": {
+                  "value": 3125.0999999999995,
+                  "value_formatted": "3125",
+                  "source_cell": "T33"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B33"
+              }
+            },
+            {
+              "key": "25/2/2026",
+              "values": {
+                "Tender #1": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "C34"
+                },
+                "Tender #2": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "D34"
+                },
+                "Tender #3": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "E34"
+                },
+                "Tender #4": {
+                  "value": 588.8,
+                  "value_formatted": "589",
+                  "source_cell": "F34"
+                },
+                "Tender #5": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "G34"
+                },
+                "Tender #6": {
+                  "value": 129.8,
+                  "value_formatted": "130",
+                  "source_cell": "H34"
+                },
+                "Tender #7": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "I34"
+                },
+                "Tender #8": {
+                  "value": 53.4,
+                  "value_formatted": "53",
+                  "source_cell": "J34"
+                },
+                "Tender #9": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "K34"
+                },
+                "Tender #10": {
+                  "value": 50,
+                  "value_formatted": "50",
+                  "source_cell": "L34"
+                },
+                "Tender #11": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "M34"
+                },
+                "Tender #12": {
+                  "value": 80.3,
+                  "value_formatted": "80",
+                  "source_cell": "N34"
+                },
+                "Tender #13": {
+                  "value": 5,
+                  "value_formatted": "5",
+                  "source_cell": "O34"
+                },
+                "Tender #14": {
+                  "value": 378.9,
+                  "value_formatted": "379",
+                  "source_cell": "P34"
+                },
+                "Tender #15": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "Q34"
+                },
+                "Tender #16": {
+                  "value": 50,
+                  "value_formatted": "50",
+                  "source_cell": "R34"
+                },
+                "Tender": {
+                  "value": 17,
+                  "value_formatted": "17",
+                  "source_cell": "S34"
+                },
+                "col_T": {
+                  "value": 1331.1999999999998,
+                  "value_formatted": "1331",
+                  "source_cell": "T34"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B34"
+              }
+            },
+            {
+              "key": "26/2/2026",
+              "values": {
+                "Tender #1": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "C35"
+                },
+                "Tender #2": {
+                  "value": 273.8,
+                  "value_formatted": "274",
+                  "source_cell": "D35"
+                },
+                "Tender #3": {
+                  "value": 6,
+                  "value_formatted": "6",
+                  "source_cell": "E35"
+                },
+                "Tender #4": {
+                  "value": 344.8,
+                  "value_formatted": "345",
+                  "source_cell": "F35"
+                },
+                "Tender #5": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "G35"
+                },
+                "Tender #6": {
+                  "value": 100.1,
+                  "value_formatted": "100",
+                  "source_cell": "H35"
+                },
+                "Tender #7": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "I35"
+                },
+                "Tender #8": {
+                  "value": 123.2,
+                  "value_formatted": "123",
+                  "source_cell": "J35"
+                },
+                "Tender #9": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "K35"
+                },
+                "Tender #10": {
+                  "value": 175,
+                  "value_formatted": "175",
+                  "source_cell": "L35"
+                },
+                "Tender #11": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "M35"
+                },
+                "Tender #12": {
+                  "value": 72.6,
+                  "value_formatted": "73",
+                  "source_cell": "N35"
+                },
+                "Tender #13": {
+                  "value": 6,
+                  "value_formatted": "6",
+                  "source_cell": "O35"
+                },
+                "Tender #14": {
+                  "value": 806.3,
+                  "value_formatted": "806",
+                  "source_cell": "P35"
+                },
+                "Tender #15": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "Q35"
+                },
+                "Tender #16": {
+                  "value": 300,
+                  "value_formatted": "300",
+                  "source_cell": "R35"
+                },
+                "Tender": {
+                  "value": 25,
+                  "value_formatted": "25",
+                  "source_cell": "S35"
+                },
+                "col_T": {
+                  "value": 2195.8,
+                  "value_formatted": "2196",
+                  "source_cell": "T35"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B35"
+              }
+            },
+            {
+              "key": "27/2/2026",
+              "values": {
+                "Tender #1": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "C36"
+                },
+                "Tender #2": {
+                  "value": 150.6,
+                  "value_formatted": "151",
+                  "source_cell": "D36"
+                },
+                "Tender #3": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "E36"
+                },
+                "Tender #4": {
+                  "value": 109.7,
+                  "value_formatted": "110",
+                  "source_cell": "F36"
+                },
+                "Tender #5": {
+                  "value": 5,
+                  "value_formatted": "5",
+                  "source_cell": "G36"
+                },
+                "Tender #6": {
+                  "value": 355.8,
+                  "value_formatted": "356",
+                  "source_cell": "H36"
+                },
+                "Tender #7": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "I36"
+                },
+                "Tender #8": {
+                  "value": 22,
+                  "value_formatted": "22",
+                  "source_cell": "J36"
+                },
+                "Tender #9": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "K36"
+                },
+                "Tender #10": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "L36"
+                },
+                "Tender #11": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "M36"
+                },
+                "Tender #12": {
+                  "value": 59.8,
+                  "value_formatted": "60",
+                  "source_cell": "N36"
+                },
+                "Tender #13": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "O36"
+                },
+                "Tender #14": {
+                  "value": 92.4,
+                  "value_formatted": "92",
+                  "source_cell": "P36"
+                },
+                "Tender #15": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "Q36"
+                },
+                "Tender #16": {
+                  "value": 50,
+                  "value_formatted": "50",
+                  "source_cell": "R36"
+                },
+                "Tender": {
+                  "value": 15,
+                  "value_formatted": "15",
+                  "source_cell": "S36"
+                },
+                "col_T": {
+                  "value": 840.3,
+                  "value_formatted": "840",
+                  "source_cell": "T36"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B36"
+              }
+            },
+            {
+              "key": "28/2/2026",
+              "values": {
+                "Tender #1": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "C37"
+                },
+                "Tender #2": {
+                  "value": 61.6,
+                  "value_formatted": "62",
+                  "source_cell": "D37"
+                },
+                "Tender #3": {
+                  "value": 5,
+                  "value_formatted": "5",
+                  "source_cell": "E37"
+                },
+                "Tender #4": {
+                  "value": 266.8,
+                  "value_formatted": "267",
+                  "source_cell": "F37"
+                },
+                "Tender #5": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "G37"
+                },
+                "Tender #6": {
+                  "value": 429,
+                  "value_formatted": "429",
+                  "source_cell": "H37"
+                },
+                "Tender #7": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "I37"
+                },
+                "Tender #8": {
+                  "value": 113,
+                  "value_formatted": "113",
+                  "source_cell": "J37"
+                },
+                "Tender #9": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "K37"
+                },
+                "Tender #10": {
+                  "value": 475,
+                  "value_formatted": "475",
+                  "source_cell": "L37"
+                },
+                "Tender #11": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "M37"
+                },
+                "Tender #12": {
+                  "value": 136.4,
+                  "value_formatted": "136",
+                  "source_cell": "N37"
+                },
+                "Tender #13": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "O37"
+                },
+                "Tender #14": {
+                  "value": 222.2,
+                  "value_formatted": "222",
+                  "source_cell": "P37"
+                },
+                "Tender #15": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "Q37"
+                },
+                "Tender #16": {
+                  "value": 100,
+                  "value_formatted": "100",
+                  "source_cell": "R37"
+                },
+                "Tender": {
+                  "value": 22,
+                  "value_formatted": "22",
+                  "source_cell": "S37"
+                },
+                "col_T": {
+                  "value": 1804.0000000000002,
+                  "value_formatted": "1804",
+                  "source_cell": "T37"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B37"
+              }
+            },
+            {
+              "key": "Business Dates",
+              "values": {
+                "Tender #1": {
+                  "value": 20,
+                  "value_formatted": "20",
+                  "source_cell": "C38"
+                },
+                "Tender #2": {
+                  "value": 1478.5999999999997,
+                  "value_formatted": "1479",
+                  "source_cell": "D38"
+                },
+                "Tender #3": {
+                  "value": 121,
+                  "value_formatted": "121",
+                  "source_cell": "E38"
+                },
+                "Tender #4": {
+                  "value": 8637.449999999999,
+                  "value_formatted": "8637",
+                  "source_cell": "F38"
+                },
+                "Tender #5": {
+                  "value": 117,
+                  "value_formatted": "117",
+                  "source_cell": "G38"
+                },
+                "Tender #6": {
+                  "value": 10290.7,
+                  "value_formatted": "10291",
+                  "source_cell": "H38"
+                },
+                "Tender #7": {
+                  "value": 77,
+                  "value_formatted": "77",
+                  "source_cell": "I38"
+                },
+                "Tender #8": {
+                  "value": 5895.249999999999,
+                  "value_formatted": "5895",
+                  "source_cell": "J38"
+                },
+                "Tender #9": {
+                  "value": 64,
+                  "value_formatted": "64",
+                  "source_cell": "K38"
+                },
+                "Tender #10": {
+                  "value": 12234.199999999999,
+                  "value_formatted": "12234",
+                  "source_cell": "L38"
+                },
+                "Tender #11": {
+                  "value": 83,
+                  "value_formatted": "83",
+                  "source_cell": "M38"
+                },
+                "Tender #12": {
+                  "value": 5557.850000000001,
+                  "value_formatted": "5558",
+                  "source_cell": "N38"
+                },
+                "Tender #13": {
+                  "value": 203,
+                  "value_formatted": "203",
+                  "source_cell": "O38"
+                },
+                "Tender #14": {
+                  "value": 17703.100000000002,
+                  "value_formatted": "17703",
+                  "source_cell": "P38"
+                },
+                "Tender #15": {
+                  "value": 20,
+                  "value_formatted": "20",
+                  "source_cell": "Q38"
+                },
+                "Tender #16": {
+                  "value": 2135,
+                  "value_formatted": "2135",
+                  "source_cell": "R38"
+                },
+                "Tender": {
+                  "value": 705,
+                  "value_formatted": "705",
+                  "source_cell": "S38"
+                },
+                "col_T": {
+                  "value": 63932.150000000016,
+                  "value_formatted": "63932",
+                  "source_cell": "T38"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "B38"
+              }
+            }
+          ],
+          "source": {
+            "sheet": "Sheet1",
+            "title_cell": null
+          },
+          "warnings": [
+            "The table uses multi-row, merged headers for value columns. Each merged anchor (e.g., C7, S7) is mapped as a single de_var; executor will expand to all spanned columns.",
+            "No clear title cell is present immediately above the data; titles in A1, A4, A5 are metadata/preamble.",
+            "ind_var header is absent; key column B is inferred from structure.",
+            "de_var-completion: added value column T (no header) \u2014 in the table's band/row-span but not mapped by the schema",
+            "row-completion: recovered 29 data row(s) not listed by the schema but carrying values in the table's own columns (B8, B9, B11, B12, B13, B14, B15, B16\u2026)",
+            "missing value cell D8 for key B8",
+            "missing value cell F8 for key B8",
+            "missing value cell H8 for key B8",
+            "missing value cell J8 for key B8",
+            "missing value cell L8 for key B8",
+            "missing value cell N8 for key B8",
+            "missing value cell P8 for key B8",
+            "missing value cell R8 for key B8",
+            "missing value cell S8 for key B8",
+            "missing value cell T8 for key B8"
+          ],
+          "de_var_order": [
+            "Tender #1",
+            "Tender #2",
+            "Tender #3",
+            "Tender #4",
+            "Tender #5",
+            "Tender #6",
+            "Tender #7",
+            "Tender #8",
+            "Tender #9",
+            "Tender #10",
+            "Tender #11",
+            "Tender #12",
+            "Tender #13",
+            "Tender #14",
+            "Tender #15",
+            "Tender #16",
+            "Tender",
+            "col_T"
+          ]
+        }
+      ],
+      "reason": null,
+      "error": null
+    }
+  ]
+}

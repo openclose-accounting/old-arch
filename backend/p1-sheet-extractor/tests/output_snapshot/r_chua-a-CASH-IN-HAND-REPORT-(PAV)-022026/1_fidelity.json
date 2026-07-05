@@ -1,0 +1,2134 @@
+{
+  "file": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+  "path": "/Users/shannon.chu/Code/tax/input/chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+  "backend": "snapshot-openai",
+  "created_at": "2026-07-05T23:54:12",
+  "phase": "1_fidelity",
+  "sheets": {
+    "CASH COLLECTION": {
+      "sheet": "CASH COLLECTION",
+      "cells": {
+        "A1": {
+          "address": "A1",
+          "value": "COMPANY ",
+          "type": "text",
+          "number_format": "$#,##0.00",
+          "value_formatted": "COMPANY ",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "B1": {
+          "address": "B1",
+          "value": ":",
+          "type": "text",
+          "number_format": "$#,##0.00",
+          "value_formatted": ":",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "A2": {
+          "address": "A2",
+          "value": "REPORT      ",
+          "type": "text",
+          "number_format": "$#,##0.00",
+          "value_formatted": "REPORT      ",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "B2": {
+          "address": "B2",
+          "value": ":",
+          "type": "text",
+          "number_format": "$#,##0.00",
+          "value_formatted": ":",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "C2": {
+          "address": "C2",
+          "value": "CASH IN HAND ",
+          "type": "text",
+          "number_format": "$#,##0.00",
+          "value_formatted": "CASH IN HAND ",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "A3": {
+          "address": "A3",
+          "value": "MONTH       ",
+          "type": "text",
+          "number_format": "$#,##0.00",
+          "value_formatted": "MONTH       ",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "B3": {
+          "address": "B3",
+          "value": ":",
+          "type": "text",
+          "number_format": "$#,##0.00",
+          "value_formatted": ":",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "C3": {
+          "address": "C3",
+          "value": "FEBRAUARY'26",
+          "type": "text",
+          "number_format": "General",
+          "value_formatted": "FEBRAUARY'26",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "E3": {
+          "address": "E3",
+          "value": "**Change date",
+          "type": "text",
+          "number_format": "#,##0.00",
+          "value_formatted": "**Change date",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "A5": {
+          "address": "A5",
+          "value": "DATE",
+          "type": "text",
+          "number_format": "$#,##0.00",
+          "value_formatted": "DATE",
+          "formula": null,
+          "merged_span": "A5:A6",
+          "is_text_number": false
+        },
+        "D5": {
+          "address": "D5",
+          "value": "DEBIT",
+          "type": "text",
+          "number_format": "#,##0.00",
+          "value_formatted": "DEBIT",
+          "formula": null,
+          "merged_span": "D5:F5",
+          "is_text_number": false
+        },
+        "H5": {
+          "address": "H5",
+          "value": "CREDIT",
+          "type": "text",
+          "number_format": "#,##0.00",
+          "value_formatted": "CREDIT",
+          "formula": null,
+          "merged_span": "H5:J5",
+          "is_text_number": false
+        },
+        "C6": {
+          "address": "C6",
+          "value": "BAL B/F",
+          "type": "text",
+          "number_format": "#,##0.00",
+          "value_formatted": "BAL B/F",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "D6": {
+          "address": "D6",
+          "value": "GENERAL",
+          "type": "text",
+          "number_format": "#,##0.00",
+          "value_formatted": "GENERAL",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "E6": {
+          "address": "E6",
+          "value": "CASHIER (RM)",
+          "type": "text",
+          "number_format": "#,##0.00",
+          "value_formatted": "CASHIER (RM)",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "F6": {
+          "address": "F6",
+          "value": "Total(RM)",
+          "type": "text",
+          "number_format": "#,##0.00",
+          "value_formatted": "Total(RM)",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "H6": {
+          "address": "H6",
+          "value": "BANK IN (P)",
+          "type": "text",
+          "number_format": "#,##0.00",
+          "value_formatted": "BANK IN (P)",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "I6": {
+          "address": "I6",
+          "value": "PETTY CASH",
+          "type": "text",
+          "number_format": "#,##0.00",
+          "value_formatted": "PETTY CASH",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "J6": {
+          "address": "J6",
+          "value": "Total (RM)",
+          "type": "text",
+          "number_format": "#,##0.00",
+          "value_formatted": "Total (RM)",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "L6": {
+          "address": "L6",
+          "value": "BAL C/F",
+          "type": "text",
+          "number_format": "#,##0.00",
+          "value_formatted": "BAL C/F",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "M7": {
+          "address": "M7",
+          "value": "**amount from system",
+          "type": "text",
+          "number_format": "$#,##0.00",
+          "value_formatted": "**amount from system",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "A8": {
+          "address": "A8",
+          "value": "Sun Feb 01 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "type": "text",
+          "number_format": "$#,##0.00",
+          "value_formatted": "Sun Feb 01 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "E8": {
+          "address": "E8",
+          "value": 280.2,
+          "type": "number",
+          "number_format": "#,##0.00",
+          "value_formatted": "280.20",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "F8": {
+          "address": "F8",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,D8:E8)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "H8": {
+          "address": "H8",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=E8",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "J8": {
+          "address": "J8",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,H8:I8)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "L8": {
+          "address": "L8",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=L7+F8-J8",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "A9": {
+          "address": "A9",
+          "value": "Mon Feb 02 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "type": "text",
+          "number_format": "$#,##0.00",
+          "value_formatted": "Mon Feb 02 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "E9": {
+          "address": "E9",
+          "value": 151.4,
+          "type": "number",
+          "number_format": "#,##0.00",
+          "value_formatted": "151.40",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "F9": {
+          "address": "F9",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,D9:E9)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "H9": {
+          "address": "H9",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=E9",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "J9": {
+          "address": "J9",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,H9:I9)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "L9": {
+          "address": "L9",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=L8+F9-J9",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "A10": {
+          "address": "A10",
+          "value": "Tue Feb 03 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "type": "text",
+          "number_format": "$#,##0.00",
+          "value_formatted": "Tue Feb 03 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "E10": {
+          "address": "E10",
+          "value": 83.5,
+          "type": "number",
+          "number_format": "#,##0.00",
+          "value_formatted": "83.50",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "F10": {
+          "address": "F10",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,D10:E10)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "H10": {
+          "address": "H10",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=E10",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "J10": {
+          "address": "J10",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,H10:I10)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "L10": {
+          "address": "L10",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=L9+F10-J10",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "A11": {
+          "address": "A11",
+          "value": "Wed Feb 04 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "type": "text",
+          "number_format": "$#,##0.00",
+          "value_formatted": "Wed Feb 04 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "E11": {
+          "address": "E11",
+          "value": 134.2,
+          "type": "number",
+          "number_format": "#,##0.00",
+          "value_formatted": "134.20",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "F11": {
+          "address": "F11",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,D11:E11)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "H11": {
+          "address": "H11",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=E11",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "J11": {
+          "address": "J11",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,H11:I11)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "L11": {
+          "address": "L11",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=L10+F11-J11",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "A12": {
+          "address": "A12",
+          "value": "Thu Feb 05 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "type": "text",
+          "number_format": "$#,##0.00",
+          "value_formatted": "Thu Feb 05 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "E12": {
+          "address": "E12",
+          "value": 313,
+          "type": "number",
+          "number_format": "#,##0.00",
+          "value_formatted": "313.00",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "F12": {
+          "address": "F12",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,D12:E12)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "H12": {
+          "address": "H12",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=E12",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "J12": {
+          "address": "J12",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,H12:I12)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "L12": {
+          "address": "L12",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=L11+F12-J12",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "A13": {
+          "address": "A13",
+          "value": "Fri Feb 06 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "type": "text",
+          "number_format": "$#,##0.00",
+          "value_formatted": "Fri Feb 06 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "E13": {
+          "address": "E13",
+          "value": 100.1,
+          "type": "number",
+          "number_format": "#,##0.00",
+          "value_formatted": "100.10",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "F13": {
+          "address": "F13",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,D13:E13)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "H13": {
+          "address": "H13",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=E13",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "J13": {
+          "address": "J13",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,H13:I13)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "L13": {
+          "address": "L13",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=L12+F13-J13",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "A14": {
+          "address": "A14",
+          "value": "Sat Feb 07 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "type": "text",
+          "number_format": "$#,##0.00",
+          "value_formatted": "Sat Feb 07 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "E14": {
+          "address": "E14",
+          "value": 598.25,
+          "type": "number",
+          "number_format": "#,##0.00",
+          "value_formatted": "598.25",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "F14": {
+          "address": "F14",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,D14:E14)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "H14": {
+          "address": "H14",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=E14",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "J14": {
+          "address": "J14",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,H14:I14)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "L14": {
+          "address": "L14",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=L13+F14-J14",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "A15": {
+          "address": "A15",
+          "value": "Sun Feb 08 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "type": "text",
+          "number_format": "$#,##0.00",
+          "value_formatted": "Sun Feb 08 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "E15": {
+          "address": "E15",
+          "value": 221.1,
+          "type": "number",
+          "number_format": "#,##0.00",
+          "value_formatted": "221.10",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "F15": {
+          "address": "F15",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,D15:E15)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "H15": {
+          "address": "H15",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=E15",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "J15": {
+          "address": "J15",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,H15:I15)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "L15": {
+          "address": "L15",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=L14+F15-J15",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "A16": {
+          "address": "A16",
+          "value": "Mon Feb 09 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "type": "text",
+          "number_format": "$#,##0.00",
+          "value_formatted": "Mon Feb 09 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "E16": {
+          "address": "E16",
+          "value": 16,
+          "type": "number",
+          "number_format": "#,##0.00",
+          "value_formatted": "16.00",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "F16": {
+          "address": "F16",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,D16:E16)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "H16": {
+          "address": "H16",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=E16",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "J16": {
+          "address": "J16",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,H16:I16)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "L16": {
+          "address": "L16",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=L15+F16-J16",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "A17": {
+          "address": "A17",
+          "value": "Tue Feb 10 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "type": "text",
+          "number_format": "$#,##0.00",
+          "value_formatted": "Tue Feb 10 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "E17": {
+          "address": "E17",
+          "value": 87.6,
+          "type": "number",
+          "number_format": "#,##0.00",
+          "value_formatted": "87.60",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "F17": {
+          "address": "F17",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,D17:E17)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "H17": {
+          "address": "H17",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=E17",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "J17": {
+          "address": "J17",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,H17:I17)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "L17": {
+          "address": "L17",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=L16+F17-J17",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "A18": {
+          "address": "A18",
+          "value": "Wed Feb 11 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "type": "text",
+          "number_format": "$#,##0.00",
+          "value_formatted": "Wed Feb 11 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "E18": {
+          "address": "E18",
+          "value": 413,
+          "type": "number",
+          "number_format": "#,##0.00",
+          "value_formatted": "413.00",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "F18": {
+          "address": "F18",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,D18:E18)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "H18": {
+          "address": "H18",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=E18",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "J18": {
+          "address": "J18",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,H18:I18)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "L18": {
+          "address": "L18",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=L17+F18-J18",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "A19": {
+          "address": "A19",
+          "value": "Thu Feb 12 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "type": "text",
+          "number_format": "$#,##0.00",
+          "value_formatted": "Thu Feb 12 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "E19": {
+          "address": "E19",
+          "value": 0,
+          "type": "number",
+          "number_format": "#,##0.00",
+          "value_formatted": "0.00",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "F19": {
+          "address": "F19",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,D19:E19)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "H19": {
+          "address": "H19",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=E19",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "J19": {
+          "address": "J19",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,H19:I19)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "L19": {
+          "address": "L19",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=L18+F19-J19",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "A20": {
+          "address": "A20",
+          "value": "Fri Feb 13 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "type": "text",
+          "number_format": "$#,##0.00",
+          "value_formatted": "Fri Feb 13 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "E20": {
+          "address": "E20",
+          "value": 65.8,
+          "type": "number",
+          "number_format": "#,##0.00",
+          "value_formatted": "65.80",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "F20": {
+          "address": "F20",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,D20:E20)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "H20": {
+          "address": "H20",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=E20",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "J20": {
+          "address": "J20",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,H20:I20)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "L20": {
+          "address": "L20",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=L19+F20-J20",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "A21": {
+          "address": "A21",
+          "value": "Sat Feb 14 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "type": "text",
+          "number_format": "$#,##0.00",
+          "value_formatted": "Sat Feb 14 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "E21": {
+          "address": "E21",
+          "value": 375.9,
+          "type": "number",
+          "number_format": "#,##0.00",
+          "value_formatted": "375.90",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "F21": {
+          "address": "F21",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,D21:E21)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "H21": {
+          "address": "H21",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=E21",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "J21": {
+          "address": "J21",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,H21:I21)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "L21": {
+          "address": "L21",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=L20+F21-J21",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "A22": {
+          "address": "A22",
+          "value": "Sun Feb 15 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "type": "text",
+          "number_format": "$#,##0.00",
+          "value_formatted": "Sun Feb 15 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "E22": {
+          "address": "E22",
+          "value": 614.3,
+          "type": "number",
+          "number_format": "#,##0.00",
+          "value_formatted": "614.30",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "F22": {
+          "address": "F22",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,D22:E22)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "H22": {
+          "address": "H22",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=E22",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "J22": {
+          "address": "J22",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,H22:I22)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "L22": {
+          "address": "L22",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=L21+F22-J22",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "A23": {
+          "address": "A23",
+          "value": "Mon Feb 16 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "type": "text",
+          "number_format": "$#,##0.00",
+          "value_formatted": "Mon Feb 16 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "E23": {
+          "address": "E23",
+          "value": 289.3,
+          "type": "number",
+          "number_format": "#,##0.00",
+          "value_formatted": "289.30",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "F23": {
+          "address": "F23",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,D23:E23)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "H23": {
+          "address": "H23",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=E23",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "J23": {
+          "address": "J23",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,H23:I23)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "L23": {
+          "address": "L23",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=L22+F23-J23",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "A24": {
+          "address": "A24",
+          "value": "Tue Feb 17 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "type": "text",
+          "number_format": "$#,##0.00",
+          "value_formatted": "Tue Feb 17 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "E24": {
+          "address": "E24",
+          "value": 487.4,
+          "type": "number",
+          "number_format": "#,##0.00",
+          "value_formatted": "487.40",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "F24": {
+          "address": "F24",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,D24:E24)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "H24": {
+          "address": "H24",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=E24",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "J24": {
+          "address": "J24",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,H24:I24)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "L24": {
+          "address": "L24",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=L23+F24-J24",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "A25": {
+          "address": "A25",
+          "value": "Wed Feb 18 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "type": "text",
+          "number_format": "$#,##0.00",
+          "value_formatted": "Wed Feb 18 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "E25": {
+          "address": "E25",
+          "value": 190.3,
+          "type": "number",
+          "number_format": "#,##0.00",
+          "value_formatted": "190.30",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "F25": {
+          "address": "F25",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,D25:E25)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "H25": {
+          "address": "H25",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=E25",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "J25": {
+          "address": "J25",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,H25:I25)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "L25": {
+          "address": "L25",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=L24+F25-J25",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "A26": {
+          "address": "A26",
+          "value": "Thu Feb 19 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "type": "text",
+          "number_format": "$#,##0.00",
+          "value_formatted": "Thu Feb 19 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "E26": {
+          "address": "E26",
+          "value": 710.7,
+          "type": "number",
+          "number_format": "#,##0.00",
+          "value_formatted": "710.70",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "F26": {
+          "address": "F26",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,D26:E26)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "H26": {
+          "address": "H26",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=E26",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "J26": {
+          "address": "J26",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,H26:I26)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "L26": {
+          "address": "L26",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=L25+F26-J26",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "A27": {
+          "address": "A27",
+          "value": "Fri Feb 20 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "type": "text",
+          "number_format": "$#,##0.00",
+          "value_formatted": "Fri Feb 20 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "E27": {
+          "address": "E27",
+          "value": 38,
+          "type": "number",
+          "number_format": "#,##0.00",
+          "value_formatted": "38.00",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "F27": {
+          "address": "F27",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,D27:E27)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "H27": {
+          "address": "H27",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=E27",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "J27": {
+          "address": "J27",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,H27:I27)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "L27": {
+          "address": "L27",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=L26+F27-J27",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "A28": {
+          "address": "A28",
+          "value": "Sat Feb 21 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "type": "text",
+          "number_format": "$#,##0.00",
+          "value_formatted": "Sat Feb 21 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "E28": {
+          "address": "E28",
+          "value": 1234.2,
+          "type": "number",
+          "number_format": "#,##0.00",
+          "value_formatted": "1,234.20",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "F28": {
+          "address": "F28",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,D28:E28)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "H28": {
+          "address": "H28",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=E28",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "J28": {
+          "address": "J28",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,H28:I28)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "L28": {
+          "address": "L28",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=L27+F28-J28",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "A29": {
+          "address": "A29",
+          "value": "Sun Feb 22 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "type": "text",
+          "number_format": "$#,##0.00",
+          "value_formatted": "Sun Feb 22 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "E29": {
+          "address": "E29",
+          "value": 248.6,
+          "type": "number",
+          "number_format": "#,##0.00",
+          "value_formatted": "248.60",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "F29": {
+          "address": "F29",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,D29:E29)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "H29": {
+          "address": "H29",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=E29",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "J29": {
+          "address": "J29",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,H29:I29)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "L29": {
+          "address": "L29",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=L28+F29-J29",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "A30": {
+          "address": "A30",
+          "value": "Mon Feb 23 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "type": "text",
+          "number_format": "$#,##0.00",
+          "value_formatted": "Mon Feb 23 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "E30": {
+          "address": "E30",
+          "value": 176.6,
+          "type": "number",
+          "number_format": "#,##0.00",
+          "value_formatted": "176.60",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "F30": {
+          "address": "F30",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,D30:E30)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "H30": {
+          "address": "H30",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=E30",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "J30": {
+          "address": "J30",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,H30:I30)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "L30": {
+          "address": "L30",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=L29+F30-J30",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "A31": {
+          "address": "A31",
+          "value": "Tue Feb 24 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "type": "text",
+          "number_format": "$#,##0.00",
+          "value_formatted": "Tue Feb 24 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "E31": {
+          "address": "E31",
+          "value": 497.9,
+          "type": "number",
+          "number_format": "#,##0.00",
+          "value_formatted": "497.90",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "F31": {
+          "address": "F31",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,D31:E31)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "H31": {
+          "address": "H31",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=E31",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "J31": {
+          "address": "J31",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,H31:I31)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "L31": {
+          "address": "L31",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=L30+F31-J31",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "A32": {
+          "address": "A32",
+          "value": "Wed Feb 25 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "type": "text",
+          "number_format": "$#,##0.00",
+          "value_formatted": "Wed Feb 25 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "E32": {
+          "address": "E32",
+          "value": 588.8,
+          "type": "number",
+          "number_format": "#,##0.00",
+          "value_formatted": "588.80",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "F32": {
+          "address": "F32",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,D32:E32)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "H32": {
+          "address": "H32",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=E32",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "J32": {
+          "address": "J32",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,H32:I32)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "L32": {
+          "address": "L32",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=L31+F32-J32",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "A33": {
+          "address": "A33",
+          "value": "Thu Feb 26 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "type": "text",
+          "number_format": "$#,##0.00",
+          "value_formatted": "Thu Feb 26 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "E33": {
+          "address": "E33",
+          "value": 344.8,
+          "type": "number",
+          "number_format": "#,##0.00",
+          "value_formatted": "344.80",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "F33": {
+          "address": "F33",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,D33:E33)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "H33": {
+          "address": "H33",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=E33",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "J33": {
+          "address": "J33",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,H33:I33)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "L33": {
+          "address": "L33",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=L32+F33-J33",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "A34": {
+          "address": "A34",
+          "value": "Fri Feb 27 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "type": "text",
+          "number_format": "$#,##0.00",
+          "value_formatted": "Fri Feb 27 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "E34": {
+          "address": "E34",
+          "value": 109.7,
+          "type": "number",
+          "number_format": "#,##0.00",
+          "value_formatted": "109.70",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "F34": {
+          "address": "F34",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,D34:E34)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "H34": {
+          "address": "H34",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=E34",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "J34": {
+          "address": "J34",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,H34:I34)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "L34": {
+          "address": "L34",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=L33+F34-J34",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "A35": {
+          "address": "A35",
+          "value": "Sat Feb 28 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "type": "text",
+          "number_format": "$#,##0.00",
+          "value_formatted": "Sat Feb 28 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "E35": {
+          "address": "E35",
+          "value": 266.8,
+          "type": "number",
+          "number_format": "#,##0.00",
+          "value_formatted": "266.80",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "F35": {
+          "address": "F35",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,D35:E35)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "H35": {
+          "address": "H35",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=E35",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "J35": {
+          "address": "J35",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,H35:I35)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "L35": {
+          "address": "L35",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=L34+F35-J35",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "F36": {
+          "address": "F36",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,D36:E36)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "H36": {
+          "address": "H36",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=E36",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "J36": {
+          "address": "J36",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,H36:I36)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "L36": {
+          "address": "L36",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=L35+F36-J36",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "F37": {
+          "address": "F37",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,D37:E37)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "H37": {
+          "address": "H37",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=E37",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "J37": {
+          "address": "J37",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,H37:I37)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "L37": {
+          "address": "L37",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=L36+F37-J37",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "F38": {
+          "address": "F38",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,D38:E38)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "H38": {
+          "address": "H38",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=E38",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "J38": {
+          "address": "J38",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,H38:I38)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "D40": {
+          "address": "D40",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,D7:D36)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "E40": {
+          "address": "E40",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,E7:E38)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "F40": {
+          "address": "F40",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,F7:F37)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "G40": {
+          "address": "G40",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,G7:G36)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "H40": {
+          "address": "H40",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,H7:H38)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "I40": {
+          "address": "I40",
+          "value": 0.0,
+          "type": "number",
+          "number_format": "#,##0.00",
+          "value_formatted": "0.00",
+          "formula": "=SUM(I8:I39)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "J40": {
+          "address": "J40",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,J7:J36)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "K40": {
+          "address": "K40",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,K7:K36)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "L40": {
+          "address": "L40",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=#REF!",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "N40": {
+          "address": "N40",
+          "value": null,
+          "type": "empty",
+          "number_format": "#,##0.00",
+          "value_formatted": null,
+          "formula": "=SUBTOTAL(9,N7:N36)",
+          "merged_span": null,
+          "is_text_number": false
+        },
+        "M42": {
+          "address": "M42",
+          "value": 0,
+          "type": "number",
+          "number_format": "#,##0.00",
+          "value_formatted": "0.00",
+          "formula": null,
+          "merged_span": null,
+          "is_text_number": false
+        }
+      },
+      "merges": {
+        "A5": "A5:A6",
+        "A6": "A5:A6",
+        "H5": "H5:J5",
+        "I5": "H5:J5",
+        "J5": "H5:J5",
+        "D5": "D5:F5",
+        "E5": "D5:F5",
+        "F5": "D5:F5"
+      }
+    }
+  }
+}

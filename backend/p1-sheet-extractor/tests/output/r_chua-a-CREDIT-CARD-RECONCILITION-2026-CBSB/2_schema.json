@@ -1,0 +1,1676 @@
+{
+  "file": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+  "path": "/Users/shannon.chu/Code/tax/input/chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+  "backend": "openai",
+  "created_at": "2026-07-05T22:08:18",
+  "phase": "2_schema",
+  "sheets": [
+    {
+      "sheet": "SUMMARY ",
+      "status": "ok",
+      "summary": {
+        "sheet": "SUMMARY ",
+        "dims": {
+          "rows": [
+            2,
+            22
+          ],
+          "cols": [
+            "A",
+            "J"
+          ],
+          "populated_cells": 31,
+          "region_count": 2
+        },
+        "regions": [
+          {
+            "id": "R1",
+            "band": [
+              "A",
+              "E"
+            ],
+            "rows": [
+              2,
+              22
+            ],
+            "col_types": {
+              "A": "date",
+              "B": "text",
+              "C": "number",
+              "D": "number",
+              "E": "number"
+            },
+            "values": {
+              "cols": [
+                "A",
+                "E"
+              ],
+              "col_letters": [
+                "A",
+                "C",
+                "D",
+                "E"
+              ],
+              "rows": [
+                2,
+                22
+              ]
+            },
+            "formulas": {
+              "C": {
+                "count": 3,
+                "sample": {
+                  "C9": "='MBB MERCHANT STATEMENT'!H672+'MBB MERCHANT STATEMENT'!K672+'MBB MERCHANT STATEMENT'!H673+'MBB MERCHANT STATEMENT'!K673",
+                  "C10": "='MBB MERCHANT STATEMENT'!N672+'MBB MERCHANT STATEMENT'!N673",
+                  "C11": "='SINOPAY MERCHANT STATEMENT'!H671+'SINOPAY MERCHANT STATEMENT'!H672"
+                }
+              },
+              "D": {
+                "count": 3,
+                "sample": {
+                  "D5": "=SUM(C2:C4)",
+                  "D12": "=SUM(C8:C11)",
+                  "D21": "=SUM(C17:C20)"
+                }
+              },
+              "E": {
+                "count": 2,
+                "sample": {
+                  "E13": "=D5-D12",
+                  "E22": "=D5-D21"
+                }
+              }
+            }
+          },
+          {
+            "id": "R2",
+            "band": [
+              "H",
+              "J"
+            ],
+            "rows": [
+              16,
+              19
+            ],
+            "col_types": {
+              "H": "date",
+              "J": "number"
+            },
+            "values": {
+              "cols": [
+                "H",
+                "J"
+              ],
+              "col_letters": [
+                "H",
+                "J"
+              ],
+              "rows": [
+                16,
+                19
+              ]
+            },
+            "formulas": {
+              "J": {
+                "count": 4,
+                "sample": {
+                  "J16": "='MBB MERCHANT STATEMENT'!C703",
+                  "J17": "='MBB MERCHANT STATEMENT'!F703+'MBB MERCHANT STATEMENT'!I703",
+                  "J18": "='MBB MERCHANT STATEMENT'!L703",
+                  "J19": "='SINOPAY MERCHANT STATEMENT'!R705"
+                }
+              }
+            }
+          }
+        ],
+        "preamble": {
+          "B8": "AMEX",
+          "B9": "DCARD",
+          "B10": "CCARD",
+          "B11": "TNG",
+          "B17": "AMEX",
+          "B18": "DCARD",
+          "B20": "TNG"
+        },
+        "_note": "SCHEMA summary \u2014 each region describes a table's SHAPE, not every cell. key.labels and values are SAMPLED/rectangular: the numeric body spans the whole values rectangle even though no individual number is listed, and a key column runs its full row extent even though only sample labels are shown. Emit data_rows as the FIRST and LAST key cell of each table (Part 3 fills in every row between them). A 'titles' cell that sits BELOW earlier data rows starts a NEW table beneath it."
+      },
+      "schema": {
+        "sheet": "SUMMARY ",
+        "table_count": 2,
+        "tables": [
+          {
+            "title": null,
+            "ind_var": {
+              "header_cells": [],
+              "label": null
+            },
+            "de_vars": [
+              {
+                "header_cells": [],
+                "label": null
+              },
+              {
+                "header_cells": [],
+                "label": null
+              },
+              {
+                "header_cells": [],
+                "label": null
+              }
+            ],
+            "data_rows": [
+              "A2",
+              "A22"
+            ],
+            "confidence": 0.8,
+            "warnings": [
+              "No header_rows or titles present; unable to assign header_cells or labels. All value columns mapped as de_vars. Keyless region."
+            ]
+          },
+          {
+            "title": null,
+            "ind_var": {
+              "header_cells": [],
+              "label": null
+            },
+            "de_vars": [
+              {
+                "header_cells": [],
+                "label": null
+              }
+            ],
+            "data_rows": [
+              "H16",
+              "H19"
+            ],
+            "confidence": 0.8,
+            "warnings": [
+              "No header_rows or titles present; unable to assign header_cells or labels. All value columns mapped as de_vars. Keyless region."
+            ]
+          }
+        ],
+        "refused": false,
+        "refuse_reason": null
+      },
+      "reason": null,
+      "error": null
+    },
+    {
+      "sheet": "CBSB - CIH",
+      "status": "ok",
+      "summary": {
+        "sheet": "CBSB - CIH",
+        "dims": {
+          "rows": [
+            1,
+            706
+          ],
+          "cols": [
+            "A",
+            "I"
+          ],
+          "populated_cells": 2200,
+          "region_count": 1
+        },
+        "regions": [
+          {
+            "id": "R1",
+            "band": [
+              "A",
+              "I"
+            ],
+            "rows": [
+              1,
+              706
+            ],
+            "col_types": {
+              "A": "mixed",
+              "C": "mixed",
+              "D": "mixed",
+              "E": "mixed",
+              "F": "mixed",
+              "G": "mixed",
+              "H": "mixed",
+              "I": "mixed"
+            },
+            "header_rows": {
+              "1": {
+                "A": "DATE",
+                "C": "GRAB MART",
+                "D": "MBB",
+                "E": "AMEX",
+                "F": "TNG",
+                "G": "ONLINE",
+                "H": "VOUCHER",
+                "I": "TOTAL"
+              }
+            },
+            "key": {
+              "col": "A",
+              "kind": "date",
+              "extent": [
+                "A1",
+                "A706"
+              ],
+              "count": 703,
+              "labels": {
+                "A1": "DATE",
+                "A65": "2024-06-02 00:00:00",
+                "A128": "2024-08-04 00:00:00",
+                "A191": "2024-10-06 00:00:00",
+                "A254": "2024-12-08 00:00:00",
+                "A317": "2025-02-09 00:00:00",
+                "A380": "2025-04-13 00:00:00",
+                "A443": "2025-06-15 00:00:00",
+                "A506": "2025-08-17 00:00:00",
+                "A569": "2025-10-19 00:00:00",
+                "A632": "2025-12-21 00:00:00",
+                "A706": "2026-03-03 00:00:00"
+              }
+            },
+            "values": {
+              "cols": [
+                "C",
+                "I"
+              ],
+              "col_letters": [
+                "C",
+                "D",
+                "E",
+                "F",
+                "G",
+                "H",
+                "I"
+              ],
+              "rows": [
+                3,
+                706
+              ]
+            },
+            "formulas": {
+              "D": {
+                "count": 1,
+                "sample": {
+                  "D705": "=SUM(D676:D704)"
+                }
+              },
+              "E": {
+                "count": 1,
+                "sample": {
+                  "E705": "=SUM(E676:E704)"
+                }
+              },
+              "F": {
+                "count": 1,
+                "sample": {
+                  "F705": "=SUM(F676:F704)"
+                }
+              },
+              "G": {
+                "count": 1,
+                "sample": {
+                  "G705": "=SUM(G676:G704)"
+                }
+              },
+              "H": {
+                "count": 1,
+                "sample": {
+                  "H705": "=SUM(H676:H704)"
+                }
+              },
+              "I": {
+                "count": 371,
+                "sample": {
+                  "I3": "=SUM(C3:G3)",
+                  "I4": "=SUM(C4:G4)",
+                  "I5": "=SUM(C5:G5)",
+                  "I643": "=SUM(C643:H643)",
+                  "I644": "=SUM(C644:H644)",
+                  "I645": "=SUM(C645:H645)",
+                  "I705": "=SUM(I676:I704)"
+                }
+              }
+            }
+          }
+        ],
+        "preamble": {},
+        "_note": "SCHEMA summary \u2014 each region describes a table's SHAPE, not every cell. key.labels and values are SAMPLED/rectangular: the numeric body spans the whole values rectangle even though no individual number is listed, and a key column runs its full row extent even though only sample labels are shown. Emit data_rows as the FIRST and LAST key cell of each table (Part 3 fills in every row between them). A 'titles' cell that sits BELOW earlier data rows starts a NEW table beneath it."
+      },
+      "schema": {
+        "sheet": "CBSB - CIH",
+        "table_count": 1,
+        "tables": [
+          {
+            "title": null,
+            "ind_var": {
+              "header_cells": [
+                "A1"
+              ],
+              "label": "DATE"
+            },
+            "de_vars": [
+              {
+                "header_cells": [
+                  "C1"
+                ],
+                "label": "GRAB MART"
+              },
+              {
+                "header_cells": [
+                  "D1"
+                ],
+                "label": "MBB"
+              },
+              {
+                "header_cells": [
+                  "E1"
+                ],
+                "label": "AMEX"
+              },
+              {
+                "header_cells": [
+                  "F1"
+                ],
+                "label": "TNG"
+              },
+              {
+                "header_cells": [
+                  "G1"
+                ],
+                "label": "ONLINE"
+              },
+              {
+                "header_cells": [
+                  "H1"
+                ],
+                "label": "VOUCHER"
+              },
+              {
+                "header_cells": [
+                  "I1"
+                ],
+                "label": "TOTAL"
+              }
+            ],
+            "data_rows": [
+              "A1",
+              "A706"
+            ],
+            "confidence": 1.0,
+            "warnings": []
+          }
+        ],
+        "refused": false,
+        "refuse_reason": null
+      },
+      "reason": null,
+      "error": null
+    },
+    {
+      "sheet": "MBB MERCHANT STATEMENT",
+      "status": "ok",
+      "summary": {
+        "sheet": "MBB MERCHANT STATEMENT",
+        "dims": {
+          "rows": [
+            1,
+            742
+          ],
+          "cols": [
+            "A",
+            "N"
+          ],
+          "populated_cells": 6248,
+          "region_count": 1
+        },
+        "regions": [
+          {
+            "id": "R1",
+            "band": [
+              "A",
+              "N"
+            ],
+            "rows": [
+              1,
+              742
+            ],
+            "col_types": {
+              "A": "mixed",
+              "C": "mixed",
+              "D": "number",
+              "E": "number",
+              "F": "mixed",
+              "G": "number",
+              "H": "number",
+              "I": "number",
+              "J": "number",
+              "K": "number",
+              "L": "mixed",
+              "M": "number",
+              "N": "number"
+            },
+            "header_rows": {
+              "1": {
+                "A": "DATE",
+                "C": "AMEX (AX)",
+                "F": "DEBIT CARD (DR)",
+                "L": "CREDIT CARD (CR)"
+              }
+            },
+            "key": {
+              "col": "A",
+              "kind": "date",
+              "extent": [
+                "A1",
+                "A705"
+              ],
+              "count": 703,
+              "labels": {
+                "A1": "DATE",
+                "A65": "2024-06-02 00:00:00",
+                "A128": "2024-08-04 00:00:00",
+                "A191": "2024-10-06 00:00:00",
+                "A254": "2024-12-08 00:00:00",
+                "A317": "2025-02-09 00:00:00",
+                "A380": "2025-04-13 00:00:00",
+                "A443": "2025-06-15 00:00:00",
+                "A506": "2025-08-17 00:00:00",
+                "A569": "2025-10-19 00:00:00",
+                "A632": "2025-12-21 00:00:00",
+                "A705": "2026-03-03 00:00:00"
+              }
+            },
+            "values": {
+              "cols": [
+                "C",
+                "N"
+              ],
+              "col_letters": [
+                "C",
+                "D",
+                "E",
+                "F",
+                "G",
+                "H",
+                "I",
+                "J",
+                "K",
+                "L",
+                "M",
+                "N"
+              ],
+              "rows": [
+                3,
+                742
+              ]
+            },
+            "merged": [
+              {
+                "anchor": "C1",
+                "span": "C1:E1"
+              },
+              {
+                "anchor": "F1",
+                "span": "F1:J1"
+              },
+              {
+                "anchor": "L1",
+                "span": "L1:N1"
+              }
+            ],
+            "formulas": {
+              "C": {
+                "count": 1,
+                "sample": {
+                  "C703": "=SUM(C675:C702)"
+                }
+              },
+              "D": {
+                "count": 1,
+                "sample": {
+                  "D703": "=SUM(D675:D702)"
+                }
+              },
+              "E": {
+                "count": 739,
+                "sample": {
+                  "E3": "=C3-D3",
+                  "E4": "=C4-D4",
+                  "E5": "=C5-D5",
+                  "E703": "=SUM(E675:E702)"
+                }
+              },
+              "F": {
+                "count": 1,
+                "sample": {
+                  "F703": "=SUM(F675:F702)"
+                }
+              },
+              "G": {
+                "count": 691,
+                "sample": {
+                  "G12": "=ROUND(F12*#,#)",
+                  "G13": "=ROUND(F13*#,#)",
+                  "G14": "=ROUND(F14*#,#)",
+                  "G703": "=SUM(G675:G702)"
+                }
+              },
+              "H": {
+                "count": 691,
+                "sample": {
+                  "H12": "=+F12-G12",
+                  "H13": "=+F13-G13",
+                  "H14": "=+F14-G14",
+                  "H703": "=SUM(H675:H702)"
+                }
+              },
+              "I": {
+                "count": 1,
+                "sample": {
+                  "I703": "=SUM(I675:I702)"
+                }
+              },
+              "J": {
+                "count": 689,
+                "sample": {
+                  "J12": "=ROUND(I12*#,#)",
+                  "J13": "=ROUND(I13*#,#)",
+                  "J14": "=ROUND(I14*#,#)",
+                  "J703": "=SUM(J675:J702)"
+                }
+              },
+              "K": {
+                "count": 689,
+                "sample": {
+                  "K12": "=+I12-J12",
+                  "K13": "=+I13-J13",
+                  "K14": "=+I14-J14",
+                  "K703": "=SUM(K675:K702)"
+                }
+              },
+              "L": {
+                "count": 1,
+                "sample": {
+                  "L703": "=SUM(L675:L702)"
+                }
+              },
+              "M": {
+                "count": 1,
+                "sample": {
+                  "M703": "=SUM(M675:M702)"
+                }
+              },
+              "N": {
+                "count": 700,
+                "sample": {
+                  "N3": "=L3-M3",
+                  "N4": "=L4-M4",
+                  "N5": "=L5-M5",
+                  "N703": "=SUM(N675:N702)"
+                }
+              }
+            }
+          }
+        ],
+        "preamble": {},
+        "_note": "SCHEMA summary \u2014 each region describes a table's SHAPE, not every cell. key.labels and values are SAMPLED/rectangular: the numeric body spans the whole values rectangle even though no individual number is listed, and a key column runs its full row extent even though only sample labels are shown. Emit data_rows as the FIRST and LAST key cell of each table (Part 3 fills in every row between them). A 'titles' cell that sits BELOW earlier data rows starts a NEW table beneath it."
+      },
+      "schema": {
+        "sheet": "MBB MERCHANT STATEMENT",
+        "table_count": 1,
+        "tables": [
+          {
+            "title": null,
+            "ind_var": {
+              "header_cells": [
+                "A1"
+              ],
+              "label": "DATE"
+            },
+            "de_vars": [
+              {
+                "header_cells": [
+                  "C1"
+                ],
+                "label": "AMEX (AX)"
+              },
+              {
+                "header_cells": [],
+                "label": null
+              },
+              {
+                "header_cells": [],
+                "label": null
+              },
+              {
+                "header_cells": [
+                  "F1"
+                ],
+                "label": "DEBIT CARD (DR)"
+              },
+              {
+                "header_cells": [],
+                "label": null
+              },
+              {
+                "header_cells": [],
+                "label": null
+              },
+              {
+                "header_cells": [],
+                "label": null
+              },
+              {
+                "header_cells": [],
+                "label": null
+              },
+              {
+                "header_cells": [],
+                "label": null
+              },
+              {
+                "header_cells": [
+                  "L1"
+                ],
+                "label": "CREDIT CARD (CR)"
+              },
+              {
+                "header_cells": [],
+                "label": null
+              },
+              {
+                "header_cells": [],
+                "label": null
+              }
+            ],
+            "data_rows": [
+              "A1",
+              "A705"
+            ],
+            "confidence": 0.98,
+            "warnings": [
+              "Merged group headers in row 1 (C1:E1, F1:J1, L1:N1) mean only the anchor cell is mapped as a de_var; sub-columns under each group header are unlabeled in this schema and will be expanded downstream."
+            ]
+          }
+        ],
+        "refused": false,
+        "refuse_reason": null
+      },
+      "reason": null,
+      "error": null
+    },
+    {
+      "sheet": "CR",
+      "status": "ok",
+      "summary": {
+        "sheet": "CR",
+        "dims": {
+          "rows": [
+            1,
+            745
+          ],
+          "cols": [
+            "A",
+            "P"
+          ],
+          "populated_cells": 6238,
+          "region_count": 2
+        },
+        "regions": [
+          {
+            "id": "R1",
+            "band": [
+              "A",
+              "L"
+            ],
+            "rows": [
+              1,
+              745
+            ],
+            "col_types": {
+              "A": "mixed",
+              "B": "mixed",
+              "C": "mixed",
+              "D": "number",
+              "E": "mixed",
+              "F": "mixed",
+              "G": "mixed",
+              "H": "mixed",
+              "I": "mixed",
+              "J": "mixed",
+              "K": "mixed",
+              "L": "mixed"
+            },
+            "header_rows": {
+              "1": {
+                "A": "DATE",
+                "B": "CBSB-CIH",
+                "C": "TOTAL",
+                "E": "TRXN AMT (MBB)",
+                "F": "TRXN AMT (GHL)",
+                "G": "TRXN AMT (SINOPAY)",
+                "H": "MBB MERCHANT FEE",
+                "I": "MERCHANT FEES 2",
+                "J": "SINOPAY MERCHANT FEE",
+                "K": "TOTAL",
+                "L": "DIFF"
+              }
+            },
+            "key": {
+              "col": "A",
+              "kind": "date",
+              "extent": [
+                "A1",
+                "A745"
+              ],
+              "count": 723,
+              "labels": {
+                "A1": "DATE",
+                "A68": "2024-06-02 00:00:00",
+                "A135": "2024-08-04 00:00:00",
+                "A202": "2024-10-06 00:00:00",
+                "A269": "2024-12-08 00:00:00",
+                "A336": "2025-02-09 00:00:00",
+                "A403": "2025-04-13 00:00:00",
+                "A470": "2025-06-15 00:00:00",
+                "A537": "2025-08-17 00:00:00",
+                "A604": "2025-10-19 00:00:00",
+                "A671": "2025-12-21 00:00:00",
+                "A745": "FEB'26"
+              }
+            },
+            "values": {
+              "cols": [
+                "B",
+                "L"
+              ],
+              "col_letters": [
+                "B",
+                "C",
+                "D",
+                "E",
+                "F",
+                "G",
+                "H",
+                "I",
+                "J",
+                "K",
+                "L"
+              ],
+              "rows": [
+                2,
+                745
+              ]
+            },
+            "dimension_labels": [
+              "A32",
+              "A65",
+              "A97",
+              "A130",
+              "A163",
+              "A195",
+              "A228",
+              "A260",
+              "A293",
+              "A326",
+              "A356",
+              "A389",
+              "A421",
+              "A454",
+              "A486",
+              "A519",
+              "A552",
+              "A584",
+              "A617",
+              "A649",
+              "A682",
+              "A715",
+              "A745"
+            ],
+            "footer": {
+              "subtotal_rows": {
+                "A745": "FEB'26"
+              }
+            },
+            "formulas": {
+              "B": {
+                "count": 655,
+                "sample": {
+                  "B2": "=SUMIF('CBSB - CIH'!A:A,CR!A2,'CBSB - CIH'!I:I)",
+                  "B3": "=SUMIF('CBSB - CIH'!A:A,CR!A3,'CBSB - CIH'!I:I)",
+                  "B4": "=SUMIF('CBSB - CIH'!A:A,CR!A4,'CBSB - CIH'!I:I)",
+                  "B32": "=SUM(B2:B31)",
+                  "B65": "=SUM(B34:B64)",
+                  "B97": "=SUM(B66:B96)",
+                  "B130": "=SUM(B99:B129)",
+                  "B163": "=SUM(B132:B162)",
+                  "B195": "=SUM(B164:B194)",
+                  "B228": "=SUM(B197:B227)",
+                  "B260": "=SUM(B229:B259)",
+                  "B293": "=SUM(B262:B292)",
+                  "B326": "=SUM(B295:B325)",
+                  "B356": "=SUM(B325:B355)",
+                  "B715": "=SUM(B684:B714)",
+                  "B745": "=SUM(B717:B744)"
+                }
+              },
+              "C": {
+                "count": 655,
+                "sample": {
+                  "C2": "=SUM(B2:B2)",
+                  "C3": "=SUM(B3:B3)",
+                  "C4": "=SUM(B4:B4)",
+                  "C32": "=SUM(C2:C31)",
+                  "C65": "=SUM(C34:C64)",
+                  "C97": "=SUM(C66:C96)",
+                  "C130": "=SUM(C99:C129)",
+                  "C163": "=SUM(C132:C162)",
+                  "C195": "=SUM(C164:C194)",
+                  "C228": "=SUM(C197:C227)",
+                  "C260": "=SUM(C229:C259)",
+                  "C293": "=SUM(C262:C292)",
+                  "C326": "=SUM(C295:C325)",
+                  "C356": "=SUM(C325:C355)",
+                  "C715": "=SUM(C684:C714)",
+                  "C745": "=SUM(C717:C744)"
+                }
+              },
+              "D": {
+                "count": 13,
+                "sample": {
+                  "D32": "=SUM(D3:D31)",
+                  "D65": "=SUM(D36:D64)",
+                  "D97": "=SUM(D68:D96)",
+                  "D130": "=SUM(D101:D129)",
+                  "D163": "=SUM(D134:D162)",
+                  "D195": "=SUM(D166:D194)",
+                  "D228": "=SUM(D199:D227)",
+                  "D260": "=SUM(D231:D259)",
+                  "D293": "=SUM(D262:D292)",
+                  "D326": "=SUM(D295:D325)",
+                  "D356": "=SUM(D325:D355)",
+                  "D715": "=SUM(D684:D714)",
+                  "D745": "=SUM(D717:D744)"
+                }
+              },
+              "E": {
+                "count": 655,
+                "sample": {
+                  "E2": "=SUMIF('MBB MERCHANT STATEMENT'!A:A,CR!A2,'MBB MERCHANT STATEMENT'!C:C)+SUMIF('MBB MERCHANT STATEMENT'!A:A,CR!A2,'MBB MERCHANT STATEMENT'!F:F)+SUMIF('MBB MERCHANT STATEMENT'!A:A,CR!A2,'MBB MERCHANT STATEMENT'!I:I)+SUMIF('MBB MERCHANT STATEMENT'!A:A,CR!A2,'MBB MERCHANT STATEMENT'!L:L)",
+                  "E3": "=SUMIF('MBB MERCHANT STATEMENT'!A:A,CR!A3,'MBB MERCHANT STATEMENT'!C:C)+SUMIF('MBB MERCHANT STATEMENT'!A:A,CR!A3,'MBB MERCHANT STATEMENT'!F:F)+SUMIF('MBB MERCHANT STATEMENT'!A:A,CR!A3,'MBB MERCHANT STATEMENT'!I:I)+SUMIF('MBB MERCHANT STATEMENT'!A:A,CR!A3,'MBB MERCHANT STATEMENT'!L:L)",
+                  "E4": "=SUMIF('MBB MERCHANT STATEMENT'!A:A,CR!A4,'MBB MERCHANT STATEMENT'!C:C)+SUMIF('MBB MERCHANT STATEMENT'!A:A,CR!A4,'MBB MERCHANT STATEMENT'!F:F)+SUMIF('MBB MERCHANT STATEMENT'!A:A,CR!A4,'MBB MERCHANT STATEMENT'!I:I)+SUMIF('MBB MERCHANT STATEMENT'!A:A,CR!A4,'MBB MERCHANT STATEMENT'!L:L)",
+                  "E32": "=SUM(E2:E31)",
+                  "E65": "=SUM(E35:E64)",
+                  "E97": "=SUM(E67:E96)",
+                  "E130": "=SUM(E100:E129)",
+                  "E163": "=SUM(E133:E162)",
+                  "E195": "=SUM(E165:E194)",
+                  "E228": "=SUM(E198:E227)",
+                  "E260": "=SUM(E230:E259)",
+                  "E293": "=SUM(E262:E292)",
+                  "E326": "=SUM(E295:E325)",
+                  "E356": "=SUM(E325:E355)",
+                  "E715": "=SUM(E684:E714)",
+                  "E745": "=SUM(E717:E744)"
+                }
+              },
+              "F": {
+                "count": 13,
+                "sample": {
+                  "F32": "=SUM(F2:F31)",
+                  "F65": "=SUM(F35:F64)",
+                  "F97": "=SUM(F67:F96)",
+                  "F130": "=SUM(F100:F129)",
+                  "F163": "=SUM(F133:F162)",
+                  "F195": "=SUM(F165:F194)",
+                  "F228": "=SUM(F198:F227)",
+                  "F260": "=SUM(F230:F259)",
+                  "F293": "=SUM(F262:F292)",
+                  "F326": "=SUM(F295:F325)",
+                  "F356": "=SUM(F325:F355)",
+                  "F715": "=SUM(F684:F714)",
+                  "F745": "=SUM(F717:F744)"
+                }
+              },
+              "G": {
+                "count": 655,
+                "sample": {
+                  "G2": "=SUMIF('SINOPAY MERCHANT STATEMENT'!A:A,CR!A2,'SINOPAY MERCHANT STATEMENT'!C:C)+SUMIF('SINOPAY MERCHANT STATEMENT'!A:A,CR!A2,'SINOPAY MERCHANT STATEMENT'!F:F)+SUMIF('SINOPAY MERCHANT STATEMENT'!A:A,CR!A2,'SINOPAY MERCHANT STATEMENT'!I:I)+SUMIF('SINOPAY MERCHANT STATEMENT'!A:A,CR!A2,'SINOPAY MERCHANT STATEMENT'!L:L)+SUMIF('SINOPAY MERCHANT STATEMENT'!A:A,CR!A2,'SINOPAY MERCHANT STATEMENT'!O:O)+SUMIF('SINOPAY MERCHANT STATEMENT'!A:A,CR!A2,'SINOPAY MERCHANT STATEMENT'!R:R)+SUMIF('SINOPAY MERCHANT STATEMENT'!A:A,CR!A2,'SINOPAY MERCHANT STATEMENT'!U:U)",
+                  "G3": "=SUMIF('SINOPAY MERCHANT STATEMENT'!A:A,CR!A3,'SINOPAY MERCHANT STATEMENT'!C:C)+SUMIF('SINOPAY MERCHANT STATEMENT'!A:A,CR!A3,'SINOPAY MERCHANT STATEMENT'!F:F)+SUMIF('SINOPAY MERCHANT STATEMENT'!A:A,CR!A3,'SINOPAY MERCHANT STATEMENT'!I:I)+SUMIF('SINOPAY MERCHANT STATEMENT'!A:A,CR!A3,'SINOPAY MERCHANT STATEMENT'!L:L)+SUMIF('SINOPAY MERCHANT STATEMENT'!A:A,CR!A3,'SINOPAY MERCHANT STATEMENT'!O:O)+SUMIF('SINOPAY MERCHANT STATEMENT'!A:A,CR!A3,'SINOPAY MERCHANT STATEMENT'!R:R)+SUMIF('SINOPAY MERCHANT STATEMENT'!A:A,CR!A3,'SINOPAY MERCHANT STATEMENT'!U:U)",
+                  "G4": "=SUMIF('SINOPAY MERCHANT STATEMENT'!A:A,CR!A4,'SINOPAY MERCHANT STATEMENT'!C:C)+SUMIF('SINOPAY MERCHANT STATEMENT'!A:A,CR!A4,'SINOPAY MERCHANT STATEMENT'!F:F)+SUMIF('SINOPAY MERCHANT STATEMENT'!A:A,CR!A4,'SINOPAY MERCHANT STATEMENT'!I:I)+SUMIF('SINOPAY MERCHANT STATEMENT'!A:A,CR!A4,'SINOPAY MERCHANT STATEMENT'!L:L)+SUMIF('SINOPAY MERCHANT STATEMENT'!A:A,CR!A4,'SINOPAY MERCHANT STATEMENT'!O:O)+SUMIF('SINOPAY MERCHANT STATEMENT'!A:A,CR!A4,'SINOPAY MERCHANT STATEMENT'!R:R)+SUMIF('SINOPAY MERCHANT STATEMENT'!A:A,CR!A4,'SINOPAY MERCHANT STATEMENT'!U:U)",
+                  "G32": "=SUM(G2:G31)",
+                  "G65": "=SUM(G35:G64)",
+                  "G97": "=SUM(G67:G96)",
+                  "G130": "=SUM(G100:G129)",
+                  "G163": "=SUM(G133:G162)",
+                  "G195": "=SUM(G165:G194)",
+                  "G228": "=SUM(G198:G227)",
+                  "G260": "=SUM(G230:G259)",
+                  "G293": "=SUM(G262:G292)",
+                  "G326": "=SUM(G295:G325)",
+                  "G356": "=SUM(G325:G355)",
+                  "G715": "=SUM(G684:G714)",
+                  "G745": "=SUM(G717:G744)"
+                }
+              },
+              "H": {
+                "count": 655,
+                "sample": {
+                  "H2": "=SUMIF('MBB MERCHANT STATEMENT'!A:A,CR!A2,'MBB MERCHANT STATEMENT'!D:D)+SUMIF('MBB MERCHANT STATEMENT'!A:A,CR!A2,'MBB MERCHANT STATEMENT'!M:M)",
+                  "H3": "=SUMIF('MBB MERCHANT STATEMENT'!A:A,CR!A3,'MBB MERCHANT STATEMENT'!D:D)+SUMIF('MBB MERCHANT STATEMENT'!A:A,CR!A3,'MBB MERCHANT STATEMENT'!M:M)",
+                  "H4": "=SUMIF('MBB MERCHANT STATEMENT'!A:A,CR!A4,'MBB MERCHANT STATEMENT'!D:D)+SUMIF('MBB MERCHANT STATEMENT'!A:A,CR!A4,'MBB MERCHANT STATEMENT'!M:M)",
+                  "H32": "=SUM(H2:H31)",
+                  "H65": "=SUM(H35:H64)",
+                  "H97": "=SUM(H67:H96)",
+                  "H130": "=SUM(H100:H129)",
+                  "H163": "=SUM(H133:H162)",
+                  "H195": "=SUM(H165:H194)",
+                  "H228": "=SUM(H198:H227)",
+                  "H260": "=SUM(H230:H259)",
+                  "H293": "=SUM(H262:H292)",
+                  "H326": "=SUM(H295:H325)",
+                  "H356": "=SUM(H325:H355)",
+                  "H715": "=SUM(H684:H714)",
+                  "H745": "=SUM(H717:H744)"
+                }
+              },
+              "I": {
+                "count": 13,
+                "sample": {
+                  "I32": "=SUM(I2:I31)",
+                  "I65": "=SUM(I35:I64)",
+                  "I97": "=SUM(I67:I96)",
+                  "I130": "=SUM(I100:I129)",
+                  "I163": "=SUM(I133:I162)",
+                  "I195": "=SUM(I165:I194)",
+                  "I228": "=SUM(I198:I227)",
+                  "I260": "=SUM(I230:I259)",
+                  "I293": "=SUM(I262:I292)",
+                  "I326": "=SUM(I295:I325)",
+                  "I356": "=SUM(I325:I355)",
+                  "I715": "=SUM(I684:I714)",
+                  "I745": "=SUM(I717:I744)"
+                }
+              },
+              "J": {
+                "count": 655,
+                "sample": {
+                  "J2": "=SUMIF('SINOPAY MERCHANT STATEMENT'!A:A,CR!A2,'SINOPAY MERCHANT STATEMENT'!D:D)+SUMIF('SINOPAY MERCHANT STATEMENT'!A:A,CR!A2,'SINOPAY MERCHANT STATEMENT'!G:G)+SUMIF('SINOPAY MERCHANT STATEMENT'!A:A,CR!A2,'SINOPAY MERCHANT STATEMENT'!J:J)+SUMIF('SINOPAY MERCHANT STATEMENT'!A:A,CR!A2,'SINOPAY MERCHANT STATEMENT'!M:M)+SUMIF('SINOPAY MERCHANT STATEMENT'!A:A,CR!A2,'SINOPAY MERCHANT STATEMENT'!P:P)+SUMIF('SINOPAY MERCHANT STATEMENT'!A:A,CR!A2,'SINOPAY MERCHANT STATEMENT'!S:S)+SUMIF('SINOPAY MERCHANT STATEMENT'!A:A,CR!A2,'SINOPAY MERCHANT STATEMENT'!V:V)",
+                  "J3": "=SUMIF('SINOPAY MERCHANT STATEMENT'!A:A,CR!A3,'SINOPAY MERCHANT STATEMENT'!D:D)+SUMIF('SINOPAY MERCHANT STATEMENT'!A:A,CR!A3,'SINOPAY MERCHANT STATEMENT'!G:G)+SUMIF('SINOPAY MERCHANT STATEMENT'!A:A,CR!A3,'SINOPAY MERCHANT STATEMENT'!J:J)+SUMIF('SINOPAY MERCHANT STATEMENT'!A:A,CR!A3,'SINOPAY MERCHANT STATEMENT'!M:M)+SUMIF('SINOPAY MERCHANT STATEMENT'!A:A,CR!A3,'SINOPAY MERCHANT STATEMENT'!P:P)+SUMIF('SINOPAY MERCHANT STATEMENT'!A:A,CR!A3,'SINOPAY MERCHANT STATEMENT'!S:S)+SUMIF('SINOPAY MERCHANT STATEMENT'!A:A,CR!A3,'SINOPAY MERCHANT STATEMENT'!V:V)",
+                  "J4": "=SUMIF('SINOPAY MERCHANT STATEMENT'!A:A,CR!A4,'SINOPAY MERCHANT STATEMENT'!D:D)+SUMIF('SINOPAY MERCHANT STATEMENT'!A:A,CR!A4,'SINOPAY MERCHANT STATEMENT'!G:G)+SUMIF('SINOPAY MERCHANT STATEMENT'!A:A,CR!A4,'SINOPAY MERCHANT STATEMENT'!J:J)+SUMIF('SINOPAY MERCHANT STATEMENT'!A:A,CR!A4,'SINOPAY MERCHANT STATEMENT'!M:M)+SUMIF('SINOPAY MERCHANT STATEMENT'!A:A,CR!A4,'SINOPAY MERCHANT STATEMENT'!P:P)+SUMIF('SINOPAY MERCHANT STATEMENT'!A:A,CR!A4,'SINOPAY MERCHANT STATEMENT'!S:S)+SUMIF('SINOPAY MERCHANT STATEMENT'!A:A,CR!A4,'SINOPAY MERCHANT STATEMENT'!V:V)",
+                  "J32": "=SUM(J2:J31)",
+                  "J65": "=SUM(J35:J64)",
+                  "J97": "=SUM(J67:J96)",
+                  "J130": "=SUM(J100:J129)",
+                  "J163": "=SUM(J133:J162)",
+                  "J195": "=SUM(J165:J194)",
+                  "J228": "=SUM(J198:J227)",
+                  "J260": "=SUM(J230:J259)",
+                  "J293": "=SUM(J262:J292)",
+                  "J326": "=SUM(J295:J325)",
+                  "J356": "=SUM(J325:J355)",
+                  "J715": "=SUM(J684:J714)",
+                  "J745": "=SUM(J717:J744)"
+                }
+              },
+              "K": {
+                "count": 655,
+                "sample": {
+                  "K2": "=E2+F2+G2-H2-I2-J2",
+                  "K3": "=E3+F3+G3-H3-I3-J3",
+                  "K4": "=E4+F4+G4-H4-I4-J4",
+                  "K32": "=SUM(K2:K31)",
+                  "K65": "=SUM(K35:K64)",
+                  "K97": "=SUM(K67:K96)",
+                  "K130": "=SUM(K100:K129)",
+                  "K163": "=SUM(K133:K162)",
+                  "K195": "=SUM(K165:K194)",
+                  "K228": "=SUM(K198:K227)",
+                  "K260": "=SUM(K230:K259)",
+                  "K293": "=SUM(K262:K292)",
+                  "K326": "=SUM(K295:K325)",
+                  "K356": "=SUM(K325:K355)",
+                  "K715": "=SUM(K684:K714)",
+                  "K745": "=SUM(K717:K744)"
+                }
+              },
+              "L": {
+                "count": 655,
+                "sample": {
+                  "L2": "=C2-E2-F2-G2",
+                  "L3": "=C3-E3-F3-G3",
+                  "L4": "=C4-E4-F4-G4",
+                  "L32": "=SUM(L2:L31)",
+                  "L65": "=SUM(L35:L64)",
+                  "L97": "=SUM(L67:L96)",
+                  "L130": "=SUM(L100:L129)",
+                  "L163": "=SUM(L133:L162)",
+                  "L195": "=SUM(L165:L194)",
+                  "L228": "=SUM(L198:L227)",
+                  "L260": "=SUM(L230:L259)",
+                  "L293": "=SUM(L262:L292)",
+                  "L326": "=SUM(L295:L325)",
+                  "L356": "=SUM(L325:L355)",
+                  "L715": "=SUM(L684:L714)",
+                  "L745": "=SUM(L717:L744)"
+                }
+              }
+            }
+          },
+          {
+            "id": "R2",
+            "band": [
+              "O",
+              "P"
+            ],
+            "rows": [
+              262,
+              292
+            ],
+            "col_types": {
+              "O": "number",
+              "P": "number"
+            },
+            "values": {
+              "cols": [
+                "O",
+                "P"
+              ],
+              "col_letters": [
+                "O",
+                "P"
+              ],
+              "rows": [
+                262,
+                292
+              ]
+            },
+            "formulas": {
+              "P": {
+                "count": 31,
+                "sample": {
+                  "P262": "=G262-O262",
+                  "P263": "=G263-O263",
+                  "P264": "=G264-O264"
+                }
+              }
+            }
+          }
+        ],
+        "preamble": {
+          "A32": "APR'24",
+          "A65": "MAY'24",
+          "A97": "JUNE'24",
+          "A130": "JULY'24",
+          "A163": "AUG'24",
+          "A195": "SEPT'24",
+          "A228": "OCT'24",
+          "A260": "NOV'24",
+          "A293": "DEC'24",
+          "A326": "JAN'25",
+          "A356": "FEB'25",
+          "A389": "MAR'25",
+          "A421": "APR'25",
+          "A454": "MEI'25",
+          "A486": "JUN'25",
+          "A519": "JULY'25",
+          "A552": "AUG'25",
+          "A584": "SEPT'25",
+          "A617": "OCT'25",
+          "A649": "NOV'25",
+          "A682": "DEC'25",
+          "A715": "JAN'26"
+        },
+        "_note": "SCHEMA summary \u2014 each region describes a table's SHAPE, not every cell. key.labels and values are SAMPLED/rectangular: the numeric body spans the whole values rectangle even though no individual number is listed, and a key column runs its full row extent even though only sample labels are shown. Emit data_rows as the FIRST and LAST key cell of each table (Part 3 fills in every row between them). A 'titles' cell that sits BELOW earlier data rows starts a NEW table beneath it."
+      },
+      "schema": {
+        "sheet": "CR",
+        "table_count": 2,
+        "tables": [
+          {
+            "title": null,
+            "ind_var": {
+              "header_cells": [
+                "A1"
+              ],
+              "label": "DATE"
+            },
+            "de_vars": [
+              {
+                "header_cells": [
+                  "B1"
+                ],
+                "label": "CBSB-CIH"
+              },
+              {
+                "header_cells": [
+                  "C1"
+                ],
+                "label": "TOTAL"
+              },
+              {
+                "header_cells": [
+                  "D1"
+                ],
+                "label": null
+              },
+              {
+                "header_cells": [
+                  "E1"
+                ],
+                "label": "TRXN AMT (MBB)"
+              },
+              {
+                "header_cells": [
+                  "F1"
+                ],
+                "label": "TRXN AMT (GHL)"
+              },
+              {
+                "header_cells": [
+                  "G1"
+                ],
+                "label": "TRXN AMT (SINOPAY)"
+              },
+              {
+                "header_cells": [
+                  "H1"
+                ],
+                "label": "MBB MERCHANT FEE"
+              },
+              {
+                "header_cells": [
+                  "I1"
+                ],
+                "label": "MERCHANT FEES 2"
+              },
+              {
+                "header_cells": [
+                  "J1"
+                ],
+                "label": "SINOPAY MERCHANT FEE"
+              },
+              {
+                "header_cells": [
+                  "K1"
+                ],
+                "label": "TOTAL"
+              },
+              {
+                "header_cells": [
+                  "L1"
+                ],
+                "label": "DIFF"
+              }
+            ],
+            "data_rows": [
+              "A2",
+              "A745"
+            ],
+            "confidence": 1.0,
+            "warnings": [
+              "Column D1 has no label in header_rows; label set to null.",
+              "Region contains subtotal rows and period labels in the key column; these are included as data rows per rules."
+            ]
+          },
+          {
+            "title": null,
+            "ind_var": {
+              "header_cells": [],
+              "label": null
+            },
+            "de_vars": [
+              {
+                "header_cells": [],
+                "label": null
+              },
+              {
+                "header_cells": [],
+                "label": null
+              }
+            ],
+            "data_rows": [
+              "O262",
+              "O292"
+            ],
+            "confidence": 0.95,
+            "warnings": [
+              "Region R2 has no key column; mapped as keyless numeric matrix.",
+              "No header rows present for columns O and P; header_cells set to []."
+            ]
+          }
+        ],
+        "refused": false,
+        "refuse_reason": null
+      },
+      "reason": null,
+      "error": null
+    },
+    {
+      "sheet": "SINOPAY MERCHANT STATEMENT",
+      "status": "ok",
+      "summary": {
+        "sheet": "SINOPAY MERCHANT STATEMENT",
+        "dims": {
+          "rows": [
+            1,
+            706
+          ],
+          "cols": [
+            "A",
+            "AA"
+          ],
+          "populated_cells": 3205,
+          "region_count": 3
+        },
+        "regions": [
+          {
+            "id": "R1",
+            "band": [
+              "A",
+              "L"
+            ],
+            "rows": [
+              1,
+              706
+            ],
+            "col_types": {
+              "A": "mixed",
+              "C": "mixed",
+              "D": "number",
+              "E": "number",
+              "F": "mixed",
+              "G": "number",
+              "H": "number",
+              "I": "text",
+              "K": "number",
+              "L": "text"
+            },
+            "header_rows": {
+              "1": {
+                "A": "DATE",
+                "C": "ALIPAY - WALLET",
+                "F": "TnG-Wallet (EDC)",
+                "I": "UPI (Customer QR)-Wallet (EDC)",
+                "L": "WeChat(Crossborder)-eWallet (EDC)"
+              }
+            },
+            "key": {
+              "col": "A",
+              "kind": "date",
+              "extent": [
+                "A1",
+                "A706"
+              ],
+              "count": 703,
+              "labels": {
+                "A1": "DATE",
+                "A64": "2024-06-02 00:00:00",
+                "A127": "2024-08-04 00:00:00",
+                "A190": "2024-10-06 00:00:00",
+                "A253": "2024-12-08 00:00:00",
+                "A316": "2025-02-09 00:00:00",
+                "A379": "2025-04-13 00:00:00",
+                "A442": "2025-06-15 00:00:00",
+                "A505": "2025-08-17 00:00:00",
+                "A568": "2025-10-19 00:00:00",
+                "A631": "2025-12-21 00:00:00",
+                "A706": "2026-03-03 00:00:00"
+              }
+            },
+            "values": {
+              "cols": [
+                "C",
+                "K"
+              ],
+              "col_letters": [
+                "C",
+                "D",
+                "E",
+                "F",
+                "G",
+                "H",
+                "K"
+              ],
+              "rows": [
+                2,
+                706
+              ]
+            },
+            "merged": [
+              {
+                "anchor": "C1",
+                "span": "C1:E1"
+              },
+              {
+                "anchor": "F1",
+                "span": "F1:H1"
+              },
+              {
+                "anchor": "I1",
+                "span": "I1:K1"
+              },
+              {
+                "anchor": "L1",
+                "span": "L1:N1"
+              }
+            ],
+            "formulas": {
+              "C": {
+                "count": 1,
+                "sample": {
+                  "C704": "=SUM(C675:C703)"
+                }
+              },
+              "D": {
+                "count": 1,
+                "sample": {
+                  "D704": "=SUM(D675:D703)"
+                }
+              },
+              "E": {
+                "count": 618,
+                "sample": {
+                  "E84": "=+C84-D84",
+                  "E85": "=+C85-D85",
+                  "E86": "=+C86-D86",
+                  "E704": "=SUM(E675:E703)"
+                }
+              },
+              "F": {
+                "count": 1,
+                "sample": {
+                  "F704": "=SUM(F675:F703)"
+                }
+              },
+              "G": {
+                "count": 1,
+                "sample": {
+                  "G704": "=SUM(G675:G703)"
+                }
+              },
+              "H": {
+                "count": 628,
+                "sample": {
+                  "H32": "=F32-G32",
+                  "H73": "=+F73-G73",
+                  "H74": "=+F74-G74",
+                  "H75": "=+F75-G75",
+                  "H704": "=SUM(H675:H703)"
+                }
+              },
+              "K": {
+                "count": 1,
+                "sample": {
+                  "K32": "=I32-J32"
+                }
+              }
+            }
+          },
+          {
+            "id": "R2",
+            "band": [
+              "O",
+              "U"
+            ],
+            "rows": [
+              1,
+              705
+            ],
+            "col_types": {
+              "O": "mixed",
+              "P": "number",
+              "Q": "number",
+              "R": "mixed",
+              "S": "number",
+              "T": "number",
+              "U": "text"
+            },
+            "header_rows": {
+              "1": {
+                "O": "GrabPay-eWallet (EDC)",
+                "R": "Alipay+ - Wallet (EDC)",
+                "U": "Boost-Wallet (EDC)"
+              }
+            },
+            "values": {
+              "cols": [
+                "O",
+                "T"
+              ],
+              "col_letters": [
+                "O",
+                "P",
+                "Q",
+                "R",
+                "S",
+                "T"
+              ],
+              "rows": [
+                73,
+                705
+              ]
+            },
+            "merged": [
+              {
+                "anchor": "O1",
+                "span": "O1:Q1"
+              },
+              {
+                "anchor": "R1",
+                "span": "R1:T1"
+              },
+              {
+                "anchor": "U1",
+                "span": "U1:W1"
+              }
+            ],
+            "formulas": {
+              "Q": {
+                "count": 627,
+                "sample": {
+                  "Q73": "=+O73-P73",
+                  "Q74": "=+O74-P74",
+                  "Q75": "=+O75-P75"
+                }
+              },
+              "R": {
+                "count": 29,
+                "sample": {
+                  "R675": "=C675+F675+I675+L675+O675",
+                  "R676": "=C676+F676+I676+L676+O676",
+                  "R677": "=C677+F677+I677+L677+O677",
+                  "R705": "=SUM(R675:R702)"
+                }
+              },
+              "S": {
+                "count": 29,
+                "sample": {
+                  "S675": "=D675+G675+J675+M675+P675",
+                  "S676": "=D676+G676+J676+M676+P676",
+                  "S677": "=D677+G677+J677+M677+P677",
+                  "S705": "=SUM(S675:S702)"
+                }
+              },
+              "T": {
+                "count": 29,
+                "sample": {
+                  "T675": "=E675+H675+K675+N675+Q675",
+                  "T676": "=E676+H676+K676+N676+Q676",
+                  "T677": "=E677+H677+K677+N677+Q677",
+                  "T705": "=SUM(T675:T702)"
+                }
+              }
+            }
+          },
+          {
+            "id": "R3",
+            "band": [
+              "AA"
+            ],
+            "rows": [
+              246,
+              276
+            ],
+            "col_types": {
+              "AA": "number"
+            },
+            "values": {
+              "cols": [
+                "AA",
+                "AA"
+              ],
+              "col_letters": [
+                "AA"
+              ],
+              "rows": [
+                246,
+                276
+              ]
+            },
+            "formulas": {
+              "AA": {
+                "count": 31,
+                "sample": {
+                  "AA246": "=C246+F246",
+                  "AA247": "=C247+F247",
+                  "AA248": "=C248+F248"
+                }
+              }
+            }
+          }
+        ],
+        "preamble": {},
+        "_note": "SCHEMA summary \u2014 each region describes a table's SHAPE, not every cell. key.labels and values are SAMPLED/rectangular: the numeric body spans the whole values rectangle even though no individual number is listed, and a key column runs its full row extent even though only sample labels are shown. Emit data_rows as the FIRST and LAST key cell of each table (Part 3 fills in every row between them). A 'titles' cell that sits BELOW earlier data rows starts a NEW table beneath it."
+      },
+      "schema": {
+        "sheet": "SINOPAY MERCHANT STATEMENT",
+        "table_count": 3,
+        "tables": [
+          {
+            "title": null,
+            "ind_var": {
+              "header_cells": [
+                "A1"
+              ],
+              "label": "DATE"
+            },
+            "de_vars": [
+              {
+                "header_cells": [
+                  "C1"
+                ],
+                "label": "ALIPAY - WALLET"
+              },
+              {
+                "header_cells": [],
+                "label": null
+              },
+              {
+                "header_cells": [],
+                "label": null
+              },
+              {
+                "header_cells": [
+                  "F1"
+                ],
+                "label": "TnG-Wallet (EDC)"
+              },
+              {
+                "header_cells": [],
+                "label": null
+              },
+              {
+                "header_cells": [],
+                "label": null
+              },
+              {
+                "header_cells": [],
+                "label": null
+              }
+            ],
+            "data_rows": [
+              "A1",
+              "A706"
+            ],
+            "confidence": 1.0,
+            "warnings": [
+              "Merged headers in C1:E1, F1:H1, I1:K1, L1:N1: only anchor cell mapped as de_var; executor will expand group headers."
+            ]
+          },
+          {
+            "title": null,
+            "ind_var": {
+              "header_cells": [],
+              "label": null
+            },
+            "de_vars": [
+              {
+                "header_cells": [
+                  "O1"
+                ],
+                "label": "GrabPay-eWallet (EDC)"
+              },
+              {
+                "header_cells": [],
+                "label": null
+              },
+              {
+                "header_cells": [],
+                "label": null
+              },
+              {
+                "header_cells": [
+                  "R1"
+                ],
+                "label": "Alipay+ - Wallet (EDC)"
+              },
+              {
+                "header_cells": [],
+                "label": null
+              },
+              {
+                "header_cells": [],
+                "label": null
+              }
+            ],
+            "data_rows": [
+              "O73",
+              "O705"
+            ],
+            "confidence": 0.95,
+            "warnings": [
+              "No key column present; region is a bare numeric matrix. All value columns mapped as de_vars.",
+              "Merged headers in O1:Q1, R1:T1, U1:W1: only anchor cell mapped as de_var; executor will expand group headers."
+            ]
+          },
+          {
+            "title": null,
+            "ind_var": {
+              "header_cells": [],
+              "label": null
+            },
+            "de_vars": [
+              {
+                "header_cells": [],
+                "label": null
+              }
+            ],
+            "data_rows": [
+              "AA246",
+              "AA276"
+            ],
+            "confidence": 1.0,
+            "warnings": [
+              "No key column present; region is a bare numeric matrix. All value columns mapped as de_vars."
+            ]
+          }
+        ],
+        "refused": false,
+        "refuse_reason": null
+      },
+      "reason": null,
+      "error": null
+    }
+  ]
+}

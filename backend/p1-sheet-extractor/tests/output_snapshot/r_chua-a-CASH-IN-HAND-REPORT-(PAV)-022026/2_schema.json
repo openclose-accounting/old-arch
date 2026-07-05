@@ -1,0 +1,246 @@
+{
+  "file": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+  "path": "/Users/shannon.chu/Code/tax/input/chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+  "backend": "snapshot-openai",
+  "created_at": "2026-07-05T23:54:12",
+  "phase": "2_schema",
+  "sheets": [
+    {
+      "sheet": "CASH COLLECTION",
+      "status": "ok",
+      "summary": {
+        "sheet": "CASH COLLECTION",
+        "dims": {
+          "rows": [
+            1,
+            42
+          ],
+          "cols": [
+            "A",
+            "N"
+          ]
+        },
+        "cells": {
+          "A1": "COMPANY ",
+          "B1": ":",
+          "A2": "REPORT      ",
+          "B2": ":",
+          "C2": "CASH IN HAND ",
+          "A3": "MONTH       ",
+          "B3": ":",
+          "C3": "FEBRAUARY'26",
+          "E3": "**Change date",
+          "A5": "DATE",
+          "D5": "DEBIT",
+          "H5": "CREDIT",
+          "C6": "BAL B/F",
+          "D6": "GENERAL",
+          "E6": "CASHIER (RM)",
+          "F6": "Total(RM)",
+          "H6": "BANK IN (P)",
+          "I6": "PETTY CASH",
+          "J6": "Total (RM)",
+          "L6": "BAL C/F",
+          "M7": "**amount from system",
+          "A8": "Sun Feb 01 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "E8": 280.2,
+          "A9": "Mon Feb 02 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "E9": 151.4,
+          "A10": "Tue Feb 03 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "E10": 83.5,
+          "A11": "Wed Feb 04 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "E11": 134.2,
+          "A12": "Thu Feb 05 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "E12": 313,
+          "A13": "Fri Feb 06 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "E13": 100.1,
+          "A14": "Sat Feb 07 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "E14": 598.25,
+          "A15": "Sun Feb 08 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "E15": 221.1,
+          "A16": "Mon Feb 09 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "E16": 16,
+          "A17": "Tue Feb 10 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "E17": 87.6,
+          "A18": "Wed Feb 11 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "E18": 413,
+          "A19": "Thu Feb 12 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "E19": 0,
+          "A20": "Fri Feb 13 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "E20": 65.8,
+          "A21": "Sat Feb 14 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "E21": 375.9,
+          "A22": "Sun Feb 15 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "E22": 614.3,
+          "A23": "Mon Feb 16 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "E23": 289.3,
+          "A24": "Tue Feb 17 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "E24": 487.4,
+          "A25": "Wed Feb 18 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "E25": 190.3,
+          "A26": "Thu Feb 19 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "E26": 710.7,
+          "A27": "Fri Feb 20 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "E27": 38,
+          "A28": "Sat Feb 21 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "E28": 1234.2,
+          "A29": "Sun Feb 22 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "E29": 248.6,
+          "A30": "Mon Feb 23 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "E30": 176.6,
+          "A31": "Tue Feb 24 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "E31": 497.9,
+          "A32": "Wed Feb 25 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "E32": 588.8,
+          "A33": "Thu Feb 26 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "E33": 344.8,
+          "A34": "Fri Feb 27 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "E34": 109.7,
+          "A35": "Sat Feb 28 2026 08:00:00 GMT+0800 (Malaysia Time)",
+          "E35": 266.8,
+          "I40": 0.0,
+          "M42": 0
+        },
+        "truncated": false,
+        "merges": [
+          "A5:A6",
+          "D5:F5",
+          "H5:J5"
+        ],
+        "formulas": {
+          "F8": "=SUBTOTAL(9,D8:E8)",
+          "H8": "=E8",
+          "J8": "=SUBTOTAL(9,H8:I8)",
+          "L8": "=L7+F8-J8",
+          "F9": "=SUBTOTAL(9,D9:E9)",
+          "H9": "=E9",
+          "J9": "=SUBTOTAL(9,H9:I9)",
+          "L9": "=L8+F9-J9",
+          "F10": "=SUBTOTAL(9,D10:E10)",
+          "H10": "=E10",
+          "J10": "=SUBTOTAL(9,H10:I10)",
+          "L10": "=L9+F10-J10",
+          "L11": "=L10+F11-J11",
+          "L12": "=L11+F12-J12",
+          "L13": "=L12+F13-J13",
+          "L14": "=L13+F14-J14",
+          "L15": "=L14+F15-J15",
+          "L16": "=L15+F16-J16",
+          "L17": "=L16+F17-J17",
+          "L18": "=L17+F18-J18",
+          "L19": "=L18+F19-J19",
+          "L20": "=L19+F20-J20",
+          "L21": "=L20+F21-J21",
+          "L22": "=L21+F22-J22",
+          "L23": "=L22+F23-J23",
+          "L24": "=L23+F24-J24",
+          "L25": "=L24+F25-J25",
+          "L26": "=L25+F26-J26",
+          "L27": "=L26+F27-J27",
+          "L28": "=L27+F28-J28",
+          "L29": "=L28+F29-J29",
+          "L30": "=L29+F30-J30",
+          "L31": "=L30+F31-J31",
+          "L32": "=L31+F32-J32",
+          "L33": "=L32+F33-J33",
+          "L34": "=L33+F34-J34",
+          "L35": "=L34+F35-J35",
+          "L36": "=L35+F36-J36",
+          "L37": "=L36+F37-J37",
+          "D40": "=SUBTOTAL(9,D7:D36)",
+          "E40": "=SUBTOTAL(9,E7:E38)",
+          "F40": "=SUBTOTAL(9,F7:F37)",
+          "G40": "=SUBTOTAL(9,G7:G36)",
+          "H40": "=SUBTOTAL(9,H7:H38)",
+          "I40": "=SUM(I8:I39)",
+          "J40": "=SUBTOTAL(9,J7:J36)",
+          "K40": "=SUBTOTAL(9,K7:K36)",
+          "L40": "=#REF!",
+          "N40": "=SUBTOTAL(9,N7:N36)"
+        },
+        "_note": "`formulas` is DEDUPED: a formula copied down a column collapses to at most 3 example(s) per column, not every row \u2014 treat a shown formula as representative of its whole column."
+      },
+      "schema": {
+        "sheet": "CASH COLLECTION",
+        "table_count": 1,
+        "tables": [
+          {
+            "title": null,
+            "ind_var": {
+              "header_cells": [
+                "A5"
+              ],
+              "label": "DATE"
+            },
+            "de_vars": [
+              {
+                "header_cells": [
+                  "C6"
+                ],
+                "label": "BAL B/F"
+              },
+              {
+                "header_cells": [
+                  "D5",
+                  "D6"
+                ],
+                "label": "DEBIT > GENERAL"
+              },
+              {
+                "header_cells": [
+                  "D5",
+                  "E6"
+                ],
+                "label": "DEBIT > CASHIER (RM)"
+              },
+              {
+                "header_cells": [
+                  "D5",
+                  "F6"
+                ],
+                "label": "DEBIT > Total(RM)"
+              },
+              {
+                "header_cells": [
+                  "H5",
+                  "H6"
+                ],
+                "label": "CREDIT > BANK IN (P)"
+              },
+              {
+                "header_cells": [
+                  "H5",
+                  "I6"
+                ],
+                "label": "CREDIT > PETTY CASH"
+              },
+              {
+                "header_cells": [
+                  "H5",
+                  "J6"
+                ],
+                "label": "CREDIT > Total (RM)"
+              },
+              {
+                "header_cells": [
+                  "L6"
+                ],
+                "label": "BAL C/F"
+              }
+            ],
+            "data_rows": [
+              "A8",
+              "A35"
+            ],
+            "confidence": 0.98,
+            "warnings": []
+          }
+        ],
+        "refused": false,
+        "refuse_reason": null
+      },
+      "reason": null,
+      "error": null
+    }
+  ]
+}
