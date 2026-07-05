@@ -1,7 +1,6 @@
 # Edit this, then run:  make run
 #
-# file     — the .xlsx to extract (looked up in backend/p1-sheet-extractor/tests/input/
-#             if not a full path)
+# file     — the .xlsx to extract (looked up in input/ if not a full path)
 # backend  — openai | ai | heuristic   (used by p1's extraction and p2b's categorization)
 # sheet    — a single sheet name, or blank for all sheets   (p1 only)
 # process  — which stage(s) to run: p1, p2a, p2b — comma-separated, or `all`
