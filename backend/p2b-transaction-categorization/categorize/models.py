@@ -52,7 +52,7 @@ class Outcome:
 
 @dataclass
 class TranscriptTurn:
-    """One append-only entry in 3_transcript.json."""
+    """One append-only entry in 3_subagent.json."""
 
     turn: int
     input_ids: list[str]

@@ -251,12 +251,12 @@ def build_report(agent_id: str, scope_ledger: dict[str, str], turns: int,
 
 def persist_run(run_dir: Path, session: AgentSession, transcript: list[TranscriptTurn],
                  report: CompletionReport) -> None:
-    """Writes 2_session.json / 3_transcript.json / 4_report.json. The
+    """Writes 2_harness.json / 3_subagent.json / 4_report.json. The
     memory.md snapshot is memory.py's job (memory.snapshot_memory), called
     separately by pipeline.py right after this."""
     run_dir.mkdir(parents=True, exist_ok=True)
-    _write(run_dir / "2_session.json", session)
-    _write(run_dir / "3_transcript.json", transcript)
+    _write(run_dir / "2_harness.json", session)
+    _write(run_dir / "3_subagent.json", transcript)
     _write(run_dir / "4_report.json", report)
 
 

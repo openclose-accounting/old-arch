@@ -153,7 +153,7 @@ def main(argv=None) -> int:
             print(f"[p2a] no p1 output for {stem!r} — run p1 first "
                   f"(expected {p1_out_dir}/4_clean.json)", file=sys.stderr)
             return 2
-        p1_clean = json.loads((p1_out_dir / "4_clean.json").read_text())["data"]
+        p1_clean = json.loads((p1_out_dir / "4_clean.json").read_text())
 
     # ---- p2a — shape & board ------------------------------------------------------
     if "p2a" in processes:

@@ -55,7 +55,7 @@ for the per-question detail):
 2. **Flag/escalation encoding** — already decided pre-build, unchanged.
 3. **Streaming granularity** — the Operator drains and writes **once per
    Sub-A turn** (not per-key, not once at the very end of the whole run) —
-   turn-level crash safety, matching `3_transcript.json`'s per-turn `output`.
+   turn-level crash safety, matching `3_subagent.json`'s per-turn `output`.
 4. **Escalation terminal state** — moot; folded into `flag_type: "other"`.
 
 **One convention added during the build, not in the original spec text:**
@@ -378,11 +378,11 @@ tests/output/r_mike-a/
   1_dispatch.json              ← Orchestrator's one output for the whole run: every
                                   DispatchPacket issued (sub_agent_id, sheet, shape,
                                   notes) — the record of who was assigned what.
-  runs/A-1/2_session.json      ← Sub-A Harness's Assemble output for A-1 (Income):
+  runs/A-1/2_harness.json      ← Sub-A Harness's Assemble output for A-1 (Income):
                                   the ready-to-run session — assembled_context, mode
                                   (small/large), caps, and the scope_ledger the
                                   completion check runs against.
-  runs/A-1/3_transcript.json   ← Sub-Agent A's (A-1's) own turn-by-turn output: an
+  runs/A-1/3_subagent.json   ← Sub-Agent A's (A-1's) own turn-by-turn output: an
                                   append-only array, one entry per turn — input_ids,
                                   reprompt_reason (null unless the Harness had to
                                   re-prompt), the raw categorization output, and
@@ -394,8 +394,8 @@ tests/output/r_mike-a/
                                   written if A-1 ever wrote to workspace/A-1/p2b-memory.md
                                   (i.e. any turn resolved a flag/exception worth a note
                                   to its future self); absent for an all-clean single turn.
-  runs/A-2/2_session.json      ← same as above, for A-2 (Expenses).
-  runs/A-2/3_transcript.json
+  runs/A-2/2_harness.json      ← same as above, for A-2 (Expenses).
+  runs/A-2/3_subagent.json
   runs/A-2/4_report.json
   runs/A-2/memory.md
   5_board.json                 ← Operator's filled board (FINAL) — every transaction_id
@@ -413,8 +413,8 @@ above is its immutable end-of-run snapshot, kept for the trace.
 | #   | Written by    | Artifact                                          | One per     | What it captures |
 | --- | ------------- | -------------------------------------------------- | ----------- | ----------------- |
 | 1   | Orchestrator  | `1_dispatch.json`                                  | run         | Every packet issued this run — who (`agent_id`) got which sheet, with what notes/instructions. |
-| 2   | Sub-A Harness | `2_session.json`                                   | Sub-A       | That agent's assembled session — Assemble's output (mode, context, caps, scope). |
-| 3   | Sub-Agent A   | `3_transcript.json` — turns, append-only, each with `memory_after` | Sub-A | That agent's own turn-by-turn log — what it was asked, what it returned, and why a re-prompt happened (if it did). |
+| 2   | Sub-A Harness | `2_harness.json`                                   | Sub-A       | That agent's assembled session — Assemble's output (mode, context, caps, scope). |
+| 3   | Sub-Agent A   | `3_subagent.json` — turns, append-only, each with `memory_after` | Sub-A | That agent's own turn-by-turn log — what it was asked, what it returned, and why a re-prompt happened (if it did). |
 | —   | Sub-Agent A   | `memory.md` — end-of-run memory snapshot (multi-turn runs) | Sub-A | That agent's working-memory scratchpad at run end — settled patterns it carried across turns. |
 | 4   | Sub-A Harness | `4_report.json`                                    | Sub-A       | The Harness's own mechanical completion report — coverage-derived, not self-reported. |
 | 5   | Operator      | `5_board.json` + `5_position_map.json`             | run (final) | The only two files anything downstream (human review, p4) actually reads. |
@@ -472,7 +472,7 @@ Enumerates the two sheets, assigns `A-1`/`A-2`, hands each the **whole** shape
 }
 ```
 
-### ② Sub-A Harness (A-2) → `runs/A-2/2_session.json` (Assemble output)
+### ② Sub-A Harness (A-2) → `runs/A-2/2_harness.json` (Assemble output)
 
 First the Harness derives scope: it filters `position_map.json` for every record
 with `source_tab: "Expenses"`, giving it the three ids below — the Orchestrator
@@ -502,9 +502,9 @@ between them; noted here, not exercised by mike-a.)
 something the Orchestrator handed down — and the Sub-A implicitly has the
 entire Position Registry to choose a position from.
 
-### ③ Sub-Agent A-2 → `runs/A-2/3_transcript.json` (all turns, append-only)
+### ③ Sub-Agent A-2 → `runs/A-2/3_subagent.json` (all turns, append-only)
 
-`3_transcript.json` is **one JSON array, one entry per turn** — turn 2 is
+`3_subagent.json` is **one JSON array, one entry per turn** — turn 2 is
 appended, never overwrites turn 1. Each entry records not just the Sub-A's raw
 output but *why that turn happened*: which ids it was asked to resolve and, for
 any turn after the first, the Harness's completion-check result that triggered
@@ -696,7 +696,7 @@ traceability against [spec Open Questions](./p2b-spec.md#open-questions):
   end-of-run.** The Operator drains and applies **once per Sub-A turn** — a
    turn's whole output map is validated and written together, then the next
    turn starts. This gives turn-level crash safety (matches
-   `3_transcript.json`'s one-entry-per-turn shape) without building real
+   `3_subagent.json`'s one-entry-per-turn shape) without building real
    token/key-level streaming machinery. Implemented in `pipeline.py`'s
    `_run_one_agent()` loop: `operator.apply()` is called once per iteration
    of the `while True:`, right after that turn's `validate_output()`.

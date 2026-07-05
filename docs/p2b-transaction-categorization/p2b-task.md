@@ -94,9 +94,9 @@ One harness instance **per dispatched Sub-A** (not shared).
 - [ ] **Step/turn cap** — on hit, force-flag whatever's unresolved (no spin)
 - [ ] **Completion check** against the harness's **own** scope-coverage ledger, not
       Sub-A's self-report; re-prompt with exactly the missing ids
-- [ ] **Persist** run: `2_session.json` + `3_transcript.json` + `4_report.json`
+- [ ] **Persist** run: `2_harness.json` + `3_subagent.json` + `4_report.json`
       (+ `memory.md` snapshot when memory was written — any multi-turn run), keyed by `agent_id`, permanent, no overwrites
-- [ ] `3_transcript.json` is an **append-only array, one entry per turn** — each
+- [ ] `3_subagent.json` is an **append-only array, one entry per turn** — each
       entry records `input_ids`, `reprompt_reason` (null on turn 1, the
       completion-check gap on later turns), the Sub-A's raw `output`, and
       `memory_after` (the `p2b-memory.md` text after that turn = the next turn's input,
@@ -171,7 +171,7 @@ Deterministic queue consumer, drains every concurrent Sub-A.
 - [ ] Concurrent Sub-As keep separate `workspace/A-n/p2b-memory.md` — no clobber
 - [ ] `memory.md` snapshot lands in `runs/A-n/` on completion (any multi-turn run)
 - [ ] Memory fed as input on a re-prompt turn (small shape, 2 turns) → turn 2 reads turn 1's `memory_after`
-- [ ] Each `3_transcript.json` turn carries `memory_after` — memory growth readable turn-by-turn in the log
+- [ ] Each `3_subagent.json` turn carries `memory_after` — memory growth readable turn-by-turn in the log
 - [ ] Computed total (`INCOME.TOTAL`) → `skip`, `board_position: null`
 - [ ] **No amount ever enters a Sub-A session** (assert across fixtures)
 
