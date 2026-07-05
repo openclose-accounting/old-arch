@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """CLI for the sheet extractor — local testing, no DB, no frontend.
 
-Drop an .xlsx into inbox/ (or point anywhere) and run:
+For the config-driven full pipeline (p1 -> p2a -> p2b), use the repo-root
+`run.py` / `run-config.txt` / `make run` instead. This script is for running
+p1 in isolation, with explicit args:
 
     python run.py inbox/myfile.xlsx                 # AI backend (needs ANTHROPIC_API_KEY)
     python run.py inbox/myfile.xlsx --no-ai         # heuristic backend, no key needed
     python run.py inbox/myfile.xlsx --sheet "Income"
-    python run.py --list                            # show the test-log id array
+    python run.py --list                            # show result folders in tests/output/
 
-Results are written to test-log/<id>.json and indexed in test-log/index.json.
+Results are written to tests/output/r_<file-stem>/.
 """
 
 from __future__ import annotations
@@ -21,25 +23,11 @@ from pathlib import Path
 from sheet_extractor import pipeline
 from sheet_extractor.env import load_env
 
-load_env()  # populate os.environ from .env (real env wins)
+load_env()  # populate os.environ from the repo-root .env (real env wins)
 
 ROOT = Path(__file__).resolve().parent
-CONFIG = ROOT / "run-config.txt"
 INPUT = ROOT / "tests" / "input"
 OUTPUT = ROOT / "tests" / "output"
-
-
-def read_config() -> dict:
-    """Parse run-config.txt (key = value lines)."""
-    cfg = {}
-    if CONFIG.exists():
-        for line in CONFIG.read_text().splitlines():
-            line = line.strip()
-            if not line or line.startswith("#") or "=" not in line:
-                continue
-            k, _, v = line.partition("=")
-            cfg[k.strip()] = v.strip()
-    return cfg
 
 
 def resolve_file(name: str) -> Path:
@@ -50,11 +38,11 @@ def resolve_file(name: str) -> Path:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Extract structured data from an .xlsx sheet.")
-    ap.add_argument("file", nargs="?", help="path/name of the .xlsx (default: run-config.txt)")
+    ap.add_argument("file", nargs="?", help="path/name of the .xlsx")
     ap.add_argument("--sheet", action="append", dest="sheets",
                     help="sheet name (repeatable); default = all sheets")
-    ap.add_argument("--backend", choices=["ai", "openai", "heuristic"],
-                    help="override the backend from run-config.txt")
+    ap.add_argument("--backend", choices=["ai", "openai", "heuristic"], default="ai",
+                    help="default: ai")
     ap.add_argument("--no-ai", action="store_true", help="shorthand for --backend heuristic")
     ap.add_argument("--formatted", action="store_true",
                     help="clean output (Part 4) uses formatted values, e.g. $36,400.40")
@@ -66,14 +54,12 @@ def main(argv=None) -> int:
         print("\n".join(results) or "(no results yet)")
         return 0
 
-    cfg = read_config()
-    # CLI args win over run-config.txt
-    file = args.file or cfg.get("file")
-    backend = "heuristic" if args.no_ai else (args.backend or cfg.get("backend") or "ai")
-    sheets = args.sheets or ([cfg["sheet"]] if cfg.get("sheet") else None)
+    file = args.file
+    backend = "heuristic" if args.no_ai else args.backend
+    sheets = args.sheets
 
     if not file:
-        ap.error("no file: pass one, or set `file =` in run-config.txt")
+        ap.error("no file: pass the path/name of the .xlsx to extract")
     path = resolve_file(file)
     if not path.exists():
         print(f"file not found: {path}", file=sys.stderr)

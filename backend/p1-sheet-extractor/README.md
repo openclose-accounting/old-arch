@@ -21,14 +21,17 @@ sees or emits a value.
 
 ## Quick start
 
+Full-pipeline running (config file, `make run`, etc.) now lives at the repo
+root — see [`../../run-config.txt`](../../run-config.txt) and
+[`../../Makefile`](../../Makefile). To run p1 in isolation instead:
+
 ```bash
-make install                 # deps
-cp .env.example .env         # then paste your API key into .env
-#  -- edit run-config.txt: set `file`, `backend`, `sheet` --
-make run                     # extract the file named in run-config.txt
+pip install -r requirements.txt
+cp ../../.env.example ../../.env   # then paste your API key into .env
+python run.py mike-a.xlsx --backend openai   # bare filename resolves against tests/input/
+python run.py --list                         # show tests/output/r_* result folders
 ```
 
-Other commands: `make list` (test-log index), `make test`, `make help`.
-Results land in `test-log/<id>.json`, indexed in `test-log/index.json`.
+Results land in `tests/output/r_<file-stem>/{1_fidelity,2_schema,3_result,4_clean}.json`.
 
 See [`docs/sheet-extractor/task.md`](../../docs/sheet-extractor/task.md) for status.

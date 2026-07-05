@@ -9,11 +9,12 @@ JSON.** No database, no API server, no UI. Results are written to
 status section).
 
 > **Directory rename note.** This tracker originally described
-> `backend/sheet-extractor/`, a `test-log/`-based run index, and a `make`-based
-> workflow (`make install`/`make run`/`make list`/`make test`). None of that
-> exists anymore — the module is `backend/p1-sheet-extractor/`, output goes to
-> `tests/output/r_<name>/`, and the CLI is invoked directly with `python`. Fixed
-> below to match what's actually there today.
+> `backend/sheet-extractor/` and a `test-log/`-based run index — neither exists
+> anymore. The module is `backend/p1-sheet-extractor/`, output goes to
+> `tests/output/r_<name>/`, and the CLI is invoked directly with `python` when
+> run in isolation. The `make`-based config-driven workflow (`make install`/
+> `make run`/`make list`/`make test`) now lives at the repo root, covering
+> p1 -> p2a -> p2b together — see `/Users/shannon.chu/Code/tax/run-config.txt`.
 
 Design references: [`p1-design.md`](./p1-design.md), [`p1-spec.md`](./p1-spec.md),
 and the real-file findings + generalization audit in [`p1-patterns.md`](./p1-patterns.md).
@@ -22,9 +23,8 @@ and the real-file findings + generalization audit in [`p1-patterns.md`](./p1-pat
 
 ```
 backend/p1-sheet-extractor/
-  run.py                       # CLI entry
+  run.py                       # CLI entry (isolated p1 runs — explicit args, no config file)
   requirements.txt
-  run-config.txt               # optional: file/backend/sheet defaults for `python run.py` with no args
   tests/
     input/                     # drop .xlsx files here (mike-a.xlsx, chua-a.xlsx, chua-b.xlsx)
     output/                    # r_<file-stem>/{1_fidelity,2_schema,3_result,4_clean}.json
@@ -42,6 +42,10 @@ backend/p1-sheet-extractor/
 
 ## How to run locally
 
+The full pipeline (p1 -> p2a -> p2b), driven by a config file, now runs from the
+repo root — see `/Users/shannon.chu/Code/tax/run-config.txt` and `make run`. To run
+p1 in isolation instead:
+
 ```bash
 cd backend/p1-sheet-extractor
 pip install -r requirements.txt
@@ -52,9 +56,6 @@ python run.py mike-a.xlsx --sheet "Income"        # one sheet only (repeatable f
 python run.py --list                              # show existing tests/output/r_* result folders
 python tests/test_pipeline.py                     # run the test suite (or: python -m pytest)
 ```
-
-`run-config.txt` (optional) holds default `file =` / `backend =` / `sheet =` values so
-`python run.py` with no args still works. CLI flags always override the config file.
 
 ---
 
