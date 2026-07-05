@@ -33,11 +33,29 @@ def _cell_type(value) -> str:
 
 
 def _merged_anchor_map(ws) -> dict[str, str]:
-    """Map each merge's top-left anchor address -> the full range string."""
+    """Map each merge's top-left anchor address -> the full range string. Used to
+    set `Cell.merged_span` — only the anchor cell carries a value in Excel's model,
+    so this is what a populated-cells-only Cell needs."""
     out: dict[str, str] = {}
     for rng in ws.merged_cells.ranges:
         anchor = f"{get_column_letter(rng.min_col)}{rng.min_row}"
         out[anchor] = str(rng)
+    return out
+
+
+def _merged_member_map(ws) -> dict[str, str]:
+    """Map EVERY cell address inside a merged range -> that range's string, not
+    just the top-left anchor. Excel blanks every cell in a merge but the anchor, so
+    a non-anchor member (e.g. K1 in a "DEBIT CARD" merge I1:K1) never qualifies as
+    a populated `Cell` and would otherwise be invisible everywhere downstream — but
+    its MEMBERSHIP in the group is a real structural fact from the file, independent
+    of whether it (or its siblings) happen to carry data. See ADR 1.4 / P-32."""
+    out: dict[str, str] = {}
+    for rng in ws.merged_cells.ranges:
+        span = str(rng)
+        for r in range(rng.min_row, rng.max_row + 1):
+            for c in range(rng.min_col, rng.max_col + 1):
+                out[f"{get_column_letter(c)}{r}"] = span
     return out
 
 
@@ -49,7 +67,7 @@ def read_sheet(path: str, sheet: str) -> CellStore:
     ws_fmla = wb_fmla[sheet]
 
     merges = _merged_anchor_map(ws_vals)
-    store = CellStore(sheet=sheet)
+    store = CellStore(sheet=sheet, merges=_merged_member_map(ws_vals))
 
     for row in ws_vals.iter_rows():
         for c in row:

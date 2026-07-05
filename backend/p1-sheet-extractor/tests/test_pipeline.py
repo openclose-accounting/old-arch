@@ -253,13 +253,13 @@ def test_keyless_table_value_column_not_used_as_key(tmp_path):
 
 
 def test_de_vars_ordered_left_to_right_not_declaration_order(tmp_path):
-    # The AI declared Beta (column D) before Alpha (column B), and left a
-    # third, headerless de_var with nothing left to infer (there's no real
-    # column left for it — C is genuinely unclaimed and gets recovered
-    # separately by de_var-completion). The row's values must come out in
-    # the sheet's own left-to-right column order (Alpha, col_C, Beta), not
-    # the AI's declared order (Beta, Alpha) with the recovered column
-    # tacked on at the end. (P-30)
+    # The AI declared Beta (column D) before Alpha (column B), and left a third,
+    # headerless de_var. Column C is genuinely unclaimed by any EXPLICIT de_var,
+    # so positional inference (excluding B and D, already explicitly claimed —
+    # see the race-condition fix this guards) resolves it directly to C. The
+    # row's values must come out in the sheet's own left-to-right column order
+    # (Alpha, value_3/C, Beta), not the AI's declared order (Beta, Alpha) with
+    # the inferred column tacked on at the end. (P-30)
     path = _book(tmp_path, [["Item", "Alpha", None, "Beta"], ["Rent", 100, 50, 200]])
     store = p1.read_sheet(path, "S")
     schema = RelationshipSchema("S", 1, [TableSchema(
@@ -268,8 +268,9 @@ def test_de_vars_ordered_left_to_right_not_declaration_order(tmp_path):
         data_rows=["A2"])])
     res = p3.execute(schema, store)
     main = [r for r in res if r.table_title != "(uncaptured cells)"][0]
-    assert list(main.rows[0].values.keys()) == ["Alpha", "col_C", "Beta"]
-    assert main.de_var_order == ["Alpha", "col_C", "Beta"]
+    assert list(main.rows[0].values.keys()) == ["Alpha", "value_3", "Beta"]
+    assert main.de_var_order == ["Alpha", "value_3", "Beta"]
+    assert main.rows[0].values["value_3"].value == 50
 
 
 def test_de_var_completion_adds_unmapped_column(tmp_path):
@@ -307,6 +308,13 @@ def test_merge_span_extended_by_formula(tmp_path):
     path = tmp_path / "f.xlsx"
     wb.save(path)
     store = p1.read_sheet(str(path), "S")
+    # openpyxl never evaluates formulas it writes (only a real Excel save caches a
+    # result), and Part 1's post-pass only auto-evaluates =SUM(...) (ADR 14.1) — not
+    # this difference formula. Patch in the cached result a real .xlsx would already
+    # carry, so this fixture matches what MBB's actual file looked like on disk.
+    for r, gross, fee in [(2, 100, 20), (3, 200, 30), (4, 300, 40)]:
+        d = store.get(f"D{r}")
+        d.value, d.type, d.value_formatted = gross - fee, "number", str(gross - fee)
     schema = RelationshipSchema("S", 1, [TableSchema(
         title=None, ind_var=Axis(["A1"]),
         de_vars=[Axis(["B1"], label="GROUP"), Axis(["E1"])],
@@ -319,6 +327,59 @@ def test_merge_span_extended_by_formula(tmp_path):
     assert row_x.values["GROUP #3"].value == 80          # D — Net, absorbed into the group
     assert row_x.values["OTHER"].value == 5              # E — its own real header, not absorbed
     assert "col_D" not in row_x.values
+
+
+def test_headerless_devar_does_not_steal_later_merge_anchor_column(tmp_path):
+    # Two headerless de_vars are declared BEFORE a merged group's anchor de_var
+    # in the schema's own list (observed on SINOPAY: two headerless slots
+    # preceded the "Alipay+ - Wallet (EDC)" anchor, and positional inference —
+    # which only sees "the next numeric column," nothing about what a later
+    # list entry needs — claimed the anchor's own column for itself; the merge
+    # then collided on that column and lost, leaving a stray "value_3" and a
+    # missing "Alipay+ #1"). Explicitly-claimed columns (plain or merge-span)
+    # must be off-limits to positional inference regardless of declaration order.
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "S"
+    ws.append(["Item", "Group1", None, None])
+    ws.merge_cells("B1:D1")
+    ws.append(["x", 10, 20, 30])
+    path = tmp_path / "f.xlsx"
+    wb.save(path)
+    store = p1.read_sheet(str(path), "S")
+    schema = RelationshipSchema("S", 1, [TableSchema(
+        title=None, ind_var=Axis(["A1"]),
+        de_vars=[Axis([]), Axis([]), Axis(["B1"], label="Group1")],
+        data_rows=["A2"])])
+    res = p3.execute(schema, store)
+    main = [r for r in res if r.table_title != "(uncaptured cells)"][0]
+    row = main.rows[0]
+    assert row.values["Group1 #1"].value == 10
+    assert row.values["Group1 #2"].value == 20
+    assert row.values["Group1 #3"].value == 30
+    assert not any(n.startswith("value_") for n in row.values)
+
+
+def test_declared_header_row_dropped_not_treated_as_data(tmp_path):
+    # The AI sometimes declares data_rows as [header_row, last_row] — the header
+    # row itself, not a real row of data (observed on MBB/SINOPAY:
+    # `data_rows: ["A1", "A705"]`). Row 1 must never become an output record
+    # keyed by its own header text, but dropping it must NOT shrink the row
+    # span for the rest of the table (a real regression hit while building this
+    # fix: the header row was anchoring which row-BLOCK the span covered).
+    rows = [["DATE", "Amount"]] + [[f"2024-0{i}-01", i * 10] for i in range(1, 6)]
+    path = _book(tmp_path, rows)
+    store = p1.read_sheet(path, "S")
+    schema = RelationshipSchema("S", 1, [TableSchema(
+        title=None, ind_var=Axis(["A1"], label="DATE"),
+        de_vars=[Axis(["B1"], label="Amount")],
+        data_rows=["A1", "A6"])])
+    res = p3.execute(schema, store)
+    main = [r for r in res if r.table_title != "(uncaptured cells)"][0]
+    keys = [row.key for row in main.rows]
+    assert "DATE" not in keys                    # header row never becomes a record
+    assert len(main.rows) == 5                   # all 5 real data rows still present
+    assert any("own header row" in w for w in main.warnings)
 
 
 def test_coverage_recovers_isolated_orphan(tmp_path):

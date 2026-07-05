@@ -40,10 +40,19 @@ class Cell:
 
 @dataclass
 class CellStore:
-    """The fidelity read of one sheet: every populated cell, by address."""
+    """The fidelity read of one sheet: every populated cell, by address.
+
+    `merges`: every cell ADDRESS that sits inside a merged range -> that range's
+    string ("I1:K1"), for EVERY member of the range, not just its top-left anchor.
+    Kept separate from `cells` because most merge members hold no value at all
+    (Excel blanks every cell but the anchor) — they'd never qualify as a
+    "populated cell", but their membership is still a real structural fact about
+    the sheet (which columns move together as one group), independent of whether
+    any of them happen to carry data. See ADR 1.4 / P-32."""
 
     sheet: str
     cells: dict[str, Cell] = field(default_factory=dict)
+    merges: dict[str, str] = field(default_factory=dict)
 
     def get(self, address: str) -> Optional[Cell]:
         return self.cells.get(address)

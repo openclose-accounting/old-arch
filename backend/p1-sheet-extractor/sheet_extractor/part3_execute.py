@@ -434,12 +434,34 @@ def _run_table(t: TableSchema, store: CellStore,
     band = _col_band(store, addr_col if keyless else ind_col)
     if keyless:
         ind_col = None
-    inferred = _numeric_cols(store, t.data_rows, exclude=ind_col, band=band)
+    # Any column an EXPLICITLY-headered de_var will claim (plain, or via merge-span
+    # expansion) is off-limits to headerless positional inference — computed up
+    # front, over the WHOLE declared list, so a headerless de_var that happens to
+    # be declared BEFORE a later merge-anchor de_var in the list can't win a race
+    # for that anchor's own column. Without this, positional inference (which
+    # only knows "the next numeric column in the band", nothing about what a
+    # later entry in the list will need) can grab a merge's first sub-column for
+    # itself, and the merge-span expansion — reached afterward — then collides on
+    # that same column and gets deduped away instead (observed on SINOPAY's
+    # GrabPay/Alipay+ table: two headerless de_vars, declared before the
+    # "Alipay+ - Wallet (EDC)" anchor, claimed columns including the anchor's own
+    # column R, so the real "Alipay+ #1" lost the collision to a stray "value_3").
+    explicit_cols: set[str] = set()
+    for dv in t.de_vars:
+        span = _merge_span_cols(store, dv.header_cells)
+        if span:
+            hr = split_addr(dv.header_cells[-1])[1] if dv.header_cells else None
+            explicit_cols.update(_extend_span_by_formula(store, span, hr))
+            continue
+        leaf = _leaf_col(dv.header_cells)
+        if leaf is not None:
+            explicit_cols.add(leaf)
+    inferred = [c for c in _numeric_cols(store, t.data_rows, exclude=ind_col, band=band)
+               if c not in explicit_cols]
     de_names: list[str] = []
     de_cols: list[str] = []
     infer_i = 0
     for i, dv in enumerate(t.de_vars):
-        base_name = dv.label or _assemble_name(store, dv.header_cells) or f"value_{i+1}"
         # A header cell that anchors a multi-column merge (e.g. one payment-method
         # name spanning Gross/Fee/Net with no sub-header row naming them) can't be
         # collapsed to a single de_var — each column in the span is a distinct value.
@@ -449,10 +471,20 @@ def _run_table(t: TableSchema, store: CellStore,
         if span_cols:
             header_row = split_addr(dv.header_cells[-1])[1] if dv.header_cells else None
             span_cols = _extend_span_by_formula(store, span_cols, header_row)
+            # Name from the group's own ANCHOR (span_cols[0]), not from whatever
+            # cell the AI declared — the AI can name any column of a merged group
+            # (P-32: it named K1, the only column with real data, when the group's
+            # other columns — including the anchor itself — are blank), and that
+            # cell may hold no text (or not even exist as a populated Cell) even
+            # though the group's real name lives at the anchor a column or two over.
+            anchor_addr = f"{span_cols[0]}{header_row}" if header_row is not None else None
+            base_name = (dv.label or (anchor_addr and _assemble_name(store, [anchor_addr]))
+                        or _assemble_name(store, dv.header_cells) or f"value_{i+1}")
             for j, col in enumerate(span_cols, start=1):
                 de_names.append(f"{base_name} #{j}")
                 de_cols.append(col)
             continue
+        base_name = dv.label or _assemble_name(store, dv.header_cells) or f"value_{i+1}"
         col = _leaf_col(dv.header_cells)
         if col is None:
             if infer_i < len(inferred):
@@ -498,26 +530,65 @@ def _run_table(t: TableSchema, store: CellStore,
     if header_rows and band:
         declared_rows = {split_addr(a)[1] for a in t.data_rows if _ADDR_OK(a)}
         blk_rows = _span_rows(declared_rows, blocks)
-        for ci in sorted(column_index_from_string(c) for c in band):
+        # A merge's own blank, non-anchor sibling columns (e.g. WeChat's M/N —
+        # never populated, so never part of `band`, which only tracks populated
+        # cells) still belong to this table once the group's ANCHOR is already
+        # known to be inside band. Extend the scan one merge-hop from whatever's
+        # already in band — never further — so this can never reach into a
+        # different table's own columns the way widening `_col_band` itself did
+        # (that was tried and reverted: it let two AI-declared table fragments'
+        # bands bleed into each other and scrambled their de_var names).
+        scan_cols = set(band)
+        for c in list(band):
+            for hr in sorted(header_rows):
+                span = store.merges.get(f"{c}{hr}")
+                if not span or ":" not in span:
+                    continue
+                start, end = span.split(":")
+                scol, srow = split_addr(start)
+                ecol, erow = split_addr(end)
+                if srow == erow == hr:
+                    c1, c2 = column_index_from_string(scol), column_index_from_string(ecol)
+                    scan_cols |= {get_column_letter(x) for x in range(c1, c2 + 1)}
+        for ci in sorted(column_index_from_string(c) for c in scan_cols):
             c = get_column_letter(ci)
             if c == ind_col or c in de_cols:
                 continue
-            if not any(_num_present(store, f"{c}{r}") for r in blk_rows):
+            # A column with a REAL header — its own text, or membership in a
+            # merged group whose anchor has text — is a column of this table
+            # regardless of whether it happens to carry any data (a payment
+            # channel that only started being used in 2025 must still show up as
+            # null for every earlier date, never silently vanish because nothing
+            # was posted through it yet). Checked BEFORE the has-own-text check so
+            # a merge's own anchor cell (which does have direct text) still gets
+            # the group's positional "#1" suffix instead of a bare, unsuffixed
+            # name that would collide with its sibling columns' "#2"/"#3" naming.
+            name, source = None, None
+            for hr in sorted(header_rows):
+                anchor = _merge_anchor_addr(store, f"{c}{hr}")
+                if anchor and _is_text(store, anchor):
+                    acol = split_addr(anchor)[0]
+                    idx = column_index_from_string(c) - column_index_from_string(acol) + 1
+                    name = f"{_assemble_name(store, [anchor])} #{idx}"
+                    source = anchor
+                    break
+                if _is_text(store, f"{c}{hr}"):
+                    name, source = _assemble_name(store, [f"{c}{hr}"]), f"{c}{hr}"
+                    break
+            # No header at all (own text or group membership) — fall back to the
+            # original rule: a genuinely headerless column is only a value column
+            # of this table if it actually carries data somewhere (P-11); with no
+            # header AND no data there is nothing distinguishing it from an
+            # unrelated blank column that merely sits inside the band.
+            has_data = any(_num_present(store, f"{c}{r}") for r in blk_rows)
+            if name is None and not has_data:
                 continue
-            # any numeric column inside the table's band + row-span is a value
-            # column of this table — a header on the header row makes it legible
-            # (name from the header), but a genuinely headerless one (e.g. MBB's
-            # column K, a sub-amount not covered by any merged group header) is
-            # still folded in as col_<letter> rather than orphaned. Band + span
-            # bound it to this table's own region (P-11: map ALL value columns).
-            hdr = next((f"{c}{hr}" for hr in sorted(header_rows)
-                        if _is_text(store, f"{c}{hr}")), None)
-            de_names.append((hdr and _assemble_name(store, [hdr])) or f"col_{c}")
+            de_names.append(name or f"col_{c}")
             de_cols.append(c)
             warnings.append(
                 f"de_var-completion: added value column {c}"
-                f"{f' (header {hdr})' if hdr else ' (no header)'} — in the table's "
-                f"band/row-span but not mapped by the schema")
+                f"{f' (header {source})' if source else (' (no header)' if has_data else '')}"
+                f" — in the table's band/row-span but not mapped by the schema")
 
     # The AI can declare more de_vars than there are real inferrable value
     # columns (e.g. two headerless "Amount" de_vars over a table with only
@@ -622,10 +693,33 @@ def _run_table(t: TableSchema, store: CellStore,
     #     in on a guess),
     #   • only rows that actually have a de_var-column value (pure label/header
     #     rows carry none, so they're skipped automatically).
-    declared = [a for a in t.data_rows if _ADDR_OK(a)]
-    declared_set = {split_addr(a)[1] for a in declared}
     header_rows = {split_addr(a)[1] for a in header_addrs if _ADDR_OK(a)}
+    # `declared_set` (used ONLY to find the row-BLOCK span below) must stay
+    # unfiltered: the AI's declared first/last row is what anchors which block(s)
+    # `_span_rows` includes, and on MBB/SINOPAY that first row IS this table's own
+    # header row (`data_rows: ["A1", "A705"]`). Row 1 sits in its own tiny
+    # single-row block, separate from the real data block — dropping it from
+    # `declared_set` before the span lookup shrinks `lo` to the LAST row alone,
+    # losing the entire main block (a real regression hit while building this
+    # fix: MBB's 671-row block vanished, leaving only 68 rows). So: compute the
+    # span with row 1 still in the set, then drop the header-row ADDRESS only
+    # from `declared` — the list that actually becomes output rows below.
+    raw_declared = [a for a in t.data_rows if _ADDR_OK(a)]
+    declared_set = {split_addr(a)[1] for a in raw_declared}
     touched = _span_rows(declared_set, blocks)
+    # A row that IS this table's own header row cannot simultaneously be a row
+    # of data in those same columns — the AI including it in `data_rows` (P-18
+    # adjacent) previously produced a spurious record keyed by the header's own
+    # text (e.g. `"DATE": {"AMEX (AX) #1": "AMEX (AX)", ...}`, the group labels
+    # leaking in as if they were a row of values). Drop it from the OUTPUT list
+    # only, after it's already done its job anchoring the span above.
+    dropped_header_rows = [a for a in raw_declared if split_addr(a)[1] in header_rows]
+    if dropped_header_rows:
+        warnings.append(
+            f"declared data_row(s) {', '.join(dropped_header_rows)} are this "
+            f"table's own header row, not data — dropped (the AI likely "
+            f"included the header row as a data_rows boundary by mistake)")
+    declared = [a for a in raw_declared if a not in dropped_header_rows]
     recovered: list[str] = []
     for r in sorted(touched - declared_set):
         if r in others_claim or r in header_rows:
@@ -912,17 +1006,40 @@ def _leaf_col(header_cells: list[str]) -> str | None:
     return split_addr(header_cells[-1])[0]
 
 
+def _merge_anchor_addr(store: CellStore, addr: str) -> str | None:
+    """The address of the merge's own top-left anchor if `addr` sits inside a
+    horizontal, multi-column merge; else None. Looks up `store.merges` (every
+    member address, ADR 1.4/P-32), so this works for ANY column of the group —
+    including one, like `addr` itself, that holds no text of its own."""
+    span = store.merges.get(addr)
+    if not span or ":" not in span:
+        return None
+    start, end = span.split(":")
+    scol, srow = split_addr(start)
+    ecol, erow = split_addr(end)
+    if srow != erow or scol == ecol:
+        return None
+    return start
+
+
 def _merge_span_cols(store: CellStore, header_cells: list[str]) -> list[str] | None:
-    """If the leaf header cell anchors a merge spanning multiple COLUMNS in the
-    same row (e.g. "C1:E1"), return every column letter in that span. None for
-    no merge, a single-column merge, or a multi-row merge — this only expands
-    the horizontal group-header pattern. (P-14)"""
+    """If the leaf header cell falls anywhere inside a merge spanning multiple
+    COLUMNS in the same row (e.g. "C1:E1"), return every column letter in that
+    span. None for no merge, a single-column merge, or a multi-row merge — this
+    only expands the horizontal group-header pattern. (P-14)
+
+    Looks up `store.merges` (every address in the range, per ADR 1.4/P-32) rather
+    than a populated Cell's own `merged_span` — a de_var can name ANY column of a
+    merged group, not just its top-left anchor (e.g. the AI names "DEBIT CARD"'s
+    only column with real data, K1, when the group's other columns are blank and
+    K1 itself has no value/text of its own). Using the address-level map means
+    this resolves correctly regardless of which column the AI happened to name."""
     if not header_cells:
         return None
-    cell = store.get(header_cells[-1])
-    if cell is None or not cell.merged_span or ":" not in cell.merged_span:
+    span = store.merges.get(header_cells[-1])
+    if not span or ":" not in span:
         return None
-    start, end = cell.merged_span.split(":")
+    start, end = span.split(":")
     scol, srow = split_addr(start)
     ecol, erow = split_addr(end)
     if srow != erow:

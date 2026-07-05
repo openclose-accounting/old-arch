@@ -1662,6 +1662,398 @@ output's own type consistency).
 
 ---
 
+## P-31 — Merged group header's true column count exceeds its visual merge span
+
+### Problem
+
+A merged group header (e.g. "DEBIT CARD (DR)") is expanded to exactly the
+columns Excel's merge covers (P-14), but the sheet's author only merged part of
+the logical group — an extra column just past the merge, with no header and no
+merge of its own, is a second value belonging to the same group. It falls
+through to the generic headerless-column-completion fallback and gets a
+meaningless generic name (`col_K`) instead of a group-consistent one
+(`DEBIT CARD (DR) #6`). The value itself is not lost (P-11's completion net
+still folds it in as a de_var), but its label gives no indication it belongs to
+the group next to it.
+
+### Description
+
+Some payment/fee matrices repeat an internal Gross/Fee/Net triplet twice under
+one group header, but the spreadsheet's author only visually merged the header
+across the first triplet plus the second triplet's Gross/Fee (5 columns), not
+its trailing Net (a 6th column). Nothing in the merge itself signals the group
+is really 6 columns wide — `merged_span` (the only fact P-14's expansion reads)
+genuinely says 5. The one place the 6th column's membership shows up at all is
+its FORMULA: it computes `Gross₂ - Fee₂`, referencing two columns that are
+already inside the merge's declared span — the same shape as the Net column
+that IS inside the span (`Net₁ = Gross₁ - Fee₁`).
+
+### Examples
+
+**Example 1 — chua-a.xlsx, sheet "MBB MERCHANT STATEMENT", row 12**
+
+```
+F1:J1 = "DEBIT CARD (DR)" (merged header, 5 columns: F,G,H,I,J)
+F12 = 332.20            (Gross₁, raw entry)
+G12 = 1.66   formula="=ROUND(F12*0.005,2)"   (Fee₁ = 0.5% of Gross₁)
+H12 = 330.54 formula="=+F12-G12"             (Net₁ = Gross₁ - Fee₁ — INSIDE the span)
+I12 = 301.40            (Gross₂, raw entry)
+J12 = 1.51   formula="=ROUND(I12*0.005,2)"   (Fee₂ = 0.5% of Gross₂)
+K12 = 299.89 formula="=+I12-J12"             (Net₂ = Gross₂ - Fee₂ — OUTSIDE the span)
+```
+
+Before the fix: K's schema-level de_var name was `col_K` (de_var-completion's
+generic fallback, P-11). After: `DEBIT CARD (DR) #6`, correctly continuing the
+group's numbering after F→#1 through J→#5.
+
+**Example 2** (pattern generalisation)
+
+Any payment/fee matrix where a repeating Gross/Fee/Net (or similar
+two-input-plus-derived-output) triplet appears more than once under one merged
+group header, and the merge itself was drawn to cover only PART of the full set
+of triplets — a manual Excel authoring choice, not a rule any spreadsheet
+software enforces. The derived (formula) column of the LAST, uncovered triplet
+is always the one left stranded, since it's the one column with no raw entry of
+its own to anchor a header-less "just another value column" guess.
+
+### Solution log
+
+1. **Widen `_merge_span_cols` itself to guess past the merge** — considered,
+  rejected. The merge's own `merged_span` is a real, unambiguous structural
+   fact (literal geometry from the fidelity read); conflating it with an
+   inferred extension would make that function's contract fuzzy — better to
+   keep the two steps separate and composed.
+2. **Ask the AI to extend the span using a new formula signal in the prepass
+  summary (current, alongside the fix below)** — rejected as the resolution
+   mechanism for THIS bug specifically (Rule 4: deterministic code beats
+   probabilistic AI for a check code can already make with certainty), though
+   the signal itself (`formulas`, ADR 1.3) was added anyway for other uses —
+   recognising a column as computed vs. raw-entered.
+3. **Deterministic formula-derivation check in Part 3 (current)** — after
+  `_merge_span_cols` resolves a de_var's declared span, `_extend_span_by_formula`
+   walks one column at a time past the end of the span: stop immediately if the
+   candidate column carries its own header text on the group's header row (a
+   real, separately-labeled group must never be absorbed); otherwise, absorb it
+   if its formula matches `=<colA><row>-<colB><row>` (optional leading `+`)
+   where both referenced columns are already inside the (possibly
+   already-extended) span. Scans the candidate column's own populated rows
+   directly from the store — NOT the schema's declared `data_rows`, which on
+   this exact table were `["A1", "A705"]` (A1 is the header row, A705 is past
+   the sheet's real ~370 rows of data) and would have found no evidence at all.
+
+### Current solution
+
+- `part3_execute.py` → `_extend_span_by_formula` / `_derives_from_cols` /
+  `_GROUP_DIFF_RE`: called immediately after `_merge_span_cols` in the de_var
+  loop, before the `#1`/`#2`/... names are assigned.
+- `part2_prepass.py` → `_formula_signal` / `_sanitize_formula` / `_formula_shape`:
+  a region-scoped, sampled, literal-stripped `formulas` field added to the AI's
+  summary (ADR 1.3) — used for recognising computed columns generally, NOT for
+  this group-extension decision, which stays entirely in Part 3.
+- **Fixed 2026-07-05**: re-ran Part 3 against the exact captured MBB MERCHANT
+  STATEMENT schema and fidelity read that exhibited the bug — column K now
+  resolves to `DEBIT CARD (DR) #6` (value 299.89 unchanged) instead of `col_K`.
+  New unit test `test_merge_span_extended_by_formula` covers both the
+  absorption case and that a genuinely separate labeled column (its own header
+  text) is never swallowed. Full suite 33/33 after the change.
+- **Known fragility**: the formula shape recognised is exactly
+  `=<colA><row>±<colB><row>` — a two-operand same-row difference/sum. A group
+  whose trailing derived column uses a different shape (e.g. a three-operand
+  formula, or a `ROUND(...)` wrapper around the subtraction) would not be
+  recognised and would still fall back to `col_<letter>`. Widening the pattern
+  should wait for a real fixture that needs it (Rule 3 — don't tune against a
+  hypothetical).
+
+---
+
+## P-32 — Merged group member column invisible beyond its anchor
+
+### Problem
+
+A merged group's non-anchor columns are structurally invisible everywhere in the
+pipeline except through the anchor cell itself. When the AI's declared de_var
+points at (or positional inference lands on) a non-anchor member — not the
+group's actual text-bearing anchor — Part 3 has no way to trace that column
+back to its group at all, and it gets named generically (`value_N`, then
+`col_<letter>`) instead of with the group's real label.
+
+### Description
+
+Excel blanks every cell in a merge except the top-left anchor. Part 1's
+fidelity read only stores POPULATED cells, so a non-anchor member with no value
+of its own (common when a group's other sub-columns are also blank) never
+enters the `CellStore` at all — it has no `Cell`, no `merged_span`, nothing.
+`_merge_span_cols` (P-14) looks up `merged_span` on whatever cell the AI names;
+if that's a non-anchor member, the lookup fails silently (`cell is None`), and
+the merge-expansion path never triggers.
+
+### Examples
+
+**Example 1 — chua-a.xlsx, sheet "SINOPAY MERCHANT STATEMENT", "UPI" group**
+
+```
+I1:K1 = "UPI (Customer QR)-Wallet (EDC)"   (merged header, anchor at I1)
+I, J: always blank across all ~700 rows
+K: occasionally populated (7 rows, 6 nonzero) — e.g. K12 = 113.3
+```
+
+The AI, unable to see values, mapped K individually (it's the only column of
+the group with any numeric presence) with `header_cells: []` (headerless).
+Positional inference then resolved it — but since K1 itself holds no text
+(only I1 does), the result was named generically. Before any fix: `col_K`. K's
+real transaction data was never lost, but nothing connected it back to "UPI ...".
+
+**Example 2** (pattern generalisation)
+
+Any merged group where the AI's schema references (explicitly, or via
+positional/headerless fallback) a column other than the merge's own anchor —
+whether because most of the group is blank (as here) or for any other reason
+the AI didn't cite the anchor cell.
+
+### Solution log
+
+1. **`CellStore.merges` (current)** — a new field, separate from `cells`,
+  mapping EVERY address inside any merged range (not just the anchor) to that
+  range's string. Populated directly from `ws.merged_cells.ranges`,
+  independent of whether a member cell has a value. `_merge_span_cols` looks up
+  `store.merges` instead of a populated Cell's own `merged_span` — resolves
+  correctly for ANY column of the group.
+2. **`_merge_anchor_addr` + de_var-completion (current)** — when a column
+  reaches `de_var-completion`'s naming fallback with no text of its own, it
+  checks whether `store.merges` says it belongs to a group anchored elsewhere,
+  and names it positionally from the anchor's real text (`"UPI ... #3"`) instead
+  of falling back to `col_<letter>`.
+
+### Current solution
+
+- `models.py` → `CellStore.merges: dict[str, str]`
+- `part1_fidelity.py` → `_merged_member_map()`, wired into `read_sheet()`
+- `part3_execute.py` → `_merge_span_cols()` (updated to use `store.merges`),
+  `_merge_anchor_addr()` (new), used both in the main de_var loop's merge
+  branch and in `de_var-completion`'s naming fallback.
+- **Fixed 2026-07-05**: chua-a's SINOPAY UPI group's column K now resolves to
+  `UPI (Customer QR)-Wallet (EDC) #3` instead of `col_K`; value unchanged.
+
+---
+
+## P-33 — Column with a real header but zero data was omitted, not shown as null
+
+### Problem
+
+A merged group's columns that have never carried any data (e.g. a payment
+channel not yet used in the period covered) were entirely absent from the
+clean output — not `null`, just missing as if the column never existed.
+
+### Description
+
+Two separate gates both required DATA presence, not just a header, before a
+column could appear at all:
+
+1. `de_var-completion` checked `any(_num_present(...))` BEFORE checking for a
+   header at all — a column with a real header (own text, or membership in a
+   labeled merged group) but zero data never reached the naming logic.
+2. Part 4's column-set construction filtered `de_var_order` down to names that
+   appeared in at least one row's `values` — a column that's null on literally
+   every row never satisfies that, so even a column Part 3 correctly listed
+   got silently dropped again downstream.
+
+### Examples
+
+**Example 1 — chua-a.xlsx, "SINOPAY MERCHANT STATEMENT", WeChat/Boost groups**
+
+```
+L1:N1 = "WeChat(Crossborder)-eWallet (EDC)"   — zero populated cells, ALL ~700 rows
+U1:W1 = "Boost-Wallet (EDC)"                   — zero populated cells, ALL ~700 rows
+```
+
+Both groups have real, unambiguous header text — they are genuine columns of
+this merchant's statement template, simply never used in this file's date
+range. Before the fix, neither group appeared in the clean output at all, on
+any row.
+
+**Example 2** (pattern generalisation)
+
+Any per-category matrix (payment channels, expense categories, business units)
+where a category is defined by the template but happened to see zero activity
+across the whole extracted period — e.g. a payment channel added to the
+merchant's setup in 2025 would be all-null for every 2024 row. Omitting the
+column entirely makes "never used" indistinguishable from "this extractor
+doesn't know this category exists."
+
+### Solution log
+
+1. **Header presence, not data presence, gates inclusion (current)** —
+  `de_var-completion` resolves a column's header FIRST (own text, or via
+   `_merge_anchor_addr` for a merge member); any column with a resolved header
+   is included regardless of data. Only a column with NO header at all still
+   requires real data (P-11's original rule, preserved for genuinely
+   headerless value columns).
+2. **Scoped scan-set extension, not a `_col_band` change (current)** — to
+  reach a merge's always-blank non-anchor columns (never part of `_col_band`'s
+   populated-cells scan), `de_var-completion`'s OWN scan set is extended one
+   merge-hop from whatever is already in the table's band. Widening
+   `_col_band` itself was tried first and reverted — it let two independently
+   AI-declared table fragments' bands overlap and scrambled their de_var
+   names (see P-16 for the same family of risk). The local extension can never
+   reach outside a table's own already-established columns.
+3. **Part 4 trusts `de_var_order` as-is (current)** — the presence filter
+  (`if any(n in row.values for r in rows)`) is removed; a name Part 3 lists is
+   real and must render as `null` uniformly, per P-19's existing "decide shape
+   once" principle, not vanish because it's null everywhere so far.
+
+### Current solution
+
+- `part3_execute.py` → `de_var-completion`'s header/merge-anchor check runs
+  before the data-presence check; `scan_cols` extension added just above the
+  loop.
+- `part4_clean.py` → `_project_table()`'s `all_de_names` no longer filters
+  `order_hint` by row presence.
+- **Fixed 2026-07-05**: WeChat and Boost's full `#1/#2/#3` sets now appear,
+  `null`, on every SINOPAY date row.
+
+---
+
+## P-34 — Header row declared as a data_row produces a spurious record
+
+### Problem
+
+The AI's `data_rows` boundary sometimes names the table's own HEADER row as the
+"first" data row (`data_rows: ["A1", "A705"]`, A1 being the "DATE" header
+cell). The header row then gets processed as if it were a real row, producing
+a spurious output record keyed by the header's own text, with other header
+cells' label text leaking in as if they were data values.
+
+### Description
+
+Row-completion already excludes header rows from anything it RECOVERS (rows it
+adds beyond what the AI declared), but a header row the AI itself DECLARED went
+through unfiltered — `declared = [a for a in t.data_rows ...]` had no check
+against `header_rows` at all, so it reached the record-building loop like any
+other row.
+
+### Examples
+
+**Example 1 — chua-a.xlsx, "MBB MERCHANT STATEMENT"**
+
+```
+schema: data_rows = ["A1", "A705"]   (A1 = "DATE", the ind_var's own header cell)
+```
+
+Before the fix, the clean output contained:
+
+```json
+"DATE": {"AMEX (AX) #1": "AMEX (AX)", "DEBIT CARD (DR) #1": "DEBIT CARD (DR)",
+         "CREDIT CARD (CR) #1": "CREDIT CARD (CR)"}
+```
+
+Each group's own anchor cell (populated with real text, since it's a header)
+was read as if it were a "value" for row 1 — the label text of each merged
+group's own header, laundered through the value-extraction path as if it were
+transaction data.
+
+**Example 2** (pattern generalisation)
+
+Any table where the AI's data_rows boundary happens to coincide with the
+table's own header row — likely whenever the header row and the first real
+data row are numerically adjacent (row 1 header, row 2 data) and the AI's
+"first/last key cell" instinct grabs the header cell instead of the first real
+key.
+
+### Solution log
+
+1. **Filter the header row out of `declared_set` before computing the row-block
+  span (attempted, reverted)** — caused a real regression: row 1 sits in its
+   own isolated, single-row block, separate from the main data block. Removing
+   it from the set used to compute `min()`/`max()` block indices collapsed the
+   span down to just the LAST declared row's own block — 671 of MBB's real
+   data rows vanished in this attempt.
+2. **Drop the header row only from the OUTPUT list, after the span calculation
+  already used it (current)** — `declared_set` (unfiltered, row 1 included)
+   still anchors `_span_rows`'s block-index lookup correctly; the header row is
+   then filtered out only when building `declared` (the list that becomes
+   actual output rows). A warning names the dropped address.
+
+### Current solution
+
+- `part3_execute.py` → `_run_table()`: `dropped_header_rows` computed and
+  filtered from `declared`, AFTER `declared_set`/`touched` are computed from
+  the unfiltered `t.data_rows`.
+- **Fixed 2026-07-05**: no `"DATE"`-keyed record in MBB or SINOPAY's output;
+  row counts recovered to 739 (MBB) / 698 (SINOPAY), both close to the sheets'
+  actual ~702 real date rows — confirming the span-collapse regression from
+  attempt 1 is gone.
+
+---
+
+## P-35 — Headerless positional inference steals a later-declared merge anchor's column
+
+### Problem
+
+A headerless de_var (`header_cells: []`), resolved by positional inference,
+can claim a column that a DIFFERENT, EXPLICITLY-headered de_var declared later
+in the same schema's list actually needs — causing the explicit de_var's
+merge-span expansion to collide on that column and lose, leaving a real column
+mislabeled as a generic `value_N`.
+
+### Description
+
+`_numeric_cols` (the headerless-inference candidate list) is computed once,
+before the de_var loop runs, and walked in list order via `infer_i`. It has no
+visibility into what a LATER entry in `t.de_vars` will need — it simply grabs
+"the next available numeric column" for whichever headerless de_var reaches it
+first. If the AI's list happens to declare headerless de_vars BEFORE an
+explicit merge-anchor de_var, positional inference can claim the anchor's own
+column first.
+
+### Examples
+
+**Example 1 — chua-a.xlsx, "SINOPAY MERCHANT STATEMENT", GrabPay/Alipay+/Boost table**
+
+```
+schema de_vars: [O1("GrabPay..."), [](headerless), [](headerless),
+                 R1("Alipay+..."), [](headerless), [](headerless)]
+```
+
+The two headerless de_vars (list positions 1, 2) resolve via `_numeric_cols`
+before the loop reaches position 3 (`R1`, Alipay+'s anchor). One of them
+claimed column R — Alipay+'s own anchor column — for itself, named generically.
+When position 3's merge-span expansion (R,S,T) then ran, R was already
+claimed; collision-dedup kept the earlier (headerless, generically-named)
+entry and dropped the real `"Alipay+ - Wallet (EDC) #1"`.
+
+**Example 2** (pattern generalisation)
+
+Any table where the AI declares one or more headerless de_vars earlier in the
+list than an explicit (plain-header or merge-anchor) de_var whose column
+positional inference would otherwise reach first.
+
+### Solution log
+
+1. **Reorder the de_var loop to process explicit-header de_vars first**
+  — considered, not used; changes more of the loop's structure than needed
+   for no added benefit over reserving columns up front.
+2. **Explicit-column reservation, computed before the loop (current)** — a
+  pre-pass walks the FULL `t.de_vars` list once (regardless of order) and
+   collects every column an explicit de_var will resolve to (plain
+   `_leaf_col`, or a full merge-span via `_merge_span_cols` +
+   `_extend_span_by_formula`). `_numeric_cols`'s result is filtered to exclude
+   this set before any headerless de_var's positional walk begins.
+
+### Current solution
+
+- `part3_execute.py` → `_run_table()`: `explicit_cols` pre-pass computed
+  immediately before `inferred = _numeric_cols(...)`, filtering the latter.
+- **Fixed 2026-07-05**: chua-a SINOPAY's `Alipay+ - Wallet (EDC) #1` now
+  present with its real value; the stray `value_3` is gone.
+- **Side effect, expected and correct**: a genuinely headerless de_var that
+  previously failed/collided and fell through to `de_var-completion`'s
+  `col_<letter>` naming may now resolve directly via inference instead (same
+  value, same left-to-right order, generic name changes from `col_<letter>` to
+  `value_N`) — see `test_de_vars_ordered_left_to_right_not_declaration_order`,
+  updated to match.
+
+---
+
 ## Generalization Audit — 2026-07-04
 
 Prompted by a direct request to check the engine against Rule 3 (no magic

@@ -92,9 +92,15 @@ def _project_table(table: dict, formatted: bool, fill: bool = True) -> dict:
     # that don't set an order (uncaptured cells, period-block tables) — they
     # don't hit this branch in practice (single de_var, or genuinely
     # unstructured columns per row).
+    # Trust `de_var_order` as-is, even for a name that never appears in ANY row's
+    # `values` (a payment channel that has literally never been used yet, e.g.
+    # WeChat before a merchant's first transaction through it) — Part 3 already
+    # confirmed that column is a real, headed part of this table; a column with a
+    # real header must never be silently dropped just because it happens to be
+    # null everywhere so far (the "always extract every header" rule — it should
+    # show as null on every row, not vanish as if the column never existed).
     order_hint = table.get("de_var_order") or []
-    all_de_names: list[str] = [n for n in order_hint
-                                if any(n in (r.get("values") or {}) for r in rows)]
+    all_de_names: list[str] = list(order_hint)
     seen = set(all_de_names)
     for row in rows:
         for name in (row.get("values") or {}):
