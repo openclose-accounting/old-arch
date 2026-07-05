@@ -2,7 +2,7 @@
   "file": "mike-a.xlsx",
   "path": "/Users/shannon.chu/Code/tax/backend/p1-sheet-extractor/tests/input/mike-a.xlsx",
   "backend": "openai",
-  "created_at": "2026-07-05T19:59:07",
+  "created_at": "2026-07-05T21:51:37",
   "phase": "2_schema",
   "sheets": [
     {
@@ -79,6 +79,14 @@
                 2,
                 4
               ]
+            },
+            "formulas": {
+              "D": {
+                "count": 1,
+                "sample": {
+                  "D9": "=SUM(D5:D8)"
+                }
+              }
             }
           }
         ],
@@ -111,8 +119,8 @@
             ],
             "confidence": 0.95,
             "warnings": [
-              "Key column B has no explicit header row; using as ind_var with no header_cells.",
-              "Value column D has no explicit header row; using as de_var with no header_cells and generic label."
+              "No explicit header row for key or value columns; inferred from structure and titles.",
+              "Footer.display_only_rows (2, 4) ignored as per rules."
             ]
           }
         ],
@@ -200,6 +208,14 @@
               "display_only_rows": [
                 1
               ]
+            },
+            "formulas": {
+              "D": {
+                "count": 1,
+                "sample": {
+                  "D14": "=SUM(C2:C13)"
+                }
+              }
             }
           }
         ],
@@ -237,7 +253,8 @@
             ],
             "confidence": 0.95,
             "warnings": [
-              "No explicit header row for value columns; both C and D are mapped as de_vars with generic label."
+              "No explicit column headers for value columns; both C and D are mapped as 'Amount'.",
+              "Title cell A1 is also the first key cell, but is listed as a display-only row in the footer."
             ]
           }
         ],

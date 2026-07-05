@@ -13,7 +13,7 @@
 # entity   — individual | sole_prop | s_corp | partnership   (p2a/p2b)
 # state    — state code, blank for entities with no state   (p2a/p2b)
 
-file    = chua-a.xlsx
+file    = mike-a.xlsx
 backend = openai
 sheet   = 
 process = p1

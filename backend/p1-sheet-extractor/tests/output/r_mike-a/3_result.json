@@ -2,24 +2,24 @@
   "file": "mike-a.xlsx",
   "path": "/Users/shannon.chu/Code/tax/backend/p1-sheet-extractor/tests/input/mike-a.xlsx",
   "backend": "openai",
-  "created_at": "2026-07-05T19:59:07",
+  "created_at": "2026-07-05T21:51:37",
   "phase": "3_result",
   "log": [
-    "[19:59:03] (+  0.0s) [start] mike-a.xlsx  (backend=openai)",
-    "[19:59:03] (+  0.0s) [Part 1] fidelity read (dual-pass openpyxl)\u2026",
-    "[19:59:03] (+  0.0s) [Part 1] read 2 sheet(s): Income, Expenses",
-    "[19:59:03] (+  0.0s) [Part 2] Income: structural pre-pass (12 cells)",
-    "[19:59:03] (+  0.0s) [Part 2] Income: relationship schema via 'openai' backend\u2026",
-    "[19:59:05] (+  2.3s) [Part 2] Income: mapped 1 table(s)",
-    "[19:59:05] (+  2.3s) [Part 3] Income: executing schema (copy + verify)\u2026",
-    "[19:59:05] (+  2.3s) [Part 3] Income: done \u2014 5 row(s), 3 warning(s)",
-    "[19:59:05] (+  2.3s) [Part 2] Expenses: structural pre-pass (28 cells)",
-    "[19:59:05] (+  2.3s) [Part 2] Expenses: relationship schema via 'openai' backend\u2026",
-    "[19:59:07] (+  4.0s) [Part 2] Expenses: mapped 1 table(s)",
-    "[19:59:07] (+  4.0s) [Part 3] Expenses: executing schema (copy + verify)\u2026",
-    "[19:59:07] (+  4.0s) [Part 3] Expenses: done \u2014 14 row(s), 4 warning(s)",
-    "[19:59:07] (+  4.0s) [Part 4] projecting clean output\u2026",
-    "[19:59:07] (+  4.0s) [done] saved tests/output/r_mike-a/ (phase files + llm i/o)"
+    "[21:51:33] (+  0.0s) [start] mike-a.xlsx  (backend=openai)",
+    "[21:51:33] (+  0.0s) [Part 1] fidelity read (dual-pass openpyxl)\u2026",
+    "[21:51:33] (+  0.0s) [Part 1] read 2 sheet(s): Income, Expenses",
+    "[21:51:33] (+  0.0s) [Part 2] Income: structural pre-pass (12 cells)",
+    "[21:51:33] (+  0.0s) [Part 2] Income: relationship schema via 'openai' backend\u2026",
+    "[21:51:35] (+  2.3s) [Part 2] Income: mapped 1 table(s)",
+    "[21:51:35] (+  2.3s) [Part 3] Income: executing schema (copy + verify)\u2026",
+    "[21:51:35] (+  2.3s) [Part 3] Income: done \u2014 5 row(s), 3 warning(s)",
+    "[21:51:35] (+  2.3s) [Part 2] Expenses: structural pre-pass (28 cells)",
+    "[21:51:35] (+  2.3s) [Part 2] Expenses: relationship schema via 'openai' backend\u2026",
+    "[21:51:37] (+  4.2s) [Part 2] Expenses: mapped 1 table(s)",
+    "[21:51:37] (+  4.2s) [Part 3] Expenses: executing schema (copy + verify)\u2026",
+    "[21:51:37] (+  4.2s) [Part 3] Expenses: done \u2014 14 row(s), 5 warning(s)",
+    "[21:51:37] (+  4.2s) [Part 4] projecting clean output\u2026",
+    "[21:51:37] (+  4.2s) [done] saved tests/output/r_mike-a/ (phase files + llm i/o)"
   ],
   "sheets": [
     {
@@ -100,8 +100,8 @@
             "title_cell": "A4"
           },
           "warnings": [
-            "Key column B has no explicit header row; using as ind_var with no header_cells.",
-            "Value column D has no explicit header row; using as de_var with no header_cells and generic label.",
+            "No explicit header row for key or value columns; inferred from structure and titles.",
+            "Footer.display_only_rows (2, 4) ignored as per rules.",
             "row-completion: recovered 3 data row(s) not listed by the schema but carrying values in the table's own columns (B5, B6, B7)"
           ],
           "de_var_order": [
@@ -302,7 +302,8 @@
             "title_cell": "A1"
           },
           "warnings": [
-            "No explicit header row for value columns; both C and D are mapped as de_vars with generic label.",
+            "No explicit column headers for value columns; both C and D are mapped as 'Amount'.",
+            "Title cell A1 is also the first key cell, but is listed as a display-only row in the footer.",
             "de_var 'Amount' has no header and no inferable numeric column remained \u2014 dropped (a real orphaned column, if any, is recovered separately by de_var-completion)",
             "row-completion: recovered 11 data row(s) not listed by the schema but carrying values in the table's own columns (A3, A4, A5, A6, A7, A8, A9, A10\u2026)"
           ],

@@ -2,7 +2,7 @@
   "file": "mike-a.xlsx",
   "path": "/Users/shannon.chu/Code/tax/backend/p1-sheet-extractor/tests/input/mike-a.xlsx",
   "backend": "openai",
-  "created_at": "2026-07-05T19:59:07",
+  "created_at": "2026-07-05T21:51:37",
   "phase": "1_fidelity",
   "sheets": {
     "Income": {
@@ -128,7 +128,8 @@
           "merged_span": null,
           "is_text_number": false
         }
-      }
+      },
+      "merges": {}
     },
     "Expenses": {
       "sheet": "Expenses",
@@ -413,7 +414,8 @@
           "merged_span": null,
           "is_text_number": false
         }
-      }
+      },
+      "merges": {}
     }
   }
 }

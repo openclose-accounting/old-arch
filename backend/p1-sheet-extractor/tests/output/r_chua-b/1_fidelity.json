@@ -2,7 +2,7 @@
   "file": "chua-b.xlsx",
   "path": "/Users/shannon.chu/Code/tax/backend/p1-sheet-extractor/tests/input/chua-b.xlsx",
   "backend": "openai",
-  "created_at": "2026-07-05T20:30:56",
+  "created_at": "2026-07-05T21:50:39",
   "phase": "1_fidelity",
   "sheets": {
     "Sheet1": {
@@ -12148,6 +12148,48 @@
           "merged_span": null,
           "is_text_number": false
         }
+      },
+      "merges": {
+        "A8": "A8:AN8",
+        "B8": "A8:AN8",
+        "C8": "A8:AN8",
+        "D8": "A8:AN8",
+        "E8": "A8:AN8",
+        "F8": "A8:AN8",
+        "G8": "A8:AN8",
+        "H8": "A8:AN8",
+        "I8": "A8:AN8",
+        "J8": "A8:AN8",
+        "K8": "A8:AN8",
+        "L8": "A8:AN8",
+        "M8": "A8:AN8",
+        "N8": "A8:AN8",
+        "O8": "A8:AN8",
+        "P8": "A8:AN8",
+        "Q8": "A8:AN8",
+        "R8": "A8:AN8",
+        "S8": "A8:AN8",
+        "T8": "A8:AN8",
+        "U8": "A8:AN8",
+        "V8": "A8:AN8",
+        "W8": "A8:AN8",
+        "X8": "A8:AN8",
+        "Y8": "A8:AN8",
+        "Z8": "A8:AN8",
+        "AA8": "A8:AN8",
+        "AB8": "A8:AN8",
+        "AC8": "A8:AN8",
+        "AD8": "A8:AN8",
+        "AE8": "A8:AN8",
+        "AF8": "A8:AN8",
+        "AG8": "A8:AN8",
+        "AH8": "A8:AN8",
+        "AI8": "A8:AN8",
+        "AJ8": "A8:AN8",
+        "AK8": "A8:AN8",
+        "AL8": "A8:AN8",
+        "AM8": "A8:AN8",
+        "AN8": "A8:AN8"
       }
     }
   }

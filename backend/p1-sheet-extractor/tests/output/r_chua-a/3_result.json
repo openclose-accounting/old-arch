@@ -2,39 +2,39 @@
   "file": "chua-a.xlsx",
   "path": "/Users/shannon.chu/Code/tax/backend/p1-sheet-extractor/tests/input/chua-a.xlsx",
   "backend": "openai",
-  "created_at": "2026-07-05T20:32:04",
+  "created_at": "2026-07-05T21:50:32",
   "phase": "3_result",
   "log": [
-    "[20:31:44] (+  0.0s) [start] chua-a.xlsx  (backend=openai)",
-    "[20:31:44] (+  0.0s) [Part 1] fidelity read (dual-pass openpyxl)\u2026",
-    "[20:31:46] (+  1.3s) [Part 1] read 5 sheet(s): SUMMARY , CBSB - CIH, MBB MERCHANT STATEMENT, CR, SINOPAY MERCHANT STATEMENT",
-    "[20:31:46] (+  1.3s) [Part 2] SUMMARY : structural pre-pass (31 cells)",
-    "[20:31:46] (+  1.3s) [Part 2] SUMMARY : relationship schema via 'openai' backend\u2026",
-    "[20:31:48] (+  3.9s) [Part 2] SUMMARY : mapped 2 table(s)",
-    "[20:31:48] (+  3.9s) [Part 3] SUMMARY : executing schema (copy + verify)\u2026",
-    "[20:31:48] (+  3.9s) [Part 3] SUMMARY : done \u2014 20 row(s), 4 warning(s)",
-    "[20:31:48] (+  3.9s) [Part 2] CBSB - CIH: structural pre-pass (2200 cells)",
-    "[20:31:48] (+  3.9s) [Part 2] CBSB - CIH: relationship schema via 'openai' backend\u2026",
-    "[20:31:50] (+  6.0s) [Part 2] CBSB - CIH: mapped 1 table(s)",
-    "[20:31:50] (+  6.0s) [Part 3] CBSB - CIH: executing schema (copy + verify)\u2026",
-    "[20:31:50] (+  6.1s) [Part 3] CBSB - CIH: done \u2014 703 row(s), 1 warning(s)",
-    "[20:31:50] (+  6.1s) [Part 2] MBB MERCHANT STATEMENT: structural pre-pass (6248 cells)",
-    "[20:31:50] (+  6.1s) [Part 2] MBB MERCHANT STATEMENT: relationship schema via 'openai' backend\u2026",
-    "[20:31:55] (+ 10.4s) [Part 2] MBB MERCHANT STATEMENT: mapped 1 table(s)",
-    "[20:31:55] (+ 10.4s) [Part 3] MBB MERCHANT STATEMENT: executing schema (copy + verify)\u2026",
-    "[20:31:55] (+ 10.7s) [Part 3] MBB MERCHANT STATEMENT: done \u2014 778 row(s), 253 warning(s)",
-    "[20:31:55] (+ 10.7s) [Part 2] CR: structural pre-pass (6238 cells)",
-    "[20:31:55] (+ 10.8s) [Part 2] CR: relationship schema via 'openai' backend\u2026",
-    "[20:31:58] (+ 14.2s) [Part 2] CR: mapped 2 table(s)",
-    "[20:31:58] (+ 14.2s) [Part 3] CR: executing schema (copy + verify)\u2026",
-    "[20:31:59] (+ 14.4s) [Part 3] CR: done \u2014 753 row(s), 7 warning(s)",
-    "[20:31:59] (+ 14.4s) [Part 2] SINOPAY MERCHANT STATEMENT: structural pre-pass (3205 cells)",
-    "[20:31:59] (+ 14.4s) [Part 2] SINOPAY MERCHANT STATEMENT: relationship schema via 'openai' backend\u2026",
-    "[20:32:02] (+ 18.0s) [Part 2] SINOPAY MERCHANT STATEMENT: mapped 3 table(s)",
-    "[20:32:02] (+ 18.0s) [Part 3] SINOPAY MERCHANT STATEMENT: executing schema (copy + verify)\u2026",
-    "[20:32:04] (+ 19.5s) [Part 3] SINOPAY MERCHANT STATEMENT: done \u2014 1359 row(s), 46 warning(s)",
-    "[20:32:04] (+ 19.5s) [Part 4] projecting clean output\u2026",
-    "[20:32:04] (+ 19.5s) [done] saved tests/output/r_chua-a/ (phase files + llm i/o)"
+    "[21:50:10] (+  0.0s) [start] chua-a.xlsx  (backend=openai)",
+    "[21:50:10] (+  0.0s) [Part 1] fidelity read (dual-pass openpyxl)\u2026",
+    "[21:50:11] (+  1.3s) [Part 1] read 5 sheet(s): SUMMARY , CBSB - CIH, MBB MERCHANT STATEMENT, CR, SINOPAY MERCHANT STATEMENT",
+    "[21:50:11] (+  1.3s) [Part 2] SUMMARY : structural pre-pass (31 cells)",
+    "[21:50:11] (+  1.3s) [Part 2] SUMMARY : relationship schema via 'openai' backend\u2026",
+    "[21:50:17] (+  7.2s) [Part 2] SUMMARY : mapped 2 table(s)",
+    "[21:50:17] (+  7.2s) [Part 3] SUMMARY : executing schema (copy + verify)\u2026",
+    "[21:50:17] (+  7.2s) [Part 3] SUMMARY : done \u2014 20 row(s), 4 warning(s)",
+    "[21:50:17] (+  7.2s) [Part 2] CBSB - CIH: structural pre-pass (2200 cells)",
+    "[21:50:17] (+  7.3s) [Part 2] CBSB - CIH: relationship schema via 'openai' backend\u2026",
+    "[21:50:19] (+  9.3s) [Part 2] CBSB - CIH: mapped 1 table(s)",
+    "[21:50:19] (+  9.3s) [Part 3] CBSB - CIH: executing schema (copy + verify)\u2026",
+    "[21:50:19] (+  9.4s) [Part 3] CBSB - CIH: done \u2014 702 row(s), 2 warning(s)",
+    "[21:50:19] (+  9.4s) [Part 2] MBB MERCHANT STATEMENT: structural pre-pass (6248 cells)",
+    "[21:50:19] (+  9.4s) [Part 2] MBB MERCHANT STATEMENT: relationship schema via 'openai' backend\u2026",
+    "[21:50:22] (+ 12.0s) [Part 2] MBB MERCHANT STATEMENT: mapped 1 table(s)",
+    "[21:50:22] (+ 12.0s) [Part 3] MBB MERCHANT STATEMENT: executing schema (copy + verify)\u2026",
+    "[21:50:22] (+ 12.3s) [Part 3] MBB MERCHANT STATEMENT: done \u2014 777 row(s), 249 warning(s)",
+    "[21:50:22] (+ 12.3s) [Part 2] CR: structural pre-pass (6238 cells)",
+    "[21:50:22] (+ 12.4s) [Part 2] CR: relationship schema via 'openai' backend\u2026",
+    "[21:50:25] (+ 15.5s) [Part 2] CR: mapped 2 table(s)",
+    "[21:50:25] (+ 15.5s) [Part 3] CR: executing schema (copy + verify)\u2026",
+    "[21:50:25] (+ 15.7s) [Part 3] CR: done \u2014 753 row(s), 7 warning(s)",
+    "[21:50:25] (+ 15.8s) [Part 2] SINOPAY MERCHANT STATEMENT: structural pre-pass (3205 cells)",
+    "[21:50:25] (+ 15.8s) [Part 2] SINOPAY MERCHANT STATEMENT: relationship schema via 'openai' backend\u2026",
+    "[21:50:30] (+ 20.9s) [Part 2] SINOPAY MERCHANT STATEMENT: mapped 3 table(s)",
+    "[21:50:30] (+ 20.9s) [Part 3] SINOPAY MERCHANT STATEMENT: executing schema (copy + verify)\u2026",
+    "[21:50:32] (+ 22.4s) [Part 3] SINOPAY MERCHANT STATEMENT: done \u2014 1358 row(s), 61 warning(s)",
+    "[21:50:32] (+ 22.4s) [Part 4] projecting clean output\u2026",
+    "[21:50:32] (+ 22.4s) [done] saved tests/output/r_chua-a/ (phase files + llm i/o)"
   ],
   "sheets": [
     {
@@ -389,50 +389,6 @@
           "table_title": null,
           "ind_var_label": "DATE",
           "rows": [
-            {
-              "key": "DATE",
-              "values": {
-                "GRAB MART": {
-                  "value": "GRAB MART",
-                  "value_formatted": "GRAB MART",
-                  "source_cell": "C1"
-                },
-                "MBB": {
-                  "value": "MBB",
-                  "value_formatted": "MBB",
-                  "source_cell": "D1"
-                },
-                "AMEX": {
-                  "value": "AMEX",
-                  "value_formatted": "AMEX",
-                  "source_cell": "E1"
-                },
-                "TNG": {
-                  "value": "TNG",
-                  "value_formatted": "TNG",
-                  "source_cell": "F1"
-                },
-                "ONLINE": {
-                  "value": "ONLINE",
-                  "value_formatted": "ONLINE",
-                  "source_cell": "G1"
-                },
-                "VOUCHER": {
-                  "value": "VOUCHER",
-                  "value_formatted": "VOUCHER",
-                  "source_cell": "H1"
-                },
-                "TOTAL": {
-                  "value": "TOTAL",
-                  "value_formatted": "TOTAL",
-                  "source_cell": "I1"
-                }
-              },
-              "source": {
-                "sheet": "CBSB - CIH",
-                "ind_var_cell": "A1"
-              }
-            },
             {
               "key": "2024-04-01T00:00:00",
               "values": {
@@ -13876,6 +13832,7 @@
             "title_cell": null
           },
           "warnings": [
+            "declared data_row(s) A1 are this table's own header row, not data \u2014 dropped (the AI likely included the header row as a data_rows boundary by mistake)",
             "row-completion: recovered 701 data row(s) not listed by the schema but carrying values in the table's own columns (A3, A4, A5, A6, A7, A8, A9, A10\u2026)"
           ],
           "de_var_order": [
@@ -14446,30 +14403,6 @@
           "table_title": null,
           "ind_var_label": "DATE",
           "rows": [
-            {
-              "key": "DATE",
-              "values": {
-                "AMEX (AX) #1": {
-                  "value": "AMEX (AX)",
-                  "value_formatted": "AMEX (AX)",
-                  "source_cell": "C1"
-                },
-                "DEBIT CARD (DR) #1": {
-                  "value": "DEBIT CARD (DR)",
-                  "value_formatted": "DEBIT CARD (DR)",
-                  "source_cell": "F1"
-                },
-                "CREDIT CARD (CR) #1": {
-                  "value": "CREDIT CARD (CR)",
-                  "value_formatted": "CREDIT CARD (CR)",
-                  "source_cell": "L1"
-                }
-              },
-              "source": {
-                "sheet": "MBB MERCHANT STATEMENT",
-                "ind_var_cell": "A1"
-              }
-            },
             {
               "key": "2024-04-01T00:00:00",
               "values": {
@@ -48837,7 +48770,9 @@
             "title_cell": null
           },
           "warnings": [
-            "Merged group headers in C1:E1, F1:J1, and L1:N1: only the anchor cell is mapped as a de_var; sub-columns under each group header are not individually labeled in the header row.",
+            "Merged group headers in C1:E1, F1:J1, and L1:N1: only the anchor cell is mapped as a de_var; executor will expand to all spanned columns.",
+            "Some value columns lack explicit header cells; mapped with empty header_cells.",
+            "de_var 'value_2' has no header and no inferable numeric column remained \u2014 dropped (a real orphaned column, if any, is recovered separately by de_var-completion)",
             "de_var 'value_3' has no header and no inferable numeric column remained \u2014 dropped (a real orphaned column, if any, is recovered separately by de_var-completion)",
             "de_var 'value_5' has no header and no inferable numeric column remained \u2014 dropped (a real orphaned column, if any, is recovered separately by de_var-completion)",
             "de_var 'value_6' has no header and no inferable numeric column remained \u2014 dropped (a real orphaned column, if any, is recovered separately by de_var-completion)",
@@ -48846,14 +48781,8 @@
             "de_var 'value_9' has no header and no inferable numeric column remained \u2014 dropped (a real orphaned column, if any, is recovered separately by de_var-completion)",
             "de_var 'value_11' has no header and no inferable numeric column remained \u2014 dropped (a real orphaned column, if any, is recovered separately by de_var-completion)",
             "de_var 'value_12' has no header and no inferable numeric column remained \u2014 dropped (a real orphaned column, if any, is recovered separately by de_var-completion)",
-            "COLUMN COLLISION: de_var 'value_2' resolved to the same column (E) as 'AMEX (AX) #3' \u2014 likely a duplicate/hallucinated de_var, not a second value. Dropped 'value_2'; confirm with a human.",
+            "declared data_row(s) A1 are this table's own header row, not data \u2014 dropped (the AI likely included the header row as a data_rows boundary by mistake)",
             "row-completion: recovered 738 data row(s) not listed by the schema but carrying values in the table's own columns (A3, A4, A5, A6, A7, A8, A9, A10\u2026)",
-            "missing value cell E1 for key A1",
-            "missing value cell G1 for key A1",
-            "missing value cell H1 for key A1",
-            "missing value cell J1 for key A1",
-            "missing value cell K1 for key A1",
-            "missing value cell N1 for key A1",
             "missing value cell G3 for key A3",
             "missing value cell H3 for key A3",
             "missing value cell J3 for key A3",
@@ -82681,8 +82610,8 @@
             "title_cell": null
           },
           "warnings": [
-            "Column D1 has no label; mapped as de_var with null label.",
-            "Multiple columns labeled 'TOTAL' (C1, K1); both mapped as de_vars.",
+            "Multiple columns labeled 'TOTAL' (C1, K1); downstream logic must disambiguate.",
+            "Column D1 has no label; downstream logic may need to infer its meaning.",
             "NAME COLLISION: 2 de vars named 'TOTAL' (blank header layer?); auto-suffixed #1..#2 \u2014 confirm labels with a human",
             "row-completion: recovered 718 data row(s) not listed by the schema but carrying values in the table's own columns (A3, A4, A5, A6, A7, A8, A9, A10\u2026)"
           ],
@@ -83299,7 +83228,7 @@
             "title_cell": null
           },
           "warnings": [
-            "Region R2 has no header row or key column; mapped as keyless numeric matrix.",
+            "Region has no header row or key column; columns O and P are treated as value series with implicit row keys.",
             "row-completion: recovered 29 data row(s) not listed by the schema but carrying values in the table's own columns (O263, O264, O265, O266, O267, O268, O269, O270\u2026)"
           ],
           "de_var_order": [
@@ -83441,25 +83370,6 @@
           "table_title": null,
           "ind_var_label": "DATE",
           "rows": [
-            {
-              "key": "DATE",
-              "values": {
-                "ALIPAY - WALLET #1": {
-                  "value": "ALIPAY - WALLET",
-                  "value_formatted": "ALIPAY - WALLET",
-                  "source_cell": "C1"
-                },
-                "TnG-Wallet (EDC) #1": {
-                  "value": "TnG-Wallet (EDC)",
-                  "value_formatted": "TnG-Wallet (EDC)",
-                  "source_cell": "F1"
-                }
-              },
-              "source": {
-                "sheet": "SINOPAY MERCHANT STATEMENT",
-                "ind_var_cell": "A1"
-              }
-            },
             {
               "key": "2024-04-01T00:00:00",
               "values": {},
@@ -83714,7 +83624,7 @@
                   "value_formatted": "0.00",
                   "source_cell": "H32"
                 },
-                "col_K": {
+                "UPI (Customer QR)-Wallet (EDC) #3": {
                   "value": 0,
                   "value_formatted": "0.00",
                   "source_cell": "K32"
@@ -83733,7 +83643,7 @@
                   "value_formatted": "91.00",
                   "source_cell": "H33"
                 },
-                "col_K": {
+                "UPI (Customer QR)-Wallet (EDC) #3": {
                   "value": 113.3,
                   "value_formatted": "113.30",
                   "source_cell": "K33"
@@ -83787,7 +83697,7 @@
                   "value_formatted": "136.40",
                   "source_cell": "H37"
                 },
-                "col_K": {
+                "UPI (Customer QR)-Wallet (EDC) #3": {
                   "value": 148.5,
                   "value_formatted": "148.50",
                   "source_cell": "K37"
@@ -83871,7 +83781,7 @@
                   "value_formatted": "148.90",
                   "source_cell": "H44"
                 },
-                "col_K": {
+                "UPI (Customer QR)-Wallet (EDC) #3": {
                   "value": 152.9,
                   "value_formatted": "152.90",
                   "source_cell": "K44"
@@ -83961,7 +83871,7 @@
                   "value_formatted": "300.80",
                   "source_cell": "H51"
                 },
-                "col_K": {
+                "UPI (Customer QR)-Wallet (EDC) #3": {
                   "value": 130.9,
                   "value_formatted": "130.90",
                   "source_cell": "K51"
@@ -83996,7 +83906,7 @@
                   "value_formatted": "64.45",
                   "source_cell": "H54"
                 },
-                "col_K": {
+                "UPI (Customer QR)-Wallet (EDC) #3": {
                   "value": 192.5,
                   "value_formatted": "192.50",
                   "source_cell": "K54"
@@ -84045,7 +83955,7 @@
                   "value_formatted": "59.20",
                   "source_cell": "H58"
                 },
-                "col_K": {
+                "UPI (Customer QR)-Wallet (EDC) #3": {
                   "value": 166.1,
                   "value_formatted": "166.10",
                   "source_cell": "K58"
@@ -98208,16 +98118,23 @@
             "title_cell": null
           },
           "warnings": [
-            "Merged headers in C1:E1, F1:H1, I1:K1, L1:N1: only anchor cell mapped as de_var; executor will expand group headers.",
+            "Merged headers in C1:E1, F1:H1, I1:K1, L1:N1; only anchor cells mapped as de_vars, sub-columns will be expanded downstream.",
+            "Some value columns lack explicit header text; mapped with empty header_cells.",
             "de_var 'value_2' has no header and no inferable numeric column remained \u2014 dropped (a real orphaned column, if any, is recovered separately by de_var-completion)",
             "de_var 'value_3' has no header and no inferable numeric column remained \u2014 dropped (a real orphaned column, if any, is recovered separately by de_var-completion)",
             "de_var 'value_5' has no header and no inferable numeric column remained \u2014 dropped (a real orphaned column, if any, is recovered separately by de_var-completion)",
             "de_var 'value_6' has no header and no inferable numeric column remained \u2014 dropped (a real orphaned column, if any, is recovered separately by de_var-completion)",
             "de_var 'value_7' has no header and no inferable numeric column remained \u2014 dropped (a real orphaned column, if any, is recovered separately by de_var-completion)",
-            "de_var-completion: added value column K (no header) \u2014 in the table's band/row-span but not mapped by the schema",
+            "de_var-completion: added value column I (header I1) \u2014 in the table's band/row-span but not mapped by the schema",
+            "de_var-completion: added value column J (header I1) \u2014 in the table's band/row-span but not mapped by the schema",
+            "de_var-completion: added value column K (header I1) \u2014 in the table's band/row-span but not mapped by the schema",
+            "de_var-completion: added value column L (header L1) \u2014 in the table's band/row-span but not mapped by the schema",
+            "de_var-completion: added value column M (header L1) \u2014 in the table's band/row-span but not mapped by the schema",
+            "de_var-completion: added value column N (header L1) \u2014 in the table's band/row-span but not mapped by the schema",
+            "header/title cell F1 has a value at I1='UPI (Customer QR)-Wallet (EDC)' in a de_var column \u2014 likely a real data row mistaken for a header/title, not in data_rows, value silently dropped. Confirm with a human.",
+            "header/title cell C1 has a value at I1='UPI (Customer QR)-Wallet (EDC)' in a de_var column \u2014 likely a real data row mistaken for a header/title, not in data_rows, value silently dropped. Confirm with a human.",
+            "declared data_row(s) A1 are this table's own header row, not data \u2014 dropped (the AI likely included the header row as a data_rows boundary by mistake)",
             "row-completion: recovered 697 data row(s) not listed by the schema but carrying values in the table's own columns (A2, A3, A4, A5, A6, A7, A8, A9\u2026)",
-            "missing value cell E1 for key A1",
-            "missing value cell H1 for key A1",
             "missing value cell E11 for key A11",
             "missing value cell E32 for key A32",
             "missing value cell E33 for key A33",
@@ -98250,7 +98167,12 @@
             "TnG-Wallet (EDC) #1",
             "TnG-Wallet (EDC) #2",
             "TnG-Wallet (EDC) #3",
-            "col_K"
+            "UPI (Customer QR)-Wallet (EDC) #1",
+            "UPI (Customer QR)-Wallet (EDC) #2",
+            "UPI (Customer QR)-Wallet (EDC) #3",
+            "WeChat(Crossborder)-eWallet (EDC) #1",
+            "WeChat(Crossborder)-eWallet (EDC) #2",
+            "WeChat(Crossborder)-eWallet (EDC) #3"
           ]
         },
         {
@@ -106793,7 +106715,7 @@
                   "value_formatted": "0",
                   "source_cell": "Q675"
                 },
-                "value_3": {
+                "Alipay+ - Wallet (EDC) #1": {
                   "value": 120,
                   "value_formatted": "120.00",
                   "source_cell": "R675"
@@ -106822,7 +106744,7 @@
                   "value_formatted": "0",
                   "source_cell": "Q676"
                 },
-                "value_3": {
+                "Alipay+ - Wallet (EDC) #1": {
                   "value": 0,
                   "value_formatted": "0.00",
                   "source_cell": "R676"
@@ -106851,7 +106773,7 @@
                   "value_formatted": "0",
                   "source_cell": "Q677"
                 },
-                "value_3": {
+                "Alipay+ - Wallet (EDC) #1": {
                   "value": 19.8,
                   "value_formatted": "19.80",
                   "source_cell": "R677"
@@ -106880,7 +106802,7 @@
                   "value_formatted": "0",
                   "source_cell": "Q678"
                 },
-                "value_3": {
+                "Alipay+ - Wallet (EDC) #1": {
                   "value": 41.8,
                   "value_formatted": "41.80",
                   "source_cell": "R678"
@@ -106909,7 +106831,7 @@
                   "value_formatted": "0",
                   "source_cell": "Q679"
                 },
-                "value_3": {
+                "Alipay+ - Wallet (EDC) #1": {
                   "value": 1290.25,
                   "value_formatted": "1,290.25",
                   "source_cell": "R679"
@@ -106938,7 +106860,7 @@
                   "value_formatted": "0",
                   "source_cell": "Q680"
                 },
-                "value_3": {
+                "Alipay+ - Wallet (EDC) #1": {
                   "value": 299.2,
                   "value_formatted": "299.20",
                   "source_cell": "R680"
@@ -106967,7 +106889,7 @@
                   "value_formatted": "0",
                   "source_cell": "Q681"
                 },
-                "value_3": {
+                "Alipay+ - Wallet (EDC) #1": {
                   "value": 193.5,
                   "value_formatted": "193.50",
                   "source_cell": "R681"
@@ -106996,7 +106918,7 @@
                   "value_formatted": "0",
                   "source_cell": "Q682"
                 },
-                "value_3": {
+                "Alipay+ - Wallet (EDC) #1": {
                   "value": 112.2,
                   "value_formatted": "112.20",
                   "source_cell": "R682"
@@ -107025,7 +106947,7 @@
                   "value_formatted": "0",
                   "source_cell": "Q683"
                 },
-                "value_3": {
+                "Alipay+ - Wallet (EDC) #1": {
                   "value": 158.5,
                   "value_formatted": "158.50",
                   "source_cell": "R683"
@@ -107054,7 +106976,7 @@
                   "value_formatted": "0",
                   "source_cell": "Q684"
                 },
-                "value_3": {
+                "Alipay+ - Wallet (EDC) #1": {
                   "value": 103.4,
                   "value_formatted": "103.40",
                   "source_cell": "R684"
@@ -107083,7 +107005,7 @@
                   "value_formatted": "0",
                   "source_cell": "Q685"
                 },
-                "value_3": {
+                "Alipay+ - Wallet (EDC) #1": {
                   "value": 901.6,
                   "value_formatted": "901.60",
                   "source_cell": "R685"
@@ -107112,7 +107034,7 @@
                   "value_formatted": "0",
                   "source_cell": "Q686"
                 },
-                "value_3": {
+                "Alipay+ - Wallet (EDC) #1": {
                   "value": 351.9,
                   "value_formatted": "351.90",
                   "source_cell": "R686"
@@ -107151,7 +107073,7 @@
                   "value_formatted": "124",
                   "source_cell": "Q687"
                 },
-                "value_3": {
+                "Alipay+ - Wallet (EDC) #1": {
                   "value": 461.6,
                   "value_formatted": "461.60",
                   "source_cell": "R687"
@@ -107180,7 +107102,7 @@
                   "value_formatted": "0",
                   "source_cell": "Q688"
                 },
-                "value_3": {
+                "Alipay+ - Wallet (EDC) #1": {
                   "value": 146.2,
                   "value_formatted": "146.20",
                   "source_cell": "R688"
@@ -107209,7 +107131,7 @@
                   "value_formatted": "0",
                   "source_cell": "Q689"
                 },
-                "value_3": {
+                "Alipay+ - Wallet (EDC) #1": {
                   "value": 238,
                   "value_formatted": "238.00",
                   "source_cell": "R689"
@@ -107238,7 +107160,7 @@
                   "value_formatted": "0",
                   "source_cell": "Q690"
                 },
-                "value_3": {
+                "Alipay+ - Wallet (EDC) #1": {
                   "value": 79.6,
                   "value_formatted": "79.60",
                   "source_cell": "R690"
@@ -107267,7 +107189,7 @@
                   "value_formatted": "0",
                   "source_cell": "Q691"
                 },
-                "value_3": {
+                "Alipay+ - Wallet (EDC) #1": {
                   "value": 178.7,
                   "value_formatted": "178.70",
                   "source_cell": "R691"
@@ -107296,7 +107218,7 @@
                   "value_formatted": "0",
                   "source_cell": "Q692"
                 },
-                "value_3": {
+                "Alipay+ - Wallet (EDC) #1": {
                   "value": 41.8,
                   "value_formatted": "41.80",
                   "source_cell": "R692"
@@ -107325,7 +107247,7 @@
                   "value_formatted": "0",
                   "source_cell": "Q693"
                 },
-                "value_3": {
+                "Alipay+ - Wallet (EDC) #1": {
                   "value": 221,
                   "value_formatted": "221.00",
                   "source_cell": "R693"
@@ -107354,7 +107276,7 @@
                   "value_formatted": "0",
                   "source_cell": "Q694"
                 },
-                "value_3": {
+                "Alipay+ - Wallet (EDC) #1": {
                   "value": 1232,
                   "value_formatted": "1,232.00",
                   "source_cell": "R694"
@@ -107383,7 +107305,7 @@
                   "value_formatted": "0",
                   "source_cell": "Q695"
                 },
-                "value_3": {
+                "Alipay+ - Wallet (EDC) #1": {
                   "value": 0,
                   "value_formatted": "0.00",
                   "source_cell": "R695"
@@ -107412,7 +107334,7 @@
                   "value_formatted": "0",
                   "source_cell": "Q696"
                 },
-                "value_3": {
+                "Alipay+ - Wallet (EDC) #1": {
                   "value": 130,
                   "value_formatted": "130.00",
                   "source_cell": "R696"
@@ -107441,7 +107363,7 @@
                   "value_formatted": "0",
                   "source_cell": "Q697"
                 },
-                "value_3": {
+                "Alipay+ - Wallet (EDC) #1": {
                   "value": 134.2,
                   "value_formatted": "134.20",
                   "source_cell": "R697"
@@ -107470,7 +107392,7 @@
                   "value_formatted": "0",
                   "source_cell": "Q698"
                 },
-                "value_3": {
+                "Alipay+ - Wallet (EDC) #1": {
                   "value": 544.5,
                   "value_formatted": "544.50",
                   "source_cell": "R698"
@@ -107499,7 +107421,7 @@
                   "value_formatted": "0",
                   "source_cell": "Q699"
                 },
-                "value_3": {
+                "Alipay+ - Wallet (EDC) #1": {
                   "value": 80.3,
                   "value_formatted": "80.30",
                   "source_cell": "R699"
@@ -107528,7 +107450,7 @@
                   "value_formatted": "0",
                   "source_cell": "Q700"
                 },
-                "value_3": {
+                "Alipay+ - Wallet (EDC) #1": {
                   "value": 72.6,
                   "value_formatted": "72.60",
                   "source_cell": "R700"
@@ -107557,7 +107479,7 @@
                   "value_formatted": "0",
                   "source_cell": "Q701"
                 },
-                "value_3": {
+                "Alipay+ - Wallet (EDC) #1": {
                   "value": 59.8,
                   "value_formatted": "59.80",
                   "source_cell": "R701"
@@ -107581,7 +107503,7 @@
             {
               "key": null,
               "values": {
-                "value_3": {
+                "Alipay+ - Wallet (EDC) #1": {
                   "value": 136.4,
                   "value_formatted": "136.40",
                   "source_cell": "R702"
@@ -107608,11 +107530,18 @@
             "title_cell": null
           },
           "warnings": [
-            "No key column detected; region is a bare numeric matrix. Merged headers in O1:Q1, R1:T1, U1:W1: only anchor cell mapped as de_var; executor will expand group headers.",
-            "COLUMN COLLISION: de_var 'value_2' resolved to the same column (Q) as 'GrabPay-eWallet (EDC) #3' \u2014 likely a duplicate/hallucinated de_var, not a second value. Dropped 'value_2'; confirm with a human.",
-            "COLUMN COLLISION: de_var 'Alipay+ - Wallet (EDC) #1' resolved to the same column (R) as 'value_3' \u2014 likely a duplicate/hallucinated de_var, not a second value. Dropped 'Alipay+ - Wallet (EDC) #1'; confirm with a human.",
-            "COLUMN COLLISION: de_var 'value_5' resolved to the same column (S) as 'Alipay+ - Wallet (EDC) #2' \u2014 likely a duplicate/hallucinated de_var, not a second value. Dropped 'value_5'; confirm with a human.",
-            "COLUMN COLLISION: de_var 'value_6' resolved to the same column (T) as 'Alipay+ - Wallet (EDC) #3' \u2014 likely a duplicate/hallucinated de_var, not a second value. Dropped 'value_6'; confirm with a human.",
+            "No key column; region is a bare numeric matrix.",
+            "Merged headers in O1:Q1, R1:T1, U1:W1; only anchor cells mapped as de_vars, sub-columns will be expanded downstream.",
+            "Some value columns lack explicit header text; mapped with empty header_cells.",
+            "de_var 'value_2' has no header and no inferable numeric column remained \u2014 dropped (a real orphaned column, if any, is recovered separately by de_var-completion)",
+            "de_var 'value_3' has no header and no inferable numeric column remained \u2014 dropped (a real orphaned column, if any, is recovered separately by de_var-completion)",
+            "de_var 'value_5' has no header and no inferable numeric column remained \u2014 dropped (a real orphaned column, if any, is recovered separately by de_var-completion)",
+            "de_var 'value_6' has no header and no inferable numeric column remained \u2014 dropped (a real orphaned column, if any, is recovered separately by de_var-completion)",
+            "de_var-completion: added value column U (header U1) \u2014 in the table's band/row-span but not mapped by the schema",
+            "de_var-completion: added value column V (header U1) \u2014 in the table's band/row-span but not mapped by the schema",
+            "de_var-completion: added value column W (header U1) \u2014 in the table's band/row-span but not mapped by the schema",
+            "header/title cell O1 has a value at U1='Boost-Wallet (EDC)' in a de_var column \u2014 likely a real data row mistaken for a header/title, not in data_rows, value silently dropped. Confirm with a human.",
+            "header/title cell R1 has a value at U1='Boost-Wallet (EDC)' in a de_var column \u2014 likely a real data row mistaken for a header/title, not in data_rows, value silently dropped. Confirm with a human.",
             "row-completion: recovered 625 data row(s) not listed by the schema but carrying values in the table's own columns (Q74, O75, Q76, Q77, Q78, Q79, Q80, Q81\u2026)",
             "declared data_row O73 not in sheet \u2014 skipped (likely a hallucinated or mis-columned address)",
             "missing value cell Q702 for key R702",
@@ -107622,9 +107551,12 @@
             "GrabPay-eWallet (EDC) #1",
             "GrabPay-eWallet (EDC) #2",
             "GrabPay-eWallet (EDC) #3",
-            "value_3",
+            "Alipay+ - Wallet (EDC) #1",
             "Alipay+ - Wallet (EDC) #2",
-            "Alipay+ - Wallet (EDC) #3"
+            "Alipay+ - Wallet (EDC) #3",
+            "Boost-Wallet (EDC) #1",
+            "Boost-Wallet (EDC) #2",
+            "Boost-Wallet (EDC) #3"
           ]
         },
         {
@@ -108071,7 +108003,8 @@
             "title_cell": null
           },
           "warnings": [
-            "No key column detected; region is a bare numeric matrix.",
+            "No key column; region is a bare numeric matrix.",
+            "Single-column value region with no header row.",
             "row-completion: recovered 29 data row(s) not listed by the schema but carrying values in the table's own columns (AA247, AA248, AA249, AA250, AA251, AA252, AA253, AA254\u2026)"
           ],
           "de_var_order": [

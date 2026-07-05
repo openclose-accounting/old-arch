@@ -2,19 +2,19 @@
   "file": "chua-b.xlsx",
   "path": "/Users/shannon.chu/Code/tax/backend/p1-sheet-extractor/tests/input/chua-b.xlsx",
   "backend": "openai",
-  "created_at": "2026-07-05T20:30:56",
+  "created_at": "2026-07-05T21:50:39",
   "phase": "3_result",
   "log": [
-    "[20:30:50] (+  0.0s) [start] chua-b.xlsx  (backend=openai)",
-    "[20:30:50] (+  0.0s) [Part 1] fidelity read (dual-pass openpyxl)\u2026",
-    "[20:30:50] (+  0.0s) [Part 1] read 1 sheet(s): Sheet1",
-    "[20:30:50] (+  0.0s) [Part 2] Sheet1: structural pre-pass (1214 cells)",
-    "[20:30:50] (+  0.0s) [Part 2] Sheet1: relationship schema via 'openai' backend\u2026",
-    "[20:30:56] (+  6.0s) [Part 2] Sheet1: mapped 1 table(s)",
-    "[20:30:56] (+  6.0s) [Part 3] Sheet1: executing schema (copy + verify)\u2026",
-    "[20:30:56] (+  6.0s) [Part 3] Sheet1: done \u2014 31 row(s), 3 warning(s)",
-    "[20:30:56] (+  6.0s) [Part 4] projecting clean output\u2026",
-    "[20:30:56] (+  6.0s) [done] saved tests/output/r_chua-b/ (phase files + llm i/o)"
+    "[21:50:34] (+  0.0s) [start] chua-b.xlsx  (backend=openai)",
+    "[21:50:34] (+  0.0s) [Part 1] fidelity read (dual-pass openpyxl)\u2026",
+    "[21:50:34] (+  0.0s) [Part 1] read 1 sheet(s): Sheet1",
+    "[21:50:34] (+  0.0s) [Part 2] Sheet1: structural pre-pass (1214 cells)",
+    "[21:50:34] (+  0.0s) [Part 2] Sheet1: relationship schema via 'openai' backend\u2026",
+    "[21:50:39] (+  4.8s) [Part 2] Sheet1: mapped 1 table(s)",
+    "[21:50:39] (+  4.8s) [Part 3] Sheet1: executing schema (copy + verify)\u2026",
+    "[21:50:39] (+  4.8s) [Part 3] Sheet1: done \u2014 30 row(s), 3 warning(s)",
+    "[21:50:39] (+  4.8s) [Part 4] projecting clean output\u2026",
+    "[21:50:39] (+  4.8s) [done] saved tests/output/r_chua-b/ (phase files + llm i/o)"
   ],
   "sheets": [
     {
@@ -25,205 +25,6 @@
           "table_title": null,
           "ind_var_label": "Business Date",
           "rows": [
-            {
-              "key": "Business Date",
-              "values": {
-                "Trans. Count": {
-                  "value": "Trans. Count",
-                  "value_formatted": "Trans. Count",
-                  "source_cell": "C7"
-                },
-                "Guest Count": {
-                  "value": "Guest Count",
-                  "value_formatted": "Guest Count",
-                  "source_cell": "D7"
-                },
-                "Gross Amount Excl.": {
-                  "value": "Gross Amount Excl.",
-                  "value_formatted": "Gross Amount Excl.",
-                  "source_cell": "E7"
-                },
-                "Discount": {
-                  "value": "Discount",
-                  "value_formatted": "Discount",
-                  "source_cell": "F7"
-                },
-                "Net Sales": {
-                  "value": "Net Sales",
-                  "value_formatted": "Net Sales",
-                  "source_cell": "G7"
-                },
-                "Tax": {
-                  "value": "Tax",
-                  "value_formatted": "Tax",
-                  "source_cell": "H7"
-                },
-                "Inclusive Tax Amount": {
-                  "value": "Inclusive Tax Amount",
-                  "value_formatted": "Inclusive Tax Amount",
-                  "source_cell": "I7"
-                },
-                "Exclusive Tax Amount": {
-                  "value": "Exclusive Tax Amount",
-                  "value_formatted": "Exclusive Tax Amount",
-                  "source_cell": "J7"
-                },
-                "Charges": {
-                  "value": "Charges",
-                  "value_formatted": "Charges",
-                  "source_cell": "K7"
-                },
-                "Charges Amt Incl.": {
-                  "value": "Charges Amt Incl.",
-                  "value_formatted": "Charges Amt Incl.",
-                  "source_cell": "L7"
-                },
-                "Charges Amt Excl.": {
-                  "value": "Charges Amt Excl.",
-                  "value_formatted": "Charges Amt Excl.",
-                  "source_cell": "M7"
-                },
-                "Adj. Amount": {
-                  "value": "Adj. Amount",
-                  "value_formatted": "Adj. Amount",
-                  "source_cell": "N7"
-                },
-                "Net Total": {
-                  "value": "Net Total",
-                  "value_formatted": "Net Total",
-                  "source_cell": "O7"
-                },
-                "AIRASIA": {
-                  "value": "AIRASIA",
-                  "value_formatted": "AIRASIA",
-                  "source_cell": "P7"
-                },
-                "ALIPAY": {
-                  "value": "ALIPAY",
-                  "value_formatted": "ALIPAY",
-                  "source_cell": "Q7"
-                },
-                "AMEX": {
-                  "value": "AMEX",
-                  "value_formatted": "AMEX",
-                  "source_cell": "R7"
-                },
-                "BEEPIT": {
-                  "value": "BEEPIT",
-                  "value_formatted": "BEEPIT",
-                  "source_cell": "S7"
-                },
-                "CASH": {
-                  "value": "CASH",
-                  "value_formatted": "CASH",
-                  "source_cell": "T7"
-                },
-                "CREDIT": {
-                  "value": "CREDIT",
-                  "value_formatted": "CREDIT",
-                  "source_cell": "U7"
-                },
-                "CV50": {
-                  "value": "CV50",
-                  "value_formatted": "CV50",
-                  "source_cell": "V7"
-                },
-                "CXMPOINT": {
-                  "value": "CXMPOINT",
-                  "value_formatted": "CXMPOINT",
-                  "source_cell": "W7"
-                },
-                "CXMWALLET": {
-                  "value": "CXMWALLET",
-                  "value_formatted": "CXMWALLET",
-                  "source_cell": "X7"
-                },
-                "DIANPING": {
-                  "value": "DIANPING",
-                  "value_formatted": "DIANPING",
-                  "source_cell": "Y7"
-                },
-                "MASTER": {
-                  "value": "MASTER",
-                  "value_formatted": "MASTER",
-                  "source_cell": "Z7"
-                },
-                "MYDEBIT": {
-                  "value": "MYDEBIT",
-                  "value_formatted": "MYDEBIT",
-                  "source_cell": "AA7"
-                },
-                "OC": {
-                  "value": "OC",
-                  "value_formatted": "OC",
-                  "source_cell": "AB7"
-                },
-                "ONLINETRANSFER": {
-                  "value": "ONLINETRANSFER",
-                  "value_formatted": "ONLINETRANSFER",
-                  "source_cell": "AC7"
-                },
-                "OTHER": {
-                  "value": "OTHER",
-                  "value_formatted": "OTHER",
-                  "source_cell": "AD7"
-                },
-                "PREPAID": {
-                  "value": "PREPAID",
-                  "value_formatted": "PREPAID",
-                  "source_cell": "AE7"
-                },
-                "SHOPEEPAY": {
-                  "value": "SHOPEEPAY",
-                  "value_formatted": "SHOPEEPAY",
-                  "source_cell": "AF7"
-                },
-                "STAFF": {
-                  "value": "STAFF",
-                  "value_formatted": "STAFF",
-                  "source_cell": "AG7"
-                },
-                "TNG": {
-                  "value": "TNG",
-                  "value_formatted": "TNG",
-                  "source_cell": "AH7"
-                },
-                "UNION": {
-                  "value": "UNION",
-                  "value_formatted": "UNION",
-                  "source_cell": "AI7"
-                },
-                "UNIONPAY": {
-                  "value": "UNIONPAY",
-                  "value_formatted": "UNIONPAY",
-                  "source_cell": "AJ7"
-                },
-                "UPI": {
-                  "value": "UPI",
-                  "value_formatted": "UPI",
-                  "source_cell": "AK7"
-                },
-                "VISA": {
-                  "value": "VISA",
-                  "value_formatted": "VISA",
-                  "source_cell": "AL7"
-                },
-                "VOUCHER": {
-                  "value": "VOUCHER",
-                  "value_formatted": "VOUCHER",
-                  "source_cell": "AM7"
-                },
-                "WECHATPAY": {
-                  "value": "WECHATPAY",
-                  "value_formatted": "WECHATPAY",
-                  "source_cell": "AN7"
-                }
-              },
-              "source": {
-                "sheet": "Sheet1",
-                "ind_var_cell": "B7"
-              }
-            },
             {
               "key": "Sun Feb 01 2026 08:00:00 GMT+0800 (Malaysia Time)",
               "values": {
@@ -6200,9 +6001,9 @@
             "title_cell": null
           },
           "warnings": [
-            "No title cell found directly above the header or first data row; title set to null.",
-            "Subtotal and Grand Total rows are included in data_rows as per key extent.",
-            "row-completion: recovered 29 data row(s) not listed by the schema but carrying values in the table's own columns (B9, B10, B11, B12, B13, B14, B15, B16\u2026)"
+            "No title cell found directly above the first data row; 'Bill Summary Listing' (A1) is a report name, not a section title.",
+            "Row B38 ('Grand Total') is included as the last data row, as it is within the key extent.",
+            "row-completion: recovered 28 data row(s) not listed by the schema but carrying values in the table's own columns (B10, B11, B12, B13, B14, B15, B16, B17\u2026)"
           ],
           "de_var_order": [
             "Trans. Count",
