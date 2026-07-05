@@ -96,7 +96,7 @@ def run_and_persist(
         run_dir = out_dir / "runs" / agent_id
         harness.persist_run(run_dir, record["session"], record["transcript"], record["report"])
         memory.snapshot_memory(agent_id, run_dir, workspace_root=workspace_root)
-        _persist_llm_io(run_dir, record)
+        _persist_llm_io(run_dir, record, backend=backend)
 
     _write(out_dir / "5_board.json", board)
     _write(out_dir / "5_position_map.json", position_map)
@@ -120,7 +120,8 @@ def _run_one_agent(packet, registry, board, position_map, held, *, backend,
         report = harness.build_report(packet.sub_agent_id, scope_ledger, 0, {}, path_to_id, forced=False)
         return board, position_map, held, {
             "packet": packet, "session": session, "transcript": [], "report": report,
-            "harness_llm": {}, "subagent_llm_in": [], "subagent_llm_out": [],
+            "harness_llm": {"skip_reason": "no transactions in scope for this sheet"},
+            "subagent_llm_in": [], "subagent_llm_out": [],
         }
 
     memory_text = memory.read_memory(packet.sub_agent_id, workspace_root=workspace_root)
@@ -128,10 +129,13 @@ def _run_one_agent(packet, registry, board, position_map, held, *, backend,
                                 leaf_threshold=leaf_threshold, max_turns=max_turns, max_steps=max_steps)
 
     sheet_tree = harness.sheet_subtree(packet.input_range["shape"], sheet)
-    harness_llm: dict = {}
     if session.assemble_mode == "small_shape_single_pass":
         pages = [sheet_tree]
+        # Small shapes skip the skim pass entirely — the harness never asks an
+        # LLM anything here, so there's no prompt/response to capture.
+        harness_llm: dict = {"skip_reason": "small_shape_single_pass"}
     else:
+        harness_llm = {}
         relevant = agent.skim_sections(session, backend=backend, capture=harness_llm)
         pages = harness.page_shape(sheet_tree, relevant, page_leaf_cap)
 
@@ -181,8 +185,9 @@ def _run_one_agent(packet, registry, board, position_map, held, *, backend,
                 harness.mark_resolved(scope_ledger, forced_out, path_to_id)
                 all_outcomes.update(forced_out)
                 transcript.append(TranscriptTurn(turn + 1, missing, "step/turn cap hit", forced_out, None))
-                subagent_llm_in.append(None)  # mechanical force-flag — no LLM call
-                subagent_llm_out.append(None)
+                forced_reason = "mechanical step/turn-cap force-flag (no LLM call)"
+                subagent_llm_in.append(f"no llm used because {forced_reason}")
+                subagent_llm_out.append(f"no llm used because {forced_reason}")
                 turn += 1
                 forced = True
             break
@@ -212,26 +217,30 @@ def _run_one_agent(packet, registry, board, position_map, held, *, backend,
 # Serialization
 # ---------------------------------------------------------------------------
 
-def _persist_llm_io(run_dir: Path, record: dict) -> None:
-    """Writes 2.1/2.2_harness_llm_*.json and 3.1/3.2_subagent_llm_*.json — the
-    literal prompt(s) built for the harness's skim pass and each Sub-A turn,
-    and their raw (unparsed) responses. A file is only written when there's
-    something to show: the harness pair only exists for large-shape runs that
-    actually skimmed, and the *_out pair only exists for backends that produce
-    a raw text form distinct from what 3_subagent.json already stores (the
-    heuristic backend doesn't — its output IS the raw output)."""
-    harness_llm = record.get("harness_llm") or {}
-    if harness_llm.get("llm_in") is not None:
-        _write(run_dir / "2.1_harness_llm_in.json", harness_llm["llm_in"])
-    if harness_llm.get("llm_out") is not None:
-        _write(run_dir / "2.2_harness_llm_out.json", harness_llm["llm_out"])
+def _placeholder(reason: str) -> str:
+    return f"no llm used because {reason}"
 
-    subagent_llm_in = record.get("subagent_llm_in") or []
-    if any(x is not None for x in subagent_llm_in):
-        _write(run_dir / "3.1_subagent_llm_in.json", subagent_llm_in)
-    subagent_llm_out = record.get("subagent_llm_out") or []
-    if any(x is not None for x in subagent_llm_out):
-        _write(run_dir / "3.2_subagent_llm_out.json", subagent_llm_out)
+
+def _persist_llm_io(run_dir: Path, record: dict, *, backend: str) -> None:
+    """Writes 2.1/2.2_harness_llm_*.json and 3.1/3.2_subagent_llm_*.json —
+    always, so their presence doesn't depend on knowing the pipeline's
+    internals. Each holds the literal prompt built for the harness's skim
+    pass / each Sub-A turn, and its raw (unparsed) response — or, when no LLM
+    was actually involved (small-shape runs skip the skim call entirely; the
+    heuristic backend never produces raw text), a plain-English placeholder
+    saying why."""
+    harness_llm = record.get("harness_llm") or {}
+    harness_reason = harness_llm.get("skip_reason") or f"backend={backend}"
+    _write(run_dir / "2.1_harness_llm_in.json",
+           harness_llm.get("llm_in") if harness_llm.get("llm_in") is not None else _placeholder(harness_reason))
+    _write(run_dir / "2.2_harness_llm_out.json",
+           harness_llm.get("llm_out") if harness_llm.get("llm_out") is not None else _placeholder(harness_reason))
+
+    subagent_llm_in = record.get("subagent_llm_in") or [_placeholder("no transactions in scope for this sheet")]
+    subagent_llm_out = record.get("subagent_llm_out") or [_placeholder("no transactions in scope for this sheet")]
+    _write(run_dir / "3.1_subagent_llm_in.json", subagent_llm_in)
+    _write(run_dir / "3.2_subagent_llm_out.json",
+           [v if v is not None else _placeholder(f"backend={backend}") for v in subagent_llm_out])
 
 
 def _write(path: Path, obj) -> None:
