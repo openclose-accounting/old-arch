@@ -26,12 +26,13 @@ from sheet_extractor.env import load_env
 load_env()  # populate os.environ from the repo-root .env (real env wins)
 
 ROOT = Path(__file__).resolve().parent
-INPUT = ROOT / "tests" / "input"
+REPO_ROOT = ROOT.parent.parent
+INPUT = REPO_ROOT / "input"
 OUTPUT = ROOT / "tests" / "output"
 
 
 def resolve_file(name: str) -> Path:
-    """A bare filename resolves against tests/input/; a path is used as-is."""
+    """A bare filename resolves against the repo-root input/; a path is used as-is."""
     p = Path(name)
     return p if p.exists() or p.is_absolute() or len(p.parts) > 1 else INPUT / name
 

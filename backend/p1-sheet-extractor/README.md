@@ -28,7 +28,7 @@ root — see [`../../run-config.txt`](../../run-config.txt) and
 ```bash
 pip install -r requirements.txt
 cp ../../.env.example ../../.env   # then paste your API key into .env
-python run.py mike-a.xlsx --backend openai   # bare filename resolves against tests/input/
+python run.py mike-a.xlsx --backend openai   # bare filename resolves against repo-root input/
 python run.py --list                         # show tests/output/r_* result folders
 ```
 

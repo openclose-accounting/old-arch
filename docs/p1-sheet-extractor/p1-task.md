@@ -1,8 +1,8 @@
 # Task — Sheet Extractor (local, no DB / no frontend)
 
 Implementation tracker for `backend/p1-sheet-extractor/`. Scope is deliberately
-tiny: **drop an `.xlsx` into `tests/input/`, point the tool at it, get structured
-JSON.** No database, no API server, no UI. Results are written to
+tiny: **drop an `.xlsx` into the repo-root `input/`, point the tool at it, get
+structured JSON.** No database, no API server, no UI. Results are written to
 `tests/output/r_<file-stem>/`, one folder per input file (mirrors p2a/p2b's own
 `tests/output/r_<client_id>/` convention — see
 [p2b-design.md](../p2b-transaction-categorization/p2b-design.md)'s Implementation
@@ -22,11 +22,11 @@ and the real-file findings + generalization audit in [`p1-patterns.md`](./p1-pat
 ## Layout
 
 ```
+input/                         # drop .xlsx files here (mike-a.xlsx, chua-a.xlsx, chua-b.xlsx) — shared across p1/p2a/p2b
 backend/p1-sheet-extractor/
   run.py                       # CLI entry (isolated p1 runs — explicit args, no config file)
   requirements.txt
   tests/
-    input/                     # drop .xlsx files here (mike-a.xlsx, chua-a.xlsx, chua-b.xlsx)
     output/                    # r_<file-stem>/{1_fidelity,2_schema,3_result,4_clean}.json
     test_pipeline.py           # fixture-driven unit tests, no API key needed
   sheet_extractor/
@@ -50,7 +50,7 @@ p1 in isolation instead:
 cd backend/p1-sheet-extractor
 pip install -r requirements.txt
 # API keys live in the repo-root .env (shared with p2b) — see /Users/shannon.chu/Code/tax/.env.example
-python run.py mike-a.xlsx --backend openai        # bare filename resolves against tests/input/
+python run.py mike-a.xlsx --backend openai        # bare filename resolves against repo-root input/
 python run.py mike-a.xlsx --no-ai                 # heuristic backend, no API key needed
 python run.py mike-a.xlsx --sheet "Income"        # one sheet only (repeatable flag)
 python run.py --list                              # show existing tests/output/r_* result folders
@@ -238,7 +238,7 @@ and the exact before/after in `p1-patterns.md`:
 
 - [x] `pipeline.extract_file` — read → per-sheet extract → persist
 - [x] Each run → `tests/output/r_<file-stem>/` (four numbered phase files)
-- [x] CLI: positional file (resolves against `tests/input/` if bare), `--sheet`
+- [x] CLI: positional file (resolves against repo-root `input/` if bare), `--sheet`
       (repeatable), `--backend ai|openai|heuristic`, `--no-ai`, `--formatted`, `--list`
 - [x] Fixtures + assertions under `tests/test_pipeline.py` (17 tests: verbatim copy +
       provenance, currency/%/date/accounting-negative formatting, text-number flag,

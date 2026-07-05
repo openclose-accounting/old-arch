@@ -25,7 +25,7 @@ CONFIG = ROOT / "run-config.txt"
 P1_DIR = ROOT / "backend" / "p1-sheet-extractor"
 P2A_DIR = ROOT / "backend" / "p2a-shape-board"
 P2B_DIR = ROOT / "backend" / "p2b-transaction-categorization"
-INPUT = P1_DIR / "tests" / "input"
+INPUT = ROOT / "input"
 
 for d in (P1_DIR, P2A_DIR, P2B_DIR):
     sys.path.insert(0, str(d))
@@ -52,7 +52,7 @@ def read_config() -> dict:
 
 
 def resolve_file(name: str) -> Path:
-    """A bare filename resolves against p1's tests/input/; a path is used as-is."""
+    """A bare filename resolves against the repo-root input/; a path is used as-is."""
     p = Path(name)
     return p if p.exists() or p.is_absolute() or len(p.parts) > 1 else INPUT / name
 
