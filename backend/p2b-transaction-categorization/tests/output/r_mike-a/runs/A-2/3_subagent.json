@@ -18,32 +18,32 @@
     "reprompt_reason": null,
     "output": {
       "Repairs_tools_and_parts.Internet_and_TV": {
-        "position": "schedule_e.expenses.repairs",
+        "position": "schedule_e.expenses.utilities",
         "flag_type": null,
         "flag_description": null
       },
       "Repairs_tools_and_parts.Water_Sewer_Garbage": {
-        "position": "schedule_e.expenses.repairs",
+        "position": "schedule_e.expenses.utilities",
         "flag_type": null,
         "flag_description": null
       },
       "Repairs_tools_and_parts.Idaho_Power": {
-        "position": "schedule_e.expenses.repairs",
+        "position": "schedule_e.expenses.utilities",
         "flag_type": null,
         "flag_description": null
       },
       "Repairs_tools_and_parts.Intermountain_Gas": {
-        "position": "schedule_e.expenses.repairs",
+        "position": "schedule_e.expenses.utilities",
         "flag_type": null,
         "flag_description": null
       },
       "Repairs_tools_and_parts.Lawn_Maint": {
-        "position": "schedule_e.expenses.repairs",
+        "position": "schedule_e.expenses.other",
         "flag_type": null,
         "flag_description": null
       },
       "Repairs_tools_and_parts.Cleaning": {
-        "position": "schedule_e.expenses.repairs",
+        "position": "schedule_e.expenses.other",
         "flag_type": null,
         "flag_description": null
       },
@@ -53,12 +53,12 @@
         "flag_description": null
       },
       "Repairs_tools_and_parts.Irrigation": {
-        "position": "schedule_e.expenses.repairs",
+        "position": "schedule_e.expenses.other",
         "flag_type": null,
         "flag_description": null
       },
       "Repairs_tools_and_parts.Supplies": {
-        "position": "schedule_e.expenses.repairs",
+        "position": "schedule_e.expenses.supplies",
         "flag_type": null,
         "flag_description": null
       },

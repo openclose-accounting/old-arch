@@ -1,0 +1,3 @@
+[
+  "{\n  \"memory\": null,\n  \"output\": {\n    \"table_1.SOCIAL_SECURITY\": {\n      \"position\": \"form_1040.line_6a\",\n      \"flag_type\": null,\n      \"flag_description\": null\n    },\n    \"table_1.REAL_ESTATE_1099\": {\n      \"position\": \"schedule_e.income.gross_rents\",\n      \"flag_type\": null,\n      \"flag_description\": null\n    },\n    \"table_1.RENTAL_INCOME\": {\n      \"position\": \"schedule_e.income.gross_rents\",\n      \"flag_type\": null,\n      \"flag_description\": null\n    },\n    \"table_1.TOTAL\": {\n      \"position\": null,\n      \"flag_type\": null,\n      \"flag_description\": null\n    }\n  }\n}"
+]

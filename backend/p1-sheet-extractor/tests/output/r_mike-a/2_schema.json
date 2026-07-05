@@ -2,7 +2,7 @@
   "file": "mike-a.xlsx",
   "path": "/Users/shannon.chu/Code/tax/backend/p1-sheet-extractor/tests/input/mike-a.xlsx",
   "backend": "openai",
-  "created_at": "2026-07-04T20:03:10",
+  "created_at": "2026-07-05T15:50:31",
   "phase": "2_schema",
   "sheets": [
     {
@@ -66,7 +66,7 @@
             "title": null,
             "ind_var": {
               "header_cells": [],
-              "label": "Item"
+              "label": null
             },
             "de_vars": [
               {
@@ -83,7 +83,7 @@
             "confidence": 0.8,
             "warnings": [
               "No explicit column headers above data; inferred ind_var and de_var columns from structure and numeric_columns.",
-              "No section header cell found for title."
+              "No section header cell found to use as title."
             ]
           }
         ],

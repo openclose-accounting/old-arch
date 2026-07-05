@@ -6,8 +6,11 @@
   "flagged": [],
   "positions_used": [
     "schedule_e.expenses.insurance",
+    "schedule_e.expenses.other",
     "schedule_e.expenses.repairs",
-    "schedule_e.expenses.taxes"
+    "schedule_e.expenses.supplies",
+    "schedule_e.expenses.taxes",
+    "schedule_e.expenses.utilities"
   ],
   "unresolved": []
 }

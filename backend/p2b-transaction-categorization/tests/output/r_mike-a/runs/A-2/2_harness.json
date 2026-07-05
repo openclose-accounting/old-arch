@@ -34,7 +34,7 @@
           "TOTAL_RENTAL_PROPERTY_EXPENSES": null
         }
       },
-      "generated_at": "2026-07-04T10:06:31+00:00"
+      "generated_at": "2026-07-05T07:50:31+00:00"
     },
     "sheet": "Expenses",
     "scope_transactions": [
@@ -54,7 +54,7 @@
     "client_notes": [],
     "user_notes": [],
     "orchestrator_instructions": [],
-    "memory": "",
+    "memory": "The group 'Repairs_tools_and_parts' appears under a parent section 'TOTAL_RENTAL_PROPERTY_EXPENSES', which strongly signals that all child labels are rental property expenses for Schedule E. Each label should be mapped to the most specific Schedule E expense category available in the registry. If a label does not match a specific category, it should be mapped to 'schedule_e.expenses.other'.",
     "registry_text": "- schedule_e.income.gross_rents (Sch E, line 3): Gross rents received\n- schedule_e.expenses.advertising (Sch E, line 5): Advertising\n- schedule_e.expenses.insurance (Sch E, line 9): Insurance\n- schedule_e.expenses.legal (Sch E, line 10): Legal / professional fees\n- schedule_e.expenses.repairs (Sch E, line 14): Repairs\n- schedule_e.expenses.supplies (Sch E, line 15): Supplies\n- schedule_e.expenses.taxes (Sch E, line 16): Taxes\n- schedule_e.expenses.utilities (Sch E, line 17): Utilities\n- schedule_e.expenses.depreciation (Sch E, line 18): Depreciation\n- schedule_e.expenses.other (Sch E, line 19): Other expenses\n- schedule_c.income.gross_receipts (Sch C, line 1): Gross receipts\n- schedule_c.expenses.advertising (Sch C, line 8): Advertising\n- schedule_c.expenses.utilities (Sch C, line 25): Utilities\n- form_1040.line_6a (1040, line 6a): Social Security benefits"
   },
   "caps": {

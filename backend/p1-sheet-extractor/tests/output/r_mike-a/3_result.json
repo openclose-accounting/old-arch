@@ -2,24 +2,24 @@
   "file": "mike-a.xlsx",
   "path": "/Users/shannon.chu/Code/tax/backend/p1-sheet-extractor/tests/input/mike-a.xlsx",
   "backend": "openai",
-  "created_at": "2026-07-04T20:03:10",
+  "created_at": "2026-07-05T15:50:31",
   "phase": "3_result",
   "log": [
-    "[20:03:06] (+  0.0s) [start] mike-a.xlsx  (backend=openai)",
-    "[20:03:06] (+  0.0s) [Part 1] fidelity read (dual-pass openpyxl)\u2026",
-    "[20:03:06] (+  0.0s) [Part 1] read 2 sheet(s): Income, Expenses",
-    "[20:03:06] (+  0.0s) [Part 2] Income: structural pre-pass (12 cells)",
-    "[20:03:06] (+  0.0s) [Part 2] Income: relationship schema via 'openai' backend\u2026",
-    "[20:03:08] (+  2.2s) [Part 2] Income: mapped 1 table(s)",
-    "[20:03:08] (+  2.2s) [Part 3] Income: executing schema (copy + verify)\u2026",
-    "[20:03:08] (+  2.2s) [Part 3] Income: done \u2014 4 row(s), 2 warning(s)",
-    "[20:03:08] (+  2.2s) [Part 2] Expenses: structural pre-pass (28 cells)",
-    "[20:03:08] (+  2.2s) [Part 2] Expenses: relationship schema via 'openai' backend\u2026",
-    "[20:03:10] (+  4.7s) [Part 2] Expenses: mapped 2 table(s)",
-    "[20:03:10] (+  4.7s) [Part 3] Expenses: executing schema (copy + verify)\u2026",
-    "[20:03:10] (+  4.7s) [Part 3] Expenses: done \u2014 12 row(s), 1 warning(s)",
-    "[20:03:10] (+  4.7s) [Part 4] projecting clean output\u2026",
-    "[20:03:10] (+  4.7s) [done] saved tests/output/r_mike-a/ (4 phase files)"
+    "[15:50:27] (+  0.0s) [start] mike-a.xlsx  (backend=openai)",
+    "[15:50:27] (+  0.0s) [Part 1] fidelity read (dual-pass openpyxl)\u2026",
+    "[15:50:27] (+  0.0s) [Part 1] read 2 sheet(s): Income, Expenses",
+    "[15:50:27] (+  0.0s) [Part 2] Income: structural pre-pass (12 cells)",
+    "[15:50:27] (+  0.0s) [Part 2] Income: relationship schema via 'openai' backend\u2026",
+    "[15:50:29] (+  2.0s) [Part 2] Income: mapped 1 table(s)",
+    "[15:50:29] (+  2.0s) [Part 3] Income: executing schema (copy + verify)\u2026",
+    "[15:50:29] (+  2.0s) [Part 3] Income: done \u2014 4 row(s), 2 warning(s)",
+    "[15:50:29] (+  2.0s) [Part 2] Expenses: structural pre-pass (28 cells)",
+    "[15:50:29] (+  2.0s) [Part 2] Expenses: relationship schema via 'openai' backend\u2026",
+    "[15:50:31] (+  3.8s) [Part 2] Expenses: mapped 2 table(s)",
+    "[15:50:31] (+  3.8s) [Part 3] Expenses: executing schema (copy + verify)\u2026",
+    "[15:50:31] (+  3.8s) [Part 3] Expenses: done \u2014 12 row(s), 1 warning(s)",
+    "[15:50:31] (+  3.8s) [Part 4] projecting clean output\u2026",
+    "[15:50:31] (+  3.8s) [done] saved tests/output/r_mike-a/ (4 phase files)"
   ],
   "sheets": [
     {
@@ -28,7 +28,7 @@
       "tables": [
         {
           "table_title": null,
-          "ind_var_label": "Item",
+          "ind_var_label": null,
           "rows": [
             {
               "key": "SOCIAL SECURITY",
@@ -93,7 +93,7 @@
           },
           "warnings": [
             "No explicit column headers above data; inferred ind_var and de_var columns from structure and numeric_columns.",
-            "No section header cell found for title."
+            "No section header cell found to use as title."
           ]
         }
       ],
