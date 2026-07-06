@@ -144,7 +144,7 @@ and A1 / D1 sit above the column headers → those are **table titles**.
 > duplicates to ignore), and `header_row_candidates` (which row is *this
 > sheet's* own header row — never a fixed row number). Each exists because a
 > real file broke without it. Full catalog, with the exact failure each signal
-> fixes and worked examples from real files: `p1-patterns.md`.
+> fixes and worked examples from real files: `old-p1-patterns.md`.
 
 ## 2.2 Output — the relationship schema (THE CONTRACT)
 
@@ -289,7 +289,7 @@ For each `table` in `schema.tables`:
 
 **Additional safety checks, added after real files exposed gaps the algorithm above
 doesn't show** (each is a mechanical, value-aware code check — no AI involvement;
-full detail and worked examples in `p1-patterns.md`, ADR references in
+full detail and worked examples in `old-p1-patterns.md`, ADR references in
 `p1-adr.md` Topics 20-25):
 
 - **Duplicate-column collapse** — if two de_vars resolve to the identical source
@@ -434,7 +434,7 @@ nesting level), which table (second level), and which data row (third level).
 > section title — as the table's `ind_var` header instead of a data row, silently
 > dropping its value from the output entirely on that run. Part 3 now warns loudly
 > when this happens (it doesn't auto-correct — see §3.2's "header/title data-loss
-> detection" and `p1-patterns.md` P-18) rather than staying silent about it, but
+> detection" and `old-p1-patterns.md` P-18) rather than staying silent about it, but
 > the underlying AI schema-quality issue is not yet fixed. Treat this example as
 > the target shape when the schema is correct, and check `3_result.json`'s
 > `warnings` for this specific pattern on any new file.

@@ -1,8 +1,12 @@
-# p1a — single-call full-sheet snapshot design
+# Part 2 — single-call full-sheet snapshot design
 
-Working note for the p1a experiment, not a spec. Plain, not ADR-style. This describes
+Working note, not a spec. Plain, not ADR-style. This describes how Part 2 works:
 what `part2_snapshot.py` currently implements — see its own module docstring for the
-authoritative version once this drifts.
+authoritative version once this drifts. It is also a working log of how this design
+got here — an earlier, values-free structural-summary pipeline (`part2_prepass.py` +
+`part2_schema.py`, referred to below by its old code-name "p1a") has since been
+retired; see `docs/p1-sheet-extractor/p1-adr.md` for the ADR entry documenting that
+shift.
 
 **History:** this went single-call -> two-step -> three-step -> back to single-call.
 The two/three-step versions (orientation classification, then a separate
@@ -38,10 +42,9 @@ with zero size limit" broke on a real file.
 Every populated cell's value (`address=value`), plus:
 - `merges` — every merge range, capped at `P1_SNAPSHOT_MERGE_CAP` (default 40).
 - `formulas` — every formula cell, DEDUPED by shape (a formula copied down a column
-  collapses to at most `_FORMULA_SAMPLE_CAP` = 3 examples per column — same principle
-  as `_FORMULA_SAMPLE_CAP` in `part2_prepass.py`), kept as REAL unsanitized text (this
-  experiment already shows real values elsewhere, so sanitizing formulas alone would
-  be inconsistent).
+  collapses to at most `_FORMULA_SAMPLE_CAP` = 3 examples per column), kept as REAL
+  unsanitized text (this design already shows real values elsewhere, so sanitizing
+  formulas alone would be inconsistent).
 
 **Size safety valve (not a design choice, a guardrail):** if the value dump would
 exceed `P1_SNAPSHOT_CHAR_CAP` characters (default 20,000), it falls back to a capped,
@@ -106,11 +109,11 @@ far.
 ## What's captured
 
 `snapshot_schema()`'s `capture` dict: `{"llm_in": {"system", "user"}, "llm_out":
-"<raw json>"}` — the SAME shape `part2_schema.py`'s `ai_schema`/`openai_schema` use, so
-`pipeline.py` needs no snapshot-specific persistence branch; it flows through the same
-phase-5 (`5_llm_in.json`/`5_llm_out.json`) code as every other backend.
+"<raw json>"}` — the shape `pipeline.py`'s phase-5 persistence
+(`5_llm_in.json`/`5_llm_out.json`) expects, so no per-backend persistence branch is
+needed.
 
-## Hidden rows/columns (Part 1 + Part 3, not p1a-specific)
+## Hidden rows/columns (Part 1 + Part 3, general — not specific to this design)
 
 Investigating the `CR` sheet's "(uncaptured cells)" bloat led to a real discovery:
 **rows 2-683 of that 745-row sheet are ALL hidden** in the source `.xlsx` (Excel
@@ -118,8 +121,8 @@ row-hide, not a filter) — only row 1 (header) and rows 684-745 (a visible tail
 section) are meant to be seen. openpyxl still returns a hidden cell's value like any
 other, so nothing in the pipeline knew this until now.
 
-Added generally (this affects the standard backend too, not just the snapshot
-experiment — hidden data leaking into a client's final output is a correctness bug
+Added generally (this affected the older prepass/schema backend just as much as this
+design — hidden data leaking into a client's final output is a correctness bug
 regardless of which Part 2 strategy produced the schema):
 
 - `CellStore.hidden_rows`/`hidden_cols` (`models.py`) — populated in
@@ -130,7 +133,7 @@ regardless of which Part 2 strategy produced the schema):
   non-hidden cells/merges ONCE, at the very top of `execute()`, before any
   table-building logic runs. A no-op when a sheet has no hidden rows/cols. This is the
   single point where hidden data actually gets excluded from `3_result.json`/
-  `4_clean.json` — Part 2 (both the standard prepass/schema and this experiment's
+  `4_clean.json` — Part 2 (both the older prepass/schema backend and this design's
   prompt) is completely untouched; the LLM still sees/sorts the whole sheet including
   hidden rows.
 - `pipeline.py` logs `"excluding N hidden row(s), M hidden col(s) before execution"`
@@ -143,7 +146,7 @@ the coverage/orphan safety net's "(uncaptured cells)" bucket now starts at row 6
 (genuinely visible data the schema never assigned to a table) instead of row 165
 (which used to bury 682 rows of irrelevant hidden noise in there).
 
-## Row-block bridging across a hidden gap (Part 3, not p1a-specific)
+## Row-block bridging across a hidden gap (Part 3, general — not specific to this design)
 
 Filtering hidden cells out of the store (above) introduced a NEW failure mode:
 `_row_blocks()` groups populated row numbers into contiguous "blocks," splitting on
@@ -277,7 +280,7 @@ anchoring a table's start on a hidden row it can't see is hidden) would need a
 snapshot-side fix — marking hidden rows in `build_snapshot` so the model anchors on the
 visible start — which is NOT done here.
 
-## Snapshot fix: hide hidden rows/cols from the model (p1a), not just from output
+## Snapshot fix: hide hidden rows/cols from the model, not just from output
 
 The Part 3 drop above was a symptom-cleaner: MBB/CBSB kept getting dropped because the AI
 anchored their table START on hidden row `A3`. It anchored there because the snapshot
@@ -341,3 +344,9 @@ workbook (5 sheets, zero 429s, `CR` fully captured with 0 uncaptured cells). The
 `last_shown_row` fix (explicit truncation cutoff in the snapshot + prompt) then made
 `CR`'s previously-non-deterministic result reliable: 7/7 fresh runs all `["A2", "A745"]`,
 61 rows, 0 uncaptured. 35/35 existing tests still pass.
+
+**Reorganization (this design is now the only Part 2 path):** once proven out above,
+the older values-free prepass/schema backend was retired — `part2_prepass.py` and
+`part2_schema.py` are deleted, `pipeline.py` no longer forks between two Part 2
+strategies, and `tests/output_snapshot/` was folded back into `tests/output/`. See
+`docs/p1-sheet-extractor/p1-adr.md` for the ADR entry recording this shift.

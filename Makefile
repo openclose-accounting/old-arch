@@ -22,7 +22,7 @@ install:
 	@pip install -r backend/p2b-transaction-categorization/requirements.txt
 
 clean:
-	@rm -rf backend/p1-sheet-extractor/tests/output/r_* backend/p1-sheet-extractor/tests/output_snapshot/r_* backend/p1-sheet-extractor/__pycache__ backend/p1-sheet-extractor/*/__pycache__
+	@rm -rf backend/p1-sheet-extractor/tests/output/r_* backend/p1-sheet-extractor/__pycache__ backend/p1-sheet-extractor/*/__pycache__
 	@rm -rf backend/p2a-shape-board/tests/output/r_* backend/p2a-shape-board/__pycache__ backend/p2a-shape-board/*/__pycache__
 	@rm -rf backend/p2b-transaction-categorization/tests/output/r_* backend/p2b-transaction-categorization/__pycache__ backend/p2b-transaction-categorization/*/__pycache__
 	@rm -rf __pycache__

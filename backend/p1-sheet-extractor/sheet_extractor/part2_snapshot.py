@@ -1,15 +1,17 @@
-"""Part 2 (experimental alternative) — Single-call full-sheet snapshot schema.
+"""Part 2 — Single-call full-sheet snapshot schema.
 
-**Branch-only experiment** (`feat/p1-context-engineering`), not the default pipeline.
-See `docs.md` (this directory) for the design note, and
-`docs/p1-sheet-extractor/p1-adr.md` ADR 1.1/1.2/1.3 for why the STANDARD pipeline
-(`part2_prepass.py` + `part2_schema.py`) never shows the AI a real cell value.
+See `docs.md` (this directory) for the design note and working log of how this
+came to be, and `docs/p1-sheet-extractor/p1-adr.md` (the entry documenting this
+shift, plus ADR 1.1/1.2/1.3 historical context) for why an earlier version of
+this pipeline never showed the AI a real cell value, and why that approach was
+superseded.
 
 ONE LLM call per sheet:
 
-  - **Input:** every populated cell's value (no values-free summary — the whole
-    point of this experiment), plus every merge (capped) and every formula (deduped
-    by shape) from Part 1's fidelity read. If the value dump would exceed
+  - **Input:** every populated cell's value (no values-free summary — showing the
+    AI real values is the whole point of this design), plus every merge (capped)
+    and every formula (deduped by shape) from Part 1's fidelity read. If the value
+    dump would exceed
     `P1_SNAPSHOT_CHAR_CAP` characters it falls back to a capped, reading-order sample
     instead of the full dump — a pure size safety valve, not a design choice; see
     docs.md for the 65KB/429 incident that makes this necessary on large sheets.
@@ -25,25 +27,75 @@ ONE LLM call per sheet:
     doesn't read it, but it stays visible in the raw `5_llm_out.json`.
 
 `capture`, if given to `snapshot_schema`, collects the one call:
-    {"llm_in": {"system", "user"}, "llm_out": "<raw json>"} — the SAME shape
-`part2_schema.py`'s `ai_schema`/`openai_schema` use, so `pipeline.py` needs no
-snapshot-specific persistence branch.
+    {"llm_in": {"system", "user"}, "llm_out": "<raw json>"} — the shape
+`pipeline.py`'s phase-5 persistence expects, so it needs no per-backend branch.
 """
 
 from __future__ import annotations
 
 import json
 import os
+import re
 
 from openpyxl.utils import column_index_from_string, get_column_letter
 
+from .addr import split_addr
 from .models import Axis, CellStore, RelationshipSchema, TableSchema
-from .part2_prepass import _formula_shape, split_addr
-from .part2_schema import _anthropic_model, _axis, _openai_cfg
 
 # ---------------------------------------------------------------------------
 # Shared helpers
 # ---------------------------------------------------------------------------
+
+# Read at call-time (not import-time) so a .env loaded at startup is picked up.
+def _anthropic_model() -> str:
+    return os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-4-6")
+
+
+def _openai_cfg() -> tuple[str, str | None, str]:
+    base = os.environ.get("OPENAI_BASE_URL", "https://api.ilmu.ai/v1")
+    key = os.environ.get("OPENAI_API_KEY") or os.environ.get("ILMU_API_KEY")
+    model = os.environ.get("OPENAI_MODEL", "ilmu-glm-5.1")
+    return base, key, model
+
+
+def _axis(d) -> Axis:
+    """Build an Axis, coercing null/missing/malformed fields to safe defaults.
+    The model sometimes emits header_cells: null (would otherwise crash
+    iteration), or a bare cell-address string instead of the
+    {"header_cells": [...]} object shape, e.g. "de_vars": ["B1", "C1"] rather
+    than [{"header_cells": ["B1"]}, ...]. The intent is unambiguous (a single
+    header cell), so treat a bare string as shorthand rather than raising."""
+    if isinstance(d, str):
+        return Axis(header_cells=[d], label=None)
+    d = d or {}
+    return Axis(header_cells=d.get("header_cells") or [], label=d.get("label"))
+
+
+# Matches EITHER a full cell reference (letters immediately followed by digits,
+# e.g. "F12", "AB100") OR a standalone digit run. Alternation order matters:
+# trying the cell-reference shape first consumes "F12" as one token so the scan
+# never restarts mid-run at just the "12".
+_TOKEN_RE = re.compile(r"[A-Za-z]+\d+|\d+(?:\.\d+)?")
+
+
+def _formula_shape(formula: str, row: int) -> str:
+    """The RELATIVE shape of a formula for dedup purposes: a cell reference whose
+    row number equals the formula's own row is normalized to `<col>{r}` — row 12's
+    `=+F12-G12` and row 40's `=+F40-G40` both become `=+F{r}-G{r}`, the same shape
+    just shifted down the column, which is what 'the same formula copied down'
+    means. A reference to a DIFFERENT row (a fixed range like `=SUM(C6:C702)`) is
+    left as its literal address — that's a genuinely distinct structural fact,
+    not a copy-down repeat, so it must not collapse into the same shape as one."""
+    def repl(m):
+        tok = m.group(0)
+        if not tok[0].isalpha():
+            return "#"
+        i = len(tok)
+        while tok[i - 1].isdigit():
+            i -= 1
+        col, r = tok[:i], tok[i:]
+        return f"{col}{{r}}" if int(r) == row else tok
+    return _TOKEN_RE.sub(repl, formula)
 
 
 def _rows_present(store: CellStore) -> list[int]:
@@ -155,10 +207,10 @@ _MERGE_SAMPLE_CAP = int(os.environ.get("P1_SNAPSHOT_MERGE_CAP", "40"))
 
 def _dedup_formulas(store: CellStore) -> tuple[dict[str, str], bool]:
     """Every formula cell, deduped by shape so a formula copied down a column
-    collapses to a few examples (same principle as part2_prepass's
-    _FORMULA_SAMPLE_CAP) — unlike that module's signal, the sample kept here is the
-    REAL, unsanitized formula text (this experiment already shows real cell values
-    elsewhere; sanitizing formulas alone would be inconsistent). Returns
+    collapses to a few examples (`_FORMULA_SAMPLE_CAP` per column). Unlike a
+    values-free summary's formula signal, the sample kept here is the REAL,
+    unsanitized formula text — this pipeline already shows real cell values
+    elsewhere, so sanitizing formulas alone would be inconsistent. Returns
     (sampled formulas, whether anything was dropped)."""
     seen: dict[tuple[str, str], int] = {}
     out: dict[str, str] = {}

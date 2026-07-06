@@ -1,11 +1,11 @@
 """Orchestration — compose the three parts and persist per-phase outputs.
 
-    extract(sheet) = execute( ai_schema( fidelity(sheet) ), fidelity(sheet) )
+    extract(sheet) = execute( snapshot_schema( fidelity(sheet) ), fidelity(sheet) )
 
 No database, no frontend. Each input writes a folder tests/output/r_<name>/ with one
 file per phase:
     1_fidelity.json  — Part 1 cell store (verbatim)
-    2_schema.json    — Part 2 structural summary + relationship schema
+    2_schema.json    — Part 2 full-sheet snapshot + relationship schema
     3_result.json    — Part 3 final records + run log
 """
 
@@ -17,8 +17,6 @@ import json
 from pathlib import Path
 
 from . import part1_fidelity as p1
-from . import part2_prepass as prepass
-from . import part2_schema as p2
 from . import part2_snapshot as p2s
 from . import part3_execute as p3
 from . import part4_clean as p4
@@ -26,12 +24,6 @@ from .log import RunLog
 from .models import CellStore
 
 OUTPUT = Path(__file__).resolve().parent.parent / "tests" / "output"
-# Snapshot-experiment backends (ADR 1.3 deviation, see part2_snapshot.py) land in a
-# separate sibling folder so they never overwrite the standard pipeline's results for
-# the same file — diff the two folders to compare the two Part 2 strategies.
-SNAPSHOT_OUTPUT = Path(__file__).resolve().parent.parent / "tests" / "output_snapshot"
-
-_SNAPSHOT_BACKENDS = ("snapshot", "snapshot-openai")
 
 
 def extract_sheet(store: CellStore, *, backend: str = "ai",
@@ -43,21 +35,11 @@ def extract_sheet(store: CellStore, *, backend: str = "ai",
     out = {"sheet": sheet}
     capture: dict = {}
 
-    if backend in _SNAPSHOT_BACKENDS:
-        inner = "openai" if backend == "snapshot-openai" else "ai"
-        log.log("Part 2", f"{sheet}: full-sheet snapshot ({len(store.cells)} cells) via "
-                          f"'{inner}' — EXPERIMENTAL, see part2_snapshot.py")
-        summary = p2s.build_snapshot(store)
-        out["summary"] = summary
-        log.log("Part 2", f"{sheet}: relationship schema via snapshot backend "
-                          f"(model='{inner}')…")
-        schema = p2s.snapshot_schema(store, backend=inner, capture=capture)
-    else:
-        log.log("Part 2", f"{sheet}: structural pre-pass ({len(store.cells)} cells)")
-        summary = prepass.build_summary(store)
-        out["summary"] = summary
-        log.log("Part 2", f"{sheet}: relationship schema via '{backend}' backend…")
-        schema = p2.build_schema(summary, backend=backend, capture=capture)
+    log.log("Part 2", f"{sheet}: full-sheet snapshot ({len(store.cells)} cells)")
+    summary = p2s.build_snapshot(store)
+    out["summary"] = summary
+    log.log("Part 2", f"{sheet}: relationship schema via '{backend}' backend…")
+    schema = p2s.snapshot_schema(store, backend=backend, capture=capture)
 
     out["llm_in"] = capture.get("llm_in")
     out["llm_out"] = capture.get("llm_out")
@@ -107,8 +89,7 @@ def extract_file(path: str, *, backend: str = "ai", sheets: list[str] | None = N
             per_sheet.append({"sheet": name, "status": "error", "error": str(e)})
 
     stem = Path(path).stem
-    out_base = SNAPSHOT_OUTPUT if backend in _SNAPSHOT_BACKENDS else OUTPUT
-    out_dir = out_base / f"r_{stem}"
+    out_dir = OUTPUT / f"r_{stem}"
     meta = {
         "file": Path(path).name,
         "path": path,
@@ -119,7 +100,7 @@ def extract_file(path: str, *, backend: str = "ai", sheets: list[str] | None = N
     log.log("Part 4", "projecting clean output…")
     clean = p4.project_sheets(per_sheet, formatted=formatted)
 
-    log.log("done", f"saved {out_dir.relative_to(out_base.parent.parent)}/ (phase files + llm i/o)")
+    log.log("done", f"saved {out_dir.relative_to(OUTPUT.parent.parent)}/ (phase files + llm i/o)")
     _persist_phases(out_dir, meta, stores, targets, per_sheet, log.lines, clean)
 
     return {
@@ -167,18 +148,15 @@ def _persist_phases(out_dir: Path, meta: dict, stores: dict[str, CellStore],
     _write(out_dir / "4_clean.json", phase4)
 
     # Phase 5 — exact LLM input / output per sheet (mirrors p2b's llm_in/llm_out
-    # capture). The prompt actually sent (system + user summary, downsampled if
-    # large) and the raw model response, so a bad schema is debuggable without
-    # re-running. A sheet with no capture (heuristic backend, or an error before
-    # the call) gets a placeholder string.
+    # capture). The prompt actually sent (system + user snapshot) and the raw
+    # model response, so a bad schema is debuggable without re-running. A sheet
+    # with no capture (an error before the call) gets a placeholder string.
     #
     # The `system` prompt is identical for every sheet (it's a static template),
     # so it is hoisted to the file's top level and written ONCE — the per-sheet
-    # `sheets` map carries only each sheet's own `user` summary (the part that
+    # `sheets` map carries only each sheet's own `user` snapshot (the part that
     # actually differs), not a duplicate copy of the ~7 KB system block per sheet.
-    # Snapshot backends (part2_snapshot.py) use this SAME {"system","user"}/raw
-    # capture shape as the standard ai/openai backends, so no special-casing here.
-    ph = "no llm output (backend error or non-AI backend)"
+    ph = "no llm output (backend error)"
     system_prompt = next(
         (s["llm_in"]["system"] for s in per_sheet
          if isinstance(s.get("llm_in"), dict) and "system" in s["llm_in"]),
@@ -188,9 +166,7 @@ def _persist_phases(out_dir: Path, meta: dict, stores: dict[str, CellStore],
     def _user_only(cap):
         if cap is None:
             return ph
-        if isinstance(cap, dict):          # {"system", "user"} -> keep just user
-            return cap.get("user")
-        return cap                          # heuristic placeholder string
+        return cap.get("user")              # {"system", "user"} -> keep just user
 
     llm_in = {s["sheet"]: _user_only(s.get("llm_in")) for s in per_sheet}
     llm_out = {s["sheet"]: (s.get("llm_out") if s.get("llm_out") is not None else ph)

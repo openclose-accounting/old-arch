@@ -42,6 +42,11 @@ checking its own guess is not a real check
 **Log:**
 
 - 2026-06-26 — Initial decision. Agreed: AI = where to look, code = what is there.
+- 2026-07-06 — See Topic 31.1: the sibling INPUT-side rule this entry's
+  rationale leaned on (1.2, "AI sees structural summary, not raw cell
+  values") was superseded there — the AI is now shown real cell values. This
+  entry's own OUTPUT-side decision (AI emits coordinates, never a value) is
+  unchanged and still enforced by the current prompt.
 
 ---
 
@@ -74,6 +79,11 @@ structural summary.
 
 - 2026-06-26 — Initial decision. Inspired by SpreadsheetLLM compression concept
 (Microsoft Research, 2024) but applied specifically to remove values from AI input.
+- 2026-07-06 — Superseded by Topic 31.1: the AI is now shown every populated
+  cell's real value directly (the pattern-catalog approach this decision
+  enabled hit a generalization ceiling on real files) — see that entry. AI
+  *output* is still coordinates-only (1.1's constraint is unchanged); it is
+  only the *input* side this entry governed that changed.
 
 ---
 
@@ -87,7 +97,7 @@ columns, "full fidelity") to give it more concrete context for ambiguous sheets
 (e.g. chua-a's SUMMARY, whose tables are small and scattered rather than one
 uniform block). Rejected outright — this is exactly what 1.2 already ruled out
 ("sending the full raw cell dump... rejected, values visible to AI"); "first N
-rows/cols" is also a count-based threshold of the kind Rule 3 (p1-patterns.md)
+rows/cols" is also a count-based threshold of the kind Rule 3 (old-p1-patterns.md)
 warns against. Formula TEXT is a different case worth re-examining separately: a
 formula like `=SUM(C2:C13)` or `=+F12-G12` is itself a coordinate expression — it
 references other cells, not literal data — so surfacing it doesn't hand the AI a
@@ -132,7 +142,7 @@ the AI to infer it probabilistically from a truncated sample.
   (a fee-rate multiplier, an adjustment constant) that would leak exactly the
   kind of number 1.1/1.2 exist to keep the AI from seeing.
 - **Also asking the AI to use `formulas` to extend merge spans** — rejected;
-  Rule 4 (p1-patterns.md) prefers deterministic code for a structural check the
+  Rule 4 (old-p1-patterns.md) prefers deterministic code for a structural check the
   executor can already make with certainty from the real (unsanitized) formula.
 
 **Log:**
@@ -1226,11 +1236,11 @@ a repeating table's rows happen to carry.
   and flagged as one-off, purely because the TOTAL row's own column shape
   differs from its table's regular rows). A demonstrated regression on real
   data outweighs an undemonstrated hypothetical; adjacency stays exactly 1.
-  See p1-patterns.md's Generalization Audit for the full before/after.
+  See old-p1-patterns.md's Generalization Audit for the full before/after.
 
 **Log:**
 - 2026-07-04 — Repetition-based detection replaces the cell-count ceiling
-  (P-12 in p1-patterns.md). Adjacency-widening attempted and reverted same
+  (P-12 in old-p1-patterns.md). Adjacency-widening attempted and reverted same
   day after fixture verification (see Ruled out).
 
 ---
@@ -1283,7 +1293,7 @@ Actual pair) still triggers correctly the moment it goes unexpectedly blank.
   anomaly on a large table just as readily as real noise.
 
 **Log:**
-- 2026-07-04 — Fill-rate gating added (P-13 in p1-patterns.md). Reduced
+- 2026-07-04 — Fill-rate gating added (P-13 in old-p1-patterns.md). Reduced
   CBSB-CIH from 1109 to single digits, MBB from 2920 to comparable levels,
   with no loss of genuine anomaly detection (verified: a de_var that's
   normally 100% filled still warns correctly when blank on one row).
@@ -1338,7 +1348,7 @@ labels the AI never provided, and a human can rename them from the
   group, a disproportionate cost.
 
 **Log:**
-- 2026-07-04 — Merge-span expansion added (P-14 in p1-patterns.md). SINOPAY
+- 2026-07-04 — Merge-span expansion added (P-14 in old-p1-patterns.md). SINOPAY
   went from a full refusal to a clean extraction; MBB's sparse-matrix
   columns behind merged headers now all resolve.
 
@@ -1390,7 +1400,7 @@ with no AI judgment involved.
   colliding on the same column would produce the duplication silently.
 
 **Log:**
-- 2026-07-04 — Column-collision dedup added (P-17 in p1-patterns.md).
+- 2026-07-04 — Column-collision dedup added (P-17 in old-p1-patterns.md).
   Verified against the exact captured mike-a schema that exhibited the bug:
   output changed from `{"Amount #1": 36400.4, "Amount #2": 36400.4}` to a
   single `{"Amount": 36400.4}` with the collision explained in `warnings`.
@@ -1437,13 +1447,13 @@ unreviewed heuristic.
 - **Auto-include the header's row into data_rows when this pattern is
   detected** — would silently change the AI's declared table shape based on
   a code-level guess; the exact kind of invented structure Rule 8 (see
-  p1-patterns.md's First Principles) warns against.
+  old-p1-patterns.md's First Principles) warns against.
 - **Ask the AI to double-check its own header picks for adjacent values** —
   requires the AI to reason about cell *content* (does this cell have a
   number next to it?), which it structurally cannot see (Topic 1).
 
 **Log:**
-- 2026-07-04 — Warning added (P-18 in p1-patterns.md). A bug in the first
+- 2026-07-04 — Warning added (P-18 in old-p1-patterns.md). A bug in the first
   version of this same warning was found and fixed the same day: it
   reported one merged-header group's own label cell as if it were a
   *different* header's dropped value (checking `D1` found `C1`'s own text
@@ -1497,7 +1507,7 @@ of the same table.
   cheaply.
 
 **Log:**
-- 2026-07-04 — Fixed (P-19 in p1-patterns.md). Re-projected chua-a's actual
+- 2026-07-04 — Fixed (P-19 in old-p1-patterns.md). Re-projected chua-a's actual
   captured `3_result.json` via `reproject_file()` (no new AI call needed —
   Part 4 is deterministic and re-runnable from the Part 3 artifact) to
   verify: `CBSB - CIH`'s zero-activity days now render as `{"TOTAL": 0}`,
@@ -1507,7 +1517,7 @@ of the same table.
 
 ## Topic 26 — Generalization Audit: Eliminating File-Specific Magic Numbers
 
-### 26.1 A cross-cutting review of every threshold/heuristic against "does this describe the pattern, or does it describe today's specific files?" (p1-patterns.md's Rule 3)
+### 26.1 A cross-cutting review of every threshold/heuristic against "does this describe the pattern, or does it describe today's specific files?" (old-p1-patterns.md's Rule 3)
 
 **Status:** accepted
 
@@ -1548,7 +1558,7 @@ code-level ones.
   conventions.
 
 **Rationale:**
-Rule 3 (p1-patterns.md) already states the principle; this was the first
+Rule 3 (old-p1-patterns.md) already states the principle; this was the first
 time it was applied as a deliberate audit pass rather than discovered
 reactively after a new file broke something. Fixing what's cheap and
 demonstrably safe now (symbol lists, keyword lists, the prompt leak) costs
@@ -1573,7 +1583,7 @@ it doesn't remove it.
 **Log:**
 - 2026-07-04 — Audit performed and four fixes applied; two logged as
   deferred. Full detail, including the exact regression story for the
-  reverted adjacency-widening attempt, in p1-patterns.md's "Generalization
+  reverted adjacency-widening attempt, in old-p1-patterns.md's "Generalization
   Audit — 2026-07-04" section.
 
 ---
@@ -1614,7 +1624,7 @@ sheet's real data). A column's formula shape is a fact about the column itself,
 independent of what the AI thought the table's row extent was.
 
 **Rationale:**
-This is a Rule 4/5 case (p1-patterns.md): a deterministic, values-aware
+This is a Rule 4/5 case (old-p1-patterns.md): a deterministic, values-aware
 structural check that Part 3 can already make with certainty, because it has the
 full cell store (including unsanitized formulas) — no reason to ask the AI to
 guess from a sanitized sample (see new ADR 1.3) when code can verify the fact
@@ -1640,7 +1650,7 @@ extend to; it still only maps the merge's anchor cell, same as before Topic 22.
   instead of `col_K`, value unchanged (299.89 on the row inspected). New unit
   test `test_merge_span_extended_by_formula` (tests/test_pipeline.py) covers the
   absorption case and confirms a genuinely separate labeled column is not
-  swallowed. See p1-patterns.md P-31 for the full pattern writeup.
+  swallowed. See old-p1-patterns.md P-31 for the full pattern writeup.
 
 ---
 
@@ -1788,7 +1798,7 @@ from "this extractor never knew this channel existed."
   only one would have left the other silently re-hiding the column). Verified
   against the real SINOPAY schema: WeChat and Boost's full `#1/#2/#3` sets now
   appear, `null`, on every date row. Full test suite 35/35 after the change.
-  See p1-patterns.md P-33.
+  See old-p1-patterns.md P-33.
 
 ---
 
@@ -1842,7 +1852,7 @@ the header row out of both uses at once.
   output, and row counts recovered to 739 (MBB) / 698 (SINOPAY) — both close to
   the sheets' actual ~702 real date rows, confirming the span-collapse
   regression from the first attempt is gone. New test
-  `test_declared_header_row_dropped_not_treated_as_data`. See p1-patterns.md
+  `test_declared_header_row_dropped_not_treated_as_data`. See old-p1-patterns.md
   P-34.
 
 ---
@@ -1899,5 +1909,88 @@ against EVERY column any explicit de_var (plain or merge) will claim.
   (`test_de_vars_ordered_left_to_right_not_declaration_order`'s third column
   now resolves via inference directly instead of failing/colliding and
   falling through to de_var-completion — same value, same order, generic name
-  changed from `col_C` to `value_3`). Full suite 35/35. See p1-patterns.md
+  changed from `col_C` to `value_3`). Full suite 35/35. See old-p1-patterns.md
   P-35.
+
+---
+
+## Topic 31 — From a Values-Free Pattern Catalog to a Full-Sheet Value Snapshot
+
+### 31.1 Part 2 shows the AI every real cell value directly, instead of a values-free structural summary reasoned over via a growing pattern catalog
+
+**Status:** accepted
+
+**Context:**
+The original architecture (1.1's "AI must never emit values", 1.2's "AI sees
+structural summary, not raw cell values", plus 1.3's narrow formula-text
+exception) tried to combat messy real-world sheet layouts by giving the AI an
+ever-richer, but still values-free, description of each sheet's shape —
+column type profiles, header-row text, a sampled key column, a numeric-body
+rectangle — and backing that description with a growing, hand-written
+catalog of structural detection heuristics (dimension_labels, trailing
+anchor cells, display-footer rows, period anchors, and more; see
+old-p1-patterns.md, and Topics 20/21/22/23/24/26 in this log) added one at a
+time as each new real file exposed a shape the existing summary couldn't
+describe.
+
+That approach hit a ceiling. Real accounting/POS sheets come in too many
+dynamic, one-off shapes for a fixed pattern catalog to keep up — old-
+p1-patterns.md's own running tally (P-01 through P-35 and counting) shows
+that almost every new real file needed at least one new pattern, hint field,
+or prompt rule before it would extract cleanly. The catalog was chasing
+individual files' shapes rather than converging on a stable, general
+description, and Rule 3/26.1's own "generalization audit" (this log) was a
+direct symptom of that treadmill — a recurring need to double back and ask
+whether the latest fix described the pattern or just today's file.
+
+**Decision:**
+Part 2 (`part2_snapshot.py`) instead sends the AI every populated cell's
+REAL value (`address=value`, size-capped only as a safety valve on very large
+sheets — see `docs.md`), plus every merge range and every formula, and asks
+it to find and structure every table in ONE pass, per sheet. There is no
+intermediate values-free summary and no hand-maintained pattern catalog to
+extend: the AI reasons directly about the sheet's actual layout — real
+headers, real preamble text, real blank-row/section-break gaps — the same
+way a person opening the file would, instead of through a lossy structural
+proxy built to withhold that context. This is now the ONLY Part 2 path; the
+older prepass/schema backend (`part2_prepass.py` + `part2_schema.py`) is
+deleted, not kept as an alternate/comparison backend.
+
+**Rationale:**
+A per-file pattern catalog fundamentally cannot outrun the space of real
+sheet layouts — every new hand-identified structural signal only covers the
+shapes already seen, and 1.2's own token/cost rationale ("a 500-row sheet
+compressed to a 20-line summary") turned out not to justify the accuracy
+cost: showing real values lets the AI use exactly the structural cues a
+human would (actual header wording, actual preamble labels, actual gaps)
+instead of the subset of those cues someone thought to encode as a named
+field ahead of time. `docs.md`'s working log records this generalizing
+better in practice: `CR`'s internal month-block gaps, MBB/CBSB's hidden-row
+anchoring, and multi-level merged headers were all resolved with prompt-only
+or snapshot-only changes, not new hand-written detection code per shape.
+1.1's OUTPUT constraint (AI still never emits a value, only coordinates) is
+untouched and remains the actual hallucination guard — it was always a
+constraint on what the AI PRODUCES, not on what it may look at, so relaxing
+1.2's INPUT restriction does not reopen the risk 1.1 exists to close.
+
+**Ruled out:**
+- **Keep growing the values-free pattern catalog** — the status quo option;
+  rejected because old-p1-patterns.md's own pattern count was still climbing
+  with no sign of converging, and each new pattern only generalized to sheets
+  shaped like the ones already seen.
+- **Run both backends side by side long-term** (`pipeline.py`'s
+  `_SNAPSHOT_BACKENDS` fork, `tests/output_snapshot/`) — useful during
+  validation to diff the two strategies on the same real files, but not kept
+  once the snapshot design was verified to produce equal-or-better results
+  on every file tried (see docs.md's Status section) — a permanent fork
+  would mean maintaining two Part 2 strategies indefinitely for no benefit.
+
+**Log:**
+- 2026-07-06 — Adopted as the sole Part 2 path, following the validation
+  recorded in `docs.md` (single-call full-sheet snapshot, hidden-row
+  exclusion, row-block bridging, the internal-blank-row-gap and
+  `last_shown_row` prompt fixes — all verified against real client files).
+  `part2_prepass.py`/`part2_schema.py` deleted; `pipeline.py`'s backend fork
+  and `tests/output_snapshot/` removed; `tests/output_snapshot/` folded back
+  into `tests/output/`. See old-p1-patterns.md for the full pattern-catalog
+  history this supersedes.

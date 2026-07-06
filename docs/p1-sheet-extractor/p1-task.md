@@ -17,7 +17,7 @@ status section).
 > p1 -> p2a -> p2b together — see `/Users/shannon.chu/Code/tax/run-config.txt`.
 
 Design references: [`p1-design.md`](./p1-design.md), [`p1-spec.md`](./p1-spec.md),
-and the real-file findings + generalization audit in [`p1-patterns.md`](./p1-patterns.md).
+and the real-file findings + generalization audit in [`old-p1-patterns.md`](./old-p1-patterns.md).
 
 ## Layout
 
@@ -32,13 +32,22 @@ backend/p1-sheet-extractor/
   sheet_extractor/
     env.py                     # loads the repo-root .env (shared with p2b)
     models.py                  # the shared contract (all 4 parts)
+    addr.py                    # shared cell-address parsing (Part 2 + Part 3)
     part1_fidelity.py          # Part 1 — fidelity read
-    part2_prepass.py           # Part 2a — structural summary (no values)
-    part2_schema.py            # Part 2b — ai / openai / heuristic relationship schema
+    part2_snapshot.py          # Part 2 — full-sheet snapshot -> ai/openai relationship schema
     part3_execute.py           # Part 3 — interpreter -> records + verifier
     part4_clean.py             # Part 4 — clean projection
     pipeline.py                # compose + persist to tests/output/
 ```
+
+> **Part 2 rewrite note (2026-07-06).** This tracker's "2a — Structural pre-pass" /
+> "2b — Schema backends" sections below describe the ORIGINAL values-free
+> pipeline (`part2_prepass.py`/`part2_schema.py`), which has since been deleted
+> and replaced by `part2_snapshot.py` (one LLM call per sheet, shown real cell
+> values directly — no values-free summary, no separate heuristic backend). Left
+> as-written below for history; see `docs.md` and
+> [`p1-adr.md`](./p1-adr.md) Topic 31 for the current design and why it
+> replaced this one.
 
 ## How to run locally
 
@@ -51,7 +60,7 @@ cd backend/p1-sheet-extractor
 pip install -r requirements.txt
 # API keys live in the repo-root .env (shared with p2b) — see /Users/shannon.chu/Code/tax/.env.example
 python run.py mike-a.xlsx --backend openai        # bare filename resolves against repo-root input/
-python run.py mike-a.xlsx --no-ai                 # heuristic backend, no API key needed
+python run.py mike-a.xlsx --backend ai            # Claude API instead
 python run.py mike-a.xlsx --sheet "Income"        # one sheet only (repeatable flag)
 python run.py --list                              # show existing tests/output/r_* result folders
 python tests/test_pipeline.py                     # run the test suite (or: python -m pytest)
@@ -84,7 +93,7 @@ Coordinates and structure only, never a value.
 - [x] Period anchors (date/`mmm-yy` cells) — segmentation hint
 - [x] `dimension_labels`, `numeric_columns`, `trailing_anchor_cells`,
       `display_footer_rows` — added after real files exposed gaps the fields above
-      didn't cover; see `p1-patterns.md` P-01/P-05/P-06/P-11/P-12
+      didn't cover; see `old-p1-patterns.md` P-01/P-05/P-06/P-11/P-12
 
 ### 2b — Schema backends ✅
 - [x] `ai_schema` — Claude API (Anthropic SDK), strict-JSON contract, can `refuse`
@@ -97,7 +106,7 @@ Coordinates and structure only, never a value.
       and chua-b.xlsx; reviewed every sheet's output for correctness (arithmetic
       cross-checks against each sheet's own formulas, duplicate detection, missing
       data). Found and fixed 9 real extraction bugs in the process (P-12 through
-      P-19, generalization audit — see `p1-patterns.md`). The Anthropic (`ai`)
+      P-19, generalization audit — see `old-p1-patterns.md`). The Anthropic (`ai`)
       backend specifically remains unvalidated against real files — all real runs
       this session used `openai_schema`.
 
@@ -175,7 +184,7 @@ Real end-to-end runs against all three client files (`--backend openai`), with
 every sheet's output reviewed by hand for correctness — arithmetic cross-checked
 against each sheet's own formulas, checked for duplicate/mismatched fields and
 silently-dropped rows. Found and fixed 9 real bugs; full detail, worked examples,
-and the exact before/after in `p1-patterns.md`:
+and the exact before/after in `old-p1-patterns.md`:
 
 - [x] **P-12** — `dimension_labels` no longer misclassifies a genuine repeating
       label:value table (AMEX/DCARD/CCARD/TNG rows) as one-off metadata; was
@@ -209,7 +218,7 @@ and the exact before/after in `p1-patterns.md`:
       `$`/`RM`/`€`/`£`; extended total-row detection with a language-independent
       structural fallback so a non-English total label doesn't silently skip
       verification entirely. Full audit, including one fix that was attempted and
-      reverted after it regressed real fixtures, in `p1-patterns.md`.
+      reverted after it regressed real fixtures, in `old-p1-patterns.md`.
 
 ## Known limitations (to address in future iterations)
 
@@ -219,7 +228,7 @@ and the exact before/after in `p1-patterns.md`:
   chua-a sheets extract in 5-80 seconds each. The `openai` backend sets no
   `max_tokens`, so it hasn't hit a real size ceiling. The Anthropic (`ai`)
   backend's hardcoded `max_tokens=4096` remains a latent, unobserved risk for a
-  very large table's schema output — logged in `p1-patterns.md`'s generalization
+  very large table's schema output — logged in `old-p1-patterns.md`'s generalization
   audit, not yet fixed.
 - ~~**SINOPAY refused (period-key tables)**~~ **Resolved** — P-14's merge-span
   expansion (this iteration) fixed the real cause; SINOPAY now extracts cleanly.
@@ -227,10 +236,10 @@ and the exact before/after in `p1-patterns.md`:
   iteration) fixed the root cause rather than aggregating the noise.
 - **JavaScript date strings in chua-b**: Dates stored as text "Sun Feb 01 2026
   08:00:00 GMT+0800 (Malaysia Time)" — verbatim correct but ugly keys. Still open
-  — see `p1-patterns.md` P-07 Sub-type B.
+  — see `old-p1-patterns.md` P-07 Sub-type B.
 - **Non-deterministic AI schema quality on ambiguous sheets**: chua-a's `SUMMARY`
   sheet (two unrelated side-by-side tables sharing row numbers, no header row) has
-  produced a different, imperfect schema on different runs — see `p1-patterns.md`
+  produced a different, imperfect schema on different runs — see `old-p1-patterns.md`
   P-16 (Open, unresolved) and Rule 6 (test a fix across multiple runs before
   calling it solved).
 
@@ -262,7 +271,7 @@ and the exact before/after in `p1-patterns.md`:
    strengthens every formula-bearing tab. Highest-value remaining feature. Now has a
    second, independent motivation from the 2026-07-04 generalization audit: closing
    the total-row detection gap for a non-English-labeled *wrong* total (see
-   `p1-patterns.md`'s Generalization Audit, item 4's "Important asymmetry") needs
+   `old-p1-patterns.md`'s Generalization Audit, item 4's "Important asymmetry") needs
    exactly this — a way to know a row is *intended* as a total (from its own
    `=SUM(...)` formula) independent of whether its value turns out correct.
 6. Block segmentation + output shapes (P1/P4) — the flexible-format goal.
@@ -285,10 +294,8 @@ OPENAI_MODEL=gpt-4.1
 
 ```bash
 python run.py mike-a.xlsx --backend openai   # real runs this session used this backend
-python run.py mike-a.xlsx --backend ai       # Anthropic — implemented, not yet validated on real files
-python run.py mike-a.xlsx --no-ai            # heuristic, no key needed
+python run.py mike-a.xlsx --backend ai       # Anthropic
 ```
 
-Without a key, only `--no-ai` (heuristic, single-table guess) works — fine for smoke
-tests but it can't handle ind-var-not-in-column-A, multi-layer headers, or any of the
-sparse/merged-header cases `p1-patterns.md` catalogs.
+Every run needs one of these two keys — p1 always calls an LLM (a full-sheet
+snapshot call per sheet, `part2_snapshot.py`); there is no no-key heuristic path.

@@ -21,7 +21,7 @@ from .models import (
     TableSchema,
     ValueSlot,
 )
-from .part2_prepass import _ADDR, split_addr
+from .addr import _ADDR, split_addr
 
 _HEADER_JOIN = " › "
 _TOTAL_RE = re.compile(r"\btotal\b|\bsubtotal\b|\bgrand\s*total\b", re.I)

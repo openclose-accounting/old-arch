@@ -1,15 +1,13 @@
 # Edit this, then run:  make run
 #
 # file     — the .xlsx to extract (looked up in input/ if not a full path)
-# backend  — openai | ai | heuristic   (used by p1's extraction and p2b's categorization)
+# backend  — openai | ai   (p1's extraction; p2b's categorization also accepts heuristic)
+#             p1 always calls an LLM (one full-sheet snapshot call per sheet) —
+#             heuristic is not a valid choice for p1.
 # sheet    — a single sheet name, or blank for all sheets   (p1 only)
-# process  — which stage(s) to run: p1, p1a, p2a, p2b — comma-separated, or `all`
+# process  — which stage(s) to run: p1, p2a, p2b — comma-separated, or `all`
 #             (a stage you skip is read back from its last output on disk, so
 #             `process = p2b` reuses the most recent p2a/p1 results for `client`)
-#             p1a is a standalone comparison: same file, truncated raw-snapshot
-#             experiment instead of p1's values-free pipeline (needs backend =
-#             ai or openai, not heuristic). Writes to p1's tests/output_snapshot/,
-#             never feeds p2a/p2b. `process = p1,p1a` runs both for a diff.
 # client   — client id, used as p2a/p2b's output folder name (defaults to the
 #             file's stem, e.g. mike-a.xlsx -> mike-a, if left blank)
 # year     — tax year (p2a/p2b)
@@ -18,8 +16,8 @@
 
 file    = chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx
 backend = openai
-sheet   = 
-process = p1a
+sheet   =
+process = p1
 client  =
 year    = 2024
 entity  = individual

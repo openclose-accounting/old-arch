@@ -1,14 +1,13 @@
 """Fixture-driven tests — mirror the test-hypo edge-case checklist.
 
-Builds tiny in-memory .xlsx fixtures with openpyxl, runs the pipeline (heuristic
-backend, no API key), and asserts on verbatim values, provenance, formatting, the
-arithmetic verifier, fail-loud, and refusal. Run: `python -m pytest` or `python
-tests/test_pipeline.py`.
+Builds tiny in-memory .xlsx fixtures with openpyxl, runs Part 3 against explicit,
+hand-built RelationshipSchemas (no LLM call needed for these), and asserts on
+verbatim values, provenance, formatting, the arithmetic verifier, fail-loud, and
+refusal. Run: `python -m pytest` or `python tests/test_pipeline.py`.
 """
 
 from __future__ import annotations
 
-import json
 import sys
 from pathlib import Path
 
@@ -18,8 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from sheet_extractor import part1_fidelity as p1          # noqa: E402
-from sheet_extractor import part2_prepass as prepass      # noqa: E402
-from sheet_extractor import part2_schema as p2            # noqa: E402
+from sheet_extractor import part2_snapshot as p2s         # noqa: E402
 from sheet_extractor import part3_execute as p3           # noqa: E402
 from sheet_extractor.models import (                      # noqa: E402
     Axis,
@@ -44,11 +42,8 @@ def _book(tmp, rows, fmts=None):
     return str(path)
 
 
-def _extract(path, schema=None):
+def _extract(path, schema):
     store = p1.read_sheet(path, "S")
-    if schema is None:
-        summary = prepass.build_summary(store)
-        schema = p2.heuristic_schema(summary)
     return store, p3.execute(schema, store)
 
 
@@ -179,18 +174,21 @@ def test_parse_tolerates_null_fields(tmp_path):
     # model sometimes emits header_cells: null / de_vars: null — must not crash
     raw = '{"table_count":1,"tables":[{"title":null,'\
           '"ind_var":{"header_cells":null,"label":null},'\
-          '"de_vars":[{"header_cells":null,"label":null}],'\
+          '"de_vars":{"Value":{"header_cells":null,"label":null}},'\
           '"data_rows":["B5","B6"]}]}'
-    schema = p2._parse("S", raw)
+    schema = p2s._parse_response("S", raw)
     assert schema.tables[0].ind_var.header_cells == []
     assert schema.tables[0].de_vars[0].header_cells == []
-    # and it executes against a real sheet (headerless value column inferred)
+    # and it executes against a real sheet (headerless value column inferred).
+    # A leaf's label defaults to its own dict key ("Value") when the model
+    # doesn't supply one — the null header_cells still forces column inference
+    # (column D, skipping blank C) even though the axis ends up named.
     path = _book(tmp_path, [[None, "Rent", None, 2000], [None, "Power", None, 350]])
     schema.sheet = "S"
     schema.tables[0].data_rows = ["B1", "B2"]
     store = p1.read_sheet(path, "S")
     results = p3.execute(schema, store)
-    assert results[0].rows[0].values["value_1"].value == 2000  # column D, skipping blank C
+    assert results[0].rows[0].values["Value"].value == 2000
 
 
 # --- Part 3: row-completion, column-band, coverage net ---------------------
@@ -406,88 +404,10 @@ def test_clean_schema_has_no_uncaptured_table(tmp_path):
     assert all(r.table_title != "(uncaptured cells)" for r in res)
 
 
-def test_large_summary_stays_small_by_construction(tmp_path):
-    # A region summary describes SHAPE, not cells, so a 800-row key column is a
-    # `count` int + a first/last sample, not 800 addresses — the summary is tiny
-    # regardless of row count, and _compact_summary trims labels but keeps the
-    # key extent and value rectangle intact.
-    import datetime
-    import os
-    rows = [["DATE", "AMT"]] + [[datetime.datetime(2024, 1, 1) + datetime.timedelta(days=d), d]
-                                for d in range(800)]
-    store = p1.read_sheet(_book(tmp_path, rows), "S")
-    summary = prepass.build_summary(store)
-    assert len(json.dumps(summary, default=str)) < 4000     # 800+ rows, still tiny
-    reg = summary["regions"][0]
-    assert reg["key"]["count"] >= 800                       # true row count kept
-    assert len(reg["key"]["labels"]) <= 12                  # labels only sampled
-    assert reg["values"]["rows"][1] - reg["values"]["rows"][0] > 700  # full extent
-
-    os.environ["P1_SUMMARY_CHAR_CAP"] = "10"                # force the trim path
-    try:
-        c = p2._compact_summary(summary)
-    finally:
-        del os.environ["P1_SUMMARY_CHAR_CAP"]
-    creg = c["regions"][0]
-    assert len(creg["key"]["labels"]) == 2                  # trimmed to first+last
-    assert creg["key"]["count"] >= 800                      # extent/count untouched
-    assert creg["values"]["cols"]                           # value rectangle kept
-
-
-def test_region_carries_header_text(tmp_path):
-    # The summary must carry the TEXT of headers (never numbers) so the AI can
-    # reason about which column is the key vs the value series.
-    path = _book(tmp_path, [["DATE", "GRAB MART", "TOTAL"], ["x", 5, 5]])
-    store = p1.read_sheet(path, "S")
-    summary = prepass.build_summary(store)
-    reg = summary["regions"][0]
-    headers = reg["header_rows"]["1"]
-    assert headers.get("A") == "DATE"
-    assert headers.get("B") == "GRAB MART"
-    assert headers.get("C") == "TOTAL"
-    # numbers never leak into the header/label text context
-    def _texts(s):
-        out = []
-        for r in s["regions"]:
-            for h in (r.get("header_rows") or {}).values():
-                out += list(h.values())
-            out += list((r.get("titles") or {}).values())
-            out += list(((r.get("key") or {}).get("labels") or {}).values())
-        return out
-    assert "5" not in _texts(summary)                       # the value 5 never appears
-
-
-def test_formula_signal_sanitized_and_sampled(tmp_path):
-    # A formula's REFERENCE structure (which columns it derives from) is surfaced to
-    # the AI, sanitized of any literal constant (a 5% fee rate here) — coordinates,
-    # never a value, even one hiding inside a formula (ADR 1.1/1.2). A formula
-    # copied down a column repeats the same relative shape on every row, so the
-    # sample truncates to 3 examples instead of listing every row.
-    wb = openpyxl.Workbook()
-    ws = wb.active
-    ws.title = "S"
-    ws.append(["Item", "Gross", "Fee", "Net"])
-    for r, (item, gross) in enumerate(
-            [("a", 100), ("b", 200), ("c", 300), ("d", 400), ("e", 500)], start=2):
-        ws.cell(r, 1, item)
-        ws.cell(r, 2, gross)
-        ws.cell(r, 3, f"=ROUND(B{r}*0.05,2)")
-        ws.cell(r, 4, f"=+B{r}-C{r}")
-    path = tmp_path / "f.xlsx"
-    wb.save(path)
-    store = p1.read_sheet(str(path), "S")
-    summary = prepass.build_summary(store)
-    formulas = summary["regions"][0]["formulas"]
-    assert formulas["C"]["count"] == 5
-    assert len(formulas["C"]["sample"]) == 3                # truncated, not all 5 rows
-    assert all("0.05" not in f for f in formulas["C"]["sample"].values())  # literal stripped
-    assert formulas["C"]["sample"]["C2"] == "=ROUND(B2*#,#)"  # cell refs kept intact
-    assert formulas["D"]["count"] == 5
-    assert len(formulas["D"]["sample"]) == 3
-    assert formulas["D"]["sample"]["D2"] == "=+B2-C2"
-
-
 def test_period_block_tables_titled_by_date_with_formula_totals(tmp_path):
+    # Period-block detection (_period_block_tables) runs directly against the
+    # CellStore, independent of whatever the schema declares — an empty schema
+    # is enough to prove it's deterministic, no AI/heuristic guess involved.
     import datetime
     d1, d2 = datetime.datetime(2025, 1, 1), datetime.datetime(2025, 2, 1)
     rows = [
@@ -498,8 +418,7 @@ def test_period_block_tables_titled_by_date_with_formula_totals(tmp_path):
         [None, "TNG", 25, None],
     ]
     store = p1.read_sheet(_book(tmp_path, rows), "S")
-    summary = prepass.build_summary(store)
-    schema = p2.heuristic_schema(summary)          # AI schema irrelevant; period-blocks are deterministic
+    schema = RelationshipSchema(sheet="S", table_count=0, tables=[])
     res = p3.execute(schema, store)
     titles = {r.table_title for r in res}
     assert "2025-01-01" in titles and "2025-02-01" in titles
@@ -618,11 +537,14 @@ def test_part4_reproject_from_saved_file(tmp_path):
 
 # --- Part 2: refusal --------------------------------------------------------
 
-def test_heuristic_refuses_when_no_clear_table(tmp_path):
-    path = _book(tmp_path, [["just", "text", "everywhere"], ["more", "text", "x"]])
-    store = p1.read_sheet(path, "S")
-    schema = p2.heuristic_schema(prepass.build_summary(store))
+def test_parse_response_handles_refusal(tmp_path):
+    # The model can refuse a whole sheet rather than guess; the parser must
+    # surface that as a refused schema, not a crash or an empty table list.
+    raw = ('{"table_count":0,"tables":[],"refused":true,'
+           '"refuse_reason":"no coherent table structure found"}')
+    schema = p2s._parse_response("S", raw)
     assert schema.refused is True
+    assert schema.refuse_reason == "no coherent table structure found"
 
 
 # --- helpers ----------------------------------------------------------------

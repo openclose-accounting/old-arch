@@ -103,7 +103,7 @@ level, bypassing the `table_N` intermediate key.
 > parts"` — a genuine line item worth 1727, not a section title — as the
 > `ind_var`'s header instead of a data row, dropping its value from the output on
 > that run. Part 3 now warns loudly when this happens rather than staying silent
-> (see `p1-patterns.md` P-18) but does not auto-correct the schema. Check
+> (see `old-p1-patterns.md` P-18) but does not auto-correct the schema. Check
 > `3_result.json`'s `warnings` on any new file for this pattern before trusting
 > `4_clean.json` matches this shape exactly.
 
@@ -131,7 +131,7 @@ Each `ValueSlot` inside `values`:
 A `TableResult` wraps a table's rows with `table_title`, `ind_var_label`,
 `rows: [Record, ...]`, `source`, and `warnings` (data-quality flags, arithmetic
 verification results, and — since 2026-07-04 — structural anomaly warnings like
-`COLUMN COLLISION` and header/title data-loss detection; see `p1-patterns.md`
+`COLUMN COLLISION` and header/title data-loss detection; see `old-p1-patterns.md`
 P-17/P-18).
 
 For `accounting_multicol` (multiple value columns per row), values are
@@ -152,7 +152,7 @@ grouped under their de_var names inside `values`:
 There is no `section` field — grouping by section happens one level up, via
 Part 4's sheet → table-title nesting (§2.1), not as a per-record field. There is
 no `date` field — a period/date axis is just an ind_var or de_var like any
-other; see `p1-patterns.md` P-07 for how date-typed and date-string-typed keys
+other; see `old-p1-patterns.md` P-07 for how date-typed and date-string-typed keys
 are handled.
 
 **Core rule: values are only ever copied from cells, never generated,

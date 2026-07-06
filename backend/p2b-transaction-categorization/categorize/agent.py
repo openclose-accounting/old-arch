@@ -1,7 +1,8 @@
 """Sub-Agent A — 100% of the categorization thinking, 0% of the writing.
 
-Three backends, mirroring p1-sheet-extractor/sheet_extractor/part2_schema.py's
-pattern exactly:
+Three backends, mirroring p1-sheet-extractor/sheet_extractor/part2_snapshot.py's
+ai/openai backend pattern (this module additionally keeps a heuristic backend,
+unlike p1's):
   - ai_agent        : Claude API (Anthropic SDK).
   - openai_agent     : any OpenAI-compatible Chat Completions endpoint, stdlib
                        urllib only.
