@@ -1,11 +1,11 @@
 """Orchestration — compose the three parts and persist per-phase outputs.
 
-    extract(sheet) = execute( ai_schema( fidelity(sheet) ), fidelity(sheet) )
+    extract(sheet) = execute( snapshot_schema( fidelity(sheet) ), fidelity(sheet) )
 
 No database, no frontend. Each input writes a folder tests/output/r_<name>/ with one
 file per phase:
     1_fidelity.json  — Part 1 cell store (verbatim)
-    2_schema.json    — Part 2 structural summary + relationship schema
+    2_schema.json    — Part 2 full-sheet snapshot + relationship schema
     3_result.json    — Part 3 final records + run log
 """
 
@@ -17,8 +17,7 @@ import json
 from pathlib import Path
 
 from . import part1_fidelity as p1
-from . import part2_prepass as prepass
-from . import part2_schema as p2
+from . import part2_snapshot as p2s
 from . import part3_execute as p3
 from . import part4_clean as p4
 from .log import RunLog
@@ -34,14 +33,14 @@ def extract_sheet(store: CellStore, *, backend: str = "ai",
     log = logger or RunLog()
     sheet = store.sheet
     out = {"sheet": sheet}
-
-    log.log("Part 2", f"{sheet}: structural pre-pass ({len(store.cells)} cells)")
-    summary = prepass.build_summary(store)
-    out["summary"] = summary
-
-    log.log("Part 2", f"{sheet}: relationship schema via '{backend}' backend…")
     capture: dict = {}
-    schema = p2.build_schema(summary, backend=backend, capture=capture)
+
+    log.log("Part 2", f"{sheet}: full-sheet snapshot ({len(store.cells)} cells)")
+    summary = p2s.build_snapshot(store)
+    out["summary"] = summary
+    log.log("Part 2", f"{sheet}: relationship schema via '{backend}' backend…")
+    schema = p2s.snapshot_schema(store, backend=backend, capture=capture)
+
     out["llm_in"] = capture.get("llm_in")
     out["llm_out"] = capture.get("llm_out")
     out["schema"] = _asdict(schema)
@@ -51,6 +50,9 @@ def extract_sheet(store: CellStore, *, backend: str = "ai",
         return out
     log.log("Part 2", f"{sheet}: mapped {schema.table_count} table(s)")
 
+    if store.hidden_rows or store.hidden_cols:
+        log.log("Part 3", f"{sheet}: excluding {len(store.hidden_rows)} hidden row(s), "
+                          f"{len(store.hidden_cols)} hidden col(s) before execution")
     log.log("Part 3", f"{sheet}: executing schema (copy + verify)…")
     results = p3.execute(schema, store)
     nrows = sum(len(r.rows) for r in results)
@@ -146,16 +148,15 @@ def _persist_phases(out_dir: Path, meta: dict, stores: dict[str, CellStore],
     _write(out_dir / "4_clean.json", phase4)
 
     # Phase 5 — exact LLM input / output per sheet (mirrors p2b's llm_in/llm_out
-    # capture). The prompt actually sent (system + user summary, downsampled if
-    # large) and the raw model response, so a bad schema is debuggable without
-    # re-running. A sheet with no capture (heuristic backend, or an error before
-    # the call) gets a placeholder string.
+    # capture). The prompt actually sent (system + user snapshot) and the raw
+    # model response, so a bad schema is debuggable without re-running. A sheet
+    # with no capture (an error before the call) gets a placeholder string.
     #
     # The `system` prompt is identical for every sheet (it's a static template),
     # so it is hoisted to the file's top level and written ONCE — the per-sheet
-    # `sheets` map carries only each sheet's own `user` summary (the part that
+    # `sheets` map carries only each sheet's own `user` snapshot (the part that
     # actually differs), not a duplicate copy of the ~7 KB system block per sheet.
-    ph = "no llm output (backend error or non-AI backend)"
+    ph = "no llm output (backend error)"
     system_prompt = next(
         (s["llm_in"]["system"] for s in per_sheet
          if isinstance(s.get("llm_in"), dict) and "system" in s["llm_in"]),
@@ -165,9 +166,7 @@ def _persist_phases(out_dir: Path, meta: dict, stores: dict[str, CellStore],
     def _user_only(cap):
         if cap is None:
             return ph
-        if isinstance(cap, dict):          # {"system", "user"} -> keep just user
-            return cap.get("user")
-        return cap                          # heuristic placeholder string
+        return cap.get("user")              # {"system", "user"} -> keep just user
 
     llm_in = {s["sheet"]: _user_only(s.get("llm_in")) for s in per_sheet}
     llm_out = {s["sheet"]: (s.get("llm_out") if s.get("llm_out") is not None else ph)

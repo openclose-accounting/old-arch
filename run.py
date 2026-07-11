@@ -57,6 +57,22 @@ def resolve_file(name: str) -> Path:
     return p if p.exists() or p.is_absolute() or len(p.parts) > 1 else INPUT / name
 
 
+def _print_sheet_summary(sheets: list[dict]) -> None:
+    for s in sheets:
+        status = s.get("status")
+        line = f"  [{status}] {s['sheet']}"
+        if status == "ok":
+            tables = s.get("tables") or []
+            nrows = sum(len(t["rows"]) for t in tables)
+            warns = sum(len(t.get("warnings", [])) for t in tables)
+            line += f" — {len(tables)} table(s), {nrows} row(s), {warns} warning(s)"
+        elif status == "refused":
+            line += f" — {s.get('reason')}"
+        elif status == "error":
+            line += f" — {s.get('error')}"
+        print(line)
+
+
 def resolve_process(raw: str) -> list[str]:
     raw = (raw or "all").strip().lower()
     if raw == "all":
@@ -76,7 +92,8 @@ def main(argv=None) -> int:
     ap.add_argument("--sheet", action="append", dest="sheets",
                     help="sheet name (repeatable); default = all sheets")
     ap.add_argument("--backend", choices=["ai", "openai", "heuristic"],
-                    help="override the backend from run-config.txt")
+                    help="override the backend from run-config.txt. p1 needs ai/openai "
+                         "(it always calls an LLM); heuristic is p2b-only.")
     ap.add_argument("--no-ai", action="store_true", help="shorthand for --backend heuristic")
     ap.add_argument("--formatted", action="store_true",
                     help="p1's clean output (Part 4) uses formatted values, e.g. $36,400.40")
@@ -125,6 +142,9 @@ def main(argv=None) -> int:
     if "p1" in processes:
         if not file:
             ap.error("no file: pass one, or set `file =` in run-config.txt")
+        if backend not in ("ai", "openai"):
+            ap.error("p1 needs backend ai or openai — it always calls an LLM "
+                     "(a full-sheet snapshot per sheet); heuristic is p2b-only")
         path = resolve_file(file)
         if not path.exists():
             print(f"file not found: {path}", file=sys.stderr)
@@ -132,19 +152,7 @@ def main(argv=None) -> int:
         record = p1_pipeline.extract_file(str(path), backend=backend, sheets=sheets,
                                           formatted=args.formatted)
         print(f"[p1] {record['file']}  ({record['backend']} backend)")
-        for s in record["sheets"]:
-            status = s.get("status")
-            line = f"  [{status}] {s['sheet']}"
-            if status == "ok":
-                tables = s.get("tables") or []
-                nrows = sum(len(t["rows"]) for t in tables)
-                warns = sum(len(t.get("warnings", [])) for t in tables)
-                line += f" — {len(tables)} table(s), {nrows} row(s), {warns} warning(s)"
-            elif status == "refused":
-                line += f" — {s.get('reason')}"
-            elif status == "error":
-                line += f" — {s.get('error')}"
-            print(line)
+        _print_sheet_summary(record["sheets"])
         print(f"[p1] saved: backend/p1-sheet-extractor/tests/output/{record['out_dir']}/")
         p1_out_dir = P1_DIR / "tests" / "output" / record["out_dir"]
 

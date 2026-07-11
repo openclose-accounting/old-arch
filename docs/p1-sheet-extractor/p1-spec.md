@@ -1,9 +1,8 @@
 # Spec — Accounting Sheet Data Extraction
 
-> See [`design-sheet-extraction.md`](./design-sheet-extraction.md) for the design
-> broken into its three parts (fidelity read → AI relationship schema → execution)
-> with worked scenarios. This spec defines the contract; the design shows how the
-> parts gel.
+> See [`p1-design.md`](./p1-design.md) for the design broken into its three parts
+> (fidelity read → AI relationship schema → execution) with worked scenarios. This
+> spec defines the contract; the design shows how the parts gel.
 
 ## Scope
 
@@ -57,7 +56,7 @@ The pipeline writes four JSON files per run under `tests/output/r_<name>/`:
 | File | Contents |
 |---|---|
 | `1_fidelity.json` | Verbatim cell store with types, formats, formulas, merged spans |
-| `2_schema.json` | Structural summary + relationship schema (coordinates only) |
+| `2_schema.json` | Full-sheet snapshot (real values, per `p1-design.md` §2.1) + relationship schema (coordinates only) |
 | `3_result.json` | Full records with provenance, warnings, verification results |
 | `4_clean.json` | **Consumable shape** — nested by sheet → table → key → value |
 
@@ -103,7 +102,7 @@ level, bypassing the `table_N` intermediate key.
 > parts"` — a genuine line item worth 1727, not a section title — as the
 > `ind_var`'s header instead of a data row, dropping its value from the output on
 > that run. Part 3 now warns loudly when this happens rather than staying silent
-> (see `p1-patterns.md` P-18) but does not auto-correct the schema. Check
+> (see `old-p1-patterns.md` P-18) but does not auto-correct the schema. Check
 > `3_result.json`'s `warnings` on any new file for this pattern before trusting
 > `4_clean.json` matches this shape exactly.
 
@@ -131,7 +130,7 @@ Each `ValueSlot` inside `values`:
 A `TableResult` wraps a table's rows with `table_title`, `ind_var_label`,
 `rows: [Record, ...]`, `source`, and `warnings` (data-quality flags, arithmetic
 verification results, and — since 2026-07-04 — structural anomaly warnings like
-`COLUMN COLLISION` and header/title data-loss detection; see `p1-patterns.md`
+`COLUMN COLLISION` and header/title data-loss detection; see `old-p1-patterns.md`
 P-17/P-18).
 
 For `accounting_multicol` (multiple value columns per row), values are
@@ -152,7 +151,7 @@ grouped under their de_var names inside `values`:
 There is no `section` field — grouping by section happens one level up, via
 Part 4's sheet → table-title nesting (§2.1), not as a per-record field. There is
 no `date` field — a period/date axis is just an ind_var or de_var like any
-other; see `p1-patterns.md` P-07 for how date-typed and date-string-typed keys
+other; see `old-p1-patterns.md` P-07 for how date-typed and date-string-typed keys
 are handled.
 
 **Core rule: values are only ever copied from cells, never generated,
@@ -165,7 +164,7 @@ inferred, or paraphrased. AI touches coordinates, not values.**
 | Component | Tool |
 |---|---|
 | Excel reading | `openpyxl` (Python) |
-| AI classification | Three interchangeable backends, selected via `--backend`: Claude API (`ai`, Anthropic SDK, not yet validated against real client files), any OpenAI-compatible Chat Completions endpoint (`openai` — currently `api.openai.com`/`gpt-4.1`; this is what every real run in this project has used), and a no-key heuristic single-table guess (`heuristic`, local smoke tests only) |
+| AI classification | Two interchangeable backends, selected via `--backend`: Claude API (`ai`, Anthropic SDK) and any OpenAI-compatible Chat Completions endpoint (`openai` — this is what every real run in this project has used). Both call the same single-call full-sheet-snapshot design (`part2_snapshot.py`); there is no no-key backend — every run calls an LLM |
 | Extractor / verifier | Pure Python — no AI |
 | Output | JSON |
 
@@ -202,35 +201,46 @@ inferred, or paraphrased. AI touches coordinates, not values.**
     │
     ▼
 ┌─────────────────────────────────────────────────┐
-│ Step 2 — Structural pre-pass  (pure code)       │
+│ Step 2 — Build full-sheet snapshot (pure code)  │
 │                                                 │
-│ Analyses cell store to produce compact summary: │
-│   - column type profiles (all strings / nums)   │
-│   - header row candidates (rows of all strings) │
-│   - section break rows (blank rows)             │
-│   - merged cell anchors                         │
-│   - number format groups (currency / % / date)  │
+│ `build_snapshot` turns the cell store into the  │
+│ AI's entire input — every populated cell's REAL │
+│ value (address=value), plus:                    │
+│   - every merge range (capped)                  │
+│   - every formula, deduped by shape             │
+│   - hidden rows/cols removed first (Part 3      │
+│     excludes them from output regardless)       │
 │                                                 │
-│ Output: structural summary JSON  (no values,    │
-│         just shape — this is what AI sees)      │
+│ Size safety valve, not a design choice: past a  │
+│ char cap, falls back to a capped reading-order  │
+│ sample and reports the exact cutoff as          │
+│ `last_shown_row` — see `p1-design.md` §2.1.     │
+│                                                 │
+│ Output: snapshot JSON (REAL values — this is    │
+│         what the AI sees)                       │
 └─────────────────────────────────────────────────┘
     │
     ▼
 ┌─────────────────────────────────────────────────┐
 │ Step 3 — AI relationship prediction (ai/openai) │
 │                                                 │
-│ Input:  structural summary (no values)          │
-│ Task:   predict which cells are keys, which are │
-│         values, and how they pair               │
+│ Input:  the full-sheet snapshot (real values)   │
+│ Task:   find every table, predict which cells   │
+│         are keys, which are values, how they    │
+│         pair — never emit a value itself, even  │
+│         though real ones were shown             │
 │                                                 │
-│ Output: relationship schema — addresses only    │
-│ (THE CONTRACT consumed verbatim by Step 4)      │
+│ Raw output: de_vars NESTED by header group name │
+│ (mirrors the sheet's own header hierarchy) plus │
+│ an informational `table_name` field. Parsed and │
+│ flattened into the relationship schema below —  │
+│ THE CONTRACT consumed verbatim by Step 4:       │
 │                                                 │
 │  { "table_count": 4,                            │
 │    "tables": [                                  │
 │      { "title": { "text_from_cell": "A1" },     │
 │        "ind_var": { "header_cells": ["A2"],     │
-│                     "label": "Item" },          │
+│                     "label": "Item" },           │
 │        "de_vars": [                             │
 │          { "header_cells": ["B1","B2"] } ],     │
 │        "data_rows": ["A3","A4","A5"] },         │
@@ -242,6 +252,7 @@ inferred, or paraphrased. AI touches coordinates, not values.**
 │ → one ind var can fan into many de vars.        │
 │ Even the title is a coordinate, not a string.   │
 │ AI never outputs a value. Coordinates only.     │
+│ Full detail: `p1-design.md` §2.2/§2.2b.         │
 └─────────────────────────────────────────────────┘
     │
     ▼

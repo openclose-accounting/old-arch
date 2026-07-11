@@ -1,7 +1,9 @@
 # Edit this, then run:  make run
 #
 # file     — the .xlsx to extract (looked up in input/ if not a full path)
-# backend  — openai | ai | heuristic   (used by p1's extraction and p2b's categorization)
+# backend  — openai | ai   (p1's extraction; p2b's categorization also accepts heuristic)
+#             p1 always calls an LLM (one full-sheet snapshot call per sheet) —
+#             heuristic is not a valid choice for p1.
 # sheet    — a single sheet name, or blank for all sheets   (p1 only)
 # process  — which stage(s) to run: p1, p2a, p2b — comma-separated, or `all`
 #             (a stage you skip is read back from its last output on disk, so
@@ -12,9 +14,9 @@
 # entity   — individual | sole_prop | s_corp | partnership   (p2a/p2b)
 # state    — state code, blank for entities with no state   (p2a/p2b)
 
-file    = mike-a.xlsx
+file    = chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx
 backend = openai
-sheet   = 
+sheet   =
 process = p1
 client  =
 year    = 2024

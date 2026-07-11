@@ -5,10 +5,13 @@ For the config-driven full pipeline (p1 -> p2a -> p2b), use the repo-root
 `run.py` / `run-config.txt` / `make run` instead. This script is for running
 p1 in isolation, with explicit args:
 
-    python run.py inbox/myfile.xlsx                 # AI backend (needs ANTHROPIC_API_KEY)
-    python run.py inbox/myfile.xlsx --no-ai         # heuristic backend, no key needed
+    python run.py inbox/myfile.xlsx                 # ai backend (needs ANTHROPIC_API_KEY)
+    python run.py inbox/myfile.xlsx --backend openai
     python run.py inbox/myfile.xlsx --sheet "Income"
     python run.py --list                            # show result folders in tests/output/
+
+Every run calls an LLM (one full-sheet snapshot call per sheet, see
+sheet_extractor/part2_snapshot.py) — there is no no-API-key path.
 
 Results are written to tests/output/r_<file-stem>/.
 """
@@ -42,9 +45,9 @@ def main(argv=None) -> int:
     ap.add_argument("file", nargs="?", help="path/name of the .xlsx")
     ap.add_argument("--sheet", action="append", dest="sheets",
                     help="sheet name (repeatable); default = all sheets")
-    ap.add_argument("--backend", choices=["ai", "openai", "heuristic"], default="ai",
-                    help="default: ai")
-    ap.add_argument("--no-ai", action="store_true", help="shorthand for --backend heuristic")
+    ap.add_argument("--backend", choices=["ai", "openai"], default="ai",
+                    help="default: ai (Claude API). 'openai' calls any "
+                         "OpenAI-compatible Chat Completions endpoint instead.")
     ap.add_argument("--formatted", action="store_true",
                     help="clean output (Part 4) uses formatted values, e.g. $36,400.40")
     ap.add_argument("--list", action="store_true", help="list result folders in tests/output/")
@@ -52,11 +55,12 @@ def main(argv=None) -> int:
 
     if args.list:
         results = sorted(p.name for p in OUTPUT.glob("r_*") if p.is_dir()) if OUTPUT.exists() else []
-        print("\n".join(results) or "(no results yet)")
+        print("tests/output/:")
+        print("\n".join(f"  {r}" for r in results) or "  (no results yet)")
         return 0
 
     file = args.file
-    backend = "heuristic" if args.no_ai else args.backend
+    backend = args.backend
     sheets = args.sheets
 
     if not file:

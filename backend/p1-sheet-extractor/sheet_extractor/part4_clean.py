@@ -130,16 +130,39 @@ def _project_table(table: dict, formatted: bool, fill: bool = True) -> dict:
             # a given day appears as null, not omitted) — a uniform, complete shape
             # so a consumer sees the full key:value set per row instead of "VOUCHER
             # missing on most rows". (extends P-19)
-            val = {name: (_pick(values[name], formatted) if name in values else None)
-                   for name in all_de_names}
+            val = {}
+            for name in all_de_names:
+                v = _pick(values[name], formatted) if name in values else None
+                _set_nested(val, name, v)
         else:
-            val = {name: _pick(slot, formatted) for name, slot in values.items()}
+            val = {}
+            for name, slot in values.items():
+                _set_nested(val, name, _pick(slot, formatted))
         body[_unique(body, key)] = val
     return body
 
 
 def _pick(slot: dict, formatted: bool):
     return slot.get("value_formatted") if formatted else slot.get("value")
+
+
+def _set_nested(container: dict, name: str, value) -> None:
+    """A de_var name of "DEBIT > GENERAL" (part2_snapshot.py's `_flatten_de_vars`
+    encodes a header GROUP path this way, since Part 3's Record/TableResult have no
+    nesting concept of their own) rebuilds as a nested dict here for display — the
+    only place any consumer of `de_var_order`/`Record.values` sees the grouping
+    again. A name with no " > " (an ungrouped series, or a table with only one
+    header layer) is unaffected: it's a single dict.setitem, same as before this
+    existed."""
+    parts = name.split(" > ") if " > " in name else [name]
+    node = container
+    for part in parts[:-1]:
+        nxt = node.get(part)
+        if not isinstance(nxt, dict):
+            nxt = {}
+            node[part] = nxt
+        node = nxt
+    node[parts[-1]] = value
 
 
 def _unique(d: dict, key: str) -> str:

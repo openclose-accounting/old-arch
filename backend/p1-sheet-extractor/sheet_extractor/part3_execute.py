@@ -21,7 +21,7 @@ from .models import (
     TableSchema,
     ValueSlot,
 )
-from .part2_prepass import _ADDR, split_addr
+from .addr import _ADDR, split_addr
 
 _HEADER_JOIN = " › "
 _TOTAL_RE = re.compile(r"\btotal\b|\bsubtotal\b|\bgrand\s*total\b", re.I)
@@ -47,9 +47,37 @@ class ExtractionError(RuntimeError):
     """Raised when the schema points at something the store can't satisfy."""
 
 
+def _visible_store(store: CellStore) -> CellStore:
+    """A CellStore with every cell in a hidden row/column removed. `hidden_rows`/
+    `hidden_cols` (Part 1, see models.py) are Excel's row/column hide — often meaning
+    "supporting detail the sheet's author collapsed away, not part of the intended
+    visible report" (e.g. a hidden 682-row daily transaction log behind a visible
+    monthly-summary view). Filtering ONCE here, before any table-building logic runs,
+    means hidden data is invisible to every downstream step (row-block detection,
+    de_var mapping, the orphan/coverage safety net) rather than needing separate
+    hidden-awareness sprinkled through each of them. A no-op (returns `store` as-is)
+    when the sheet has no hidden rows/cols at all."""
+    if not store.hidden_rows and not store.hidden_cols:
+        return store
+    hidden_rows = set(store.hidden_rows)
+    hidden_cols = set(store.hidden_cols)
+
+    def _visible(addr: str) -> bool:
+        col, row = split_addr(addr)
+        return row not in hidden_rows and col not in hidden_cols
+
+    return CellStore(
+        sheet=store.sheet,
+        cells={a: c for a, c in store.cells.items() if _visible(a)},
+        merges={a: span for a, span in store.merges.items() if _visible(a)},
+        hidden_rows=store.hidden_rows, hidden_cols=store.hidden_cols,
+    )
+
+
 def execute(schema: RelationshipSchema, store: CellStore) -> list[TableResult]:
     if schema.refused:
         raise ExtractionError(f"Part 2 refused: {schema.refuse_reason}")
+    store = _visible_store(store)
     blocks = _row_blocks(store)
     # Stacked period-blocks (a date heading each mini-table) are built directly
     # from the store — the AI maps this layout unreliably (it keys AMEX on the
@@ -63,6 +91,17 @@ def execute(schema: RelationshipSchema, store: CellStore) -> list[TableResult]:
         tables = [t for t in tables
                   if not ({split_addr(a)[1] for a in t.data_rows if _ADDR_OK(a)}
                           and {split_addr(a)[1] for a in t.data_rows if _ADDR_OK(a)} <= covered_rows)]
+    # Drop any declared table whose FIRST data row can't be anchored to a real
+    # block, even after snapping a hidden/blank start up to _ANCHOR_SNAP_MAX rows
+    # toward the data (see _anchorable / _resolve_block_index). A table stranded
+    # this way — its declared start sits across a large hidden section from any
+    # surviving data, as on MBB where the AI anchored the start on hidden row A3 —
+    # can only emit a mis-anchored fragment, so it's removed here rather than left
+    # to leak into the output. Any genuinely-visible cell it would have (mis)claimed
+    # is still caught by the coverage net (_recover_orphans) below, so nothing is
+    # silently lost. (A bad END boundary is milder and stays row-by-row — see
+    # _anchorable.)
+    tables = [t for t in tables if _anchorable(t, blocks)]
     schema = RelationshipSchema(sheet=schema.sheet, table_count=len(tables), tables=tables)
     # Row numbers each table lays claim to (its data rows + its title row). A
     # table's mechanical row-completion (below) must not swallow a row another
@@ -77,7 +116,16 @@ def execute(schema: RelationshipSchema, store: CellStore) -> list[TableResult]:
         claims.append(rr)
     results = []
     for i, t in enumerate(schema.tables):
-        others: set[int] = set()
+        # A period-block table (built above, e.g. MBB's bottom monthly-summary
+        # section keyed under a date at A705) already owns its rows. A declared
+        # daily-statement table whose extent runs INTO that section — now that the
+        # AI anchors on the real visible start and lists the full span — must not
+        # let its mechanical row-completion re-claim those rows: they're blank in
+        # its own columns, so it would both double-count them and emit a flood of
+        # spurious "missing value" warnings. Seed `others` with the period-block
+        # rows so completion skips them (declared rows the AI listed explicitly are
+        # unaffected — only completion is gated). Empty when no period-block exists.
+        others: set[int] = set(covered_rows)
         for j, c in enumerate(claims):
             if j != i:
                 others |= c
@@ -188,6 +236,45 @@ def _block_index(rownum: int, blocks: list[list[int]]) -> int | None:
     return None
 
 
+# How many rows past a declared data_rows endpoint to scan for a surviving row
+# before giving up on the table (see _resolve_block_index / _anchorable).
+_ANCHOR_SNAP_MAX = 10
+
+
+def _resolve_block_index(rownum: int, blocks: list[list[int]], *,
+                         forward: bool) -> int | None:
+    """The index of the block containing `rownum`. If `rownum` itself sits in no
+    block — the AI declared a data_rows endpoint on a row that was hidden or blank,
+    so it was filtered out of the store before blocks were built — step up to
+    `_ANCHOR_SNAP_MAX` rows toward the data interior looking for the nearest
+    surviving populated row and use ITS block: forward (down) for a table's FIRST
+    row, backward (up) for its LAST. Returns None if no populated row turns up
+    within that window — the endpoint is stranded far from any real data (e.g. the
+    AI anchored on a row inside a large hidden section, as on MBB's A3, where the
+    next visible row is ~640 rows away), and the caller gives up on the table."""
+    step = 1 if forward else -1
+    for off in range(0, _ANCHOR_SNAP_MAX + 1):
+        bi = _block_index(rownum + off * step, blocks)
+        if bi is not None:
+            return bi
+    return None
+
+
+def _anchorable(t: TableSchema, blocks: list[list[int]]) -> bool:
+    """Whether a declared table's FIRST data row can be pinned to a real block
+    (with the bounded snap above). A table with no address-form data_rows to
+    anchor is left alone (True). Only the first row gates the drop: a stranded
+    START means the whole table is mis-placed (MBB's A3, deep inside a hidden
+    section far from the real data), so `execute()` drops it. A stranded LAST row
+    is a different, milder case — a hallucinated/mis-typed end boundary on an
+    otherwise well-anchored table — and stays handled row-by-row (that row is
+    skipped with a warning, the rest still extracts), not by dropping the table."""
+    rows = {split_addr(a)[1] for a in t.data_rows if _ADDR_OK(a)}
+    if not rows:
+        return True
+    return _resolve_block_index(min(rows), blocks, forward=True) is not None
+
+
 def _block_containing_row(rownum: int, blocks: list[list[int]]) -> list[int] | None:
     for blk in blocks:
         if blk and blk[0] <= rownum <= blk[-1]:
@@ -282,10 +369,16 @@ def _span_rows(declared_rows: set[int], blocks: list[list[int]]) -> set[int]:
     handles any table that shares this span."""
     if not declared_rows:
         return set()
-    lo = _block_index(min(declared_rows), blocks)
-    hi = _block_index(max(declared_rows), blocks)
-    if lo is None or hi is None:
+    lo = _resolve_block_index(min(declared_rows), blocks, forward=True)
+    hi = _resolve_block_index(max(declared_rows), blocks, forward=False)
+    if lo is None and hi is None:
         return set()
+    if lo is None:       # only the last row resolved — span just its block
+        lo = hi
+    if hi is None:       # only the first row resolved (e.g. hallucinated end) —
+        hi = lo          # span just the first row's block, don't over-reach
+    if lo > hi:          # snapped anchors can cross on a very short table
+        lo, hi = hi, lo
     out: set[int] = set()
     for bi in range(lo, hi + 1):
         out.update(blocks[bi])
@@ -967,14 +1060,26 @@ def _col_band(store: CellStore, ind_col: str | None) -> set[str] | None:
 def _row_blocks(store: CellStore) -> list[list[int]]:
     """Contiguous runs of populated row numbers (a fully-blank row splits two
     blocks). Used to bound mechanical row-completion to the data block a table
-    actually sits in, so it never crosses a blank-row separator into the next."""
+    actually sits in, so it never crosses a blank-row separator into the next.
+
+    A gap made ENTIRELY of hidden rows (Part 1's `hidden_rows`, see models.py — by
+    the time this runs, `execute()` has already removed those rows' cells from the
+    store) bridges the two sides into ONE block instead of splitting: a hidden gap
+    isn't a real separator between two different tables, it's cosmetic (the sheet's
+    author collapsed it out of view), so treating it as a split would wrongly cut a
+    table's real continuation off from its own declared header/data_rows once the
+    hidden section in between is gone. A genuine blank-row gap — one no hidden row
+    explains — still splits, exactly as before."""
     rows = sorted({split_addr(a)[1] for a in store.cells})
+    hidden = set(store.hidden_rows)
     blocks: list[list[int]] = []
     for r in rows:
-        if blocks and r - blocks[-1][-1] == 1:
-            blocks[-1].append(r)
-        else:
-            blocks.append([r])
+        if blocks:
+            gap = range(blocks[-1][-1] + 1, r)
+            if r - blocks[-1][-1] == 1 or (len(gap) > 0 and all(g in hidden for g in gap)):
+                blocks[-1].append(r)
+                continue
+        blocks.append([r])
     return blocks
 
 
