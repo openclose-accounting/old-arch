@@ -1,0 +1,14 @@
+{
+  "case_id": "mike-a-2024",
+  "client_id": "mike-a",
+  "entity_type": "individual",
+  "country": "United States",
+  "period": { "start": "2024-01-01", "end": "2024-12-31" },
+  "mode": "tax",
+  "registry_version": "tax-1.0",
+  "files": [
+    { "file": "mike-a.xlsx", "outlet": null }
+  ],
+  "client_notes": [],
+  "user_notes": []
+}

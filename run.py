@@ -1,15 +1,24 @@
 #!/usr/bin/env python3
-"""Root CLI for the full pipeline — p1 (sheet extraction) -> p2a (shape & board)
--> p2b (transaction categorization).
+"""Root CLI for the full pipeline — p1 (sheet extraction) -> p2a2 (case prep)
+-> p2a (shape & board) -> p2b (transaction categorization).
 
     python run.py                                    # everything from run-config.txt
     python run.py mike-a.xlsx --process p1,p2a        # just the first two stages
     python run.py --process p2b --client mike-a --year 2024 --entity individual --state ID
+    python run.py --process p2a2 --case chua-a-2026-02   # case-manifest-keyed, not file-keyed
     python run.py --list                              # show result folders for each stage
 
 Edit run-config.txt for the common case; CLI flags override it. A stage you don't
 run is read back from its own last tests/output/r_<name>/ on disk, so you can
 re-run just p2b after tweaking p2a's output, etc.
+
+Unlike p1/p2a/p2b (keyed by a single file), p2a2 is keyed by a case: it reads
+`cases/<case>/case.json` (or a direct path via --case) and every listed file's
+p1 pair, so it needs no --client/--year/--entity/--state.
+
+Stage modules are imported lazily, only for the stage(s) actually requested —
+so e.g. `--process p1` still works even if another stage's backend directory
+is mid-refactor or temporarily absent.
 """
 
 from __future__ import annotations
@@ -23,19 +32,16 @@ ROOT = Path(__file__).resolve().parent
 CONFIG = ROOT / "run-config.txt"
 
 P1_DIR = ROOT / "backend" / "p1-sheet-extractor"
+P2A2_DIR = ROOT / "backend" / "p2a2-case-prep"
 P2A_DIR = ROOT / "backend" / "p2a-shape-board"
 P2B_DIR = ROOT / "backend" / "p2b-transaction-categorization"
 INPUT = ROOT / "input"
+CASES_ROOT = ROOT / "cases"
 
-for d in (P1_DIR, P2A_DIR, P2B_DIR):
+for d in (P1_DIR, P2A2_DIR, P2A_DIR, P2B_DIR):
     sys.path.insert(0, str(d))
 
-from sheet_extractor import pipeline as p1_pipeline  # noqa: E402
-from sheet_extractor.env import load_env  # noqa: E402
-from shape_board import pipeline as p2a_pipeline  # noqa: E402
-from categorize import pipeline as p2b_pipeline  # noqa: E402
-
-STAGES = ("p1", "p2a", "p2b")
+STAGES = ("p1", "p2a2", "p2a", "p2b")
 
 
 def read_config() -> dict:
@@ -102,6 +108,7 @@ def main(argv=None) -> int:
     ap.add_argument("--entity", dest="entity_type",
                     choices=["individual", "sole_prop", "s_corp", "partnership"])
     ap.add_argument("--state", help="omit for entities with no state")
+    ap.add_argument("--case", help="p2a2 only: case_id under cases/, or a direct path to case.json")
     ap.add_argument("--list", action="store_true", help="list result folders for each stage")
     args = ap.parse_args(argv)
 
@@ -111,9 +118,12 @@ def main(argv=None) -> int:
                                ("p2b", P2B_DIR / "tests" / "output")):
             results = sorted(p.name for p in out_dir.glob("r_*") if p.is_dir()) if out_dir.exists() else []
             print(f"{label}: " + (", ".join(results) if results else "(no results yet)"))
+        p2a2_results = sorted(p.parent.name for p in CASES_ROOT.glob("*/p2a2")) if CASES_ROOT.exists() else []
+        print("p2a2: " + (", ".join(p2a2_results) if p2a2_results else "(no results yet)"))
         return 0
 
     cfg = read_config()
+    from sheet_extractor.env import load_env
     load_env()  # populate os.environ from the repo-root .env (real env wins)
 
     # CLI args win over run-config.txt
@@ -132,6 +142,9 @@ def main(argv=None) -> int:
     needs_p2 = "p2a" in processes or "p2b" in processes
     if needs_p2 and not (client_id and tax_year and entity_type):
         ap.error("p2a/p2b need --client/--year/--entity (or set client/year/entity in run-config.txt)")
+    case_arg = args.case or cfg.get("case")
+    if "p2a2" in processes and not case_arg:
+        ap.error("p2a2 needs --case <case_id or path to case.json> (or set case = in run-config.txt)")
 
     stem = Path(file).stem if file else None
     p1_out_dir = P1_DIR / "tests" / "output" / f"r_{stem}" if stem else None
@@ -149,12 +162,38 @@ def main(argv=None) -> int:
         if not path.exists():
             print(f"file not found: {path}", file=sys.stderr)
             return 2
+        from sheet_extractor import pipeline as p1_pipeline
         record = p1_pipeline.extract_file(str(path), backend=backend, sheets=sheets,
                                           formatted=args.formatted)
         print(f"[p1] {record['file']}  ({record['backend']} backend)")
         _print_sheet_summary(record["sheets"])
         print(f"[p1] saved: backend/p1-sheet-extractor/tests/output/{record['out_dir']}/")
         p1_out_dir = P1_DIR / "tests" / "output" / record["out_dir"]
+
+    # ---- p2a2 — case prep (case-manifest-keyed, not file-keyed) --------------------
+    if "p2a2" in processes:
+        case_path = Path(case_arg)
+        if not case_path.exists():
+            case_path = CASES_ROOT / case_arg / "case.json"
+        if not case_path.exists():
+            print(f"[p2a2] case manifest not found: {case_arg!r} (looked for {case_path})", file=sys.stderr)
+            return 2
+        case = json.loads(case_path.read_text())
+
+        from case_prep import pipeline as p2a2_pipeline
+        p1_outputs = {}
+        for entry in case["files"]:
+            file_stem = Path(entry["file"]).stem
+            out_dir = P1_DIR / "tests" / "output" / f"r_{file_stem}"
+            clean_path, result_path = out_dir / "4_clean.json", out_dir / "3_result.json"
+            if not clean_path.exists() or not result_path.exists():
+                print(f"[p2a2] no p1 output for {entry['file']!r} — run p1 first "
+                      f"(expected {out_dir}/4_clean.json + 3_result.json)", file=sys.stderr)
+                return 2
+            p1_outputs[entry["file"]] = (json.loads(clean_path.read_text()), json.loads(result_path.read_text()))
+
+        p2a2_out_dir = p2a2_pipeline.run_and_persist(case, p1_outputs, cases_root=CASES_ROOT)
+        print(f"[p2a2] saved: cases/{p2a2_out_dir.parent.name}/p2a2/")
 
     if "p2a" in processes:
         if p1_out_dir is None or not (p1_out_dir / "4_clean.json").exists():
@@ -165,6 +204,7 @@ def main(argv=None) -> int:
 
     # ---- p2a — shape & board ------------------------------------------------------
     if "p2a" in processes:
+        from shape_board import pipeline as p2a_pipeline
         p2a_out_dir = p2a_pipeline.run_and_persist(p1_clean, client_id, tax_year, entity_type, state)
         print(f"[p2a] saved: backend/p2a-shape-board/tests/output/{p2a_out_dir.name}/")
 
@@ -178,6 +218,7 @@ def main(argv=None) -> int:
         position_map = json.loads((p2a_out_dir / "2_position_map.json").read_text())
         board = json.loads((p2a_out_dir / "3_board.json").read_text())
 
+        from categorize import pipeline as p2b_pipeline
         out_dir = p2b_pipeline.run_and_persist(shape, board, position_map, client_id, tax_year,
                                                entity_type, state, backend=backend)
         print(f"[p2b] saved: backend/p2b-transaction-categorization/tests/output/{out_dir.name}/")

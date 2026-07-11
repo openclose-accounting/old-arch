@@ -1,0 +1,328 @@
+{
+  "file": "mike-a.xlsx",
+  "path": "/Users/shannon.chu/Code/tax/input/mike-a.xlsx",
+  "backend": "openai",
+  "created_at": "2026-07-11T21:12:26",
+  "phase": "3_result",
+  "log": [
+    "[21:12:21] (+  0.0s) [start] mike-a.xlsx  (backend=openai)",
+    "[21:12:21] (+  0.0s) [Part 1] fidelity read (dual-pass openpyxl)\u2026",
+    "[21:12:21] (+  0.0s) [Part 1] read 2 sheet(s): Income, Expenses",
+    "[21:12:21] (+  0.0s) [Part 2] Income: full-sheet snapshot (12 cells)",
+    "[21:12:21] (+  0.0s) [Part 2] Income: relationship schema via 'openai' backend\u2026",
+    "[21:12:23] (+  2.3s) [Part 2] Income: mapped 1 table(s)",
+    "[21:12:23] (+  2.3s) [Part 3] Income: executing schema (copy + verify)\u2026",
+    "[21:12:23] (+  2.3s) [Part 3] Income: done \u2014 4 row(s), 4 warning(s)",
+    "[21:12:23] (+  2.3s) [Part 2] Expenses: full-sheet snapshot (28 cells)",
+    "[21:12:23] (+  2.3s) [Part 2] Expenses: relationship schema via 'openai' backend\u2026",
+    "[21:12:26] (+  5.1s) [Part 2] Expenses: mapped 1 table(s)",
+    "[21:12:26] (+  5.1s) [Part 3] Expenses: executing schema (copy + verify)\u2026",
+    "[21:12:26] (+  5.1s) [Part 3] Expenses: done \u2014 13 row(s), 6 warning(s)",
+    "[21:12:26] (+  5.1s) [Part 4] projecting clean output\u2026",
+    "[21:12:26] (+  5.1s) [done] saved tests/output/r_mike-a/ (phase files + llm i/o)"
+  ],
+  "sheets": [
+    {
+      "sheet": "Income",
+      "status": "ok",
+      "tables": [
+        {
+          "table_title": null,
+          "ind_var_label": "Income Source",
+          "rows": [
+            {
+              "key": "REAL ESTATE 1099",
+              "values": {
+                "Amount": {
+                  "value": 31530,
+                  "value_formatted": "$31,530.00",
+                  "source_cell": "D6"
+                }
+              },
+              "source": {
+                "sheet": "Income",
+                "ind_var_cell": "B6"
+              }
+            },
+            {
+              "key": "RENTAL INCOME",
+              "values": {
+                "Amount": {
+                  "value": 25163.22,
+                  "value_formatted": "$25,163.22",
+                  "source_cell": "D7"
+                }
+              },
+              "source": {
+                "sheet": "Income",
+                "ind_var_cell": "B7"
+              }
+            }
+          ],
+          "source": {
+            "sheet": "Income",
+            "title_cell": null
+          },
+          "warnings": [
+            "The table does not have explicit column headers; 'Income Source' and 'Amount' labels are inferred from context.",
+            "declared data_row(s) B5 are this table's own header row, not data \u2014 dropped (the AI likely included the header row as a data_rows boundary by mistake)",
+            "row-completion: recovered 1 data row(s) not listed by the schema but carrying values in the table's own columns (B6)"
+          ],
+          "de_var_order": [
+            "Amount"
+          ]
+        },
+        {
+          "table_title": "(uncaptured cells)",
+          "ind_var_label": null,
+          "rows": [
+            {
+              "key": "YEAR ",
+              "values": {
+                "col_B": {
+                  "value": 2024,
+                  "value_formatted": "2024",
+                  "source_cell": "B1"
+                }
+              },
+              "source": {
+                "sheet": "Income",
+                "ind_var_cell": "A1"
+              }
+            },
+            {
+              "key": "TOTAL",
+              "values": {
+                "col_D": {
+                  "value": 93093.62,
+                  "value_formatted": "$93,093.62",
+                  "source_cell": "D9"
+                }
+              },
+              "source": {
+                "sheet": "Income",
+                "ind_var_cell": "B9"
+              }
+            }
+          ],
+          "source": {
+            "sheet": "Income",
+            "title_cell": null
+          },
+          "warnings": [
+            "COVERAGE: 2 populated numeric cell(s) were captured by no declared table \u2014 recovered here so no data is lost, but the schema likely mis-scoped a table (merged side-by-side blocks, or treated a data cell as a header). Review. Cells: B1, D9"
+          ],
+          "de_var_order": []
+        }
+      ],
+      "reason": null,
+      "error": null
+    },
+    {
+      "sheet": "Expenses",
+      "status": "ok",
+      "tables": [
+        {
+          "table_title": null,
+          "ind_var_label": "Repairs, tools and parts",
+          "rows": [
+            {
+              "key": "RENTAL PROPERTY EXPENSES",
+              "values": {},
+              "source": {
+                "sheet": "Expenses",
+                "ind_var_cell": "A1"
+              }
+            },
+            {
+              "key": "Internet and TV",
+              "values": {
+                "Amount": {
+                  "value": 2234.77,
+                  "value_formatted": "2,234.77",
+                  "source_cell": "C3"
+                }
+              },
+              "source": {
+                "sheet": "Expenses",
+                "ind_var_cell": "A3"
+              }
+            },
+            {
+              "key": "Water, Sewer, Garbage",
+              "values": {
+                "Amount": {
+                  "value": 652.18,
+                  "value_formatted": "652.18",
+                  "source_cell": "C4"
+                }
+              },
+              "source": {
+                "sheet": "Expenses",
+                "ind_var_cell": "A4"
+              }
+            },
+            {
+              "key": "Idaho Power",
+              "values": {
+                "Amount": {
+                  "value": 843.38,
+                  "value_formatted": "843.38",
+                  "source_cell": "C5"
+                }
+              },
+              "source": {
+                "sheet": "Expenses",
+                "ind_var_cell": "A5"
+              }
+            },
+            {
+              "key": "Intermountain Gas",
+              "values": {
+                "Amount": {
+                  "value": 351.61,
+                  "value_formatted": "351.61",
+                  "source_cell": "C6"
+                }
+              },
+              "source": {
+                "sheet": "Expenses",
+                "ind_var_cell": "A6"
+              }
+            },
+            {
+              "key": "Lawn Maint",
+              "values": {
+                "Amount": {
+                  "value": 70,
+                  "value_formatted": "70.00",
+                  "source_cell": "C7"
+                }
+              },
+              "source": {
+                "sheet": "Expenses",
+                "ind_var_cell": "A7"
+              }
+            },
+            {
+              "key": "Cleaning",
+              "values": {
+                "Amount": {
+                  "value": 545,
+                  "value_formatted": "545.00",
+                  "source_cell": "C8"
+                }
+              },
+              "source": {
+                "sheet": "Expenses",
+                "ind_var_cell": "A8"
+              }
+            },
+            {
+              "key": "Other Maint",
+              "values": {
+                "Amount": {
+                  "value": 337,
+                  "value_formatted": "337.00",
+                  "source_cell": "C9"
+                }
+              },
+              "source": {
+                "sheet": "Expenses",
+                "ind_var_cell": "A9"
+              }
+            },
+            {
+              "key": "Irrigation",
+              "values": {
+                "Amount": {
+                  "value": 45,
+                  "value_formatted": "45.00",
+                  "source_cell": "C10"
+                }
+              },
+              "source": {
+                "sheet": "Expenses",
+                "ind_var_cell": "A10"
+              }
+            },
+            {
+              "key": "Supplies",
+              "values": {
+                "Amount": {
+                  "value": 337,
+                  "value_formatted": "337.00",
+                  "source_cell": "C11"
+                }
+              },
+              "source": {
+                "sheet": "Expenses",
+                "ind_var_cell": "A11"
+              }
+            },
+            {
+              "key": "Homeowners Insurance ",
+              "values": {
+                "Amount": {
+                  "value": 608,
+                  "value_formatted": "608.00",
+                  "source_cell": "C12"
+                }
+              },
+              "source": {
+                "sheet": "Expenses",
+                "ind_var_cell": "A12"
+              }
+            },
+            {
+              "key": "Property Taxes ",
+              "values": {
+                "Amount": {
+                  "value": 1769,
+                  "value_formatted": "1,769.00",
+                  "source_cell": "C13"
+                }
+              },
+              "source": {
+                "sheet": "Expenses",
+                "ind_var_cell": "A13"
+              }
+            },
+            {
+              "key": "TOTAL RENTAL PROPERTY EXPENSES",
+              "values": {
+                "col_D": {
+                  "value": 9519.94,
+                  "value_formatted": "$9,519.94",
+                  "source_cell": "D14"
+                }
+              },
+              "source": {
+                "sheet": "Expenses",
+                "ind_var_cell": "A14"
+              }
+            }
+          ],
+          "source": {
+            "sheet": "Expenses",
+            "title_cell": null
+          },
+          "warnings": [
+            "No explicit column headers; inferred structure from context and consistent row pattern. The table does not use a labeled header row, but the meaning of each column is clear from the data layout.",
+            "de_var-completion: added value column D (no header) \u2014 in the table's band/row-span but not mapped by the schema",
+            "declared data_row(s) A2 are this table's own header row, not data \u2014 dropped (the AI likely included the header row as a data_rows boundary by mistake)",
+            "row-completion: recovered 12 data row(s) not listed by the schema but carrying values in the table's own columns (A1, A3, A4, A5, A6, A7, A8, A9\u2026)",
+            "missing value cell C14 for key A14",
+            "VERIFY FAIL: 'TOTAL RENTAL PROPERTY EXPENSES' / col_D = 9519.94 but rows sum to 0 (diff 9519.94)"
+          ],
+          "de_var_order": [
+            "Amount",
+            "col_D"
+          ]
+        }
+      ],
+      "reason": null,
+      "error": null
+    }
+  ]
+}

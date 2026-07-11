@@ -1,0 +1,184 @@
+{
+  "records": [
+    {
+      "transaction_id": "68b7a596",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Income",
+      "source_infile_path": "REAL ESTATE 1099"
+    },
+    {
+      "transaction_id": "f6165fb8",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Income",
+      "source_infile_path": "RENTAL INCOME"
+    },
+    {
+      "transaction_id": "287c6ca1",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Income",
+      "source_infile_path": "(uncaptured cells).YEAR.col_B"
+    },
+    {
+      "transaction_id": "7e2f1fcb",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Income",
+      "source_infile_path": "(uncaptured cells).TOTAL.col_D"
+    },
+    {
+      "transaction_id": "66b3d8c2",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "RENTAL PROPERTY EXPENSES.Amount"
+    },
+    {
+      "transaction_id": "0d7e47e8",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "RENTAL PROPERTY EXPENSES.col_D"
+    },
+    {
+      "transaction_id": "9759ab92",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Internet and TV.Amount"
+    },
+    {
+      "transaction_id": "d2005584",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Internet and TV.col_D"
+    },
+    {
+      "transaction_id": "b676faed",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Water, Sewer, Garbage.Amount"
+    },
+    {
+      "transaction_id": "45d38a90",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Water, Sewer, Garbage.col_D"
+    },
+    {
+      "transaction_id": "e8126a54",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Idaho Power.Amount"
+    },
+    {
+      "transaction_id": "fb98524b",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Idaho Power.col_D"
+    },
+    {
+      "transaction_id": "ad710054",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Intermountain Gas.Amount"
+    },
+    {
+      "transaction_id": "5b525627",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Intermountain Gas.col_D"
+    },
+    {
+      "transaction_id": "02a3702b",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Lawn Maint.Amount"
+    },
+    {
+      "transaction_id": "a2cccff4",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Lawn Maint.col_D"
+    },
+    {
+      "transaction_id": "cace2bd2",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Cleaning.Amount"
+    },
+    {
+      "transaction_id": "f046ee3d",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Cleaning.col_D"
+    },
+    {
+      "transaction_id": "0d8d69b2",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Other Maint.Amount"
+    },
+    {
+      "transaction_id": "7d596375",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Other Maint.col_D"
+    },
+    {
+      "transaction_id": "dd8aa8bb",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Irrigation.Amount"
+    },
+    {
+      "transaction_id": "3ec63a79",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Irrigation.col_D"
+    },
+    {
+      "transaction_id": "972fd865",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Supplies.Amount"
+    },
+    {
+      "transaction_id": "7603732f",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Supplies.col_D"
+    },
+    {
+      "transaction_id": "b0d22525",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Homeowners Insurance.Amount"
+    },
+    {
+      "transaction_id": "3ebca288",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Homeowners Insurance.col_D"
+    },
+    {
+      "transaction_id": "840f75ee",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Property Taxes.Amount"
+    },
+    {
+      "transaction_id": "b892919b",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Property Taxes.col_D"
+    },
+    {
+      "transaction_id": "105ca1d5",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "TOTAL RENTAL PROPERTY EXPENSES.Amount"
+    },
+    {
+      "transaction_id": "f7974f99",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "TOTAL RENTAL PROPERTY EXPENSES.col_D"
+    }
+  ]
+}

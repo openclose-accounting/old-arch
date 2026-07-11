@@ -1,0 +1,580 @@
+{
+  "case_id": "mike-a-2024",
+  "patterns": [
+    {
+      "pattern_id": "482b6fbb",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Income",
+      "template": "REAL ESTATE 1099",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": null
+      },
+      "member_ids": [
+        "68b7a596"
+      ],
+      "samples": [
+        "REAL ESTATE 1099"
+      ]
+    },
+    {
+      "pattern_id": "47febc3d",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Income",
+      "template": "RENTAL INCOME",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": null
+      },
+      "member_ids": [
+        "f6165fb8"
+      ],
+      "samples": [
+        "RENTAL INCOME"
+      ]
+    },
+    {
+      "pattern_id": "a44298a0",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Income",
+      "template": "(uncaptured cells).YEAR.col_B",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": null
+      },
+      "member_ids": [
+        "287c6ca1"
+      ],
+      "samples": [
+        "(uncaptured cells).YEAR.col_B"
+      ]
+    },
+    {
+      "pattern_id": "9f4a6027",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Income",
+      "template": "(uncaptured cells).TOTAL.col_D",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": null
+      },
+      "member_ids": [
+        "7e2f1fcb"
+      ],
+      "samples": [
+        "(uncaptured cells).TOTAL.col_D"
+      ]
+    },
+    {
+      "pattern_id": "8e0bb66e",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "template": "RENTAL PROPERTY EXPENSES.Amount",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": null
+      },
+      "member_ids": [
+        "66b3d8c2"
+      ],
+      "samples": [
+        "RENTAL PROPERTY EXPENSES.Amount"
+      ]
+    },
+    {
+      "pattern_id": "5eb0c604",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "template": "RENTAL PROPERTY EXPENSES.col_D",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": null
+      },
+      "member_ids": [
+        "0d7e47e8"
+      ],
+      "samples": [
+        "RENTAL PROPERTY EXPENSES.col_D"
+      ]
+    },
+    {
+      "pattern_id": "d90137be",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "template": "Internet and TV.Amount",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": null
+      },
+      "member_ids": [
+        "9759ab92"
+      ],
+      "samples": [
+        "Internet and TV.Amount"
+      ]
+    },
+    {
+      "pattern_id": "0e7db30d",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "template": "Internet and TV.col_D",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": null
+      },
+      "member_ids": [
+        "d2005584"
+      ],
+      "samples": [
+        "Internet and TV.col_D"
+      ]
+    },
+    {
+      "pattern_id": "723189c9",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "template": "Water, Sewer, Garbage.Amount",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": null
+      },
+      "member_ids": [
+        "b676faed"
+      ],
+      "samples": [
+        "Water, Sewer, Garbage.Amount"
+      ]
+    },
+    {
+      "pattern_id": "a1b0c21e",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "template": "Water, Sewer, Garbage.col_D",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": null
+      },
+      "member_ids": [
+        "45d38a90"
+      ],
+      "samples": [
+        "Water, Sewer, Garbage.col_D"
+      ]
+    },
+    {
+      "pattern_id": "cb812e37",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "template": "Idaho Power.Amount",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": null
+      },
+      "member_ids": [
+        "e8126a54"
+      ],
+      "samples": [
+        "Idaho Power.Amount"
+      ]
+    },
+    {
+      "pattern_id": "a073a415",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "template": "Idaho Power.col_D",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": null
+      },
+      "member_ids": [
+        "fb98524b"
+      ],
+      "samples": [
+        "Idaho Power.col_D"
+      ]
+    },
+    {
+      "pattern_id": "4780b7b1",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "template": "Intermountain Gas.Amount",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": null
+      },
+      "member_ids": [
+        "ad710054"
+      ],
+      "samples": [
+        "Intermountain Gas.Amount"
+      ]
+    },
+    {
+      "pattern_id": "75bd52f0",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "template": "Intermountain Gas.col_D",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": null
+      },
+      "member_ids": [
+        "5b525627"
+      ],
+      "samples": [
+        "Intermountain Gas.col_D"
+      ]
+    },
+    {
+      "pattern_id": "4013a1d6",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "template": "Lawn Maint.Amount",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": null
+      },
+      "member_ids": [
+        "02a3702b"
+      ],
+      "samples": [
+        "Lawn Maint.Amount"
+      ]
+    },
+    {
+      "pattern_id": "8f6d3bd7",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "template": "Lawn Maint.col_D",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": null
+      },
+      "member_ids": [
+        "a2cccff4"
+      ],
+      "samples": [
+        "Lawn Maint.col_D"
+      ]
+    },
+    {
+      "pattern_id": "fdefa173",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "template": "Cleaning.Amount",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": null
+      },
+      "member_ids": [
+        "cace2bd2"
+      ],
+      "samples": [
+        "Cleaning.Amount"
+      ]
+    },
+    {
+      "pattern_id": "1e2d972d",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "template": "Cleaning.col_D",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": null
+      },
+      "member_ids": [
+        "f046ee3d"
+      ],
+      "samples": [
+        "Cleaning.col_D"
+      ]
+    },
+    {
+      "pattern_id": "3ab02ff6",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "template": "Other Maint.Amount",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": null
+      },
+      "member_ids": [
+        "0d8d69b2"
+      ],
+      "samples": [
+        "Other Maint.Amount"
+      ]
+    },
+    {
+      "pattern_id": "06f74e3f",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "template": "Other Maint.col_D",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": null
+      },
+      "member_ids": [
+        "7d596375"
+      ],
+      "samples": [
+        "Other Maint.col_D"
+      ]
+    },
+    {
+      "pattern_id": "90b975d9",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "template": "Irrigation.Amount",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": null
+      },
+      "member_ids": [
+        "dd8aa8bb"
+      ],
+      "samples": [
+        "Irrigation.Amount"
+      ]
+    },
+    {
+      "pattern_id": "52f8e7ec",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "template": "Irrigation.col_D",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": null
+      },
+      "member_ids": [
+        "3ec63a79"
+      ],
+      "samples": [
+        "Irrigation.col_D"
+      ]
+    },
+    {
+      "pattern_id": "2673bc1d",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "template": "Supplies.Amount",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": null
+      },
+      "member_ids": [
+        "972fd865"
+      ],
+      "samples": [
+        "Supplies.Amount"
+      ]
+    },
+    {
+      "pattern_id": "63945034",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "template": "Supplies.col_D",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": null
+      },
+      "member_ids": [
+        "7603732f"
+      ],
+      "samples": [
+        "Supplies.col_D"
+      ]
+    },
+    {
+      "pattern_id": "72a15c5d",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "template": "Homeowners Insurance.Amount",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": null
+      },
+      "member_ids": [
+        "b0d22525"
+      ],
+      "samples": [
+        "Homeowners Insurance.Amount"
+      ]
+    },
+    {
+      "pattern_id": "c4aefa1d",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "template": "Homeowners Insurance.col_D",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": null
+      },
+      "member_ids": [
+        "3ebca288"
+      ],
+      "samples": [
+        "Homeowners Insurance.col_D"
+      ]
+    },
+    {
+      "pattern_id": "821b60fa",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "template": "Property Taxes.Amount",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": null
+      },
+      "member_ids": [
+        "840f75ee"
+      ],
+      "samples": [
+        "Property Taxes.Amount"
+      ]
+    },
+    {
+      "pattern_id": "b1c9623e",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "template": "Property Taxes.col_D",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": null
+      },
+      "member_ids": [
+        "b892919b"
+      ],
+      "samples": [
+        "Property Taxes.col_D"
+      ]
+    },
+    {
+      "pattern_id": "386036a6",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "template": "TOTAL RENTAL PROPERTY EXPENSES.Amount",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": null
+      },
+      "member_ids": [
+        "105ca1d5"
+      ],
+      "samples": [
+        "TOTAL RENTAL PROPERTY EXPENSES.Amount"
+      ]
+    },
+    {
+      "pattern_id": "b66c8231",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "template": "TOTAL RENTAL PROPERTY EXPENSES.col_D",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": null
+      },
+      "member_ids": [
+        "f7974f99"
+      ],
+      "samples": [
+        "TOTAL RENTAL PROPERTY EXPENSES.col_D"
+      ]
+    }
+  ],
+  "stats": {
+    "patterns": 30,
+    "leaves_covered": 30,
+    "singletons": 30
+  }
+}

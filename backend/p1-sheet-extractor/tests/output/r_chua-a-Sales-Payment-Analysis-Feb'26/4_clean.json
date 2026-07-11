@@ -1,0 +1,1242 @@
+{
+  "file": "chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+  "path": "/Users/shannon.chu/Code/tax/input/chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+  "backend": "openai",
+  "created_at": "2026-07-11T21:11:54",
+  "phase": "4_clean",
+  "data": {
+    "Sheet1": {
+      "Printed On: 30/3/2026 2:08 PM": {
+        "1/2/2026": null,
+        "AMEX-American Express": {
+          "Trans. Count": null,
+          "Local Tender": null
+        },
+        "CASH-Cash": {
+          "Trans. Count": null,
+          "Local Tender": null
+        },
+        "MASTER-Master": {
+          "Trans. Count": null,
+          "Local Tender": null
+        },
+        "MYDEBIT-MyDebit": {
+          "Trans. Count": null,
+          "Local Tender": null
+        },
+        "ONLINETRANSFER-Online Transfer": {
+          "Trans. Count": null,
+          "Local Tender": null
+        },
+        "TNG-Touch'N Go eWallet": {
+          "Trans. Count": null,
+          "Local Tender": null
+        },
+        "VISA-Visa": {
+          "Trans. Count": null,
+          "Local Tender": null
+        },
+        "CV50-RM50 Cash Voucher": {
+          "Trans. Count": null,
+          "Local Tender": null
+        },
+        "Tender": {
+          "Trans. Count": null,
+          "Local Tender": null
+        }
+      },
+      "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active": {
+        "1/2/2026": null,
+        "AMEX-American Express": {
+          "Trans. Count": null,
+          "Local Tender": null
+        },
+        "CASH-Cash": {
+          "Trans. Count": null,
+          "Local Tender": null
+        },
+        "MASTER-Master": {
+          "Trans. Count": null,
+          "Local Tender": null
+        },
+        "MYDEBIT-MyDebit": {
+          "Trans. Count": null,
+          "Local Tender": null
+        },
+        "ONLINETRANSFER-Online Transfer": {
+          "Trans. Count": null,
+          "Local Tender": null
+        },
+        "TNG-Touch'N Go eWallet": {
+          "Trans. Count": null,
+          "Local Tender": null
+        },
+        "VISA-Visa": {
+          "Trans. Count": null,
+          "Local Tender": null
+        },
+        "CV50-RM50 Cash Voucher": {
+          "Trans. Count": null,
+          "Local Tender": null
+        },
+        "Tender": {
+          "Trans. Count": null,
+          "Local Tender": null
+        }
+      },
+      "(A6)": {
+        "1/2/2026": null,
+        "AMEX-American Express": {
+          "Trans. Count": null,
+          "Local Tender": null
+        },
+        "CASH-Cash": {
+          "Trans. Count": null,
+          "Local Tender": null
+        },
+        "MASTER-Master": {
+          "Trans. Count": null,
+          "Local Tender": null
+        },
+        "MYDEBIT-MyDebit": {
+          "Trans. Count": null,
+          "Local Tender": null
+        },
+        "ONLINETRANSFER-Online Transfer": {
+          "Trans. Count": null,
+          "Local Tender": null
+        },
+        "TNG-Touch'N Go eWallet": {
+          "Trans. Count": null,
+          "Local Tender": null
+        },
+        "VISA-Visa": {
+          "Trans. Count": null,
+          "Local Tender": null
+        },
+        "CV50-RM50 Cash Voucher": {
+          "Trans. Count": null,
+          "Local Tender": null
+        },
+        "Tender": {
+          "Trans. Count": null,
+          "Local Tender": null
+        }
+      },
+      "2/2/2026": {
+        "1/2/2026": "2/2/2026",
+        "AMEX-American Express": {
+          "Trans. Count": 1,
+          "Local Tender": 101.2
+        },
+        "CASH-Cash": {
+          "Trans. Count": 4,
+          "Local Tender": 151.4
+        },
+        "MASTER-Master": {
+          "Trans. Count": 3,
+          "Local Tender": 129.8
+        },
+        "MYDEBIT-MyDebit": {
+          "Trans. Count": 1,
+          "Local Tender": 55
+        },
+        "ONLINETRANSFER-Online Transfer": {
+          "Trans. Count": 3,
+          "Local Tender": 650
+        },
+        "TNG-Touch'N Go eWallet": {
+          "Trans. Count": 1,
+          "Local Tender": 19.8
+        },
+        "VISA-Visa": {
+          "Trans. Count": 5,
+          "Local Tender": 436.6
+        },
+        "CV50-RM50 Cash Voucher": {
+          "Trans. Count": 0,
+          "Local Tender": 0
+        },
+        "Tender": {
+          "Trans. Count": 18,
+          "Local Tender": 1543.8000000000002
+        }
+      },
+      "3/2/2026": {
+        "1/2/2026": "3/2/2026",
+        "AMEX-American Express": {
+          "Trans. Count": 1,
+          "Local Tender": 80.3
+        },
+        "CASH-Cash": {
+          "Trans. Count": 3,
+          "Local Tender": 83.5
+        },
+        "MASTER-Master": {
+          "Trans. Count": 7,
+          "Local Tender": 577.5
+        },
+        "MYDEBIT-MyDebit": {
+          "Trans. Count": 0,
+          "Local Tender": 0
+        },
+        "ONLINETRANSFER-Online Transfer": {
+          "Trans. Count": 2,
+          "Local Tender": 175
+        },
+        "TNG-Touch'N Go eWallet": {
+          "Trans. Count": 0,
+          "Local Tender": 0
+        },
+        "VISA-Visa": {
+          "Trans. Count": 5,
+          "Local Tender": 239.65
+        },
+        "CV50-RM50 Cash Voucher": {
+          "Trans. Count": 0,
+          "Local Tender": 0
+        },
+        "Tender": {
+          "Trans. Count": 18,
+          "Local Tender": 1155.95
+        }
+      },
+      "4/2/2026": {
+        "1/2/2026": "4/2/2026",
+        "AMEX-American Express": {
+          "Trans. Count": 0,
+          "Local Tender": 0
+        },
+        "CASH-Cash": {
+          "Trans. Count": 5,
+          "Local Tender": 134.2
+        },
+        "MASTER-Master": {
+          "Trans. Count": 1,
+          "Local Tender": 173.25
+        },
+        "MYDEBIT-MyDebit": {
+          "Trans. Count": 1,
+          "Local Tender": 39.6
+        },
+        "ONLINETRANSFER-Online Transfer": {
+          "Trans. Count": 2,
+          "Local Tender": 150
+        },
+        "TNG-Touch'N Go eWallet": {
+          "Trans. Count": 3,
+          "Local Tender": 294.8
+        },
+        "VISA-Visa": {
+          "Trans. Count": 6,
+          "Local Tender": 439.95
+        },
+        "CV50-RM50 Cash Voucher": {
+          "Trans. Count": 0,
+          "Local Tender": 0
+        },
+        "Tender": {
+          "Trans. Count": 18,
+          "Local Tender": 1231.8
+        }
+      },
+      "5/2/2026": {
+        "1/2/2026": "5/2/2026",
+        "AMEX-American Express": {
+          "Trans. Count": 0,
+          "Local Tender": 0
+        },
+        "CASH-Cash": {
+          "Trans. Count": 5,
+          "Local Tender": 313
+        },
+        "MASTER-Master": {
+          "Trans. Count": 4,
+          "Local Tender": 328.55
+        },
+        "MYDEBIT-MyDebit": {
+          "Trans. Count": 4,
+          "Local Tender": 241.35
+        },
+        "ONLINETRANSFER-Online Transfer": {
+          "Trans. Count": 2,
+          "Local Tender": 100
+        },
+        "TNG-Touch'N Go eWallet": {
+          "Trans. Count": 3,
+          "Local Tender": 97.25
+        },
+        "VISA-Visa": {
+          "Trans. Count": 10,
+          "Local Tender": 1509.9
+        },
+        "CV50-RM50 Cash Voucher": {
+          "Trans. Count": 0,
+          "Local Tender": 0
+        },
+        "Tender": {
+          "Trans. Count": 28,
+          "Local Tender": 2590.05
+        }
+      },
+      "6/2/2026": {
+        "1/2/2026": "6/2/2026",
+        "AMEX-American Express": {
+          "Trans. Count": 1,
+          "Local Tender": 112.2
+        },
+        "CASH-Cash": {
+          "Trans. Count": 3,
+          "Local Tender": 100.1
+        },
+        "MASTER-Master": {
+          "Trans. Count": 6,
+          "Local Tender": 415
+        },
+        "MYDEBIT-MyDebit": {
+          "Trans. Count": 1,
+          "Local Tender": 118.8
+        },
+        "ONLINETRANSFER-Online Transfer": {
+          "Trans. Count": 2,
+          "Local Tender": 325
+        },
+        "TNG-Touch'N Go eWallet": {
+          "Trans. Count": 5,
+          "Local Tender": 277.2
+        },
+        "VISA-Visa": {
+          "Trans. Count": 7,
+          "Local Tender": 802.9
+        },
+        "CV50-RM50 Cash Voucher": {
+          "Trans. Count": 0,
+          "Local Tender": 0
+        },
+        "Tender": {
+          "Trans. Count": 25,
+          "Local Tender": 2151.2
+        }
+      },
+      "7/2/2026": {
+        "1/2/2026": "7/2/2026",
+        "AMEX-American Express": {
+          "Trans. Count": 0,
+          "Local Tender": 0
+        },
+        "CASH-Cash": {
+          "Trans. Count": 7,
+          "Local Tender": 598.25
+        },
+        "MASTER-Master": {
+          "Trans. Count": 3,
+          "Local Tender": 94.6
+        },
+        "MYDEBIT-MyDebit": {
+          "Trans. Count": 3,
+          "Local Tender": 357.7
+        },
+        "ONLINETRANSFER-Online Transfer": {
+          "Trans. Count": 1,
+          "Local Tender": 50
+        },
+        "TNG-Touch'N Go eWallet": {
+          "Trans. Count": 3,
+          "Local Tender": 193.5
+        },
+        "VISA-Visa": {
+          "Trans. Count": 8,
+          "Local Tender": 621.1
+        },
+        "CV50-RM50 Cash Voucher": {
+          "Trans. Count": 1,
+          "Local Tender": 200
+        },
+        "Tender": {
+          "Trans. Count": 26,
+          "Local Tender": 2115.15
+        }
+      },
+      "8/2/2026": {
+        "1/2/2026": "8/2/2026",
+        "AMEX-American Express": {
+          "Trans. Count": 3,
+          "Local Tender": 112.1
+        },
+        "CASH-Cash": {
+          "Trans. Count": 3,
+          "Local Tender": 221.1
+        },
+        "MASTER-Master": {
+          "Trans. Count": 6,
+          "Local Tender": 455.8
+        },
+        "MYDEBIT-MyDebit": {
+          "Trans. Count": 2,
+          "Local Tender": 100
+        },
+        "ONLINETRANSFER-Online Transfer": {
+          "Trans. Count": 3,
+          "Local Tender": 285
+        },
+        "TNG-Touch'N Go eWallet": {
+          "Trans. Count": 3,
+          "Local Tender": 112.2
+        },
+        "VISA-Visa": {
+          "Trans. Count": 11,
+          "Local Tender": 825.8
+        },
+        "CV50-RM50 Cash Voucher": {
+          "Trans. Count": 2,
+          "Local Tender": 250
+        },
+        "Tender": {
+          "Trans. Count": 33,
+          "Local Tender": 2362
+        }
+      },
+      "9/2/2026": {
+        "1/2/2026": "9/2/2026",
+        "AMEX-American Express": {
+          "Trans. Count": 1,
+          "Local Tender": 120
+        },
+        "CASH-Cash": {
+          "Trans. Count": 1,
+          "Local Tender": 16
+        },
+        "MASTER-Master": {
+          "Trans. Count": 5,
+          "Local Tender": 1016.9
+        },
+        "MYDEBIT-MyDebit": {
+          "Trans. Count": 2,
+          "Local Tender": 660.1
+        },
+        "ONLINETRANSFER-Online Transfer": {
+          "Trans. Count": 2,
+          "Local Tender": 150
+        },
+        "TNG-Touch'N Go eWallet": {
+          "Trans. Count": 5,
+          "Local Tender": 158.5
+        },
+        "VISA-Visa": {
+          "Trans. Count": 14,
+          "Local Tender": 1107.6
+        },
+        "CV50-RM50 Cash Voucher": {
+          "Trans. Count": 0,
+          "Local Tender": 0
+        },
+        "Tender": {
+          "Trans. Count": 30,
+          "Local Tender": 3229.1
+        }
+      },
+      "10/2/2026": {
+        "1/2/2026": "10/2/2026",
+        "AMEX-American Express": {
+          "Trans. Count": 0,
+          "Local Tender": 0
+        },
+        "CASH-Cash": {
+          "Trans. Count": 3,
+          "Local Tender": 87.6
+        },
+        "MASTER-Master": {
+          "Trans. Count": 6,
+          "Local Tender": 701.8
+        },
+        "MYDEBIT-MyDebit": {
+          "Trans. Count": 3,
+          "Local Tender": 435
+        },
+        "ONLINETRANSFER-Online Transfer": {
+          "Trans. Count": 3,
+          "Local Tender": 1093.4
+        },
+        "TNG-Touch'N Go eWallet": {
+          "Trans. Count": 2,
+          "Local Tender": 103.4
+        },
+        "VISA-Visa": {
+          "Trans. Count": 6,
+          "Local Tender": 456.7
+        },
+        "CV50-RM50 Cash Voucher": {
+          "Trans. Count": 0,
+          "Local Tender": 0
+        },
+        "Tender": {
+          "Trans. Count": 23,
+          "Local Tender": 2877.9
+        }
+      },
+      "11/2/2026": {
+        "1/2/2026": "11/2/2026",
+        "AMEX-American Express": {
+          "Trans. Count": 0,
+          "Local Tender": 0
+        },
+        "CASH-Cash": {
+          "Trans. Count": 9,
+          "Local Tender": 413
+        },
+        "MASTER-Master": {
+          "Trans. Count": 5,
+          "Local Tender": 349.5
+        },
+        "MYDEBIT-MyDebit": {
+          "Trans. Count": 5,
+          "Local Tender": 446.5
+        },
+        "ONLINETRANSFER-Online Transfer": {
+          "Trans. Count": 3,
+          "Local Tender": 300
+        },
+        "TNG-Touch'N Go eWallet": {
+          "Trans. Count": 2,
+          "Local Tender": 72.6
+        },
+        "VISA-Visa": {
+          "Trans. Count": 9,
+          "Local Tender": 552.2
+        },
+        "CV50-RM50 Cash Voucher": {
+          "Trans. Count": 1,
+          "Local Tender": 50
+        },
+        "Tender": {
+          "Trans. Count": 34,
+          "Local Tender": 2183.8
+        }
+      },
+      "12/2/2026": {
+        "1/2/2026": "12/2/2026",
+        "AMEX-American Express": {
+          "Trans. Count": 0,
+          "Local Tender": 0
+        },
+        "CASH-Cash": {
+          "Trans. Count": 0,
+          "Local Tender": 0
+        },
+        "MASTER-Master": {
+          "Trans. Count": 4,
+          "Local Tender": 417.4
+        },
+        "MYDEBIT-MyDebit": {
+          "Trans. Count": 4,
+          "Local Tender": 264
+        },
+        "ONLINETRANSFER-Online Transfer": {
+          "Trans. Count": 1,
+          "Local Tender": 300
+        },
+        "TNG-Touch'N Go eWallet": {
+          "Trans. Count": 8,
+          "Local Tender": 543.9
+        },
+        "VISA-Visa": {
+          "Trans. Count": 5,
+          "Local Tender": 728.2
+        },
+        "CV50-RM50 Cash Voucher": {
+          "Trans. Count": 1,
+          "Local Tender": 50
+        },
+        "Tender": {
+          "Trans. Count": 23,
+          "Local Tender": 2303.5
+        }
+      },
+      "13/2/2026": {
+        "1/2/2026": "13/2/2026",
+        "AMEX-American Express": {
+          "Trans. Count": 0,
+          "Local Tender": 0
+        },
+        "CASH-Cash": {
+          "Trans. Count": 2,
+          "Local Tender": 65.8
+        },
+        "MASTER-Master": {
+          "Trans. Count": 3,
+          "Local Tender": 173.6
+        },
+        "MYDEBIT-MyDebit": {
+          "Trans. Count": 1,
+          "Local Tender": 72.6
+        },
+        "ONLINETRANSFER-Online Transfer": {
+          "Trans. Count": 2,
+          "Local Tender": 650
+        },
+        "TNG-Touch'N Go eWallet": {
+          "Trans. Count": 6,
+          "Local Tender": 309.6
+        },
+        "VISA-Visa": {
+          "Trans. Count": 10,
+          "Local Tender": 1385
+        },
+        "CV50-RM50 Cash Voucher": {
+          "Trans. Count": 3,
+          "Local Tender": 138
+        },
+        "Tender": {
+          "Trans. Count": 27,
+          "Local Tender": 2794.6
+        }
+      },
+      "14/2/2026": {
+        "1/2/2026": "14/2/2026",
+        "AMEX-American Express": {
+          "Trans. Count": 2,
+          "Local Tender": 196.2
+        },
+        "CASH-Cash": {
+          "Trans. Count": 6,
+          "Local Tender": 375.9
+        },
+        "MASTER-Master": {
+          "Trans. Count": 2,
+          "Local Tender": 94.6
+        },
+        "MYDEBIT-MyDebit": {
+          "Trans. Count": 7,
+          "Local Tender": 777.8
+        },
+        "ONLINETRANSFER-Online Transfer": {
+          "Trans. Count": 3,
+          "Local Tender": 325
+        },
+        "TNG-Touch'N Go eWallet": {
+          "Trans. Count": 5,
+          "Local Tender": 116.2
+        },
+        "VISA-Visa": {
+          "Trans. Count": 12,
+          "Local Tender": 1076.5
+        },
+        "CV50-RM50 Cash Voucher": {
+          "Trans. Count": 3,
+          "Local Tender": 399
+        },
+        "Tender": {
+          "Trans. Count": 40,
+          "Local Tender": 3361.2
+        }
+      },
+      "15/2/2026": {
+        "1/2/2026": "15/2/2026",
+        "AMEX-American Express": {
+          "Trans. Count": 1,
+          "Local Tender": 72.6
+        },
+        "CASH-Cash": {
+          "Trans. Count": 7,
+          "Local Tender": 614.3
+        },
+        "MASTER-Master": {
+          "Trans. Count": 5,
+          "Local Tender": 669.7
+        },
+        "MYDEBIT-MyDebit": {
+          "Trans. Count": 3,
+          "Local Tender": 145.2
+        },
+        "ONLINETRANSFER-Online Transfer": {
+          "Trans. Count": 2,
+          "Local Tender": 550
+        },
+        "TNG-Touch'N Go eWallet": {
+          "Trans. Count": 6,
+          "Local Tender": 265.8
+        },
+        "VISA-Visa": {
+          "Trans. Count": 6,
+          "Local Tender": 378.4
+        },
+        "CV50-RM50 Cash Voucher": {
+          "Trans. Count": 1,
+          "Local Tender": 48
+        },
+        "Tender": {
+          "Trans. Count": 31,
+          "Local Tender": 2744.0000000000005
+        }
+      },
+      "16/2/2026": {
+        "1/2/2026": "16/2/2026",
+        "AMEX-American Express": {
+          "Trans. Count": 0,
+          "Local Tender": 0
+        },
+        "CASH-Cash": {
+          "Trans. Count": 4,
+          "Local Tender": 289.3
+        },
+        "MASTER-Master": {
+          "Trans. Count": 4,
+          "Local Tender": 338.8
+        },
+        "MYDEBIT-MyDebit": {
+          "Trans. Count": 7,
+          "Local Tender": 437.1
+        },
+        "ONLINETRANSFER-Online Transfer": {
+          "Trans. Count": 1,
+          "Local Tender": 100
+        },
+        "TNG-Touch'N Go eWallet": {
+          "Trans. Count": 2,
+          "Local Tender": 91.8
+        },
+        "VISA-Visa": {
+          "Trans. Count": 7,
+          "Local Tender": 371.4
+        },
+        "CV50-RM50 Cash Voucher": {
+          "Trans. Count": 0,
+          "Local Tender": 0
+        },
+        "Tender": {
+          "Trans. Count": 25,
+          "Local Tender": 1628.4
+        }
+      },
+      "17/2/2026": {
+        "1/2/2026": "17/2/2026",
+        "AMEX-American Express": {
+          "Trans. Count": 1,
+          "Local Tender": 50.6
+        },
+        "CASH-Cash": {
+          "Trans. Count": 6,
+          "Local Tender": 487.4
+        },
+        "MASTER-Master": {
+          "Trans. Count": 1,
+          "Local Tender": 34.1
+        },
+        "MYDEBIT-MyDebit": {
+          "Trans. Count": 7,
+          "Local Tender": 526.2
+        },
+        "ONLINETRANSFER-Online Transfer": {
+          "Trans. Count": 3,
+          "Local Tender": 1025
+        },
+        "TNG-Touch'N Go eWallet": {
+          "Trans. Count": 2,
+          "Local Tender": 128.7
+        },
+        "VISA-Visa": {
+          "Trans. Count": 9,
+          "Local Tender": 771.3
+        },
+        "CV50-RM50 Cash Voucher": {
+          "Trans. Count": 1,
+          "Local Tender": 300
+        },
+        "Tender": {
+          "Trans. Count": 30,
+          "Local Tender": 3323.3
+        }
+      },
+      "18/2/2026": {
+        "1/2/2026": "18/2/2026",
+        "AMEX-American Express": {
+          "Trans. Count": 1,
+          "Local Tender": 30.8
+        },
+        "CASH-Cash": {
+          "Trans. Count": 4,
+          "Local Tender": 190.3
+        },
+        "MASTER-Master": {
+          "Trans. Count": 10,
+          "Local Tender": 884
+        },
+        "MYDEBIT-MyDebit": {
+          "Trans. Count": 3,
+          "Local Tender": 222.1
+        },
+        "ONLINETRANSFER-Online Transfer": {
+          "Trans. Count": 3,
+          "Local Tender": 525
+        },
+        "TNG-Touch'N Go eWallet": {
+          "Trans. Count": 2,
+          "Local Tender": 141.8
+        },
+        "VISA-Visa": {
+          "Trans. Count": 11,
+          "Local Tender": 729.5
+        },
+        "CV50-RM50 Cash Voucher": {
+          "Trans. Count": 1,
+          "Local Tender": 100
+        },
+        "Tender": {
+          "Trans. Count": 35,
+          "Local Tender": 2823.5
+        }
+      },
+      "19/2/2026": {
+        "1/2/2026": "19/2/2026",
+        "AMEX-American Express": {
+          "Trans. Count": 0,
+          "Local Tender": 0
+        },
+        "CASH-Cash": {
+          "Trans. Count": 8,
+          "Local Tender": 710.7
+        },
+        "MASTER-Master": {
+          "Trans. Count": 4,
+          "Local Tender": 276.1
+        },
+        "MYDEBIT-MyDebit": {
+          "Trans. Count": 2,
+          "Local Tender": 61.6
+        },
+        "ONLINETRANSFER-Online Transfer": {
+          "Trans. Count": 4,
+          "Local Tender": 650
+        },
+        "TNG-Touch'N Go eWallet": {
+          "Trans. Count": 3,
+          "Local Tender": 1295
+        },
+        "VISA-Visa": {
+          "Trans. Count": 4,
+          "Local Tender": 462.5
+        },
+        "CV50-RM50 Cash Voucher": {
+          "Trans. Count": 0,
+          "Local Tender": 0
+        },
+        "Tender": {
+          "Trans. Count": 25,
+          "Local Tender": 3455.9
+        }
+      },
+      "20/2/2026": {
+        "1/2/2026": "20/2/2026",
+        "AMEX-American Express": {
+          "Trans. Count": 0,
+          "Local Tender": 0
+        },
+        "CASH-Cash": {
+          "Trans. Count": 2,
+          "Local Tender": 38
+        },
+        "MASTER-Master": {
+          "Trans. Count": 5,
+          "Local Tender": 339.6
+        },
+        "MYDEBIT-MyDebit": {
+          "Trans. Count": 2,
+          "Local Tender": 114.4
+        },
+        "ONLINETRANSFER-Online Transfer": {
+          "Trans. Count": 3,
+          "Local Tender": 725
+        },
+        "TNG-Touch'N Go eWallet": {
+          "Trans. Count": 2,
+          "Local Tender": 58
+        },
+        "VISA-Visa": {
+          "Trans. Count": 8,
+          "Local Tender": 707.6
+        },
+        "CV50-RM50 Cash Voucher": {
+          "Trans. Count": 0,
+          "Local Tender": 0
+        },
+        "Tender": {
+          "Trans. Count": 22,
+          "Local Tender": 1982.6
+        }
+      },
+      "21/2/2026": {
+        "1/2/2026": "21/2/2026",
+        "AMEX-American Express": {
+          "Trans. Count": 0,
+          "Local Tender": 0
+        },
+        "CASH-Cash": {
+          "Trans. Count": 5,
+          "Local Tender": 1234.2
+        },
+        "MASTER-Master": {
+          "Trans. Count": 3,
+          "Local Tender": 387.1
+        },
+        "MYDEBIT-MyDebit": {
+          "Trans. Count": 1,
+          "Local Tender": 41.8
+        },
+        "ONLINETRANSFER-Online Transfer": {
+          "Trans. Count": 3,
+          "Local Tender": 950
+        },
+        "TNG-Touch'N Go eWallet": {
+          "Trans. Count": 0,
+          "Local Tender": 0
+        },
+        "VISA-Visa": {
+          "Trans. Count": 5,
+          "Local Tender": 339.9
+        },
+        "CV50-RM50 Cash Voucher": {
+          "Trans. Count": 0,
+          "Local Tender": 0
+        },
+        "Tender": {
+          "Trans. Count": 17,
+          "Local Tender": 2953.0000000000005
+        }
+      },
+      "22/2/2026": {
+        "1/2/2026": "22/2/2026",
+        "AMEX-American Express": {
+          "Trans. Count": 0,
+          "Local Tender": 0
+        },
+        "CASH-Cash": {
+          "Trans. Count": 3,
+          "Local Tender": 248.6
+        },
+        "MASTER-Master": {
+          "Trans. Count": 3,
+          "Local Tender": 245.4
+        },
+        "MYDEBIT-MyDebit": {
+          "Trans. Count": 4,
+          "Local Tender": 129.4
+        },
+        "ONLINETRANSFER-Online Transfer": {
+          "Trans. Count": 3,
+          "Local Tender": 450
+        },
+        "TNG-Touch'N Go eWallet": {
+          "Trans. Count": 4,
+          "Local Tender": 202.6
+        },
+        "VISA-Visa": {
+          "Trans. Count": 7,
+          "Local Tender": 1069.2
+        },
+        "CV50-RM50 Cash Voucher": {
+          "Trans. Count": 0,
+          "Local Tender": 0
+        },
+        "Tender": {
+          "Trans. Count": 24,
+          "Local Tender": 2345.2
+        }
+      },
+      "23/2/2026": {
+        "1/2/2026": "23/2/2026",
+        "AMEX-American Express": {
+          "Trans. Count": 0,
+          "Local Tender": 0
+        },
+        "CASH-Cash": {
+          "Trans. Count": 4,
+          "Local Tender": 176.6
+        },
+        "MASTER-Master": {
+          "Trans. Count": 4,
+          "Local Tender": 244.7
+        },
+        "MYDEBIT-MyDebit": {
+          "Trans. Count": 2,
+          "Local Tender": 63.8
+        },
+        "ONLINETRANSFER-Online Transfer": {
+          "Trans. Count": 1,
+          "Local Tender": 150
+        },
+        "TNG-Touch'N Go eWallet": {
+          "Trans. Count": 3,
+          "Local Tender": 83.6
+        },
+        "VISA-Visa": {
+          "Trans. Count": 4,
+          "Local Tender": 157
+        },
+        "CV50-RM50 Cash Voucher": {
+          "Trans. Count": 1,
+          "Local Tender": 50
+        },
+        "Tender": {
+          "Trans. Count": 19,
+          "Local Tender": 925.6999999999999
+        }
+      },
+      "24/2/2026": {
+        "1/2/2026": "24/2/2026",
+        "AMEX-American Express": {
+          "Trans. Count": 0,
+          "Local Tender": 0
+        },
+        "CASH-Cash": {
+          "Trans. Count": 4,
+          "Local Tender": 497.9
+        },
+        "MASTER-Master": {
+          "Trans. Count": 3,
+          "Local Tender": 251
+        },
+        "MYDEBIT-MyDebit": {
+          "Trans. Count": 4,
+          "Local Tender": 167.2
+        },
+        "ONLINETRANSFER-Online Transfer": {
+          "Trans. Count": 4,
+          "Local Tender": 1430.8
+        },
+        "TNG-Touch'N Go eWallet": {
+          "Trans. Count": 3,
+          "Local Tender": 522.5
+        },
+        "VISA-Visa": {
+          "Trans. Count": 6,
+          "Local Tender": 205.7
+        },
+        "CV50-RM50 Cash Voucher": {
+          "Trans. Count": 1,
+          "Local Tender": 50
+        },
+        "Tender": {
+          "Trans. Count": 25,
+          "Local Tender": 3125.0999999999995
+        }
+      },
+      "25/2/2026": {
+        "1/2/2026": "25/2/2026",
+        "AMEX-American Express": {
+          "Trans. Count": 0,
+          "Local Tender": 0
+        },
+        "CASH-Cash": {
+          "Trans. Count": 4,
+          "Local Tender": 588.8
+        },
+        "MASTER-Master": {
+          "Trans. Count": 3,
+          "Local Tender": 129.8
+        },
+        "MYDEBIT-MyDebit": {
+          "Trans. Count": 1,
+          "Local Tender": 53.4
+        },
+        "ONLINETRANSFER-Online Transfer": {
+          "Trans. Count": 1,
+          "Local Tender": 50
+        },
+        "TNG-Touch'N Go eWallet": {
+          "Trans. Count": 2,
+          "Local Tender": 80.3
+        },
+        "VISA-Visa": {
+          "Trans. Count": 5,
+          "Local Tender": 378.9
+        },
+        "CV50-RM50 Cash Voucher": {
+          "Trans. Count": 1,
+          "Local Tender": 50
+        },
+        "Tender": {
+          "Trans. Count": 17,
+          "Local Tender": 1331.1999999999998
+        }
+      },
+      "26/2/2026": {
+        "1/2/2026": "26/2/2026",
+        "AMEX-American Express": {
+          "Trans. Count": 4,
+          "Local Tender": 273.8
+        },
+        "CASH-Cash": {
+          "Trans. Count": 6,
+          "Local Tender": 344.8
+        },
+        "MASTER-Master": {
+          "Trans. Count": 2,
+          "Local Tender": 100.1
+        },
+        "MYDEBIT-MyDebit": {
+          "Trans. Count": 2,
+          "Local Tender": 123.2
+        },
+        "ONLINETRANSFER-Online Transfer": {
+          "Trans. Count": 2,
+          "Local Tender": 175
+        },
+        "TNG-Touch'N Go eWallet": {
+          "Trans. Count": 2,
+          "Local Tender": 72.6
+        },
+        "VISA-Visa": {
+          "Trans. Count": 6,
+          "Local Tender": 806.3
+        },
+        "CV50-RM50 Cash Voucher": {
+          "Trans. Count": 1,
+          "Local Tender": 300
+        },
+        "Tender": {
+          "Trans. Count": 25,
+          "Local Tender": 2195.8
+        }
+      },
+      "27/2/2026": {
+        "1/2/2026": "27/2/2026",
+        "AMEX-American Express": {
+          "Trans. Count": 2,
+          "Local Tender": 150.6
+        },
+        "CASH-Cash": {
+          "Trans. Count": 3,
+          "Local Tender": 109.7
+        },
+        "MASTER-Master": {
+          "Trans. Count": 5,
+          "Local Tender": 355.8
+        },
+        "MYDEBIT-MyDebit": {
+          "Trans. Count": 1,
+          "Local Tender": 22
+        },
+        "ONLINETRANSFER-Online Transfer": {
+          "Trans. Count": 0,
+          "Local Tender": 0
+        },
+        "TNG-Touch'N Go eWallet": {
+          "Trans. Count": 2,
+          "Local Tender": 59.8
+        },
+        "VISA-Visa": {
+          "Trans. Count": 1,
+          "Local Tender": 92.4
+        },
+        "CV50-RM50 Cash Voucher": {
+          "Trans. Count": 1,
+          "Local Tender": 50
+        },
+        "Tender": {
+          "Trans. Count": 15,
+          "Local Tender": 840.3
+        }
+      },
+      "28/2/2026": {
+        "1/2/2026": "28/2/2026",
+        "AMEX-American Express": {
+          "Trans. Count": 1,
+          "Local Tender": 61.6
+        },
+        "CASH-Cash": {
+          "Trans. Count": 5,
+          "Local Tender": 266.8
+        },
+        "MASTER-Master": {
+          "Trans. Count": 4,
+          "Local Tender": 429
+        },
+        "MYDEBIT-MyDebit": {
+          "Trans. Count": 2,
+          "Local Tender": 113
+        },
+        "ONLINETRANSFER-Online Transfer": {
+          "Trans. Count": 3,
+          "Local Tender": 475
+        },
+        "TNG-Touch'N Go eWallet": {
+          "Trans. Count": 3,
+          "Local Tender": 136.4
+        },
+        "VISA-Visa": {
+          "Trans. Count": 3,
+          "Local Tender": 222.2
+        },
+        "CV50-RM50 Cash Voucher": {
+          "Trans. Count": 1,
+          "Local Tender": 100
+        },
+        "Tender": {
+          "Trans. Count": 22,
+          "Local Tender": 1804.0000000000002
+        }
+      },
+      "Business Dates": {
+        "1/2/2026": null,
+        "AMEX-American Express": {
+          "Trans. Count": 20,
+          "Local Tender": 1478.5999999999997
+        },
+        "CASH-Cash": {
+          "Trans. Count": 121,
+          "Local Tender": 8637.449999999999
+        },
+        "MASTER-Master": {
+          "Trans. Count": 117,
+          "Local Tender": 10290.7
+        },
+        "MYDEBIT-MyDebit": {
+          "Trans. Count": 77,
+          "Local Tender": 5895.249999999999
+        },
+        "ONLINETRANSFER-Online Transfer": {
+          "Trans. Count": 64,
+          "Local Tender": 12234.199999999999
+        },
+        "TNG-Touch'N Go eWallet": {
+          "Trans. Count": 83,
+          "Local Tender": 5557.850000000001
+        },
+        "VISA-Visa": {
+          "Trans. Count": 203,
+          "Local Tender": 17703.100000000002
+        },
+        "CV50-RM50 Cash Voucher": {
+          "Trans. Count": 20,
+          "Local Tender": 2135
+        },
+        "Tender": {
+          "Trans. Count": 705,
+          "Local Tender": 63932.150000000016
+        }
+      },
+      "(uncaptured cells)": {
+        "Business Dates": {
+          "col_C": 1,
+          "col_D": 116.6,
+          "col_E": 5,
+          "col_F": 280.2,
+          "col_G": 6,
+          "col_H": 677.2,
+          "col_I": 2,
+          "col_J": 106.4,
+          "col_K": 2,
+          "col_L": 425,
+          "col_M": 1,
+          "col_N": 120,
+          "col_O": 13,
+          "col_P": 828.7,
+          "col_Q": 0,
+          "col_R": 0,
+          "col_S": 30,
+          "col_T": 2554.1000000000004
+        }
+      }
+    }
+  }
+}

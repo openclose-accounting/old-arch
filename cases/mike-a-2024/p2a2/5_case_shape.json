@@ -1,0 +1,73 @@
+{
+  "case_id": "mike-a-2024",
+  "files": {
+    "mike-a.xlsx": {
+      "Income": {
+        "REAL ESTATE 1099": null,
+        "RENTAL INCOME": null,
+        "(uncaptured cells)": {
+          "YEAR": {
+            "col_B": null
+          },
+          "TOTAL": {
+            "col_D": null
+          }
+        }
+      },
+      "Expenses": {
+        "RENTAL PROPERTY EXPENSES": {
+          "Amount": null,
+          "col_D": null
+        },
+        "Internet and TV": {
+          "Amount": null,
+          "col_D": null
+        },
+        "Water, Sewer, Garbage": {
+          "Amount": null,
+          "col_D": null
+        },
+        "Idaho Power": {
+          "Amount": null,
+          "col_D": null
+        },
+        "Intermountain Gas": {
+          "Amount": null,
+          "col_D": null
+        },
+        "Lawn Maint": {
+          "Amount": null,
+          "col_D": null
+        },
+        "Cleaning": {
+          "Amount": null,
+          "col_D": null
+        },
+        "Other Maint": {
+          "Amount": null,
+          "col_D": null
+        },
+        "Irrigation": {
+          "Amount": null,
+          "col_D": null
+        },
+        "Supplies": {
+          "Amount": null,
+          "col_D": null
+        },
+        "Homeowners Insurance": {
+          "Amount": null,
+          "col_D": null
+        },
+        "Property Taxes": {
+          "Amount": null,
+          "col_D": null
+        },
+        "TOTAL RENTAL PROPERTY EXPENSES": {
+          "Amount": null,
+          "col_D": null
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,514 @@
+{
+  "records": [
+    {
+      "transaction_id": "68b7a596",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Income",
+      "source_infile_path": "REAL ESTATE 1099",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": null
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": 31530,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "f6165fb8",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Income",
+      "source_infile_path": "RENTAL INCOME",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": null
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": 25163.22,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "287c6ca1",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Income",
+      "source_infile_path": "(uncaptured cells).YEAR.col_B",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": null
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": 2024,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "7e2f1fcb",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Income",
+      "source_infile_path": "(uncaptured cells).TOTAL.col_D",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": null
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": 93093.62,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "66b3d8c2",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "RENTAL PROPERTY EXPENSES.Amount",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": null
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": null,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "0d7e47e8",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "RENTAL PROPERTY EXPENSES.col_D",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": null
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": null,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "9759ab92",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Internet and TV.Amount",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": null
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": 2234.77,
+      "value_formatted": "2,234.77",
+      "source_cell": "C3",
+      "number_format": null
+    },
+    {
+      "transaction_id": "d2005584",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Internet and TV.col_D",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": null
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": null,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "b676faed",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Water, Sewer, Garbage.Amount",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": null
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": 652.18,
+      "value_formatted": "652.18",
+      "source_cell": "C4",
+      "number_format": null
+    },
+    {
+      "transaction_id": "45d38a90",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Water, Sewer, Garbage.col_D",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": null
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": null,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "e8126a54",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Idaho Power.Amount",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": null
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": 843.38,
+      "value_formatted": "843.38",
+      "source_cell": "C5",
+      "number_format": null
+    },
+    {
+      "transaction_id": "fb98524b",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Idaho Power.col_D",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": null
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": null,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "ad710054",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Intermountain Gas.Amount",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": null
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": 351.61,
+      "value_formatted": "351.61",
+      "source_cell": "C6",
+      "number_format": null
+    },
+    {
+      "transaction_id": "5b525627",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Intermountain Gas.col_D",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": null
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": null,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "02a3702b",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Lawn Maint.Amount",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": null
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": 70,
+      "value_formatted": "70.00",
+      "source_cell": "C7",
+      "number_format": null
+    },
+    {
+      "transaction_id": "a2cccff4",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Lawn Maint.col_D",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": null
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": null,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "cace2bd2",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Cleaning.Amount",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": null
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": 545,
+      "value_formatted": "545.00",
+      "source_cell": "C8",
+      "number_format": null
+    },
+    {
+      "transaction_id": "f046ee3d",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Cleaning.col_D",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": null
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": null,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "0d8d69b2",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Other Maint.Amount",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": null
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": 337,
+      "value_formatted": "337.00",
+      "source_cell": "C9",
+      "number_format": null
+    },
+    {
+      "transaction_id": "7d596375",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Other Maint.col_D",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": null
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": null,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "dd8aa8bb",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Irrigation.Amount",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": null
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": 45,
+      "value_formatted": "45.00",
+      "source_cell": "C10",
+      "number_format": null
+    },
+    {
+      "transaction_id": "3ec63a79",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Irrigation.col_D",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": null
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": null,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "972fd865",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Supplies.Amount",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": null
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": 337,
+      "value_formatted": "337.00",
+      "source_cell": "C11",
+      "number_format": null
+    },
+    {
+      "transaction_id": "7603732f",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Supplies.col_D",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": null
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": null,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "b0d22525",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Homeowners Insurance.Amount",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": null
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": 608,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "3ebca288",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Homeowners Insurance.col_D",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": null
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": null,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "840f75ee",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Property Taxes.Amount",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": null
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": 1769,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "b892919b",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "Property Taxes.col_D",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": null
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": null,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "105ca1d5",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "TOTAL RENTAL PROPERTY EXPENSES.Amount",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": null
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": null,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "f7974f99",
+      "source_file_name": "mike-a.xlsx",
+      "source_tab": "Expenses",
+      "source_infile_path": "TOTAL RENTAL PROPERTY EXPENSES.col_D",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": null
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": 9519.94,
+      "value_formatted": "$9,519.94",
+      "source_cell": "D14",
+      "number_format": null
+    }
+  ]
+}

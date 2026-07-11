@@ -1,0 +1,17 @@
+{
+  "case_id": "chua-a-2026-02",
+  "client_id": "chua-a",
+  "entity_type": "sdn_bhd",
+  "country": "Malaysia",
+  "period": { "start": "2026-02-01", "end": "2026-02-28" },
+  "mode": "accounting",
+  "registry_version": "acct-1.0",
+  "files": [
+    { "file": "chua-a-Sales-Summary-Feb'26.xlsx",              "outlet": "PAV" },
+    { "file": "chua-a-Sales-Payment-Analysis-Feb'26.xlsx",     "outlet": "PAV" },
+    { "file": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",  "outlet": "PAV" },
+    { "file": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx", "outlet": null }
+  ],
+  "client_notes": [],
+  "user_notes": []
+}

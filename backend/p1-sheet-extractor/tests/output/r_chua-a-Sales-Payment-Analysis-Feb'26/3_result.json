@@ -1,0 +1,3112 @@
+{
+  "file": "chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+  "path": "/Users/shannon.chu/Code/tax/input/chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+  "backend": "openai",
+  "created_at": "2026-07-11T21:11:54",
+  "phase": "3_result",
+  "log": [
+    "[21:11:49] (+  0.0s) [start] chua-a-Sales-Payment-Analysis-Feb'26.xlsx  (backend=openai)",
+    "[21:11:49] (+  0.0s) [Part 1] fidelity read (dual-pass openpyxl)\u2026",
+    "[21:11:49] (+  0.0s) [Part 1] read 1 sheet(s): Sheet1",
+    "[21:11:49] (+  0.0s) [Part 2] Sheet1: full-sheet snapshot (585 cells)",
+    "[21:11:49] (+  0.0s) [Part 2] Sheet1: relationship schema via 'openai' backend\u2026",
+    "[21:11:54] (+  4.9s) [Part 2] Sheet1: mapped 1 table(s)",
+    "[21:11:54] (+  4.9s) [Part 3] Sheet1: executing schema (copy + verify)\u2026",
+    "[21:11:54] (+  4.9s) [Part 3] Sheet1: done \u2014 32 row(s), 7 warning(s)",
+    "[21:11:54] (+  4.9s) [Part 4] projecting clean output\u2026",
+    "[21:11:54] (+  4.9s) [done] saved tests/output/r_chua-a-Sales-Payment-Analysis-Feb'26/ (phase files + llm i/o)"
+  ],
+  "sheets": [
+    {
+      "sheet": "Sheet1",
+      "status": "ok",
+      "tables": [
+        {
+          "table_title": null,
+          "ind_var_label": "Business Dates",
+          "rows": [
+            {
+              "key": "Printed On: 30/3/2026 2:08 PM",
+              "values": {},
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "A4"
+              }
+            },
+            {
+              "key": "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active",
+              "values": {},
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "A5"
+              }
+            },
+            {
+              "key": "",
+              "values": {},
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "A6"
+              }
+            },
+            {
+              "key": "2/2/2026",
+              "values": {
+                "1/2/2026": {
+                  "value": "2/2/2026",
+                  "value_formatted": "2/2/2026",
+                  "source_cell": "B11"
+                },
+                "AMEX-American Express > Trans. Count": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "C11"
+                },
+                "AMEX-American Express > Local Tender": {
+                  "value": 101.2,
+                  "value_formatted": "101",
+                  "source_cell": "D11"
+                },
+                "CASH-Cash > Trans. Count": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "E11"
+                },
+                "CASH-Cash > Local Tender": {
+                  "value": 151.4,
+                  "value_formatted": "151",
+                  "source_cell": "F11"
+                },
+                "MASTER-Master > Trans. Count": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "G11"
+                },
+                "MASTER-Master > Local Tender": {
+                  "value": 129.8,
+                  "value_formatted": "130",
+                  "source_cell": "H11"
+                },
+                "MYDEBIT-MyDebit > Trans. Count": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "I11"
+                },
+                "MYDEBIT-MyDebit > Local Tender": {
+                  "value": 55,
+                  "value_formatted": "55",
+                  "source_cell": "J11"
+                },
+                "ONLINETRANSFER-Online Transfer > Trans. Count": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "K11"
+                },
+                "ONLINETRANSFER-Online Transfer > Local Tender": {
+                  "value": 650,
+                  "value_formatted": "650",
+                  "source_cell": "L11"
+                },
+                "TNG-Touch'N Go eWallet > Trans. Count": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "M11"
+                },
+                "TNG-Touch'N Go eWallet > Local Tender": {
+                  "value": 19.8,
+                  "value_formatted": "20",
+                  "source_cell": "N11"
+                },
+                "VISA-Visa > Trans. Count": {
+                  "value": 5,
+                  "value_formatted": "5",
+                  "source_cell": "O11"
+                },
+                "VISA-Visa > Local Tender": {
+                  "value": 436.6,
+                  "value_formatted": "437",
+                  "source_cell": "P11"
+                },
+                "CV50-RM50 Cash Voucher > Trans. Count": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "Q11"
+                },
+                "CV50-RM50 Cash Voucher > Local Tender": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "R11"
+                },
+                "Tender > Trans. Count": {
+                  "value": 18,
+                  "value_formatted": "18",
+                  "source_cell": "S11"
+                },
+                "Tender > Local Tender": {
+                  "value": 1543.8000000000002,
+                  "value_formatted": "1544",
+                  "source_cell": "T11"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "A11"
+              }
+            },
+            {
+              "key": "3/2/2026",
+              "values": {
+                "1/2/2026": {
+                  "value": "3/2/2026",
+                  "value_formatted": "3/2/2026",
+                  "source_cell": "B12"
+                },
+                "AMEX-American Express > Trans. Count": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "C12"
+                },
+                "AMEX-American Express > Local Tender": {
+                  "value": 80.3,
+                  "value_formatted": "80",
+                  "source_cell": "D12"
+                },
+                "CASH-Cash > Trans. Count": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "E12"
+                },
+                "CASH-Cash > Local Tender": {
+                  "value": 83.5,
+                  "value_formatted": "84",
+                  "source_cell": "F12"
+                },
+                "MASTER-Master > Trans. Count": {
+                  "value": 7,
+                  "value_formatted": "7",
+                  "source_cell": "G12"
+                },
+                "MASTER-Master > Local Tender": {
+                  "value": 577.5,
+                  "value_formatted": "578",
+                  "source_cell": "H12"
+                },
+                "MYDEBIT-MyDebit > Trans. Count": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "I12"
+                },
+                "MYDEBIT-MyDebit > Local Tender": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "J12"
+                },
+                "ONLINETRANSFER-Online Transfer > Trans. Count": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "K12"
+                },
+                "ONLINETRANSFER-Online Transfer > Local Tender": {
+                  "value": 175,
+                  "value_formatted": "175",
+                  "source_cell": "L12"
+                },
+                "TNG-Touch'N Go eWallet > Trans. Count": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "M12"
+                },
+                "TNG-Touch'N Go eWallet > Local Tender": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "N12"
+                },
+                "VISA-Visa > Trans. Count": {
+                  "value": 5,
+                  "value_formatted": "5",
+                  "source_cell": "O12"
+                },
+                "VISA-Visa > Local Tender": {
+                  "value": 239.65,
+                  "value_formatted": "240",
+                  "source_cell": "P12"
+                },
+                "CV50-RM50 Cash Voucher > Trans. Count": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "Q12"
+                },
+                "CV50-RM50 Cash Voucher > Local Tender": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "R12"
+                },
+                "Tender > Trans. Count": {
+                  "value": 18,
+                  "value_formatted": "18",
+                  "source_cell": "S12"
+                },
+                "Tender > Local Tender": {
+                  "value": 1155.95,
+                  "value_formatted": "1156",
+                  "source_cell": "T12"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "A12"
+              }
+            },
+            {
+              "key": "4/2/2026",
+              "values": {
+                "1/2/2026": {
+                  "value": "4/2/2026",
+                  "value_formatted": "4/2/2026",
+                  "source_cell": "B13"
+                },
+                "AMEX-American Express > Trans. Count": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "C13"
+                },
+                "AMEX-American Express > Local Tender": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "D13"
+                },
+                "CASH-Cash > Trans. Count": {
+                  "value": 5,
+                  "value_formatted": "5",
+                  "source_cell": "E13"
+                },
+                "CASH-Cash > Local Tender": {
+                  "value": 134.2,
+                  "value_formatted": "134",
+                  "source_cell": "F13"
+                },
+                "MASTER-Master > Trans. Count": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "G13"
+                },
+                "MASTER-Master > Local Tender": {
+                  "value": 173.25,
+                  "value_formatted": "173",
+                  "source_cell": "H13"
+                },
+                "MYDEBIT-MyDebit > Trans. Count": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "I13"
+                },
+                "MYDEBIT-MyDebit > Local Tender": {
+                  "value": 39.6,
+                  "value_formatted": "40",
+                  "source_cell": "J13"
+                },
+                "ONLINETRANSFER-Online Transfer > Trans. Count": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "K13"
+                },
+                "ONLINETRANSFER-Online Transfer > Local Tender": {
+                  "value": 150,
+                  "value_formatted": "150",
+                  "source_cell": "L13"
+                },
+                "TNG-Touch'N Go eWallet > Trans. Count": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "M13"
+                },
+                "TNG-Touch'N Go eWallet > Local Tender": {
+                  "value": 294.8,
+                  "value_formatted": "295",
+                  "source_cell": "N13"
+                },
+                "VISA-Visa > Trans. Count": {
+                  "value": 6,
+                  "value_formatted": "6",
+                  "source_cell": "O13"
+                },
+                "VISA-Visa > Local Tender": {
+                  "value": 439.95,
+                  "value_formatted": "440",
+                  "source_cell": "P13"
+                },
+                "CV50-RM50 Cash Voucher > Trans. Count": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "Q13"
+                },
+                "CV50-RM50 Cash Voucher > Local Tender": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "R13"
+                },
+                "Tender > Trans. Count": {
+                  "value": 18,
+                  "value_formatted": "18",
+                  "source_cell": "S13"
+                },
+                "Tender > Local Tender": {
+                  "value": 1231.8,
+                  "value_formatted": "1232",
+                  "source_cell": "T13"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "A13"
+              }
+            },
+            {
+              "key": "5/2/2026",
+              "values": {
+                "1/2/2026": {
+                  "value": "5/2/2026",
+                  "value_formatted": "5/2/2026",
+                  "source_cell": "B14"
+                },
+                "AMEX-American Express > Trans. Count": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "C14"
+                },
+                "AMEX-American Express > Local Tender": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "D14"
+                },
+                "CASH-Cash > Trans. Count": {
+                  "value": 5,
+                  "value_formatted": "5",
+                  "source_cell": "E14"
+                },
+                "CASH-Cash > Local Tender": {
+                  "value": 313,
+                  "value_formatted": "313",
+                  "source_cell": "F14"
+                },
+                "MASTER-Master > Trans. Count": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "G14"
+                },
+                "MASTER-Master > Local Tender": {
+                  "value": 328.55,
+                  "value_formatted": "329",
+                  "source_cell": "H14"
+                },
+                "MYDEBIT-MyDebit > Trans. Count": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "I14"
+                },
+                "MYDEBIT-MyDebit > Local Tender": {
+                  "value": 241.35,
+                  "value_formatted": "241",
+                  "source_cell": "J14"
+                },
+                "ONLINETRANSFER-Online Transfer > Trans. Count": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "K14"
+                },
+                "ONLINETRANSFER-Online Transfer > Local Tender": {
+                  "value": 100,
+                  "value_formatted": "100",
+                  "source_cell": "L14"
+                },
+                "TNG-Touch'N Go eWallet > Trans. Count": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "M14"
+                },
+                "TNG-Touch'N Go eWallet > Local Tender": {
+                  "value": 97.25,
+                  "value_formatted": "97",
+                  "source_cell": "N14"
+                },
+                "VISA-Visa > Trans. Count": {
+                  "value": 10,
+                  "value_formatted": "10",
+                  "source_cell": "O14"
+                },
+                "VISA-Visa > Local Tender": {
+                  "value": 1509.9,
+                  "value_formatted": "1510",
+                  "source_cell": "P14"
+                },
+                "CV50-RM50 Cash Voucher > Trans. Count": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "Q14"
+                },
+                "CV50-RM50 Cash Voucher > Local Tender": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "R14"
+                },
+                "Tender > Trans. Count": {
+                  "value": 28,
+                  "value_formatted": "28",
+                  "source_cell": "S14"
+                },
+                "Tender > Local Tender": {
+                  "value": 2590.05,
+                  "value_formatted": "2590",
+                  "source_cell": "T14"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "A14"
+              }
+            },
+            {
+              "key": "6/2/2026",
+              "values": {
+                "1/2/2026": {
+                  "value": "6/2/2026",
+                  "value_formatted": "6/2/2026",
+                  "source_cell": "B15"
+                },
+                "AMEX-American Express > Trans. Count": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "C15"
+                },
+                "AMEX-American Express > Local Tender": {
+                  "value": 112.2,
+                  "value_formatted": "112",
+                  "source_cell": "D15"
+                },
+                "CASH-Cash > Trans. Count": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "E15"
+                },
+                "CASH-Cash > Local Tender": {
+                  "value": 100.1,
+                  "value_formatted": "100",
+                  "source_cell": "F15"
+                },
+                "MASTER-Master > Trans. Count": {
+                  "value": 6,
+                  "value_formatted": "6",
+                  "source_cell": "G15"
+                },
+                "MASTER-Master > Local Tender": {
+                  "value": 415,
+                  "value_formatted": "415",
+                  "source_cell": "H15"
+                },
+                "MYDEBIT-MyDebit > Trans. Count": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "I15"
+                },
+                "MYDEBIT-MyDebit > Local Tender": {
+                  "value": 118.8,
+                  "value_formatted": "119",
+                  "source_cell": "J15"
+                },
+                "ONLINETRANSFER-Online Transfer > Trans. Count": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "K15"
+                },
+                "ONLINETRANSFER-Online Transfer > Local Tender": {
+                  "value": 325,
+                  "value_formatted": "325",
+                  "source_cell": "L15"
+                },
+                "TNG-Touch'N Go eWallet > Trans. Count": {
+                  "value": 5,
+                  "value_formatted": "5",
+                  "source_cell": "M15"
+                },
+                "TNG-Touch'N Go eWallet > Local Tender": {
+                  "value": 277.2,
+                  "value_formatted": "277",
+                  "source_cell": "N15"
+                },
+                "VISA-Visa > Trans. Count": {
+                  "value": 7,
+                  "value_formatted": "7",
+                  "source_cell": "O15"
+                },
+                "VISA-Visa > Local Tender": {
+                  "value": 802.9,
+                  "value_formatted": "803",
+                  "source_cell": "P15"
+                },
+                "CV50-RM50 Cash Voucher > Trans. Count": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "Q15"
+                },
+                "CV50-RM50 Cash Voucher > Local Tender": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "R15"
+                },
+                "Tender > Trans. Count": {
+                  "value": 25,
+                  "value_formatted": "25",
+                  "source_cell": "S15"
+                },
+                "Tender > Local Tender": {
+                  "value": 2151.2,
+                  "value_formatted": "2151",
+                  "source_cell": "T15"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "A15"
+              }
+            },
+            {
+              "key": "7/2/2026",
+              "values": {
+                "1/2/2026": {
+                  "value": "7/2/2026",
+                  "value_formatted": "7/2/2026",
+                  "source_cell": "B16"
+                },
+                "AMEX-American Express > Trans. Count": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "C16"
+                },
+                "AMEX-American Express > Local Tender": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "D16"
+                },
+                "CASH-Cash > Trans. Count": {
+                  "value": 7,
+                  "value_formatted": "7",
+                  "source_cell": "E16"
+                },
+                "CASH-Cash > Local Tender": {
+                  "value": 598.25,
+                  "value_formatted": "598",
+                  "source_cell": "F16"
+                },
+                "MASTER-Master > Trans. Count": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "G16"
+                },
+                "MASTER-Master > Local Tender": {
+                  "value": 94.6,
+                  "value_formatted": "95",
+                  "source_cell": "H16"
+                },
+                "MYDEBIT-MyDebit > Trans. Count": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "I16"
+                },
+                "MYDEBIT-MyDebit > Local Tender": {
+                  "value": 357.7,
+                  "value_formatted": "358",
+                  "source_cell": "J16"
+                },
+                "ONLINETRANSFER-Online Transfer > Trans. Count": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "K16"
+                },
+                "ONLINETRANSFER-Online Transfer > Local Tender": {
+                  "value": 50,
+                  "value_formatted": "50",
+                  "source_cell": "L16"
+                },
+                "TNG-Touch'N Go eWallet > Trans. Count": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "M16"
+                },
+                "TNG-Touch'N Go eWallet > Local Tender": {
+                  "value": 193.5,
+                  "value_formatted": "194",
+                  "source_cell": "N16"
+                },
+                "VISA-Visa > Trans. Count": {
+                  "value": 8,
+                  "value_formatted": "8",
+                  "source_cell": "O16"
+                },
+                "VISA-Visa > Local Tender": {
+                  "value": 621.1,
+                  "value_formatted": "621",
+                  "source_cell": "P16"
+                },
+                "CV50-RM50 Cash Voucher > Trans. Count": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "Q16"
+                },
+                "CV50-RM50 Cash Voucher > Local Tender": {
+                  "value": 200,
+                  "value_formatted": "200",
+                  "source_cell": "R16"
+                },
+                "Tender > Trans. Count": {
+                  "value": 26,
+                  "value_formatted": "26",
+                  "source_cell": "S16"
+                },
+                "Tender > Local Tender": {
+                  "value": 2115.15,
+                  "value_formatted": "2115",
+                  "source_cell": "T16"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "A16"
+              }
+            },
+            {
+              "key": "8/2/2026",
+              "values": {
+                "1/2/2026": {
+                  "value": "8/2/2026",
+                  "value_formatted": "8/2/2026",
+                  "source_cell": "B17"
+                },
+                "AMEX-American Express > Trans. Count": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "C17"
+                },
+                "AMEX-American Express > Local Tender": {
+                  "value": 112.1,
+                  "value_formatted": "112",
+                  "source_cell": "D17"
+                },
+                "CASH-Cash > Trans. Count": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "E17"
+                },
+                "CASH-Cash > Local Tender": {
+                  "value": 221.1,
+                  "value_formatted": "221",
+                  "source_cell": "F17"
+                },
+                "MASTER-Master > Trans. Count": {
+                  "value": 6,
+                  "value_formatted": "6",
+                  "source_cell": "G17"
+                },
+                "MASTER-Master > Local Tender": {
+                  "value": 455.8,
+                  "value_formatted": "456",
+                  "source_cell": "H17"
+                },
+                "MYDEBIT-MyDebit > Trans. Count": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "I17"
+                },
+                "MYDEBIT-MyDebit > Local Tender": {
+                  "value": 100,
+                  "value_formatted": "100",
+                  "source_cell": "J17"
+                },
+                "ONLINETRANSFER-Online Transfer > Trans. Count": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "K17"
+                },
+                "ONLINETRANSFER-Online Transfer > Local Tender": {
+                  "value": 285,
+                  "value_formatted": "285",
+                  "source_cell": "L17"
+                },
+                "TNG-Touch'N Go eWallet > Trans. Count": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "M17"
+                },
+                "TNG-Touch'N Go eWallet > Local Tender": {
+                  "value": 112.2,
+                  "value_formatted": "112",
+                  "source_cell": "N17"
+                },
+                "VISA-Visa > Trans. Count": {
+                  "value": 11,
+                  "value_formatted": "11",
+                  "source_cell": "O17"
+                },
+                "VISA-Visa > Local Tender": {
+                  "value": 825.8,
+                  "value_formatted": "826",
+                  "source_cell": "P17"
+                },
+                "CV50-RM50 Cash Voucher > Trans. Count": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "Q17"
+                },
+                "CV50-RM50 Cash Voucher > Local Tender": {
+                  "value": 250,
+                  "value_formatted": "250",
+                  "source_cell": "R17"
+                },
+                "Tender > Trans. Count": {
+                  "value": 33,
+                  "value_formatted": "33",
+                  "source_cell": "S17"
+                },
+                "Tender > Local Tender": {
+                  "value": 2362,
+                  "value_formatted": "2362",
+                  "source_cell": "T17"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "A17"
+              }
+            },
+            {
+              "key": "9/2/2026",
+              "values": {
+                "1/2/2026": {
+                  "value": "9/2/2026",
+                  "value_formatted": "9/2/2026",
+                  "source_cell": "B18"
+                },
+                "AMEX-American Express > Trans. Count": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "C18"
+                },
+                "AMEX-American Express > Local Tender": {
+                  "value": 120,
+                  "value_formatted": "120",
+                  "source_cell": "D18"
+                },
+                "CASH-Cash > Trans. Count": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "E18"
+                },
+                "CASH-Cash > Local Tender": {
+                  "value": 16,
+                  "value_formatted": "16",
+                  "source_cell": "F18"
+                },
+                "MASTER-Master > Trans. Count": {
+                  "value": 5,
+                  "value_formatted": "5",
+                  "source_cell": "G18"
+                },
+                "MASTER-Master > Local Tender": {
+                  "value": 1016.9,
+                  "value_formatted": "1017",
+                  "source_cell": "H18"
+                },
+                "MYDEBIT-MyDebit > Trans. Count": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "I18"
+                },
+                "MYDEBIT-MyDebit > Local Tender": {
+                  "value": 660.1,
+                  "value_formatted": "660",
+                  "source_cell": "J18"
+                },
+                "ONLINETRANSFER-Online Transfer > Trans. Count": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "K18"
+                },
+                "ONLINETRANSFER-Online Transfer > Local Tender": {
+                  "value": 150,
+                  "value_formatted": "150",
+                  "source_cell": "L18"
+                },
+                "TNG-Touch'N Go eWallet > Trans. Count": {
+                  "value": 5,
+                  "value_formatted": "5",
+                  "source_cell": "M18"
+                },
+                "TNG-Touch'N Go eWallet > Local Tender": {
+                  "value": 158.5,
+                  "value_formatted": "158",
+                  "source_cell": "N18"
+                },
+                "VISA-Visa > Trans. Count": {
+                  "value": 14,
+                  "value_formatted": "14",
+                  "source_cell": "O18"
+                },
+                "VISA-Visa > Local Tender": {
+                  "value": 1107.6,
+                  "value_formatted": "1108",
+                  "source_cell": "P18"
+                },
+                "CV50-RM50 Cash Voucher > Trans. Count": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "Q18"
+                },
+                "CV50-RM50 Cash Voucher > Local Tender": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "R18"
+                },
+                "Tender > Trans. Count": {
+                  "value": 30,
+                  "value_formatted": "30",
+                  "source_cell": "S18"
+                },
+                "Tender > Local Tender": {
+                  "value": 3229.1,
+                  "value_formatted": "3229",
+                  "source_cell": "T18"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "A18"
+              }
+            },
+            {
+              "key": "10/2/2026",
+              "values": {
+                "1/2/2026": {
+                  "value": "10/2/2026",
+                  "value_formatted": "10/2/2026",
+                  "source_cell": "B19"
+                },
+                "AMEX-American Express > Trans. Count": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "C19"
+                },
+                "AMEX-American Express > Local Tender": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "D19"
+                },
+                "CASH-Cash > Trans. Count": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "E19"
+                },
+                "CASH-Cash > Local Tender": {
+                  "value": 87.6,
+                  "value_formatted": "88",
+                  "source_cell": "F19"
+                },
+                "MASTER-Master > Trans. Count": {
+                  "value": 6,
+                  "value_formatted": "6",
+                  "source_cell": "G19"
+                },
+                "MASTER-Master > Local Tender": {
+                  "value": 701.8,
+                  "value_formatted": "702",
+                  "source_cell": "H19"
+                },
+                "MYDEBIT-MyDebit > Trans. Count": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "I19"
+                },
+                "MYDEBIT-MyDebit > Local Tender": {
+                  "value": 435,
+                  "value_formatted": "435",
+                  "source_cell": "J19"
+                },
+                "ONLINETRANSFER-Online Transfer > Trans. Count": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "K19"
+                },
+                "ONLINETRANSFER-Online Transfer > Local Tender": {
+                  "value": 1093.4,
+                  "value_formatted": "1093",
+                  "source_cell": "L19"
+                },
+                "TNG-Touch'N Go eWallet > Trans. Count": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "M19"
+                },
+                "TNG-Touch'N Go eWallet > Local Tender": {
+                  "value": 103.4,
+                  "value_formatted": "103",
+                  "source_cell": "N19"
+                },
+                "VISA-Visa > Trans. Count": {
+                  "value": 6,
+                  "value_formatted": "6",
+                  "source_cell": "O19"
+                },
+                "VISA-Visa > Local Tender": {
+                  "value": 456.7,
+                  "value_formatted": "457",
+                  "source_cell": "P19"
+                },
+                "CV50-RM50 Cash Voucher > Trans. Count": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "Q19"
+                },
+                "CV50-RM50 Cash Voucher > Local Tender": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "R19"
+                },
+                "Tender > Trans. Count": {
+                  "value": 23,
+                  "value_formatted": "23",
+                  "source_cell": "S19"
+                },
+                "Tender > Local Tender": {
+                  "value": 2877.9,
+                  "value_formatted": "2878",
+                  "source_cell": "T19"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "A19"
+              }
+            },
+            {
+              "key": "11/2/2026",
+              "values": {
+                "1/2/2026": {
+                  "value": "11/2/2026",
+                  "value_formatted": "11/2/2026",
+                  "source_cell": "B20"
+                },
+                "AMEX-American Express > Trans. Count": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "C20"
+                },
+                "AMEX-American Express > Local Tender": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "D20"
+                },
+                "CASH-Cash > Trans. Count": {
+                  "value": 9,
+                  "value_formatted": "9",
+                  "source_cell": "E20"
+                },
+                "CASH-Cash > Local Tender": {
+                  "value": 413,
+                  "value_formatted": "413",
+                  "source_cell": "F20"
+                },
+                "MASTER-Master > Trans. Count": {
+                  "value": 5,
+                  "value_formatted": "5",
+                  "source_cell": "G20"
+                },
+                "MASTER-Master > Local Tender": {
+                  "value": 349.5,
+                  "value_formatted": "350",
+                  "source_cell": "H20"
+                },
+                "MYDEBIT-MyDebit > Trans. Count": {
+                  "value": 5,
+                  "value_formatted": "5",
+                  "source_cell": "I20"
+                },
+                "MYDEBIT-MyDebit > Local Tender": {
+                  "value": 446.5,
+                  "value_formatted": "446",
+                  "source_cell": "J20"
+                },
+                "ONLINETRANSFER-Online Transfer > Trans. Count": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "K20"
+                },
+                "ONLINETRANSFER-Online Transfer > Local Tender": {
+                  "value": 300,
+                  "value_formatted": "300",
+                  "source_cell": "L20"
+                },
+                "TNG-Touch'N Go eWallet > Trans. Count": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "M20"
+                },
+                "TNG-Touch'N Go eWallet > Local Tender": {
+                  "value": 72.6,
+                  "value_formatted": "73",
+                  "source_cell": "N20"
+                },
+                "VISA-Visa > Trans. Count": {
+                  "value": 9,
+                  "value_formatted": "9",
+                  "source_cell": "O20"
+                },
+                "VISA-Visa > Local Tender": {
+                  "value": 552.2,
+                  "value_formatted": "552",
+                  "source_cell": "P20"
+                },
+                "CV50-RM50 Cash Voucher > Trans. Count": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "Q20"
+                },
+                "CV50-RM50 Cash Voucher > Local Tender": {
+                  "value": 50,
+                  "value_formatted": "50",
+                  "source_cell": "R20"
+                },
+                "Tender > Trans. Count": {
+                  "value": 34,
+                  "value_formatted": "34",
+                  "source_cell": "S20"
+                },
+                "Tender > Local Tender": {
+                  "value": 2183.8,
+                  "value_formatted": "2184",
+                  "source_cell": "T20"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "A20"
+              }
+            },
+            {
+              "key": "12/2/2026",
+              "values": {
+                "1/2/2026": {
+                  "value": "12/2/2026",
+                  "value_formatted": "12/2/2026",
+                  "source_cell": "B21"
+                },
+                "AMEX-American Express > Trans. Count": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "C21"
+                },
+                "AMEX-American Express > Local Tender": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "D21"
+                },
+                "CASH-Cash > Trans. Count": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "E21"
+                },
+                "CASH-Cash > Local Tender": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "F21"
+                },
+                "MASTER-Master > Trans. Count": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "G21"
+                },
+                "MASTER-Master > Local Tender": {
+                  "value": 417.4,
+                  "value_formatted": "417",
+                  "source_cell": "H21"
+                },
+                "MYDEBIT-MyDebit > Trans. Count": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "I21"
+                },
+                "MYDEBIT-MyDebit > Local Tender": {
+                  "value": 264,
+                  "value_formatted": "264",
+                  "source_cell": "J21"
+                },
+                "ONLINETRANSFER-Online Transfer > Trans. Count": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "K21"
+                },
+                "ONLINETRANSFER-Online Transfer > Local Tender": {
+                  "value": 300,
+                  "value_formatted": "300",
+                  "source_cell": "L21"
+                },
+                "TNG-Touch'N Go eWallet > Trans. Count": {
+                  "value": 8,
+                  "value_formatted": "8",
+                  "source_cell": "M21"
+                },
+                "TNG-Touch'N Go eWallet > Local Tender": {
+                  "value": 543.9,
+                  "value_formatted": "544",
+                  "source_cell": "N21"
+                },
+                "VISA-Visa > Trans. Count": {
+                  "value": 5,
+                  "value_formatted": "5",
+                  "source_cell": "O21"
+                },
+                "VISA-Visa > Local Tender": {
+                  "value": 728.2,
+                  "value_formatted": "728",
+                  "source_cell": "P21"
+                },
+                "CV50-RM50 Cash Voucher > Trans. Count": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "Q21"
+                },
+                "CV50-RM50 Cash Voucher > Local Tender": {
+                  "value": 50,
+                  "value_formatted": "50",
+                  "source_cell": "R21"
+                },
+                "Tender > Trans. Count": {
+                  "value": 23,
+                  "value_formatted": "23",
+                  "source_cell": "S21"
+                },
+                "Tender > Local Tender": {
+                  "value": 2303.5,
+                  "value_formatted": "2304",
+                  "source_cell": "T21"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "A21"
+              }
+            },
+            {
+              "key": "13/2/2026",
+              "values": {
+                "1/2/2026": {
+                  "value": "13/2/2026",
+                  "value_formatted": "13/2/2026",
+                  "source_cell": "B22"
+                },
+                "AMEX-American Express > Trans. Count": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "C22"
+                },
+                "AMEX-American Express > Local Tender": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "D22"
+                },
+                "CASH-Cash > Trans. Count": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "E22"
+                },
+                "CASH-Cash > Local Tender": {
+                  "value": 65.8,
+                  "value_formatted": "66",
+                  "source_cell": "F22"
+                },
+                "MASTER-Master > Trans. Count": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "G22"
+                },
+                "MASTER-Master > Local Tender": {
+                  "value": 173.6,
+                  "value_formatted": "174",
+                  "source_cell": "H22"
+                },
+                "MYDEBIT-MyDebit > Trans. Count": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "I22"
+                },
+                "MYDEBIT-MyDebit > Local Tender": {
+                  "value": 72.6,
+                  "value_formatted": "73",
+                  "source_cell": "J22"
+                },
+                "ONLINETRANSFER-Online Transfer > Trans. Count": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "K22"
+                },
+                "ONLINETRANSFER-Online Transfer > Local Tender": {
+                  "value": 650,
+                  "value_formatted": "650",
+                  "source_cell": "L22"
+                },
+                "TNG-Touch'N Go eWallet > Trans. Count": {
+                  "value": 6,
+                  "value_formatted": "6",
+                  "source_cell": "M22"
+                },
+                "TNG-Touch'N Go eWallet > Local Tender": {
+                  "value": 309.6,
+                  "value_formatted": "310",
+                  "source_cell": "N22"
+                },
+                "VISA-Visa > Trans. Count": {
+                  "value": 10,
+                  "value_formatted": "10",
+                  "source_cell": "O22"
+                },
+                "VISA-Visa > Local Tender": {
+                  "value": 1385,
+                  "value_formatted": "1385",
+                  "source_cell": "P22"
+                },
+                "CV50-RM50 Cash Voucher > Trans. Count": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "Q22"
+                },
+                "CV50-RM50 Cash Voucher > Local Tender": {
+                  "value": 138,
+                  "value_formatted": "138",
+                  "source_cell": "R22"
+                },
+                "Tender > Trans. Count": {
+                  "value": 27,
+                  "value_formatted": "27",
+                  "source_cell": "S22"
+                },
+                "Tender > Local Tender": {
+                  "value": 2794.6,
+                  "value_formatted": "2795",
+                  "source_cell": "T22"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "A22"
+              }
+            },
+            {
+              "key": "14/2/2026",
+              "values": {
+                "1/2/2026": {
+                  "value": "14/2/2026",
+                  "value_formatted": "14/2/2026",
+                  "source_cell": "B23"
+                },
+                "AMEX-American Express > Trans. Count": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "C23"
+                },
+                "AMEX-American Express > Local Tender": {
+                  "value": 196.2,
+                  "value_formatted": "196",
+                  "source_cell": "D23"
+                },
+                "CASH-Cash > Trans. Count": {
+                  "value": 6,
+                  "value_formatted": "6",
+                  "source_cell": "E23"
+                },
+                "CASH-Cash > Local Tender": {
+                  "value": 375.9,
+                  "value_formatted": "376",
+                  "source_cell": "F23"
+                },
+                "MASTER-Master > Trans. Count": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "G23"
+                },
+                "MASTER-Master > Local Tender": {
+                  "value": 94.6,
+                  "value_formatted": "95",
+                  "source_cell": "H23"
+                },
+                "MYDEBIT-MyDebit > Trans. Count": {
+                  "value": 7,
+                  "value_formatted": "7",
+                  "source_cell": "I23"
+                },
+                "MYDEBIT-MyDebit > Local Tender": {
+                  "value": 777.8,
+                  "value_formatted": "778",
+                  "source_cell": "J23"
+                },
+                "ONLINETRANSFER-Online Transfer > Trans. Count": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "K23"
+                },
+                "ONLINETRANSFER-Online Transfer > Local Tender": {
+                  "value": 325,
+                  "value_formatted": "325",
+                  "source_cell": "L23"
+                },
+                "TNG-Touch'N Go eWallet > Trans. Count": {
+                  "value": 5,
+                  "value_formatted": "5",
+                  "source_cell": "M23"
+                },
+                "TNG-Touch'N Go eWallet > Local Tender": {
+                  "value": 116.2,
+                  "value_formatted": "116",
+                  "source_cell": "N23"
+                },
+                "VISA-Visa > Trans. Count": {
+                  "value": 12,
+                  "value_formatted": "12",
+                  "source_cell": "O23"
+                },
+                "VISA-Visa > Local Tender": {
+                  "value": 1076.5,
+                  "value_formatted": "1076",
+                  "source_cell": "P23"
+                },
+                "CV50-RM50 Cash Voucher > Trans. Count": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "Q23"
+                },
+                "CV50-RM50 Cash Voucher > Local Tender": {
+                  "value": 399,
+                  "value_formatted": "399",
+                  "source_cell": "R23"
+                },
+                "Tender > Trans. Count": {
+                  "value": 40,
+                  "value_formatted": "40",
+                  "source_cell": "S23"
+                },
+                "Tender > Local Tender": {
+                  "value": 3361.2,
+                  "value_formatted": "3361",
+                  "source_cell": "T23"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "A23"
+              }
+            },
+            {
+              "key": "15/2/2026",
+              "values": {
+                "1/2/2026": {
+                  "value": "15/2/2026",
+                  "value_formatted": "15/2/2026",
+                  "source_cell": "B24"
+                },
+                "AMEX-American Express > Trans. Count": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "C24"
+                },
+                "AMEX-American Express > Local Tender": {
+                  "value": 72.6,
+                  "value_formatted": "73",
+                  "source_cell": "D24"
+                },
+                "CASH-Cash > Trans. Count": {
+                  "value": 7,
+                  "value_formatted": "7",
+                  "source_cell": "E24"
+                },
+                "CASH-Cash > Local Tender": {
+                  "value": 614.3,
+                  "value_formatted": "614",
+                  "source_cell": "F24"
+                },
+                "MASTER-Master > Trans. Count": {
+                  "value": 5,
+                  "value_formatted": "5",
+                  "source_cell": "G24"
+                },
+                "MASTER-Master > Local Tender": {
+                  "value": 669.7,
+                  "value_formatted": "670",
+                  "source_cell": "H24"
+                },
+                "MYDEBIT-MyDebit > Trans. Count": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "I24"
+                },
+                "MYDEBIT-MyDebit > Local Tender": {
+                  "value": 145.2,
+                  "value_formatted": "145",
+                  "source_cell": "J24"
+                },
+                "ONLINETRANSFER-Online Transfer > Trans. Count": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "K24"
+                },
+                "ONLINETRANSFER-Online Transfer > Local Tender": {
+                  "value": 550,
+                  "value_formatted": "550",
+                  "source_cell": "L24"
+                },
+                "TNG-Touch'N Go eWallet > Trans. Count": {
+                  "value": 6,
+                  "value_formatted": "6",
+                  "source_cell": "M24"
+                },
+                "TNG-Touch'N Go eWallet > Local Tender": {
+                  "value": 265.8,
+                  "value_formatted": "266",
+                  "source_cell": "N24"
+                },
+                "VISA-Visa > Trans. Count": {
+                  "value": 6,
+                  "value_formatted": "6",
+                  "source_cell": "O24"
+                },
+                "VISA-Visa > Local Tender": {
+                  "value": 378.4,
+                  "value_formatted": "378",
+                  "source_cell": "P24"
+                },
+                "CV50-RM50 Cash Voucher > Trans. Count": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "Q24"
+                },
+                "CV50-RM50 Cash Voucher > Local Tender": {
+                  "value": 48,
+                  "value_formatted": "48",
+                  "source_cell": "R24"
+                },
+                "Tender > Trans. Count": {
+                  "value": 31,
+                  "value_formatted": "31",
+                  "source_cell": "S24"
+                },
+                "Tender > Local Tender": {
+                  "value": 2744.0000000000005,
+                  "value_formatted": "2744",
+                  "source_cell": "T24"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "A24"
+              }
+            },
+            {
+              "key": "16/2/2026",
+              "values": {
+                "1/2/2026": {
+                  "value": "16/2/2026",
+                  "value_formatted": "16/2/2026",
+                  "source_cell": "B25"
+                },
+                "AMEX-American Express > Trans. Count": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "C25"
+                },
+                "AMEX-American Express > Local Tender": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "D25"
+                },
+                "CASH-Cash > Trans. Count": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "E25"
+                },
+                "CASH-Cash > Local Tender": {
+                  "value": 289.3,
+                  "value_formatted": "289",
+                  "source_cell": "F25"
+                },
+                "MASTER-Master > Trans. Count": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "G25"
+                },
+                "MASTER-Master > Local Tender": {
+                  "value": 338.8,
+                  "value_formatted": "339",
+                  "source_cell": "H25"
+                },
+                "MYDEBIT-MyDebit > Trans. Count": {
+                  "value": 7,
+                  "value_formatted": "7",
+                  "source_cell": "I25"
+                },
+                "MYDEBIT-MyDebit > Local Tender": {
+                  "value": 437.1,
+                  "value_formatted": "437",
+                  "source_cell": "J25"
+                },
+                "ONLINETRANSFER-Online Transfer > Trans. Count": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "K25"
+                },
+                "ONLINETRANSFER-Online Transfer > Local Tender": {
+                  "value": 100,
+                  "value_formatted": "100",
+                  "source_cell": "L25"
+                },
+                "TNG-Touch'N Go eWallet > Trans. Count": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "M25"
+                },
+                "TNG-Touch'N Go eWallet > Local Tender": {
+                  "value": 91.8,
+                  "value_formatted": "92",
+                  "source_cell": "N25"
+                },
+                "VISA-Visa > Trans. Count": {
+                  "value": 7,
+                  "value_formatted": "7",
+                  "source_cell": "O25"
+                },
+                "VISA-Visa > Local Tender": {
+                  "value": 371.4,
+                  "value_formatted": "371",
+                  "source_cell": "P25"
+                },
+                "CV50-RM50 Cash Voucher > Trans. Count": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "Q25"
+                },
+                "CV50-RM50 Cash Voucher > Local Tender": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "R25"
+                },
+                "Tender > Trans. Count": {
+                  "value": 25,
+                  "value_formatted": "25",
+                  "source_cell": "S25"
+                },
+                "Tender > Local Tender": {
+                  "value": 1628.4,
+                  "value_formatted": "1628",
+                  "source_cell": "T25"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "A25"
+              }
+            },
+            {
+              "key": "17/2/2026",
+              "values": {
+                "1/2/2026": {
+                  "value": "17/2/2026",
+                  "value_formatted": "17/2/2026",
+                  "source_cell": "B26"
+                },
+                "AMEX-American Express > Trans. Count": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "C26"
+                },
+                "AMEX-American Express > Local Tender": {
+                  "value": 50.6,
+                  "value_formatted": "51",
+                  "source_cell": "D26"
+                },
+                "CASH-Cash > Trans. Count": {
+                  "value": 6,
+                  "value_formatted": "6",
+                  "source_cell": "E26"
+                },
+                "CASH-Cash > Local Tender": {
+                  "value": 487.4,
+                  "value_formatted": "487",
+                  "source_cell": "F26"
+                },
+                "MASTER-Master > Trans. Count": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "G26"
+                },
+                "MASTER-Master > Local Tender": {
+                  "value": 34.1,
+                  "value_formatted": "34",
+                  "source_cell": "H26"
+                },
+                "MYDEBIT-MyDebit > Trans. Count": {
+                  "value": 7,
+                  "value_formatted": "7",
+                  "source_cell": "I26"
+                },
+                "MYDEBIT-MyDebit > Local Tender": {
+                  "value": 526.2,
+                  "value_formatted": "526",
+                  "source_cell": "J26"
+                },
+                "ONLINETRANSFER-Online Transfer > Trans. Count": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "K26"
+                },
+                "ONLINETRANSFER-Online Transfer > Local Tender": {
+                  "value": 1025,
+                  "value_formatted": "1025",
+                  "source_cell": "L26"
+                },
+                "TNG-Touch'N Go eWallet > Trans. Count": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "M26"
+                },
+                "TNG-Touch'N Go eWallet > Local Tender": {
+                  "value": 128.7,
+                  "value_formatted": "129",
+                  "source_cell": "N26"
+                },
+                "VISA-Visa > Trans. Count": {
+                  "value": 9,
+                  "value_formatted": "9",
+                  "source_cell": "O26"
+                },
+                "VISA-Visa > Local Tender": {
+                  "value": 771.3,
+                  "value_formatted": "771",
+                  "source_cell": "P26"
+                },
+                "CV50-RM50 Cash Voucher > Trans. Count": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "Q26"
+                },
+                "CV50-RM50 Cash Voucher > Local Tender": {
+                  "value": 300,
+                  "value_formatted": "300",
+                  "source_cell": "R26"
+                },
+                "Tender > Trans. Count": {
+                  "value": 30,
+                  "value_formatted": "30",
+                  "source_cell": "S26"
+                },
+                "Tender > Local Tender": {
+                  "value": 3323.3,
+                  "value_formatted": "3323",
+                  "source_cell": "T26"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "A26"
+              }
+            },
+            {
+              "key": "18/2/2026",
+              "values": {
+                "1/2/2026": {
+                  "value": "18/2/2026",
+                  "value_formatted": "18/2/2026",
+                  "source_cell": "B27"
+                },
+                "AMEX-American Express > Trans. Count": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "C27"
+                },
+                "AMEX-American Express > Local Tender": {
+                  "value": 30.8,
+                  "value_formatted": "31",
+                  "source_cell": "D27"
+                },
+                "CASH-Cash > Trans. Count": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "E27"
+                },
+                "CASH-Cash > Local Tender": {
+                  "value": 190.3,
+                  "value_formatted": "190",
+                  "source_cell": "F27"
+                },
+                "MASTER-Master > Trans. Count": {
+                  "value": 10,
+                  "value_formatted": "10",
+                  "source_cell": "G27"
+                },
+                "MASTER-Master > Local Tender": {
+                  "value": 884,
+                  "value_formatted": "884",
+                  "source_cell": "H27"
+                },
+                "MYDEBIT-MyDebit > Trans. Count": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "I27"
+                },
+                "MYDEBIT-MyDebit > Local Tender": {
+                  "value": 222.1,
+                  "value_formatted": "222",
+                  "source_cell": "J27"
+                },
+                "ONLINETRANSFER-Online Transfer > Trans. Count": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "K27"
+                },
+                "ONLINETRANSFER-Online Transfer > Local Tender": {
+                  "value": 525,
+                  "value_formatted": "525",
+                  "source_cell": "L27"
+                },
+                "TNG-Touch'N Go eWallet > Trans. Count": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "M27"
+                },
+                "TNG-Touch'N Go eWallet > Local Tender": {
+                  "value": 141.8,
+                  "value_formatted": "142",
+                  "source_cell": "N27"
+                },
+                "VISA-Visa > Trans. Count": {
+                  "value": 11,
+                  "value_formatted": "11",
+                  "source_cell": "O27"
+                },
+                "VISA-Visa > Local Tender": {
+                  "value": 729.5,
+                  "value_formatted": "730",
+                  "source_cell": "P27"
+                },
+                "CV50-RM50 Cash Voucher > Trans. Count": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "Q27"
+                },
+                "CV50-RM50 Cash Voucher > Local Tender": {
+                  "value": 100,
+                  "value_formatted": "100",
+                  "source_cell": "R27"
+                },
+                "Tender > Trans. Count": {
+                  "value": 35,
+                  "value_formatted": "35",
+                  "source_cell": "S27"
+                },
+                "Tender > Local Tender": {
+                  "value": 2823.5,
+                  "value_formatted": "2824",
+                  "source_cell": "T27"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "A27"
+              }
+            },
+            {
+              "key": "19/2/2026",
+              "values": {
+                "1/2/2026": {
+                  "value": "19/2/2026",
+                  "value_formatted": "19/2/2026",
+                  "source_cell": "B28"
+                },
+                "AMEX-American Express > Trans. Count": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "C28"
+                },
+                "AMEX-American Express > Local Tender": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "D28"
+                },
+                "CASH-Cash > Trans. Count": {
+                  "value": 8,
+                  "value_formatted": "8",
+                  "source_cell": "E28"
+                },
+                "CASH-Cash > Local Tender": {
+                  "value": 710.7,
+                  "value_formatted": "711",
+                  "source_cell": "F28"
+                },
+                "MASTER-Master > Trans. Count": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "G28"
+                },
+                "MASTER-Master > Local Tender": {
+                  "value": 276.1,
+                  "value_formatted": "276",
+                  "source_cell": "H28"
+                },
+                "MYDEBIT-MyDebit > Trans. Count": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "I28"
+                },
+                "MYDEBIT-MyDebit > Local Tender": {
+                  "value": 61.6,
+                  "value_formatted": "62",
+                  "source_cell": "J28"
+                },
+                "ONLINETRANSFER-Online Transfer > Trans. Count": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "K28"
+                },
+                "ONLINETRANSFER-Online Transfer > Local Tender": {
+                  "value": 650,
+                  "value_formatted": "650",
+                  "source_cell": "L28"
+                },
+                "TNG-Touch'N Go eWallet > Trans. Count": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "M28"
+                },
+                "TNG-Touch'N Go eWallet > Local Tender": {
+                  "value": 1295,
+                  "value_formatted": "1295",
+                  "source_cell": "N28"
+                },
+                "VISA-Visa > Trans. Count": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "O28"
+                },
+                "VISA-Visa > Local Tender": {
+                  "value": 462.5,
+                  "value_formatted": "462",
+                  "source_cell": "P28"
+                },
+                "CV50-RM50 Cash Voucher > Trans. Count": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "Q28"
+                },
+                "CV50-RM50 Cash Voucher > Local Tender": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "R28"
+                },
+                "Tender > Trans. Count": {
+                  "value": 25,
+                  "value_formatted": "25",
+                  "source_cell": "S28"
+                },
+                "Tender > Local Tender": {
+                  "value": 3455.9,
+                  "value_formatted": "3456",
+                  "source_cell": "T28"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "A28"
+              }
+            },
+            {
+              "key": "20/2/2026",
+              "values": {
+                "1/2/2026": {
+                  "value": "20/2/2026",
+                  "value_formatted": "20/2/2026",
+                  "source_cell": "B29"
+                },
+                "AMEX-American Express > Trans. Count": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "C29"
+                },
+                "AMEX-American Express > Local Tender": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "D29"
+                },
+                "CASH-Cash > Trans. Count": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "E29"
+                },
+                "CASH-Cash > Local Tender": {
+                  "value": 38,
+                  "value_formatted": "38",
+                  "source_cell": "F29"
+                },
+                "MASTER-Master > Trans. Count": {
+                  "value": 5,
+                  "value_formatted": "5",
+                  "source_cell": "G29"
+                },
+                "MASTER-Master > Local Tender": {
+                  "value": 339.6,
+                  "value_formatted": "340",
+                  "source_cell": "H29"
+                },
+                "MYDEBIT-MyDebit > Trans. Count": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "I29"
+                },
+                "MYDEBIT-MyDebit > Local Tender": {
+                  "value": 114.4,
+                  "value_formatted": "114",
+                  "source_cell": "J29"
+                },
+                "ONLINETRANSFER-Online Transfer > Trans. Count": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "K29"
+                },
+                "ONLINETRANSFER-Online Transfer > Local Tender": {
+                  "value": 725,
+                  "value_formatted": "725",
+                  "source_cell": "L29"
+                },
+                "TNG-Touch'N Go eWallet > Trans. Count": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "M29"
+                },
+                "TNG-Touch'N Go eWallet > Local Tender": {
+                  "value": 58,
+                  "value_formatted": "58",
+                  "source_cell": "N29"
+                },
+                "VISA-Visa > Trans. Count": {
+                  "value": 8,
+                  "value_formatted": "8",
+                  "source_cell": "O29"
+                },
+                "VISA-Visa > Local Tender": {
+                  "value": 707.6,
+                  "value_formatted": "708",
+                  "source_cell": "P29"
+                },
+                "CV50-RM50 Cash Voucher > Trans. Count": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "Q29"
+                },
+                "CV50-RM50 Cash Voucher > Local Tender": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "R29"
+                },
+                "Tender > Trans. Count": {
+                  "value": 22,
+                  "value_formatted": "22",
+                  "source_cell": "S29"
+                },
+                "Tender > Local Tender": {
+                  "value": 1982.6,
+                  "value_formatted": "1983",
+                  "source_cell": "T29"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "A29"
+              }
+            },
+            {
+              "key": "21/2/2026",
+              "values": {
+                "1/2/2026": {
+                  "value": "21/2/2026",
+                  "value_formatted": "21/2/2026",
+                  "source_cell": "B30"
+                },
+                "AMEX-American Express > Trans. Count": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "C30"
+                },
+                "AMEX-American Express > Local Tender": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "D30"
+                },
+                "CASH-Cash > Trans. Count": {
+                  "value": 5,
+                  "value_formatted": "5",
+                  "source_cell": "E30"
+                },
+                "CASH-Cash > Local Tender": {
+                  "value": 1234.2,
+                  "value_formatted": "1234",
+                  "source_cell": "F30"
+                },
+                "MASTER-Master > Trans. Count": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "G30"
+                },
+                "MASTER-Master > Local Tender": {
+                  "value": 387.1,
+                  "value_formatted": "387",
+                  "source_cell": "H30"
+                },
+                "MYDEBIT-MyDebit > Trans. Count": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "I30"
+                },
+                "MYDEBIT-MyDebit > Local Tender": {
+                  "value": 41.8,
+                  "value_formatted": "42",
+                  "source_cell": "J30"
+                },
+                "ONLINETRANSFER-Online Transfer > Trans. Count": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "K30"
+                },
+                "ONLINETRANSFER-Online Transfer > Local Tender": {
+                  "value": 950,
+                  "value_formatted": "950",
+                  "source_cell": "L30"
+                },
+                "TNG-Touch'N Go eWallet > Trans. Count": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "M30"
+                },
+                "TNG-Touch'N Go eWallet > Local Tender": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "N30"
+                },
+                "VISA-Visa > Trans. Count": {
+                  "value": 5,
+                  "value_formatted": "5",
+                  "source_cell": "O30"
+                },
+                "VISA-Visa > Local Tender": {
+                  "value": 339.9,
+                  "value_formatted": "340",
+                  "source_cell": "P30"
+                },
+                "CV50-RM50 Cash Voucher > Trans. Count": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "Q30"
+                },
+                "CV50-RM50 Cash Voucher > Local Tender": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "R30"
+                },
+                "Tender > Trans. Count": {
+                  "value": 17,
+                  "value_formatted": "17",
+                  "source_cell": "S30"
+                },
+                "Tender > Local Tender": {
+                  "value": 2953.0000000000005,
+                  "value_formatted": "2953",
+                  "source_cell": "T30"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "A30"
+              }
+            },
+            {
+              "key": "22/2/2026",
+              "values": {
+                "1/2/2026": {
+                  "value": "22/2/2026",
+                  "value_formatted": "22/2/2026",
+                  "source_cell": "B31"
+                },
+                "AMEX-American Express > Trans. Count": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "C31"
+                },
+                "AMEX-American Express > Local Tender": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "D31"
+                },
+                "CASH-Cash > Trans. Count": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "E31"
+                },
+                "CASH-Cash > Local Tender": {
+                  "value": 248.6,
+                  "value_formatted": "249",
+                  "source_cell": "F31"
+                },
+                "MASTER-Master > Trans. Count": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "G31"
+                },
+                "MASTER-Master > Local Tender": {
+                  "value": 245.4,
+                  "value_formatted": "245",
+                  "source_cell": "H31"
+                },
+                "MYDEBIT-MyDebit > Trans. Count": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "I31"
+                },
+                "MYDEBIT-MyDebit > Local Tender": {
+                  "value": 129.4,
+                  "value_formatted": "129",
+                  "source_cell": "J31"
+                },
+                "ONLINETRANSFER-Online Transfer > Trans. Count": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "K31"
+                },
+                "ONLINETRANSFER-Online Transfer > Local Tender": {
+                  "value": 450,
+                  "value_formatted": "450",
+                  "source_cell": "L31"
+                },
+                "TNG-Touch'N Go eWallet > Trans. Count": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "M31"
+                },
+                "TNG-Touch'N Go eWallet > Local Tender": {
+                  "value": 202.6,
+                  "value_formatted": "203",
+                  "source_cell": "N31"
+                },
+                "VISA-Visa > Trans. Count": {
+                  "value": 7,
+                  "value_formatted": "7",
+                  "source_cell": "O31"
+                },
+                "VISA-Visa > Local Tender": {
+                  "value": 1069.2,
+                  "value_formatted": "1069",
+                  "source_cell": "P31"
+                },
+                "CV50-RM50 Cash Voucher > Trans. Count": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "Q31"
+                },
+                "CV50-RM50 Cash Voucher > Local Tender": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "R31"
+                },
+                "Tender > Trans. Count": {
+                  "value": 24,
+                  "value_formatted": "24",
+                  "source_cell": "S31"
+                },
+                "Tender > Local Tender": {
+                  "value": 2345.2,
+                  "value_formatted": "2345",
+                  "source_cell": "T31"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "A31"
+              }
+            },
+            {
+              "key": "23/2/2026",
+              "values": {
+                "1/2/2026": {
+                  "value": "23/2/2026",
+                  "value_formatted": "23/2/2026",
+                  "source_cell": "B32"
+                },
+                "AMEX-American Express > Trans. Count": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "C32"
+                },
+                "AMEX-American Express > Local Tender": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "D32"
+                },
+                "CASH-Cash > Trans. Count": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "E32"
+                },
+                "CASH-Cash > Local Tender": {
+                  "value": 176.6,
+                  "value_formatted": "177",
+                  "source_cell": "F32"
+                },
+                "MASTER-Master > Trans. Count": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "G32"
+                },
+                "MASTER-Master > Local Tender": {
+                  "value": 244.7,
+                  "value_formatted": "245",
+                  "source_cell": "H32"
+                },
+                "MYDEBIT-MyDebit > Trans. Count": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "I32"
+                },
+                "MYDEBIT-MyDebit > Local Tender": {
+                  "value": 63.8,
+                  "value_formatted": "64",
+                  "source_cell": "J32"
+                },
+                "ONLINETRANSFER-Online Transfer > Trans. Count": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "K32"
+                },
+                "ONLINETRANSFER-Online Transfer > Local Tender": {
+                  "value": 150,
+                  "value_formatted": "150",
+                  "source_cell": "L32"
+                },
+                "TNG-Touch'N Go eWallet > Trans. Count": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "M32"
+                },
+                "TNG-Touch'N Go eWallet > Local Tender": {
+                  "value": 83.6,
+                  "value_formatted": "84",
+                  "source_cell": "N32"
+                },
+                "VISA-Visa > Trans. Count": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "O32"
+                },
+                "VISA-Visa > Local Tender": {
+                  "value": 157,
+                  "value_formatted": "157",
+                  "source_cell": "P32"
+                },
+                "CV50-RM50 Cash Voucher > Trans. Count": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "Q32"
+                },
+                "CV50-RM50 Cash Voucher > Local Tender": {
+                  "value": 50,
+                  "value_formatted": "50",
+                  "source_cell": "R32"
+                },
+                "Tender > Trans. Count": {
+                  "value": 19,
+                  "value_formatted": "19",
+                  "source_cell": "S32"
+                },
+                "Tender > Local Tender": {
+                  "value": 925.6999999999999,
+                  "value_formatted": "926",
+                  "source_cell": "T32"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "A32"
+              }
+            },
+            {
+              "key": "24/2/2026",
+              "values": {
+                "1/2/2026": {
+                  "value": "24/2/2026",
+                  "value_formatted": "24/2/2026",
+                  "source_cell": "B33"
+                },
+                "AMEX-American Express > Trans. Count": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "C33"
+                },
+                "AMEX-American Express > Local Tender": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "D33"
+                },
+                "CASH-Cash > Trans. Count": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "E33"
+                },
+                "CASH-Cash > Local Tender": {
+                  "value": 497.9,
+                  "value_formatted": "498",
+                  "source_cell": "F33"
+                },
+                "MASTER-Master > Trans. Count": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "G33"
+                },
+                "MASTER-Master > Local Tender": {
+                  "value": 251,
+                  "value_formatted": "251",
+                  "source_cell": "H33"
+                },
+                "MYDEBIT-MyDebit > Trans. Count": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "I33"
+                },
+                "MYDEBIT-MyDebit > Local Tender": {
+                  "value": 167.2,
+                  "value_formatted": "167",
+                  "source_cell": "J33"
+                },
+                "ONLINETRANSFER-Online Transfer > Trans. Count": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "K33"
+                },
+                "ONLINETRANSFER-Online Transfer > Local Tender": {
+                  "value": 1430.8,
+                  "value_formatted": "1431",
+                  "source_cell": "L33"
+                },
+                "TNG-Touch'N Go eWallet > Trans. Count": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "M33"
+                },
+                "TNG-Touch'N Go eWallet > Local Tender": {
+                  "value": 522.5,
+                  "value_formatted": "522",
+                  "source_cell": "N33"
+                },
+                "VISA-Visa > Trans. Count": {
+                  "value": 6,
+                  "value_formatted": "6",
+                  "source_cell": "O33"
+                },
+                "VISA-Visa > Local Tender": {
+                  "value": 205.7,
+                  "value_formatted": "206",
+                  "source_cell": "P33"
+                },
+                "CV50-RM50 Cash Voucher > Trans. Count": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "Q33"
+                },
+                "CV50-RM50 Cash Voucher > Local Tender": {
+                  "value": 50,
+                  "value_formatted": "50",
+                  "source_cell": "R33"
+                },
+                "Tender > Trans. Count": {
+                  "value": 25,
+                  "value_formatted": "25",
+                  "source_cell": "S33"
+                },
+                "Tender > Local Tender": {
+                  "value": 3125.0999999999995,
+                  "value_formatted": "3125",
+                  "source_cell": "T33"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "A33"
+              }
+            },
+            {
+              "key": "25/2/2026",
+              "values": {
+                "1/2/2026": {
+                  "value": "25/2/2026",
+                  "value_formatted": "25/2/2026",
+                  "source_cell": "B34"
+                },
+                "AMEX-American Express > Trans. Count": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "C34"
+                },
+                "AMEX-American Express > Local Tender": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "D34"
+                },
+                "CASH-Cash > Trans. Count": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "E34"
+                },
+                "CASH-Cash > Local Tender": {
+                  "value": 588.8,
+                  "value_formatted": "589",
+                  "source_cell": "F34"
+                },
+                "MASTER-Master > Trans. Count": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "G34"
+                },
+                "MASTER-Master > Local Tender": {
+                  "value": 129.8,
+                  "value_formatted": "130",
+                  "source_cell": "H34"
+                },
+                "MYDEBIT-MyDebit > Trans. Count": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "I34"
+                },
+                "MYDEBIT-MyDebit > Local Tender": {
+                  "value": 53.4,
+                  "value_formatted": "53",
+                  "source_cell": "J34"
+                },
+                "ONLINETRANSFER-Online Transfer > Trans. Count": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "K34"
+                },
+                "ONLINETRANSFER-Online Transfer > Local Tender": {
+                  "value": 50,
+                  "value_formatted": "50",
+                  "source_cell": "L34"
+                },
+                "TNG-Touch'N Go eWallet > Trans. Count": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "M34"
+                },
+                "TNG-Touch'N Go eWallet > Local Tender": {
+                  "value": 80.3,
+                  "value_formatted": "80",
+                  "source_cell": "N34"
+                },
+                "VISA-Visa > Trans. Count": {
+                  "value": 5,
+                  "value_formatted": "5",
+                  "source_cell": "O34"
+                },
+                "VISA-Visa > Local Tender": {
+                  "value": 378.9,
+                  "value_formatted": "379",
+                  "source_cell": "P34"
+                },
+                "CV50-RM50 Cash Voucher > Trans. Count": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "Q34"
+                },
+                "CV50-RM50 Cash Voucher > Local Tender": {
+                  "value": 50,
+                  "value_formatted": "50",
+                  "source_cell": "R34"
+                },
+                "Tender > Trans. Count": {
+                  "value": 17,
+                  "value_formatted": "17",
+                  "source_cell": "S34"
+                },
+                "Tender > Local Tender": {
+                  "value": 1331.1999999999998,
+                  "value_formatted": "1331",
+                  "source_cell": "T34"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "A34"
+              }
+            },
+            {
+              "key": "26/2/2026",
+              "values": {
+                "1/2/2026": {
+                  "value": "26/2/2026",
+                  "value_formatted": "26/2/2026",
+                  "source_cell": "B35"
+                },
+                "AMEX-American Express > Trans. Count": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "C35"
+                },
+                "AMEX-American Express > Local Tender": {
+                  "value": 273.8,
+                  "value_formatted": "274",
+                  "source_cell": "D35"
+                },
+                "CASH-Cash > Trans. Count": {
+                  "value": 6,
+                  "value_formatted": "6",
+                  "source_cell": "E35"
+                },
+                "CASH-Cash > Local Tender": {
+                  "value": 344.8,
+                  "value_formatted": "345",
+                  "source_cell": "F35"
+                },
+                "MASTER-Master > Trans. Count": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "G35"
+                },
+                "MASTER-Master > Local Tender": {
+                  "value": 100.1,
+                  "value_formatted": "100",
+                  "source_cell": "H35"
+                },
+                "MYDEBIT-MyDebit > Trans. Count": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "I35"
+                },
+                "MYDEBIT-MyDebit > Local Tender": {
+                  "value": 123.2,
+                  "value_formatted": "123",
+                  "source_cell": "J35"
+                },
+                "ONLINETRANSFER-Online Transfer > Trans. Count": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "K35"
+                },
+                "ONLINETRANSFER-Online Transfer > Local Tender": {
+                  "value": 175,
+                  "value_formatted": "175",
+                  "source_cell": "L35"
+                },
+                "TNG-Touch'N Go eWallet > Trans. Count": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "M35"
+                },
+                "TNG-Touch'N Go eWallet > Local Tender": {
+                  "value": 72.6,
+                  "value_formatted": "73",
+                  "source_cell": "N35"
+                },
+                "VISA-Visa > Trans. Count": {
+                  "value": 6,
+                  "value_formatted": "6",
+                  "source_cell": "O35"
+                },
+                "VISA-Visa > Local Tender": {
+                  "value": 806.3,
+                  "value_formatted": "806",
+                  "source_cell": "P35"
+                },
+                "CV50-RM50 Cash Voucher > Trans. Count": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "Q35"
+                },
+                "CV50-RM50 Cash Voucher > Local Tender": {
+                  "value": 300,
+                  "value_formatted": "300",
+                  "source_cell": "R35"
+                },
+                "Tender > Trans. Count": {
+                  "value": 25,
+                  "value_formatted": "25",
+                  "source_cell": "S35"
+                },
+                "Tender > Local Tender": {
+                  "value": 2195.8,
+                  "value_formatted": "2196",
+                  "source_cell": "T35"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "A35"
+              }
+            },
+            {
+              "key": "27/2/2026",
+              "values": {
+                "1/2/2026": {
+                  "value": "27/2/2026",
+                  "value_formatted": "27/2/2026",
+                  "source_cell": "B36"
+                },
+                "AMEX-American Express > Trans. Count": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "C36"
+                },
+                "AMEX-American Express > Local Tender": {
+                  "value": 150.6,
+                  "value_formatted": "151",
+                  "source_cell": "D36"
+                },
+                "CASH-Cash > Trans. Count": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "E36"
+                },
+                "CASH-Cash > Local Tender": {
+                  "value": 109.7,
+                  "value_formatted": "110",
+                  "source_cell": "F36"
+                },
+                "MASTER-Master > Trans. Count": {
+                  "value": 5,
+                  "value_formatted": "5",
+                  "source_cell": "G36"
+                },
+                "MASTER-Master > Local Tender": {
+                  "value": 355.8,
+                  "value_formatted": "356",
+                  "source_cell": "H36"
+                },
+                "MYDEBIT-MyDebit > Trans. Count": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "I36"
+                },
+                "MYDEBIT-MyDebit > Local Tender": {
+                  "value": 22,
+                  "value_formatted": "22",
+                  "source_cell": "J36"
+                },
+                "ONLINETRANSFER-Online Transfer > Trans. Count": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "K36"
+                },
+                "ONLINETRANSFER-Online Transfer > Local Tender": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "L36"
+                },
+                "TNG-Touch'N Go eWallet > Trans. Count": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "M36"
+                },
+                "TNG-Touch'N Go eWallet > Local Tender": {
+                  "value": 59.8,
+                  "value_formatted": "60",
+                  "source_cell": "N36"
+                },
+                "VISA-Visa > Trans. Count": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "O36"
+                },
+                "VISA-Visa > Local Tender": {
+                  "value": 92.4,
+                  "value_formatted": "92",
+                  "source_cell": "P36"
+                },
+                "CV50-RM50 Cash Voucher > Trans. Count": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "Q36"
+                },
+                "CV50-RM50 Cash Voucher > Local Tender": {
+                  "value": 50,
+                  "value_formatted": "50",
+                  "source_cell": "R36"
+                },
+                "Tender > Trans. Count": {
+                  "value": 15,
+                  "value_formatted": "15",
+                  "source_cell": "S36"
+                },
+                "Tender > Local Tender": {
+                  "value": 840.3,
+                  "value_formatted": "840",
+                  "source_cell": "T36"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "A36"
+              }
+            },
+            {
+              "key": "28/2/2026",
+              "values": {
+                "1/2/2026": {
+                  "value": "28/2/2026",
+                  "value_formatted": "28/2/2026",
+                  "source_cell": "B37"
+                },
+                "AMEX-American Express > Trans. Count": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "C37"
+                },
+                "AMEX-American Express > Local Tender": {
+                  "value": 61.6,
+                  "value_formatted": "62",
+                  "source_cell": "D37"
+                },
+                "CASH-Cash > Trans. Count": {
+                  "value": 5,
+                  "value_formatted": "5",
+                  "source_cell": "E37"
+                },
+                "CASH-Cash > Local Tender": {
+                  "value": 266.8,
+                  "value_formatted": "267",
+                  "source_cell": "F37"
+                },
+                "MASTER-Master > Trans. Count": {
+                  "value": 4,
+                  "value_formatted": "4",
+                  "source_cell": "G37"
+                },
+                "MASTER-Master > Local Tender": {
+                  "value": 429,
+                  "value_formatted": "429",
+                  "source_cell": "H37"
+                },
+                "MYDEBIT-MyDebit > Trans. Count": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "I37"
+                },
+                "MYDEBIT-MyDebit > Local Tender": {
+                  "value": 113,
+                  "value_formatted": "113",
+                  "source_cell": "J37"
+                },
+                "ONLINETRANSFER-Online Transfer > Trans. Count": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "K37"
+                },
+                "ONLINETRANSFER-Online Transfer > Local Tender": {
+                  "value": 475,
+                  "value_formatted": "475",
+                  "source_cell": "L37"
+                },
+                "TNG-Touch'N Go eWallet > Trans. Count": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "M37"
+                },
+                "TNG-Touch'N Go eWallet > Local Tender": {
+                  "value": 136.4,
+                  "value_formatted": "136",
+                  "source_cell": "N37"
+                },
+                "VISA-Visa > Trans. Count": {
+                  "value": 3,
+                  "value_formatted": "3",
+                  "source_cell": "O37"
+                },
+                "VISA-Visa > Local Tender": {
+                  "value": 222.2,
+                  "value_formatted": "222",
+                  "source_cell": "P37"
+                },
+                "CV50-RM50 Cash Voucher > Trans. Count": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "Q37"
+                },
+                "CV50-RM50 Cash Voucher > Local Tender": {
+                  "value": 100,
+                  "value_formatted": "100",
+                  "source_cell": "R37"
+                },
+                "Tender > Trans. Count": {
+                  "value": 22,
+                  "value_formatted": "22",
+                  "source_cell": "S37"
+                },
+                "Tender > Local Tender": {
+                  "value": 1804.0000000000002,
+                  "value_formatted": "1804",
+                  "source_cell": "T37"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "A37"
+              }
+            },
+            {
+              "key": "Business Dates",
+              "values": {
+                "AMEX-American Express > Trans. Count": {
+                  "value": 20,
+                  "value_formatted": "20",
+                  "source_cell": "C38"
+                },
+                "AMEX-American Express > Local Tender": {
+                  "value": 1478.5999999999997,
+                  "value_formatted": "1479",
+                  "source_cell": "D38"
+                },
+                "CASH-Cash > Trans. Count": {
+                  "value": 121,
+                  "value_formatted": "121",
+                  "source_cell": "E38"
+                },
+                "CASH-Cash > Local Tender": {
+                  "value": 8637.449999999999,
+                  "value_formatted": "8637",
+                  "source_cell": "F38"
+                },
+                "MASTER-Master > Trans. Count": {
+                  "value": 117,
+                  "value_formatted": "117",
+                  "source_cell": "G38"
+                },
+                "MASTER-Master > Local Tender": {
+                  "value": 10290.7,
+                  "value_formatted": "10291",
+                  "source_cell": "H38"
+                },
+                "MYDEBIT-MyDebit > Trans. Count": {
+                  "value": 77,
+                  "value_formatted": "77",
+                  "source_cell": "I38"
+                },
+                "MYDEBIT-MyDebit > Local Tender": {
+                  "value": 5895.249999999999,
+                  "value_formatted": "5895",
+                  "source_cell": "J38"
+                },
+                "ONLINETRANSFER-Online Transfer > Trans. Count": {
+                  "value": 64,
+                  "value_formatted": "64",
+                  "source_cell": "K38"
+                },
+                "ONLINETRANSFER-Online Transfer > Local Tender": {
+                  "value": 12234.199999999999,
+                  "value_formatted": "12234",
+                  "source_cell": "L38"
+                },
+                "TNG-Touch'N Go eWallet > Trans. Count": {
+                  "value": 83,
+                  "value_formatted": "83",
+                  "source_cell": "M38"
+                },
+                "TNG-Touch'N Go eWallet > Local Tender": {
+                  "value": 5557.850000000001,
+                  "value_formatted": "5558",
+                  "source_cell": "N38"
+                },
+                "VISA-Visa > Trans. Count": {
+                  "value": 203,
+                  "value_formatted": "203",
+                  "source_cell": "O38"
+                },
+                "VISA-Visa > Local Tender": {
+                  "value": 17703.100000000002,
+                  "value_formatted": "17703",
+                  "source_cell": "P38"
+                },
+                "CV50-RM50 Cash Voucher > Trans. Count": {
+                  "value": 20,
+                  "value_formatted": "20",
+                  "source_cell": "Q38"
+                },
+                "CV50-RM50 Cash Voucher > Local Tender": {
+                  "value": 2135,
+                  "value_formatted": "2135",
+                  "source_cell": "R38"
+                },
+                "Tender > Trans. Count": {
+                  "value": 705,
+                  "value_formatted": "705",
+                  "source_cell": "S38"
+                },
+                "Tender > Local Tender": {
+                  "value": 63932.150000000016,
+                  "value_formatted": "63932",
+                  "source_cell": "T38"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "A38"
+              }
+            }
+          ],
+          "source": {
+            "sheet": "Sheet1",
+            "title_cell": null
+          },
+          "warnings": [
+            "The last row (row 38) appears to be a totals row, but is included as the last data row since its structure matches the rest of the table. If only daily rows are required, executor should exclude the last row.",
+            "de_var-completion: added value column B (header B10) \u2014 in the table's band/row-span but not mapped by the schema",
+            "header/title cell S7 has a value at C7='Tender' in a de_var column \u2014 likely a real data row mistaken for a header/title, not in data_rows, value silently dropped. Confirm with a human.",
+            "declared data_row(s) A10 are this table's own header row, not data \u2014 dropped (the AI likely included the header row as a data_rows boundary by mistake)",
+            "row-completion: recovered 30 data row(s) not listed by the schema but carrying values in the table's own columns (A4, A5, A6, A11, A12, A13, A14, A15\u2026)",
+            "missing value cell B38 for key A38"
+          ],
+          "de_var_order": [
+            "1/2/2026",
+            "AMEX-American Express > Trans. Count",
+            "AMEX-American Express > Local Tender",
+            "CASH-Cash > Trans. Count",
+            "CASH-Cash > Local Tender",
+            "MASTER-Master > Trans. Count",
+            "MASTER-Master > Local Tender",
+            "MYDEBIT-MyDebit > Trans. Count",
+            "MYDEBIT-MyDebit > Local Tender",
+            "ONLINETRANSFER-Online Transfer > Trans. Count",
+            "ONLINETRANSFER-Online Transfer > Local Tender",
+            "TNG-Touch'N Go eWallet > Trans. Count",
+            "TNG-Touch'N Go eWallet > Local Tender",
+            "VISA-Visa > Trans. Count",
+            "VISA-Visa > Local Tender",
+            "CV50-RM50 Cash Voucher > Trans. Count",
+            "CV50-RM50 Cash Voucher > Local Tender",
+            "Tender > Trans. Count",
+            "Tender > Local Tender"
+          ]
+        },
+        {
+          "table_title": "(uncaptured cells)",
+          "ind_var_label": null,
+          "rows": [
+            {
+              "key": "Business Dates",
+              "values": {
+                "col_C": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "C10"
+                },
+                "col_D": {
+                  "value": 116.6,
+                  "value_formatted": "117",
+                  "source_cell": "D10"
+                },
+                "col_E": {
+                  "value": 5,
+                  "value_formatted": "5",
+                  "source_cell": "E10"
+                },
+                "col_F": {
+                  "value": 280.2,
+                  "value_formatted": "280",
+                  "source_cell": "F10"
+                },
+                "col_G": {
+                  "value": 6,
+                  "value_formatted": "6",
+                  "source_cell": "G10"
+                },
+                "col_H": {
+                  "value": 677.2,
+                  "value_formatted": "677",
+                  "source_cell": "H10"
+                },
+                "col_I": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "I10"
+                },
+                "col_J": {
+                  "value": 106.4,
+                  "value_formatted": "106",
+                  "source_cell": "J10"
+                },
+                "col_K": {
+                  "value": 2,
+                  "value_formatted": "2",
+                  "source_cell": "K10"
+                },
+                "col_L": {
+                  "value": 425,
+                  "value_formatted": "425",
+                  "source_cell": "L10"
+                },
+                "col_M": {
+                  "value": 1,
+                  "value_formatted": "1",
+                  "source_cell": "M10"
+                },
+                "col_N": {
+                  "value": 120,
+                  "value_formatted": "120",
+                  "source_cell": "N10"
+                },
+                "col_O": {
+                  "value": 13,
+                  "value_formatted": "13",
+                  "source_cell": "O10"
+                },
+                "col_P": {
+                  "value": 828.7,
+                  "value_formatted": "829",
+                  "source_cell": "P10"
+                },
+                "col_Q": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "Q10"
+                },
+                "col_R": {
+                  "value": 0,
+                  "value_formatted": "0",
+                  "source_cell": "R10"
+                },
+                "col_S": {
+                  "value": 30,
+                  "value_formatted": "30",
+                  "source_cell": "S10"
+                },
+                "col_T": {
+                  "value": 2554.1000000000004,
+                  "value_formatted": "2554",
+                  "source_cell": "T10"
+                }
+              },
+              "source": {
+                "sheet": "Sheet1",
+                "ind_var_cell": "A10"
+              }
+            }
+          ],
+          "source": {
+            "sheet": "Sheet1",
+            "title_cell": null
+          },
+          "warnings": [
+            "COVERAGE: 18 populated numeric cell(s) were captured by no declared table \u2014 recovered here so no data is lost, but the schema likely mis-scoped a table (merged side-by-side blocks, or treated a data cell as a header). Review. Cells: C10, D10, E10, F10, G10, H10, I10, J10, K10, L10, M10, N10, O10, P10, Q10\u2026"
+          ],
+          "de_var_order": []
+        }
+      ],
+      "reason": null,
+      "error": null
+    }
+  ]
+}

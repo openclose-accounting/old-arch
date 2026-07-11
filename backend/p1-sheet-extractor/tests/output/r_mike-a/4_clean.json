@@ -1,0 +1,75 @@
+{
+  "file": "mike-a.xlsx",
+  "path": "/Users/shannon.chu/Code/tax/input/mike-a.xlsx",
+  "backend": "openai",
+  "created_at": "2026-07-11T21:12:26",
+  "phase": "4_clean",
+  "data": {
+    "Income": {
+      "REAL ESTATE 1099": 31530,
+      "RENTAL INCOME": 25163.22,
+      "(uncaptured cells)": {
+        "YEAR": {
+          "col_B": 2024
+        },
+        "TOTAL": {
+          "col_D": 93093.62
+        }
+      }
+    },
+    "Expenses": {
+      "RENTAL PROPERTY EXPENSES": {
+        "Amount": null,
+        "col_D": null
+      },
+      "Internet and TV": {
+        "Amount": 2234.77,
+        "col_D": null
+      },
+      "Water, Sewer, Garbage": {
+        "Amount": 652.18,
+        "col_D": null
+      },
+      "Idaho Power": {
+        "Amount": 843.38,
+        "col_D": null
+      },
+      "Intermountain Gas": {
+        "Amount": 351.61,
+        "col_D": null
+      },
+      "Lawn Maint": {
+        "Amount": 70,
+        "col_D": null
+      },
+      "Cleaning": {
+        "Amount": 545,
+        "col_D": null
+      },
+      "Other Maint": {
+        "Amount": 337,
+        "col_D": null
+      },
+      "Irrigation": {
+        "Amount": 45,
+        "col_D": null
+      },
+      "Supplies": {
+        "Amount": 337,
+        "col_D": null
+      },
+      "Homeowners Insurance": {
+        "Amount": 608,
+        "col_D": null
+      },
+      "Property Taxes": {
+        "Amount": 1769,
+        "col_D": null
+      },
+      "TOTAL RENTAL PROPERTY EXPENSES": {
+        "Amount": null,
+        "col_D": 9519.94
+      }
+    }
+  }
+}
