@@ -151,8 +151,9 @@ def _set_nested(container: dict, name: str, value) -> None:
     encodes a header GROUP path this way, since Part 3's Record/TableResult have no
     nesting concept of their own) rebuilds as a nested dict here for display — the
     only place any consumer of `de_var_order`/`Record.values` sees the grouping
-    again. A name with no " > " (the standard, non-snapshot backend never emits one)
-    is unaffected: it's a single dict.setitem, same as before this existed."""
+    again. A name with no " > " (an ungrouped series, or a table with only one
+    header layer) is unaffected: it's a single dict.setitem, same as before this
+    existed."""
     parts = name.split(" > ") if " > " in name else [name]
     node = container
     for part in parts[:-1]:

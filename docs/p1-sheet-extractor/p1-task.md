@@ -40,15 +40,6 @@ backend/p1-sheet-extractor/
     pipeline.py                # compose + persist to tests/output/
 ```
 
-> **Part 2 rewrite note (2026-07-06).** This tracker's "2a — Structural pre-pass" /
-> "2b — Schema backends" sections below describe the ORIGINAL values-free
-> pipeline (`part2_prepass.py`/`part2_schema.py`), which has since been deleted
-> and replaced by `part2_snapshot.py` (one LLM call per sheet, shown real cell
-> values directly — no values-free summary, no separate heuristic backend). Left
-> as-written below for history; see `docs.md` and
-> [`p1-adr.md`](./p1-adr.md) Topic 31 for the current design and why it
-> replaced this one.
-
 ## How to run locally
 
 The full pipeline (p1 -> p2a -> p2b), driven by a config file, now runs from the
@@ -84,44 +75,62 @@ never interprets.
 
 ## Part 2 — AI relationship schema  ✅ built (core), 🔜 flex
 
-Values-free shape summary → `RelationshipSchema` (the contract Part 3 consumes).
-Coordinates and structure only, never a value.
+A full-sheet snapshot — every populated cell's real value, plus merges and
+formulas — → `RelationshipSchema` (the contract Part 3 consumes), in one LLM
+call per sheet (`part2_snapshot.py`: `build_snapshot` + `snapshot_schema`). The
+AI's *output* is still coordinates and structure only, never a value; see
+`p1-design.md` §2.1/§2.2 for the input/output shapes and
+[`p1-adr.md`](./p1-adr.md) Topic 31 for why this replaced an earlier,
+values-free structural-summary design (`part2_prepass.py`/`part2_schema.py`,
+deleted 2026-07-06).
 
-### 2a — Structural pre-pass ✅
-- [x] Column type profiles, header-row candidates, blank rows/cols
-- [x] Merged anchors, number-format groups
-- [x] Period anchors (date/`mmm-yy` cells) — segmentation hint
-- [x] `dimension_labels`, `numeric_columns`, `trailing_anchor_cells`,
-      `display_footer_rows` — added after real files exposed gaps the fields above
-      didn't cover; see `old-p1-patterns.md` P-01/P-05/P-06/P-11/P-12
+### 2a — Full-sheet snapshot + schema backends ✅
+- [x] `build_snapshot` — every populated cell's value, merges (capped), formulas
+      (deduped by shape); hidden rows/cols excluded before the model sees them
+- [x] Size safety valve — a char-cap fallback to a reading-order sample, with the
+      exact truncation cutoff (`last_shown_row`) stated so the model doesn't
+      mistake it for the table's real end
+- [x] `ai` backend — Claude API (Anthropic SDK), strict-JSON contract, can `refuse`
+- [x] `openai` backend — any OpenAI-compatible endpoint, stdlib urllib, env-driven
+      (`OPENAI_BASE_URL`/`OPENAI_API_KEY`/`OPENAI_MODEL`, read from the repo-root
+      `.env`). `--backend openai`
+- [x] **Validated against real files, repeatedly** — the original values-free
+      design was validated 2026-07-04 against mike-a.xlsx/chua-a.xlsx/chua-b.xlsx
+      (9 bugs found and fixed, `old-p1-patterns.md`); this design was then
+      developed and validated in its own right against
+      `chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx` (all 5 sheets) and
+      `chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx` — full working log in
+      `docs.md`. The Anthropic (`ai`) backend still remains less exercised
+      against real files than `openai` — every real run so far has used
+      `--backend openai`.
+- [x] No heuristic/no-key backend — dropped when the values-free design (whose
+      heuristic guessed from a structural summary) was retired; a no-LLM
+      heuristic for the new real-values input didn't exist and wasn't rebuilt.
+      Every p1 run now calls an LLM.
 
-### 2b — Schema backends ✅
-- [x] `ai_schema` — Claude API (Anthropic SDK), strict-JSON contract, can `refuse`
-- [x] `openai_schema` — any OpenAI-compatible endpoint (currently `api.openai.com`,
-      `gpt-4.1`), stdlib urllib, env-driven (`OPENAI_BASE_URL`/`OPENAI_API_KEY`/
-      `OPENAI_MODEL`, read from the repo-root `.env`). `--backend openai`
-- [x] `heuristic_schema` — no-key single-table guess for local smoke tests
-- [x] **Validate an AI backend against the three real files** — done 2026-07-04.
-      Ran `--backend openai` end to end on mike-a.xlsx, chua-a.xlsx (all 5 sheets),
-      and chua-b.xlsx; reviewed every sheet's output for correctness (arithmetic
-      cross-checks against each sheet's own formulas, duplicate detection, missing
-      data). Found and fixed 9 real extraction bugs in the process (P-12 through
-      P-19, generalization audit — see `old-p1-patterns.md`). The Anthropic (`ai`)
-      backend specifically remains unvalidated against real files — all real runs
-      this session used `openai_schema`.
-
-### 2c — Flex the model (from test-hypo P1–P4) 🔜
-- [ ] **P1 Block segmentation** — split one sheet into N regions (period anchors,
-      blank gutters, format-group changes) before relationship prediction. Turns the
-      blanket multi-table "refuse" into per-region handling. *(SUMMARY sheet.)*
-- [ ] **P2 Richer cell roles** — `period_anchor` / `label` (optional) / `value` /
+### 2b — Open ideas (mostly superseded or still open)
+- [x] ~~**Block segmentation** — split one sheet into N regions before
+      relationship prediction, to turn the blanket multi-table "refuse" into
+      per-region handling (SUMMARY sheet).~~ **Solved differently** — Part 3's
+      period-block detection (`_period_block_tables`) now builds SUMMARY's
+      stacked date-headed mini-tables directly from the cell store, and the
+      full-value snapshot lets the AI see the real gaps/headers instead of a
+      lossy region summary. SUMMARY now extracts cleanly (4 tables, 20 rows) with
+      no region-splitting step in Part 2 at all.
+- [ ] **Richer cell roles** — `period_anchor` / `label` (optional) / `value` /
       `subtotal` / `derived`; make labels optional (positional value lists).
-- [ ] **P3 Formula-driven structure** — parse captured formula text into structural
-      edges (`total_of` from `=SUM(...)`, `derived_from` from `=A−B`, `sourced_from`
-      from cross-sheet refs) *before* the AI runs. Code wins where a formula defines
-      structure. *(Highest-value addition — SUMMARY sheet.)*
-- [ ] **P4 Output shapes** — `records` / `matrix` / `blocks` / `reconciliation`
+      Still open; not attempted.
+- [x] ~~**Formula-driven structure** — parse formula text into structural edges
+      *before* the AI runs.~~ **Solved differently, in Part 3 not Part 2** — the
+      AI still never sees formulas (trust boundary unchanged); Part 3 now uses
+      real formulas post-hoc for two things: naming total/difference rows in
+      period-blocks (`=SUM(...)` → "Total") and extending a merge-span header
+      when the next column's formula derives from two columns already inside it
+      (`_extend_span_by_formula`). Cross-sheet `sourced_from` edges remain
+      unaddressed.
+- [ ] **Output shapes** — `records` / `matrix` / `blocks` / `reconciliation`
       renderers; Part 2 classifies the shape, Part 3 has a renderer per shape.
+      Still open; not attempted.
 
 ## Part 3 — Execution  ✅ built
 
@@ -236,51 +245,62 @@ and the exact before/after in `old-p1-patterns.md`:
   iteration) fixed the root cause rather than aggregating the noise.
 - **JavaScript date strings in chua-b**: Dates stored as text "Sun Feb 01 2026
   08:00:00 GMT+0800 (Malaysia Time)" — verbatim correct but ugly keys. Still open
-  — see `old-p1-patterns.md` P-07 Sub-type B.
-- **Non-deterministic AI schema quality on ambiguous sheets**: chua-a's `SUMMARY`
-  sheet (two unrelated side-by-side tables sharing row numbers, no header row) has
-  produced a different, imperfect schema on different runs — see `old-p1-patterns.md`
-  P-16 (Open, unresolved) and Rule 6 (test a fix across multiple runs before
-  calling it solved).
+  — see `old-p1-patterns.md` P-07 Sub-type B. (Not re-tested against the current
+  full-sheet-snapshot design.)
+- ~~**Non-deterministic AI schema quality on ambiguous sheets**: chua-a's
+  `SUMMARY` sheet produced a different, imperfect schema on different
+  runs.~~ **Resolved by the full-sheet-snapshot redesign** — `docs.md` records
+  SUMMARY now resolving to 4 tables/20 rows via Part 3's deterministic
+  period-block detection (not an AI region-split), and the `last_shown_row`
+  fix made `CR`'s previously-coin-flip extent deterministic too (7/7 identical
+  runs). Non-determinism on a genuinely novel/ambiguous layout not yet seen on
+  a real file remains possible in principle — this item tracks a specific,
+  now-fixed case, not a closed class of risk.
 
 ## Harness — local runner  ✅ built
 
 - [x] `pipeline.extract_file` — read → per-sheet extract → persist
 - [x] Each run → `tests/output/r_<file-stem>/` (four numbered phase files)
 - [x] CLI: positional file (resolves against repo-root `input/` if bare), `--sheet`
-      (repeatable), `--backend ai|openai|heuristic`, `--no-ai`, `--formatted`, `--list`
-- [x] Fixtures + assertions under `tests/test_pipeline.py` (17 tests: verbatim copy +
+      (repeatable), `--backend ai|openai`, `--formatted`, `--list`
+- [x] Fixtures + assertions under `tests/test_pipeline.py` (32 tests: verbatim copy +
       provenance, currency/%/date/accounting-negative formatting, text-number flag,
       totals reconcile + float tolerance, total mismatch flagged, text-total parsed,
-      blank-row nuance, fail-loud on missing coordinate, collision, refusal, plus
+      blank-row nuance, fail-loud on missing coordinate, collision, refusal-response
+      parsing, period-block detection, side-by-side/gutter column handling, plus
       Part 4 projection tests). Run with `python tests/test_pipeline.py` or `pytest`.
-      *All passing.*
+      *All passing.* (These build Part 3 fixtures directly from hand-written
+      `RelationshipSchema` objects — no LLM call needed for any of them.)
 
 ---
 
 ## Suggested order
 
 1. ~~Real `value_formatted` + numbers-as-text flag (Part 1).~~ ✅ done
-2. ~~Fixtures in `tests/`.~~ ✅ done (17 passing)
+2. ~~Fixtures in `tests/`.~~ ✅ done (32 passing)
 3. ~~Empty-cell nuance + blank-header collisions (Part 3).~~ ✅ done
 4. ~~Validate the AI backend on the three real files (Part 2b).~~ ✅ done
    2026-07-04 — see "Recent improvements" above. `--backend openai` validated
-   end to end on all three files; `--backend ai` (Anthropic) still unvalidated
-   against real files specifically.
-5. Formula-driven structure inference (Part 2c / P3) — unlocks the SUMMARY sheet and
-   strengthens every formula-bearing tab. Highest-value remaining feature. Now has a
-   second, independent motivation from the 2026-07-04 generalization audit: closing
-   the total-row detection gap for a non-English-labeled *wrong* total (see
-   `old-p1-patterns.md`'s Generalization Audit, item 4's "Important asymmetry") needs
-   exactly this — a way to know a row is *intended* as a total (from its own
-   `=SUM(...)` formula) independent of whether its value turns out correct.
-6. Block segmentation + output shapes (P1/P4) — the flexible-format goal.
+   end to end on all three files; `--backend ai` (Anthropic) still less
+   exercised against real files specifically.
+5. ~~Formula-driven structure inference — unlocks the SUMMARY sheet, and closes
+   the total-row detection gap for a non-English-labeled total.~~ **Solved
+   differently** — SUMMARY is now handled by Part 3's period-block detection
+   (2b above), and total-row detection already has a language-independent
+   structural fallback (`_sums_other_rows` in `part3_execute.py`: a row is a
+   total if its own values equal the sum of every other row's, regardless of
+   its label's language) — both shipped without needing formula-derived
+   structure to reach the AI.
+6. ~~Block segmentation + output shapes — the flexible-format goal.~~ Block
+   segmentation is solved (5 above); output-shape renderers (`records` /
+   `matrix` / `blocks` / `reconciliation`) remain open (2b above) — no real
+   file seen so far has needed one Part 4 doesn't already produce.
 
 Out of scope for now (per user): database, API server, frontend, non-`.xlsx` loaders.
 
 ## Setup note — API keys live in the repo-root `.env`
 
-All three backends read credentials from `/Users/shannon.chu/Code/tax/.env` (shared
+Both p1 backends read credentials from `/Users/shannon.chu/Code/tax/.env` (shared
 with `p2b-transaction-categorization`, not a per-module file):
 
 ```bash

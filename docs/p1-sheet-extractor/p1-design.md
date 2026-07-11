@@ -1,13 +1,14 @@
 # Design — Accounting Sheet Data Extraction
 
-Companion to `[spec-sheet-extraction.md](./spec-sheet-extraction.md)`. The spec
-defines *what* the pipeline produces and the trust boundary. This document is the
-**design**, organized into the three parts the system actually breaks into:
+Companion to [`p1-spec.md`](./p1-spec.md). The spec defines *what* the pipeline
+produces and the trust boundary. This document is the **design**, organized into
+the three parts the system actually breaks into:
 
 1. **Fidelity read** — pure code reads the `.xlsx` into a faithful cell store.
-2. **AI relationship schema** — the LLM looks at the *shape* and emits **instructions
-  only**: which cells are table titles, which columns are keys vs values, how many
-   tables there are. No values, ever.
+2. **AI relationship schema** — the LLM is shown the sheet's real cell values and
+   emits **instructions only**: which cells are table titles, which columns are
+   keys vs values, how many tables there are. It never emits a value itself,
+   even though it was shown real ones.
 3. **Execution** — pure code takes the Part 2 instructions + the Part 1 cell store
   and converts them into the final JSON. A deterministic "instruction interpreter."
 
@@ -15,8 +16,8 @@ The whole design hinges on **Parts 2 and 3 sharing one exact schema** — Part 2
 *emits* it, Part 3 *consumes* it. They are two halves of one function:
 
 ```
-extract(sheet) = execute( ai_schema( fidelity(sheet) ),  fidelity(sheet) )
-                 └── Part 3 ──┘ └─ Part 2 ─┘ └ Part 1 ┘    └── Part 1 ──┘
+extract(sheet) = execute( snapshot_schema( fidelity(sheet) ),  fidelity(sheet) )
+                 └── Part 3 ──┘ └──── Part 2 ────┘ └ Part 1 ┘    └── Part 1 ──┘
 ```
 
 ## Terminology — ind var / de var
@@ -103,52 +104,89 @@ provenance.
 
 # Part 2 — AI relationship schema
 
-**Goal:** the LLM looks at the sheet's *shape* and produces **instructions** that
-describe the table structure — number of tables, each table's title cell, which
-column is the **ind var** (key axis) and which columns are the **de vars** (value
-series). **It outputs coordinates and structure only. Never a value.**
+**Goal:** the LLM is shown the sheet's real cell values and produces
+**instructions** that describe the table structure — number of tables, each
+table's title cell, which column is the **ind var** (key axis) and which
+columns are the **de vars** (value series). **It outputs coordinates and
+structure only. Never a value — even though it was shown real ones.**
 
 This is the "map the table headers, sub-headers, and how rows/columns relate" step —
-i.e. find the one ind var and its N de vars per table.
+i.e. find the one ind var and its N de vars per table. Implemented as a single LLM
+call per sheet in `sheet_extractor/part2_snapshot.py` (`build_snapshot` +
+`snapshot_schema`); see `docs.md` (in `backend/p1-sheet-extractor/`) for the working
+log of how this design was arrived at, and
+[`p1-adr.md`](./p1-adr.md) Topic 31 for why it replaced an earlier, values-free
+version of Part 2.
 
-## 2.1 Input to the AI — shape summary (no values)
+## 2.1 Input to the AI — a full-sheet snapshot, real values included
 
-Part 1's cell store is reduced to a values-free summary so the model reasons over
-geometry, not content:
+Part 1's cell store is turned into a snapshot of the sheet's actual content — every
+populated cell's real value, plus every merge range and every formula (deduped by
+shape) — so the model reasons about the sheet the way a person opening the file
+would, using real headers, real preamble text, and real gaps, not a lossy
+values-free proxy for them. Cells in hidden rows/columns are removed first (Part 3
+excludes them from the final output unconditionally, so showing them to the model
+is pure downside — see §3.2's period-block/hidden-row notes).
+
+For the running example (Jan-25/Feb-25 side by side, a blank column C as the
+gutter), `build_snapshot` produces:
 
 ```json
 {
-  "columns": {
-    "A": "all_text", "B": "all_numeric",
-    "D": "all_text", "E": "all_numeric"
+  "sheet": "Expenses",
+  "dims": { "rows": [1, 5], "cols": ["A", "E"] },
+  "cells": {
+    "A1": "Jan-25", "D1": "Feb-25",
+    "A2": "Item", "B2": "RM", "D2": "Item", "E2": "RM",
+    "A3": "Rent", "B3": 2000, "D3": "Rent", "E3": 2000,
+    "A4": "Utilities", "B4": 350, "D4": "Utilities", "E4": 410,
+    "A5": "Supplies", "B5": 120, "D5": "Supplies", "E5": 95
   },
-  "text_anchor_cells": ["A1", "A2", "B2", "D1", "D2", "E2"],
-  "blank_columns": ["C"],
-  "blank_rows": [],
-  "merged_anchors": [],
-  "number_format_groups": { "currency": ["B3","B4","E3","E4"] }
+  "truncated": false,
+  "last_shown_row": 5,
+  "hidden_rows": [],
+  "hidden_cols": [],
+  "merges": [],
+  "formulas": {},
+  "_note": "Whole sheet shown; nothing truncated."
 }
 ```
 
-From this the model infers: column A is labels, B is numbers, there's a blank
-column C, then another text/number pair D/E — *looks like repeated table blocks*,
-and A1 / D1 sit above the column headers → those are **table titles**.
+From this the model can directly read: A1/D1 are section titles sitting above real
+column headers ("Item"/"RM"), C is a blank gutter separating two side-by-side
+blocks, and the Rent/Utilities/Supplies rows repeat under each — *this is two
+tables, same shape*. No structural signal has to be pre-computed and named for the
+model to notice this; it reasons over the values directly.
 
-> **The real summary carries more fields than shown above.** Real client files
-> surfaced several more structural signals the AI needs to avoid specific
-> misreadings — `dimension_labels` (one-off metadata pairs vs. real repeating
-> label:value tables), `numeric_columns` (value columns whose Excel format is
-> "General," invisible to `number_format_groups` alone), `period_anchors`
-> (date-typed cells as valid row keys), `trailing_anchor_cells` and
-> `display_footer_rows` (Subtotal rows to keep vs. all-text Grand Total display
-> duplicates to ignore), and `header_row_candidates` (which row is *this
-> sheet's* own header row — never a fixed row number). Each exists because a
-> real file broke without it. Full catalog, with the exact failure each signal
-> fixes and worked examples from real files: `old-p1-patterns.md`.
+> **Size safety valve, not a design choice.** If the (visible) value dump would
+> exceed `P1_SNAPSHOT_CHAR_CAP` characters (default 20,000), `build_snapshot`
+> falls back to a capped, reading-order sample from the top-left instead of
+> sending everything, and reports the exact cutoff as `last_shown_row` so the
+> model knows to extend a table past it rather than stopping there. This exists
+> because an early version of this design sent one sheet's whole merges/formulas
+> dump untruncated and triggered HTTP 429s on the sheets right after it — see
+> `docs.md` for the incident. `merges` (capped at `P1_SNAPSHOT_MERGE_CAP`, default
+> 40) and `formulas` (deduped by shape, at most a few examples per column) have
+> their own, smaller caps for the same reason. On every real file with a normal
+> cell count this has been tested against, none of these caps engage — the whole
+> sheet goes through untouched.
 
 ## 2.2 Output — the relationship schema (THE CONTRACT)
 
-This is the exact object Part 3 consumes. It is the heart of the design.
+There are two shapes worth distinguishing here, since they look different but are
+the same information:
+
+- **The internal contract** — `RelationshipSchema`/`TableSchema`/`Axis`
+  (`sheet_extractor/models.py`) — is the exact object Part 3 consumes. It has not
+  changed since before this design's real-values input: `de_vars` is a flat list,
+  one `Axis` per value column.
+- **The LLM's raw JSON output** (what actually lands in `5_llm_out.json`) is a
+  *different* shape — `de_vars` is a dict NESTED by header group name, mirroring
+  the sheet's own header hierarchy, plus an informational `table_name` field (see
+  §2.2b). `part2_snapshot.py`'s `_parse_response`/`_flatten_de_vars` convert this
+  into the flat internal contract below — Part 3 never sees the nested shape.
+
+The internal contract (what Part 3 actually consumes):
 
 ```json
 {
@@ -197,12 +235,49 @@ var value cells are derived by Part 3 (same row, the de var column's letter).
 - The model may emit `"confidence"` per table and a `"warnings"` array (e.g.
 *"table 3 has a blank value cell at B12"*) for Part 3 / humans to act on.
 
+### 2.2b What the LLM actually emits — a nested `de_vars` dict, per sheet
+
+The `_SYSTEM` prompt in `part2_snapshot.py` asks for `de_vars` shaped as a dict
+nested by header GROUP name, not the flat list above — this makes a merged group
+header with individually-labeled sub-columns (e.g. "DEBIT" merged over
+GENERAL/CASHIER/Total) directly legible in the prompt's own worked example, instead
+of describing the grouping in prose only:
+
+```json
+{
+  "table_name": { "REPORT": "CASH IN HAND", "MONTH": "FEBRAUARY'26" },
+  "title": null,
+  "ind_var": { "header_cells": ["A5"], "label": "DATE" },
+  "de_vars": {
+    "BAL B/F": { "header_cells": ["C6"] },
+    "DEBIT": {
+      "GENERAL": { "header_cells": ["D5", "D6"] },
+      "CASHIER (RM)": { "header_cells": ["D5", "E6"] }
+    }
+  },
+  "data_rows": ["A8", "A35"]
+}
+```
+
+`_flatten_de_vars` recurses through this and turns it back into the flat
+`list[Axis]` shown above — a leaf's own key becomes the Axis label (joined with
+" > " for a nested leaf, e.g. `"DEBIT > GENERAL"`, unless the model supplied its
+own `label`), and nesting depth is unbounded. `Axis.header_cells` was always
+capable of holding a multi-level path (§2.4), so nothing about the internal
+contract needed to change — only the LLM-facing JSON shape and its parser did.
+`table_name` is real in `5_llm_out.json` (the sheet's own preamble key:value pairs,
+taken verbatim, or a short descriptive string when the sheet has no such
+metadata) but is informational only — it doesn't reach `TableSchema` and Part 3
+never reads it.
+
 ## 2.3 Why this schema, and not "just give me the JSON"
 
 If the AI emitted finished records it would be *generating* the numbers — the exact
 failure mode the trust boundary forbids. By emitting **only this map**, the AI's job
 is reduced to a geometry problem ("which cells relate to which"), and the actual
-2,000 in B3 is touched only by code in Part 3.
+2,000 in B3 is touched only by code in Part 3. This holds regardless of what the AI
+was shown as *input* — §1.1/§2.1 changed what the model gets to look at, not what
+it's allowed to say back.
 
 ## 2.4 Multi-layer headers — one ind var, many de vars
 
@@ -224,7 +299,7 @@ Each of the four value columns is **one de var**, and its full identity is the s
 read top→bottom: `2024 › H1 › Bud › RM`. So this single table has **1 ind var (Item)
 and 4 de vars**, exactly the "4 dependent vars to one independent var" case.
 
-Schema — `header_cells` carries the whole stack per de var (top layer first):
+Internal contract (`header_cells` carries the whole stack per de var, top layer first):
 
 ```json
 {
@@ -245,6 +320,12 @@ joining (`"2024 › H1 › Bud › RM"`). The AI only points at the header cells
 composite name is assembled from copied values, never written by the AI. Merged cells
 in upper layers (a single `2024` spanning B1:C1) are resolved via `merged_span` from
 the fidelity store, so both B and C inherit `2024` as layer 1.
+
+The LLM itself never emits the flat form above — per §2.2b, it would express this
+same 4-layer stack as `de_vars` NESTED 4 levels deep (`{"2024": {"H1": {"Bud":
+{"RM": {"header_cells": [...]}}}}}`, and so on for the other three columns), and
+`_flatten_de_vars` walks arbitrarily many nesting levels, not just the 2 shown in
+§2.2b's worked example — this 4-layer case is the same mechanism, just deeper.
 
 ---
 
@@ -289,9 +370,36 @@ For each `table` in `schema.tables`:
 
 **Additional safety checks, added after real files exposed gaps the algorithm above
 doesn't show** (each is a mechanical, value-aware code check — no AI involvement;
-full detail and worked examples in `old-p1-patterns.md`, ADR references in
-`p1-adr.md` Topics 20-25):
+worked examples from when each was added, including the ones that predate this
+design's real-values input, are in `old-p1-patterns.md`; ADR references in
+`p1-adr.md` Topics 20-25 and 31):
 
+- **Hidden row/column exclusion** — cells in an Excel-hidden row/column
+  (`CellStore.hidden_rows`/`hidden_cols`, populated in Part 1) are filtered out
+  ONCE at the very top of `execute()` (`_visible_store`), before any table-building
+  logic runs — a no-op when a sheet has none. openpyxl returns a hidden cell's
+  value like any other, so without this a hidden supporting-detail block (e.g. a
+  hidden 682-row daily log behind a visible monthly summary) would leak into the
+  final output.
+- **Row-block bridging across a hidden gap** — `_row_blocks` (used to bound
+  row-completion, below) normally splits on any blank row, but bridges a gap into
+  ONE block when every row in it is confirmed hidden — a real blank-row gap (no
+  hidden row explains it) still splits as before. Without this, filtering hidden
+  cells out would strand a table's header from its own visible continuation
+  across the hidden section, mistaking a cosmetic collapse for a real table
+  boundary.
+- **Stranded-table dropping** — a declared table whose FIRST data row can't be
+  pinned to a real (post-hidden-filter) row-block, even after snapping up to
+  `_ANCHOR_SNAP_MAX` rows toward the data, is dropped rather than left to emit a
+  mis-anchored fragment (its cells are still caught by the coverage safety-net
+  below). A stranded LAST row is milder and stays handled row-by-row instead.
+- **Period-block tables** — a layout where each logical mini-table is introduced
+  by a date cell heading a group of label:value rows beneath it (a stacked
+  monthly/period log) is detected directly from the cell store, independent of
+  whatever the schema declares — the AI maps this layout unreliably (it tends to
+  key every line item on the date). Each block becomes one table, titled by its
+  date, with total/difference cells named from their own formula (`=SUM(...)` →
+  "Total", `A-B` → "Difference") since the AI never sees formulas.
 - **Duplicate-column collapse** — if two de_vars resolve to the identical source
   column (the AI declared more de_vars than the table has real value columns), the
   later one is dropped, not presented as a second value under a different label.
@@ -307,10 +415,12 @@ full detail and worked examples in `old-p1-patterns.md`, ADR references in
 - **Merged multi-column header expansion** — a de_var header anchoring a same-row
   merge across multiple columns (no sub-header row naming them) is expanded
   positionally into one de_var per spanned column, rather than collapsed to one or
-  refusing the table.
+  refusing the table. A same-row column just past the merge whose formula derives
+  from two columns already inside the span (e.g. a second Gross/Fee/Net triplet
+  with no header of its own) extends the span automatically.
 - **Row-completion** — the AI declares the data extent (first/last key cell); the
   executor enumerates every row in that span mechanically, so an under-listed
-  schema (or a downsampled large-sheet summary) still yields every row (P-20).
+  schema still yields every row (P-20).
 - **de_var-completion** — every numeric column inside a table's column band and
   row-span becomes a value column, even ones the AI didn't map or that have no
   header (P-21) — the column analogue of row-completion (cf. P-11).
@@ -324,8 +434,8 @@ full detail and worked examples in `old-p1-patterns.md`, ADR references in
 
 Together these make Part 3 the completeness authority: **Part 2 maps structure,
 Part 3 guarantees every value is either placed in a table or surfaced as
-uncaptured — never lost.** Large sheets are handled by downsampling only the
-row-level lists in the AI summary (structure kept in full) — see P-24.
+uncaptured — never lost.** A large sheet is handled by Part 2's own size-capped
+snapshot (§2.1) — Part 3's algorithm itself doesn't change based on sheet size.
 
 ## 3.3 Output — final JSON
 
@@ -384,7 +494,7 @@ A2 "Item"  B2 "RM"     │  Part 1 fidelity read
 A3 "Rent"  B3 2000     │  → cell store (values present)
                        ┘
         │
-        ▼  shape summary (NO values)
+        ▼  full-sheet snapshot (REAL values, per §2.1)
 Part 2 AI  → schema: { table_count: 4, tables:[ {title:A1, key:A2, value:[B2], rows:[A3,A4,..] }, ... ] }
         │
         ▼  schema + cell store
@@ -464,6 +574,12 @@ For each table, emit `{ sheet_name: { table_title : { ind_var_value : value } } 
 - **Multiple de vars** (Budget/Actual, multi-layer headers) → can't collapse to one
   number, so the value is a nested dict keyed by de var name:
   `"Revenue": { "Budget": 100, "Actual": 90 }`.
+- **Header-group nesting** — a de var name containing `" > "` (how
+  `part2_snapshot.py`'s `_flatten_de_vars`, §2.2b, encodes a merged header GROUP
+  path, since Part 3's `Record`/`TableResult` have no nesting concept of their
+  own) is split back into a nested dict here — the only place that grouping
+  becomes visible again: `"DEBIT > GENERAL"` → `{"DEBIT": {"GENERAL": ...}}`. A
+  name with no `" > "` is unaffected.
 - **Scalar-vs-dict is decided once per table, not per row** — from the table's total
   distinct de_var count, not from how many of a given row's de_vars happen to be
   populated. A sparse table (e.g. one de_var per payment channel, plus an
@@ -552,8 +668,10 @@ unchecked items are still genuinely open.
       title in one run, but not asserted as a dedicated fixture case)
 - [x] Subtotal row that reconciles; and one that doesn't → flag
       (`test_total_reconciles_and_float_tolerance`, `test_total_mismatch_flagged`)
-- [ ] Blank separator column between two tables (`blank_columns` is populated by
-      the prepass; no dedicated fixture asserts on it)
+- [x] Blank separator column between two tables — two side-by-side blocks sharing
+      row numbers, separated by a blank-column gap, never bleed into each other
+      (`test_side_by_side_no_column_bleed`); a single cosmetic gutter column
+      (label | blank | value) IS bridged (`test_single_gutter_still_bridged`)
 - [x] Currency / % / date / negative `(1,234)` formatting round-trips
       (`test_value_formatted_currency_percent_date`, `test_accounting_negative_parentheses`)
 - [x] Formula cell with cached value; and with cached value `null` — validated
@@ -565,9 +683,11 @@ unchecked items are still genuinely open.
 - [x] Number stored as text in a numeric column → data-quality flag
       (`test_number_stored_as_text_flagged`)
 - [x] Schema references a cell not in the store / empty value cell → fail loud
-      (`test_fail_loud_on_missing_coordinate`)
+      (`test_fail_loud_on_missing_title_coordinate`, `test_missing_data_row_skipped_not_fatal`)
 - [x] Ambiguous multi-table boundary → Part 2 refuses with reason
-      (`test_heuristic_refuses_when_no_clear_table`, heuristic backend; the AI
-      backends' refusal is prompt-driven and part of the schema contract, not
-      independently unit-tested)
+      (parser-level: `test_parse_response_handles_refusal` asserts a `"refused":
+      true` LLM response becomes a refused `RelationshipSchema`; the model's
+      actual decision to refuse is prompt-driven, per `_SYSTEM` in
+      `part2_snapshot.py`, and not independently unit-tested — there is no
+      no-LLM backend to test refusal against deterministically)
 - [ ] Formula-only sheet → refuse with reason

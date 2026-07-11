@@ -149,6 +149,15 @@ the AI to infer it probabilistically from a truncated sample.
 - 2026-07-05 — Added, alongside Topic 27's Part 3 fix, after observing MBB
   MERCHANT STATEMENT's column K (a second Net = Gross - Fee pair completing the
   "DEBIT CARD (DR)" group) come out named `col_K` instead of `DEBIT CARD (DR) #6`.
+- 2026-07-06 — See Topic 31.1: once real cell VALUES are shown to the AI
+  (1.2 superseded), sanitizing formula text specifically became inconsistent
+  with the rest of the input, so `part2_snapshot.py` shows the AI real,
+  unsanitized formula text — the `_sanitize_formula` step this entry describes
+  is not part of the current design. The underlying use this entry identified
+  (formulas as a read-only structural signal, never used to guess merge
+  membership) is still honored: the current `_SYSTEM` prompt still tells the
+  AI never to emit a value, and Part 3 still resolves merge-span questions
+  deterministically from the real formula, not from AI guesswork.
 
 ---
 
@@ -255,6 +264,11 @@ doesn't assert).
 **Log:**
 
 - 2026-06-26 — Initial decision.
+- 2026-07-06 — Superseded by Topic 31.1, alongside 1.2 (which this entry's
+  Rationale explicitly leans on): there is no structural pre-pass step
+  anymore. Part 2 (`part2_snapshot.py`) sends the AI the sheet's real cell
+  values directly; Step 2 in the current pipeline builds that full-sheet
+  snapshot, not a values-free summary.
 
 ---
 
@@ -503,6 +517,11 @@ tracked in `source` accordingly.
 **Log:**
 
 - 2026-06-26 — Initial decision.
+- 2026-07-06 — Never actually implemented this way. The shipped `Record`/
+  `ValueSlot` (`sheet_extractor/models.py`) have no `date`/`date_cell` field —
+  a date/period axis is just an `ind_var` or `de_var` like any other, per
+  `p1-spec.md` §2.2's correction. Left as originally written for history;
+  does not describe current output.
 
 ---
 
@@ -764,7 +783,7 @@ and lets the parts be built and tested independently.
 
 **Decision:**
 Treat the system as three parts, documented in
-[`design-sheet-extraction.md`](./design-sheet-extraction.md):
+[`p1-design.md`](./p1-design.md):
 
 1. **Fidelity read** (code) — `.xlsx` → cell store. Copies, never interprets.
 2. **AI relationship schema** (AI) — shape summary → relationship schema (4.3).
@@ -786,6 +805,11 @@ Composed: `extract(sheet) = execute(ai_schema(fidelity(sheet)), fidelity(sheet))
 **Log:**
 
 - 2026-06-26 — Decomposition formalized alongside the design doc.
+- 2026-07-06 — The three-part split, and Parts 2/3 sharing one schema type,
+  are unchanged. What "Part 2's input prep" means changed (Topic 31.1): there
+  is no structural pre-pass (Topic 3, superseded) feeding a values-free shape
+  summary — Part 2's input prep is now `build_snapshot`, producing a
+  full-sheet snapshot of real values.
 
 
 ---
@@ -989,6 +1013,12 @@ Giving the AI an explicit exclusion list is more reliable than a soft preference
 - 2026-06-26 — Attempt 1: prompt preference rule added, observed inconsistency.
 - 2026-06-26 — Decision: `dimension_labels` detection added to `build_summary`;
   AI prompt updated with hard exclusion rule. Both parts needed together.
+- 2026-07-06 — `build_summary`/`dimension_labels` were part of the deleted
+  values-free pre-pass (Topic 31.1) and no longer exist. The AI now sees a
+  cell like "YEAR " next to "2024" directly, as real values, rather than via a
+  pre-computed exclusion list — this specific title-vs-metadata-label
+  confusion has not been re-observed since the redesign, but is also not
+  independently re-verified against a fixture built for this exact case.
 
 ---
 
@@ -1104,6 +1134,14 @@ row for the first numeric cell that is not in the ind_var column.
   header overlap.
 - 2026-06-26 — Two prompt rules added: prohibition + `[]` valid escape. Both are
   needed together — the prohibition without the escape causes a different bad pick.
+- 2026-07-06 — These exact prompt sentences lived in `part2_schema.py`'s
+  `_SYSTEM` (deleted, Topic 31.1); `part2_snapshot.py`'s `_SYSTEM` is a
+  from-scratch rewrite for the nested `de_vars` shape and doesn't carry this
+  wording verbatim. The empty-`header_cells`-is-valid escape is still true of
+  the current prompt/contract (Part 3's headerless-column inference, Topic 30,
+  is unchanged and still depends on it) — not independently re-verified
+  whether the AI still ever confuses an ind_var header cell for a de_var one
+  on the new input.
 
 ---
 
@@ -1154,6 +1192,13 @@ Keeping it as a separate one-row table and relying on Part 4 promotion is cleane
 **Log:**
 - 2026-06-26 — AI prompt rules added. Blank row mid-table and different-column TOTAL
   were separate sub-problems handled by the same two-part rule.
+- 2026-07-06 — These prompt sentences lived in `part2_schema.py`'s `_SYSTEM`
+  (deleted, Topic 31.1). The current `_SYSTEM` (`part2_snapshot.py`) has its
+  own rule for the blank-row half of this ("a gap ends a table only when the
+  other side is structurally different" — see its second worked example), so
+  that sub-problem is still explicitly covered. The different-column TOTAL
+  case has no directly equivalent current prompt rule; Part 4's single-row
+  titleless promotion (13.2) this decision relies on is unchanged either way.
 
 ---
 
@@ -1180,6 +1225,13 @@ this. The constraint was too strict.
 
 **Log:**
 - 2026-06-26 — AI prompt updated. SINOPAY refusal was due to this over-constraint.
+- 2026-07-06 — `text_anchor_cells`/`period_anchors` are fields of the deleted
+  values-free summary (Topic 31.1) and no longer exist. The underlying
+  principle (a date-keyed table's `ind_var` is a completely normal, first-class
+  case, not a refusal trigger) still holds in the current design — the AI is
+  simply shown the real date values directly and has never been observed to
+  refuse a date-keyed table for this reason since the redesign (SINOPAY, MBB,
+  CR, CBSB - all date-keyed, all extract cleanly per `docs.md`).
 
 ---
 
@@ -1242,6 +1294,15 @@ a repeating table's rows happen to carry.
 - 2026-07-04 — Repetition-based detection replaces the cell-count ceiling
   (P-12 in old-p1-patterns.md). Adjacency-widening attempted and reverted same
   day after fixture verification (see Ruled out).
+- 2026-07-06 — `dimension_labels`/`build_summary` were part of the deleted
+  values-free pre-pass (Topic 31.1) and no longer exist; this specific
+  AI-exclusion-list mechanism is gone. The exact scenario this topic was
+  fighting — chua-a `SUMMARY`'s AMEX/DCARD/CCARD/TNG rows under a date — is
+  now handled entirely differently, in Part 3, not Part 2: `_period_block_tables`
+  detects and builds this stacked-period layout directly from the cell store,
+  deterministically, with no AI classification of any row as a "label" at all.
+  SUMMARY now extracts as 4 clean tables/20 rows (see `docs.md`,
+  `p1-task.md`'s "2b" note).
 
 ---
 
@@ -1585,6 +1646,20 @@ it doesn't remove it.
   deferred. Full detail, including the exact regression story for the
   reverted adjacency-widening attempt, in old-p1-patterns.md's "Generalization
   Audit — 2026-07-04" section.
+- 2026-07-06 — Fixes #1-3 (`header_row_candidates`, `dimension_labels`,
+  `_fmt_class`/`_CURRENCY_SYMBOLS`/`_GROUPED_RE`) all lived in the deleted
+  values-free pre-pass (Topic 31.1) and no longer exist in any form — not
+  moved, not reimplemented, since the AI now sees real values/formats
+  directly rather than a pre-classified summary. Fix #4 (`_verify_totals`'s
+  language-independent structural fallback, `_sums_other_rows`) is unaffected
+  and still present in `part3_execute.py`. Of the two deferred risks: the
+  Anthropic backend's `max_tokens` moved from a hardcoded `4096`
+  (`ai_schema()`, deleted) to a configurable `ANTHROPIC_MAX_TOKENS` env var
+  defaulting to `8192` (`part2_snapshot.py`'s `_call_anthropic`) — a
+  different, less constrained ceiling, still not exercised by a real run
+  (all real runs still use `--backend openai`). The `0.01` absolute
+  verification tolerance is unchanged and still an open risk at non-cents
+  scale.
 
 ---
 
@@ -1929,7 +2004,8 @@ column type profiles, header-row text, a sampled key column, a numeric-body
 rectangle — and backing that description with a growing, hand-written
 catalog of structural detection heuristics (dimension_labels, trailing
 anchor cells, display-footer rows, period anchors, and more; see
-old-p1-patterns.md, and Topics 20/21/22/23/24/26 in this log) added one at a
+old-p1-patterns.md, and Topics 15/19/20/26 in this log — Topics 21-24 are
+Part 3 code checks, unaffected by this shift) added one at a
 time as each new real file exposed a shape the existing summary couldn't
 describe.
 
