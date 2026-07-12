@@ -1,6 +1,6 @@
 """Fixture-driven tests — mirror the p2a2-design.md "Edge cases" checklist,
 plus end-to-end golden checks against the two real case fixtures (using the
-p1 output already committed under p1-sheet-extractor/tests/output/).
+p1 output already committed under cases/<case_id>/p1/).
 
 Run: `python tests/test_pipeline.py` or `python -m pytest`.
 """
@@ -250,7 +250,7 @@ def test_rerun_same_input_identical_ids():
 def _load_real_case(case_id):
     case_path = REPO_ROOT / "cases" / case_id / "case.json"
     case = json.loads(case_path.read_text())
-    p1_root = REPO_ROOT / "backend" / "p1-sheet-extractor" / "tests" / "output"
+    p1_root = REPO_ROOT / "cases" / case_id / "p1"
     p1_outputs = {}
     for entry in case["files"]:
         stem = Path(entry["file"]).stem
