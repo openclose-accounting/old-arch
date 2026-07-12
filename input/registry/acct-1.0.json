@@ -53,6 +53,8 @@
       "description": "Visa card settlements received per bank/CC-recon records" },
     { "path": "bank.settlements.card.master", "kind": "monetary", "normal_side": "debit",
       "description": "Mastercard settlements received per bank/CC-recon records" },
+    { "path": "bank.settlements.card.debit", "kind": "monetary", "normal_side": "debit",
+      "description": "Debit card settlements received per bank/CC-recon records" },
     { "path": "bank.settlements.ewallet.tng", "kind": "monetary", "normal_side": "debit",
       "description": "Touch 'n Go e-wallet settlements received per bank/CC-recon records" },
 
