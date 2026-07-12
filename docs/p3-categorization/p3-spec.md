@@ -230,6 +230,13 @@ form-line paths (`schedule_e.expenses.insurance`, …). mike-a runs through p3
 unchanged as the regression fixture: p2a2 gives it all-singleton patterns, so
 one decision per leaf — the same pipe, degraded gracefully.
 
+**Built as `registry/tax-1.0.json`**, not the `tax-<year>` convention
+suggested above — `cases/mike-a-2024/p2a2/0_case.json` already declares
+`registry_version: "tax-1.0"`, parallel to `acct-1.0`'s versioning, so the
+checked-in file matches the real case data. A future tax-year-specific
+registry (e.g. `tax-2024.json`) can still be added as a separate version
+whenever form-line paths need to diverge by year.
+
 Governance: agents never add measures — a gap is `flag_type: "other"` (§3) and
 a human extends the registry in a new version.
 
@@ -732,15 +739,21 @@ def review_action(case_all_transactions: dict, pattern_id: str, action: dict, by
 
 ## Build sequence
 
+**Status: built, in `backend/p3-categorization/`, all steps below complete.**
+
 1. **§1 registry `acct-1.0`** — the table above as JSON
 2. **§2 repair hints** — fixture: `(J16)` must produce a high-confidence
    `bank.settlements.card.amex` hint from chua's real files
 3. **§3 Sub-C harness + heuristic backend** (label→measure lookup table for
    chua fixtures) — all tests run keyless, real backend behind `backend="ai"`
+   (wired, not yet exercised against a live API)
 4. **§4 expansion/Operator + pattern_decisions**
 5. **§5 residual repair**
-6. **Tax regression** — mike-a through the same pipe with `registry/tax-2024`
-   (p2a2 gives it singleton patterns), expect the known mike-a assignments
+6. **Tax regression** — mike-a through the same pipe with `registry/tax-1.0`
+   (built as `tax-1.0.json`, not the `tax-2024` name used here originally —
+   `mike-a-2024/p2a2/0_case.json` already declares `registry_version:
+   "tax-1.0"`, parallel to `acct-1.0`'s versioning) — p2a2 gives it singleton
+   patterns; known mike-a assignments reproduced
 7. §6 review write path (UI itself is out of scope)
 
 ## Non-goals

@@ -3,10 +3,11 @@
 Implementation tracker for `backend/p1-sheet-extractor/`. Scope is deliberately
 tiny: **drop an `.xlsx` into the repo-root `input/`, point the tool at it, get
 structured JSON.** No database, no API server, no UI. Results are written to
-`tests/output/r_<file-stem>/`, one folder per input file (mirrors p2a/p2b's own
-`tests/output/r_<client_id>/` convention — see
-[p2b-design.md](../p2b-transaction-categorization/p2b-design.md)'s Implementation
-status section).
+`tests/output/r_<file-stem>/`, one folder per input file (mirrors p2a's own
+`tests/output/r_<client_id>/` convention — see the archived
+[p2b-design.md](../archive/p2b-transaction-categorization/p2b-design.md)'s
+Implementation status section; p2b itself has since been archived and
+replaced by [p3](../p3-categorization/p3-task.md)).
 
 > **Directory rename note.** This tracker originally described
 > `backend/sheet-extractor/` and a `test-log/`-based run index — neither exists
@@ -14,7 +15,9 @@ status section).
 > `tests/output/r_<name>/`, and the CLI is invoked directly with `python` when
 > run in isolation. The `make`-based config-driven workflow (`make install`/
 > `make run`/`make list`/`make test`) now lives at the repo root, covering
-> p1 -> p2a -> p2b together — see `/Users/shannon.chu/Code/tax/run-config.txt`.
+> p1 -> p2a2 -> p3 (the live case-based pipeline; p2a -> p2b was the original
+> file-keyed pair — p2a remains as an independent legacy stage, p2b has been
+> archived and replaced by p3) — see `/Users/shannon.chu/Code/tax/run-config.txt`.
 
 Design references: [`p1-design.md`](./p1-design.md), [`p1-spec.md`](./p1-spec.md),
 and the real-file findings + generalization audit in [`old-p1-patterns.md`](./old-p1-patterns.md).
@@ -22,7 +25,7 @@ and the real-file findings + generalization audit in [`old-p1-patterns.md`](./ol
 ## Layout
 
 ```
-input/                         # drop .xlsx files here (mike-a.xlsx, chua-a.xlsx, chua-b.xlsx) — shared across p1/p2a/p2b
+input/                         # drop .xlsx files here (mike-a.xlsx, chua-a.xlsx, chua-b.xlsx) — shared across p1/p2a/p2a2/p3
 backend/p1-sheet-extractor/
   run.py                       # CLI entry (isolated p1 runs — explicit args, no config file)
   requirements.txt
@@ -30,7 +33,7 @@ backend/p1-sheet-extractor/
     output/                    # r_<file-stem>/{1_fidelity,2_schema,3_result,4_clean}.json
     test_pipeline.py           # fixture-driven unit tests, no API key needed
   sheet_extractor/
-    env.py                     # loads the repo-root .env (shared with p2b)
+    env.py                     # loads the repo-root .env (shared with p3)
     models.py                  # the shared contract (all 4 parts)
     addr.py                    # shared cell-address parsing (Part 2 + Part 3)
     part1_fidelity.py          # Part 1 — fidelity read
@@ -42,14 +45,14 @@ backend/p1-sheet-extractor/
 
 ## How to run locally
 
-The full pipeline (p1 -> p2a -> p2b), driven by a config file, now runs from the
+The full pipeline (p1 -> p2a2 -> p3), driven by a config file, now runs from the
 repo root — see `/Users/shannon.chu/Code/tax/run-config.txt` and `make run`. To run
 p1 in isolation instead:
 
 ```bash
 cd backend/p1-sheet-extractor
 pip install -r requirements.txt
-# API keys live in the repo-root .env (shared with p2b) — see /Users/shannon.chu/Code/tax/.env.example
+# API keys live in the repo-root .env (shared with p3) — see /Users/shannon.chu/Code/tax/.env.example
 python run.py mike-a.xlsx --backend openai        # bare filename resolves against repo-root input/
 python run.py mike-a.xlsx --backend ai            # Claude API instead
 python run.py mike-a.xlsx --sheet "Income"        # one sheet only (repeatable flag)
@@ -301,7 +304,7 @@ Out of scope for now (per user): database, API server, frontend, non-`.xlsx` loa
 ## Setup note — API keys live in the repo-root `.env`
 
 Both p1 backends read credentials from `/Users/shannon.chu/Code/tax/.env` (shared
-with `p2b-transaction-categorization`, not a per-module file):
+with `p3-categorization`, not a per-module file):
 
 ```bash
 # .env (repo root) — see .env.example for the full template

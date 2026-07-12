@@ -244,8 +244,11 @@ consistent identity it becomes a proposed suggestion; if not, it stays in
 attributable — hint → agent, suggestion → human, or explicit unrepaired.**
 
 **mike-a regression:** all-singleton patterns → one Sub-C session, one
-decision per leaf against `registry/tax-2024.json` — the same pipe p2b ran,
+decision per leaf against `registry/tax-1.0.json` — the same pipe p2b ran,
 degraded gracefully; expected assignments are p2b's known-good mike-a results.
+(Built as `tax-1.0.json`, not the placeholder `tax-2024.json` named earlier in
+this doc — `mike-a-2024/p2a2/0_case.json` already declares
+`registry_version: "tax-1.0"`, parallel to `acct-1.0`'s versioning.)
 
 ---
 
@@ -264,18 +267,23 @@ degraded gracefully; expected assignments are p2b's known-good mike-a results.
 
 ## Edge cases (test fixtures)
 
-- [ ] Hinted junk pattern → clean assignment, `hinted: true` derived mechanically
-- [ ] Unhinted junk pattern → flagged by agent, flows to §5, then `unrepaired` or suggestion
-- [ ] Agent returns pattern_id outside dispatch scope → rejected with specific error, re-prompted
-- [ ] Agent returns non-leaf / unknown measure → rejected, re-prompted
-- [ ] Agent self-reports done with ledger gaps → completion check re-prompts exactly the missing ids
-- [ ] Turn cap hit → leftovers force-flagged, ledger closes, run persists
-- [ ] `flag_description` present with null `flag_type` (and inverse) → validation error
-- [ ] Deliberate skip (`measure` null, flags null) → terminal, passes coverage check
-- [ ] §4 coverage gap (any record non-terminal) → hard fail, nothing partial written
-- [ ] Record whose `pattern_id` mismatches the fold → Operator error, no write
-- [ ] §5 suggestion accepted in §6 → measure written via Operator path, `edit_log` by human
-- [ ] §5 suggestion rejected → `status: "rejected"`, pattern stays flagged
-- [ ] `kind: "count"` measure (stats.trans_count) → valid assignment, never treated as monetary
-- [ ] mike-a through `tax-2024` registry → known p2b assignments reproduced
-- [ ] Review-complete condition: exactly when no record has non-null `flag_type`
+All 15 covered by `backend/p3-categorization/tests/test_pipeline.py` (30
+tests total, `backend="heuristic"`, no API key):
+
+- [x] Hinted junk pattern → clean assignment, `hinted: true` derived mechanically
+- [x] Unhinted junk pattern → flagged by agent, flows to §5, then `unrepaired` or suggestion
+- [x] Agent returns pattern_id outside dispatch scope → rejected with specific error, re-prompted
+- [x] Agent returns non-leaf / unknown measure → rejected, re-prompted
+- [x] Agent self-reports done with ledger gaps → completion check re-prompts exactly the missing ids
+- [x] Turn cap hit → leftovers force-flagged, ledger closes, run persists
+- [x] `flag_description` present with null `flag_type` (and inverse) → validation error
+- [x] Deliberate skip (`measure` null, flags null) → terminal, passes coverage check
+- [x] §4 coverage gap (any record non-terminal) → hard fail, nothing partial written
+- [x] Record whose `pattern_id` mismatches the fold → Operator error, no write
+- [x] §5 suggestion accepted in §6 → measure written via Operator path, `edit_log` by human
+- [x] §5 suggestion rejected → `status: "rejected"`, pattern stays flagged
+- [x] `kind: "count"` measure (stats.trans_count) → valid assignment, never treated as monetary
+- [x] mike-a through `tax-1.0` registry → known p2b assignments reproduced
+      (registry built as `tax-1.0.json`, not the `tax-2024` name used elsewhere
+      in this doc — see the mike-a regression note above)
+- [x] Review-complete condition: exactly when no record has non-null `flag_type`
