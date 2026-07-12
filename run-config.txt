@@ -15,13 +15,18 @@
 # state    — state code, blank for entities with no state   (p2a)
 # case     — case_id under cases/ (or a direct path to a case.json) — p2a2/p3
 #             only, keyed by case manifest instead of a single file
+# delay    — seconds to pause before each upstream LLM call (p1 and p3 both
+#             respect this). Use it to space out requests and avoid 429
+#             rate-limit errors when running many/large sheets or patterns
+#             back-to-back. Blank or 0 = no delay.
 
-file    = chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx
+file    =
 backend = openai
 sheet   =
-process = p1
+process = p3
 client  =
 year    = 2024
 entity  = individual
 state   = ID
-case    =
+case    = chua-a-2026-02
+delay   = 5

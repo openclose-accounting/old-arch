@@ -17,14 +17,14 @@
     "rejected": [],
     "outcome": {
       "47cc73a2": {
-        "measure": null,
+        "measure": "cash_on_hand.balance_bf",
         "flag_type": null,
         "flag_description": null
       },
       "f55b50d0": {
-        "measure": null,
-        "flag_type": "other",
-        "flag_description": "no registry measure covers '{period}.DEBIT.GENERAL'"
+        "measure": "cash_on_hand.receipts",
+        "flag_type": null,
+        "flag_description": null
       },
       "e04547c2": {
         "measure": "cash_on_hand.receipts",
@@ -52,19 +52,19 @@
         "flag_description": null
       },
       "7f0c021d": {
-        "measure": null,
+        "measure": "cash_on_hand.balance_cf",
         "flag_type": null,
         "flag_description": null
       },
       "1046a8d6": {
         "measure": null,
-        "flag_type": null,
-        "flag_description": null
+        "flag_type": "conflict",
+        "flag_description": "Pattern is a junk/structural anomaly with multiple exact numeric matches to both subtotal and grand total columns from the Sales Summary file (e.g., tax, inclusive/exclusive amounts, payment types). No single registry measure is uniquely defensible."
       },
       "d3c061ce": {
         "measure": null,
-        "flag_type": null,
-        "flag_description": null
+        "flag_type": "conflict",
+        "flag_description": "Pattern is a junk/structural anomaly with multiple exact numeric matches to both subtotal and grand total columns from the Sales Summary file (e.g., tax, inclusive/exclusive amounts, payment types). No single registry measure is uniquely defensible."
       }
     }
   }

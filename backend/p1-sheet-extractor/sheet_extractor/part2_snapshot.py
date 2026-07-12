@@ -144,6 +144,10 @@ def _call_openai(system: str, user: str) -> str:
     import urllib.error
     import urllib.request
 
+    call_delay = float(os.environ.get("OPENAI_CALL_DELAY", "0"))
+    if call_delay:
+        time.sleep(call_delay)
+
     base_url, api_key, model = _openai_cfg()
     if not api_key:
         raise RuntimeError(

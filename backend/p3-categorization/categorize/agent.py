@@ -155,6 +155,10 @@ def _openai_cfg() -> tuple[str, Optional[str], str]:
 
 
 def openai_agent(packet, focus_patterns: list[dict], focus_hints: list[dict]) -> tuple[dict, str]:
+    call_delay = float(os.environ.get("OPENAI_CALL_DELAY", "0"))
+    if call_delay:
+        time.sleep(call_delay)
+
     base_url, api_key, model = _openai_cfg()
     if not api_key:
         raise RuntimeError(
@@ -177,9 +181,12 @@ def openai_agent(packet, focus_patterns: list[dict], focus_hints: list[dict]) ->
         method="POST",
     )
     timeout = float(os.environ.get("OPENAI_TIMEOUT", "300"))
-    retries = int(os.environ.get("OPENAI_RETRIES", "2"))
+    retries = int(os.environ.get("OPENAI_RETRIES", "6"))
+    base = float(os.environ.get("OPENAI_BACKOFF_BASE", "2"))
+    backoff_cap = float(os.environ.get("OPENAI_BACKOFF_CAP", "60"))
     last_err = None
     for attempt in range(retries + 1):
+        retry_after = None
         try:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 body = json.loads(resp.read().decode())
@@ -190,10 +197,18 @@ def openai_agent(packet, focus_patterns: list[dict], focus_hints: list[dict]) ->
         except urllib.error.HTTPError as e:
             if e.code in (429, 500, 502, 503, 504):
                 last_err = e
+                ra = e.headers.get("Retry-After") if e.headers else None
+                if ra and str(ra).strip().isdigit():
+                    retry_after = float(ra)
             else:
                 raise
-        time.sleep(2 * (attempt + 1))
-    raise RuntimeError(f"openai backend failed after {retries + 1} attempt(s) (timeout={timeout}s): {last_err}")
+        if attempt == retries:
+            break
+        delay = retry_after if retry_after is not None else min(base ** (attempt + 1), backoff_cap)
+        time.sleep(delay)
+    raise RuntimeError(
+        f"openai backend failed after {retries + 1} attempt(s) (timeout={timeout}s): {last_err}"
+    )
 
 
 # ---------------------------------------------------------------------------

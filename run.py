@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -123,6 +124,9 @@ def main(argv=None) -> int:
                     choices=["individual", "sole_prop", "s_corp", "partnership"])
     ap.add_argument("--state", help="omit for entities with no state")
     ap.add_argument("--case", help="p2a2/p3 only: case_id under cases/, or a direct path to case.json")
+    ap.add_argument("--delay", type=float,
+                    help="seconds to pause before each upstream LLM call (p1/p3) — "
+                         "overrides run-config.txt's `delay`, helps avoid 429s")
     ap.add_argument("--list", action="store_true", help="list result folders for each stage")
     args = ap.parse_args(argv)
 
@@ -144,6 +148,10 @@ def main(argv=None) -> int:
     cfg = read_config()
     from sheet_extractor.env import load_env
     load_env()  # populate os.environ from the repo-root .env (real env wins)
+
+    delay = args.delay if args.delay is not None else (float(cfg["delay"]) if cfg.get("delay") else None)
+    if delay:
+        os.environ["OPENAI_CALL_DELAY"] = str(delay)
 
     # CLI args win over run-config.txt
     file = args.file or cfg.get("file")

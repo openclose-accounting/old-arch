@@ -1731,8 +1731,8 @@
   ],
   "repair_hints": [
     {
-      "pattern_id": "59dcbec2",
-      "template": "(uncaptured cells).Business Dates.col_R",
+      "pattern_id": "734d489d",
+      "template": "(uncaptured cells).Business Dates.col_Q",
       "junk_signals": [
         "structural_anomaly"
       ],
@@ -1891,8 +1891,8 @@
       "confidence": "medium"
     },
     {
-      "pattern_id": "734d489d",
-      "template": "(uncaptured cells).Business Dates.col_Q",
+      "pattern_id": "59dcbec2",
+      "template": "(uncaptured cells).Business Dates.col_R",
       "junk_signals": [
         "structural_anomaly"
       ],

@@ -175,8 +175,8 @@
   ],
   "repair_hints": [
     {
-      "pattern_id": "d3c061ce",
-      "template": "(uncaptured cells).(M42).col_M",
+      "pattern_id": "1046a8d6",
+      "template": "(uncaptured cells).(I40).col_I",
       "junk_signals": [
         "structural_anomaly"
       ],
@@ -335,8 +335,8 @@
       "confidence": "medium"
     },
     {
-      "pattern_id": "1046a8d6",
-      "template": "(uncaptured cells).(I40).col_I",
+      "pattern_id": "d3c061ce",
+      "template": "(uncaptured cells).(M42).col_M",
       "junk_signals": [
         "structural_anomaly"
       ],

@@ -1618,6 +1618,80 @@
   ],
   "repair_hints": [
     {
+      "pattern_id": "0a53d823",
+      "template": "{period}.(C4)",
+      "junk_signals": [
+        "paren_wrapped",
+        "short_label",
+        "no_alpha_core"
+      ],
+      "hypotheses": [
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "b280b08c",
+          "evidence": "occupies the AMEX row position; the AMEX series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "9cf67ea3",
+          "evidence": "occupies the DCARD row position; the DCARD series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "11536877",
+          "evidence": "occupies the CCARD row position; the CCARD series covers Jan-26 and is missing exactly this pattern's period (Dec-25)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "5b7676b7",
+          "evidence": "occupies the TNG row position; the TNG series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "6ffece6b",
+          "evidence": "occupies the Difference row position; the Difference series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "pattern_id": "05af5b31",
+      "template": "{period}.(C3)",
+      "junk_signals": [
+        "paren_wrapped",
+        "short_label",
+        "no_alpha_core"
+      ],
+      "hypotheses": [
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "b280b08c",
+          "evidence": "occupies the AMEX row position; the AMEX series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "9cf67ea3",
+          "evidence": "occupies the DCARD row position; the DCARD series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "11536877",
+          "evidence": "occupies the CCARD row position; the CCARD series covers Jan-26 and is missing exactly this pattern's period (Dec-25)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "5b7676b7",
+          "evidence": "occupies the TNG row position; the TNG series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "6ffece6b",
+          "evidence": "occupies the Difference row position; the Difference series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
       "pattern_id": "2f39c29b",
       "template": "{period}.(J17)",
       "junk_signals": [
@@ -1705,43 +1779,6 @@
         }
       ],
       "confidence": "high"
-    },
-    {
-      "pattern_id": "f98bfc93",
-      "template": "{period}.(C2)",
-      "junk_signals": [
-        "paren_wrapped",
-        "short_label",
-        "no_alpha_core"
-      ],
-      "hypotheses": [
-        {
-          "basis": "complementary_coverage",
-          "related_pattern_id": "b280b08c",
-          "evidence": "occupies the AMEX row position; the AMEX series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
-        },
-        {
-          "basis": "complementary_coverage",
-          "related_pattern_id": "9cf67ea3",
-          "evidence": "occupies the DCARD row position; the DCARD series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
-        },
-        {
-          "basis": "complementary_coverage",
-          "related_pattern_id": "11536877",
-          "evidence": "occupies the CCARD row position; the CCARD series covers Jan-26 and is missing exactly this pattern's period (Dec-25)"
-        },
-        {
-          "basis": "complementary_coverage",
-          "related_pattern_id": "5b7676b7",
-          "evidence": "occupies the TNG row position; the TNG series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
-        },
-        {
-          "basis": "complementary_coverage",
-          "related_pattern_id": "6ffece6b",
-          "evidence": "occupies the Difference row position; the Difference series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
-        }
-      ],
-      "confidence": "medium"
     },
     {
       "pattern_id": "40098169",
@@ -1863,45 +1900,8 @@
       "confidence": "high"
     },
     {
-      "pattern_id": "05af5b31",
-      "template": "{period}.(C3)",
-      "junk_signals": [
-        "paren_wrapped",
-        "short_label",
-        "no_alpha_core"
-      ],
-      "hypotheses": [
-        {
-          "basis": "complementary_coverage",
-          "related_pattern_id": "b280b08c",
-          "evidence": "occupies the AMEX row position; the AMEX series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
-        },
-        {
-          "basis": "complementary_coverage",
-          "related_pattern_id": "9cf67ea3",
-          "evidence": "occupies the DCARD row position; the DCARD series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
-        },
-        {
-          "basis": "complementary_coverage",
-          "related_pattern_id": "11536877",
-          "evidence": "occupies the CCARD row position; the CCARD series covers Jan-26 and is missing exactly this pattern's period (Dec-25)"
-        },
-        {
-          "basis": "complementary_coverage",
-          "related_pattern_id": "5b7676b7",
-          "evidence": "occupies the TNG row position; the TNG series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
-        },
-        {
-          "basis": "complementary_coverage",
-          "related_pattern_id": "6ffece6b",
-          "evidence": "occupies the Difference row position; the Difference series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
-        }
-      ],
-      "confidence": "medium"
-    },
-    {
-      "pattern_id": "0a53d823",
-      "template": "{period}.(C4)",
+      "pattern_id": "f98bfc93",
+      "template": "{period}.(C2)",
       "junk_signals": [
         "paren_wrapped",
         "short_label",
