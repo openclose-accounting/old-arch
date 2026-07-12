@@ -59,12 +59,12 @@
       "1046a8d6": {
         "measure": null,
         "flag_type": "conflict",
-        "flag_description": "Pattern is a junk/structural anomaly with multiple exact numeric matches to both subtotal and grand total columns from the Sales Summary file (e.g., tax, inclusive/exclusive amounts, payment types). No single registry measure is uniquely defensible."
+        "flag_description": "Pattern is a junk/structural anomaly, but its value matches multiple distinct sales summary subtotals and grand totals (tax, inclusive/exclusive, charges, adjustments, and various payment channels) from another file for the same period. No single registry measure is uniquely defensible."
       },
       "d3c061ce": {
         "measure": null,
         "flag_type": "conflict",
-        "flag_description": "Pattern is a junk/structural anomaly with multiple exact numeric matches to both subtotal and grand total columns from the Sales Summary file (e.g., tax, inclusive/exclusive amounts, payment types). No single registry measure is uniquely defensible."
+        "flag_description": "Pattern is a junk/structural anomaly, but its value matches multiple distinct sales summary subtotals and grand totals (tax, inclusive/exclusive, charges, adjustments, and various payment channels) from another file for the same period. No single registry measure is uniquely defensible."
       }
     }
   }

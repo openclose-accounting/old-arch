@@ -110,8 +110,8 @@
       "leaf_count": 28,
       "outcome": {
         "measure": "sales.tax_collected",
-        "flag_type": "conflict",
-        "flag_description": "Both 'Tax' and 'Inclusive Tax Amount' appear as separate columns; registry only has one tax_collected leaf. Possible double-counting or split of inclusive/exclusive tax."
+        "flag_type": null,
+        "flag_description": null
       },
       "decided_by": "agent:C-1",
       "hinted": false,
@@ -127,8 +127,8 @@
       "leaf_count": 28,
       "outcome": {
         "measure": "sales.tax_collected",
-        "flag_type": "conflict",
-        "flag_description": "Both 'Tax' and 'Exclusive Tax Amount' appear as separate columns; registry only has one tax_collected leaf. Possible double-counting or split of inclusive/exclusive tax."
+        "flag_type": null,
+        "flag_description": null
       },
       "decided_by": "agent:C-1",
       "hinted": false,
@@ -161,8 +161,8 @@
       "leaf_count": 28,
       "outcome": {
         "measure": "sales.service_charges",
-        "flag_type": "conflict",
-        "flag_description": "Both 'Charges' and 'Charges Amt Incl' appear as separate columns; registry only has one service_charges leaf. Possible double-counting or split of inclusive/exclusive charges."
+        "flag_type": null,
+        "flag_description": null
       },
       "decided_by": "agent:C-1",
       "hinted": false,
@@ -178,8 +178,8 @@
       "leaf_count": 28,
       "outcome": {
         "measure": "sales.service_charges",
-        "flag_type": "conflict",
-        "flag_description": "Both 'Charges' and 'Charges Amt Excl' appear as separate columns; registry only has one service_charges leaf. Possible double-counting or split of inclusive/exclusive charges."
+        "flag_type": null,
+        "flag_description": null
       },
       "decided_by": "agent:C-1",
       "hinted": false,
@@ -212,8 +212,8 @@
       "leaf_count": 28,
       "outcome": {
         "measure": "sales.net",
-        "flag_type": "conflict",
-        "flag_description": "'Net Total' and 'Net Sales' both present; registry only has one sales.net leaf. Possible double-counting or different definitions."
+        "flag_type": null,
+        "flag_description": null
       },
       "decided_by": "agent:C-1",
       "hinted": false,
@@ -230,7 +230,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "AIRASIA is not present in the registry and does not match any existing measure. Likely a payment method or loyalty program not mapped."
+        "flag_description": "AIRASIA is not a recognized tender or sales measure in the registry."
       },
       "decided_by": "agent:C-1",
       "hinted": false,
@@ -247,7 +247,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "ALIPAY is not present in the registry and does not match any existing measure. Likely an e-wallet payment method not mapped."
+        "flag_description": "ALIPAY is not a recognized tender or sales measure in the registry."
       },
       "decided_by": "agent:C-1",
       "hinted": false,
@@ -281,7 +281,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "BEEPIT is not present in the registry and does not match any existing measure. Likely a payment method not mapped."
+        "flag_description": "BEEPIT is not a recognized tender or sales measure in the registry."
       },
       "decided_by": "agent:C-1",
       "hinted": false,
@@ -315,7 +315,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "CREDIT is ambiguous; could refer to credit card (multiple types) or credit sales. Registry requires specific card type or clearing context."
+        "flag_description": "CREDIT is ambiguous; could refer to multiple card types or credit sales, not directly mapped in registry."
       },
       "decided_by": "agent:C-1",
       "hinted": false,
@@ -332,7 +332,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "CV50 is not present in the registry and does not match any existing measure. Likely a payment method or code not mapped."
+        "flag_description": "CV50 is not a recognized tender or sales measure in the registry."
       },
       "decided_by": "agent:C-1",
       "hinted": false,
@@ -349,7 +349,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "CXMPOINT is not present in the registry and does not match any existing measure. Likely a loyalty/reward point system not mapped."
+        "flag_description": "CXMPOINT is not a recognized tender or sales measure in the registry."
       },
       "decided_by": "agent:C-1",
       "hinted": false,
@@ -366,7 +366,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "CXMWALLET is not present in the registry and does not match any existing measure. Likely an e-wallet payment method not mapped."
+        "flag_description": "CXMWALLET is not a recognized tender or sales measure in the registry."
       },
       "decided_by": "agent:C-1",
       "hinted": false,
@@ -383,7 +383,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "DIANPING is not present in the registry and does not match any existing measure. Likely a payment method or platform not mapped."
+        "flag_description": "DIANPING is not a recognized tender or sales measure in the registry."
       },
       "decided_by": "agent:C-1",
       "hinted": false,
@@ -434,7 +434,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "OC is not present in the registry and does not match any existing measure. Likely a payment method or code not mapped."
+        "flag_description": "OC is not a recognized tender or sales measure in the registry."
       },
       "decided_by": "agent:C-1",
       "hinted": false,
@@ -519,7 +519,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "WECHATPAY is not present in the registry and does not match any existing measure. Likely an e-wallet payment method not mapped."
+        "flag_description": "WECHATPAY is not a recognized tender or sales measure in the registry."
       },
       "decided_by": "agent:C-1",
       "hinted": false,
@@ -1544,7 +1544,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Pattern is a report print timestamp and not a financial/accounting measure."
+        "flag_description": "Pattern is a print timestamp or metadata, not a financial or statistical measure."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -1831,8 +1831,8 @@
       "leaf_count": 1,
       "outcome": {
         "measure": null,
-        "flag_type": "other",
-        "flag_description": "Tender.Local Tender is ambiguous and not a recognized registry measure; likely a subtotal or grouping."
+        "flag_type": "requires_more_information",
+        "flag_description": "Ambiguous: 'Tender.Local Tender' could refer to a subtotal of all tenders or a specific tender type. Clarification needed on what 'Tender' aggregates."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -1848,7 +1848,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Pattern is a filter description, not a financial/accounting measure."
+        "flag_description": "Pattern is a filter/metadata row, not a financial or statistical measure."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -2135,8 +2135,8 @@
       "leaf_count": 1,
       "outcome": {
         "measure": null,
-        "flag_type": "other",
-        "flag_description": "Tender.Local Tender is ambiguous and not a recognized registry measure; likely a subtotal or grouping."
+        "flag_type": "requires_more_information",
+        "flag_description": "Ambiguous: 'Tender.Local Tender' could refer to a subtotal of all tenders or a specific tender type. Clarification needed on what 'Tender' aggregates."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -2152,7 +2152,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Pattern is a code or reference, not a financial/accounting measure."
+        "flag_description": "Pattern is a code or metadata, not a financial or statistical measure."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -2439,8 +2439,8 @@
       "leaf_count": 1,
       "outcome": {
         "measure": null,
-        "flag_type": "other",
-        "flag_description": "Tender.Local Tender is ambiguous and not a recognized registry measure; likely a subtotal or grouping."
+        "flag_type": "requires_more_information",
+        "flag_description": "Ambiguous: 'Tender.Local Tender' could refer to a subtotal of all tenders or a specific tender type. Clarification needed on what 'Tender' aggregates."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -2456,7 +2456,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Pattern is a date reference, not a financial/accounting measure."
+        "flag_description": "Pattern is a date or metadata, not a financial or statistical measure."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -2761,8 +2761,8 @@
       "leaf_count": 27,
       "outcome": {
         "measure": null,
-        "flag_type": "other",
-        "flag_description": "Tender.Local Tender is ambiguous and not a recognized registry measure; likely a subtotal or grouping."
+        "flag_type": "requires_more_information",
+        "flag_description": "Ambiguous: 'Tender.Local Tender' could refer to a subtotal of all tenders or a specific tender type. Clarification needed on what 'Tender' aggregates."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -2779,7 +2779,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Pattern is a date header, not a financial/accounting measure."
+        "flag_description": "Pattern is a date or metadata, not a financial or statistical measure."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -3066,8 +3066,8 @@
       "leaf_count": 1,
       "outcome": {
         "measure": null,
-        "flag_type": "other",
-        "flag_description": "Tender.Local Tender is ambiguous and not a recognized registry measure; likely a subtotal or grouping."
+        "flag_type": "requires_more_information",
+        "flag_description": "Ambiguous: 'Tender.Local Tender' could refer to a subtotal of all tenders or a specific tender type. Clarification needed on what 'Tender' aggregates."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -3083,7 +3083,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural anomaly; no plausible registry measure."
+        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -3099,7 +3099,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural anomaly; no plausible registry measure."
+        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -3115,7 +3115,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural anomaly; no plausible registry measure."
+        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -3131,7 +3131,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural anomaly; no plausible registry measure."
+        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -3147,7 +3147,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural anomaly; no plausible registry measure."
+        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -3163,7 +3163,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural anomaly; no plausible registry measure."
+        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -3179,7 +3179,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural anomaly; no plausible registry measure."
+        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -3195,7 +3195,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural anomaly; no plausible registry measure."
+        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -3211,7 +3211,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural anomaly; no plausible registry measure."
+        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -3227,7 +3227,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural anomaly; no plausible registry measure."
+        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -3243,7 +3243,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural anomaly; no plausible registry measure."
+        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -3259,7 +3259,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural anomaly; no plausible registry measure."
+        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -3275,7 +3275,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural anomaly; no plausible registry measure."
+        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -3291,7 +3291,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural anomaly; no plausible registry measure."
+        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -3307,7 +3307,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "conflict",
-        "flag_description": "Junk/structural anomaly; value matches multiple distinct sales summary measures (tax, inclusive/exclusive, charges, adjustments, and various payment types) in the summary file. No single registry measure is uniquely defensible."
+        "flag_description": "Junk/structural artifact with multiple plausible matches: value matches many different sales summary subtotals and grand totals. Cannot resolve to a single registry measure."
       },
       "decided_by": "agent:C-2",
       "hinted": true,
@@ -3323,7 +3323,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "conflict",
-        "flag_description": "Junk/structural anomaly; value matches multiple distinct sales summary measures (tax, inclusive/exclusive, charges, adjustments, and various payment types) in the summary file. No single registry measure is uniquely defensible."
+        "flag_description": "Junk/structural artifact with multiple plausible matches: value matches many different sales summary subtotals and grand totals. Cannot resolve to a single registry measure."
       },
       "decided_by": "agent:C-2",
       "hinted": true,
@@ -3339,7 +3339,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural anomaly; no plausible registry measure."
+        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -3355,7 +3355,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural anomaly; no plausible registry measure."
+        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -3507,7 +3507,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "conflict",
-        "flag_description": "Pattern is a junk/structural anomaly with multiple exact numeric matches to both subtotal and grand total columns from the Sales Summary file (e.g., tax, inclusive/exclusive amounts, payment types). No single registry measure is uniquely defensible."
+        "flag_description": "Pattern is a junk/structural anomaly, but its value matches multiple distinct sales summary subtotals and grand totals (tax, inclusive/exclusive, charges, adjustments, and various payment channels) from another file for the same period. No single registry measure is uniquely defensible."
       },
       "decided_by": "agent:C-3",
       "hinted": true,
@@ -3523,7 +3523,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "conflict",
-        "flag_description": "Pattern is a junk/structural anomaly with multiple exact numeric matches to both subtotal and grand total columns from the Sales Summary file (e.g., tax, inclusive/exclusive amounts, payment types). No single registry measure is uniquely defensible."
+        "flag_description": "Pattern is a junk/structural anomaly, but its value matches multiple distinct sales summary subtotals and grand totals (tax, inclusive/exclusive, charges, adjustments, and various payment channels) from another file for the same period. No single registry measure is uniquely defensible."
       },
       "decided_by": "agent:C-3",
       "hinted": true,
@@ -3538,8 +3538,8 @@
       "leaf_count": 1,
       "outcome": {
         "measure": null,
-        "flag_type": "requires_more_information",
-        "flag_description": "Pattern '{period}.(C2)' is a junk label with medium-confidence hints suggesting it fills a missing row in the same family as AMEX, DCARD, CCARD, and TNG, but there is insufficient evidence to assign it to a specific registry measure without further client clarification."
+        "flag_type": "other",
+        "flag_description": "Junk label (paren-wrapped, short, no alpha core) with only complementary coverage hints; no convincing evidence for a registry measure."
       },
       "decided_by": "agent:C-4",
       "hinted": true,
@@ -3554,8 +3554,8 @@
       "leaf_count": 1,
       "outcome": {
         "measure": null,
-        "flag_type": "requires_more_information",
-        "flag_description": "Pattern '{period}.(C3)' is a junk label with medium-confidence hints suggesting it fills a missing row in the same family as AMEX, DCARD, CCARD, and TNG, but there is insufficient evidence to assign it to a specific registry measure without further client clarification."
+        "flag_type": "other",
+        "flag_description": "Junk label (paren-wrapped, short, no alpha core) with only complementary coverage hints; no convincing evidence for a registry measure."
       },
       "decided_by": "agent:C-4",
       "hinted": true,
@@ -3570,8 +3570,8 @@
       "leaf_count": 1,
       "outcome": {
         "measure": null,
-        "flag_type": "requires_more_information",
-        "flag_description": "Pattern '{period}.(C4)' is a junk label with medium-confidence hints suggesting it fills a missing row in the same family as AMEX, DCARD, CCARD, and TNG, but there is insufficient evidence to assign it to a specific registry measure without further client clarification."
+        "flag_type": "other",
+        "flag_description": "Junk label (paren-wrapped, short, no alpha core) with only complementary coverage hints; no convincing evidence for a registry measure."
       },
       "decided_by": "agent:C-4",
       "hinted": true,
@@ -3638,7 +3638,7 @@
       "outcome": {
         "measure": "clearing.card.visa",
         "flag_type": "conflict",
-        "flag_description": "Pattern '{period}.CCARD' could refer to either Visa or Mastercard card tender awaiting settlement; label is ambiguous without further detail."
+        "flag_description": "Label 'CCARD' could refer to either Visa or Mastercard; registry has both. Cannot determine which card network is meant without more detail."
       },
       "decided_by": "agent:C-4",
       "hinted": false,
@@ -3688,7 +3688,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Pattern '{period}.(C19)' is a junk label with no hint and no plausible registry mapping."
+        "flag_description": "Junk label (paren-wrapped, short, no alpha core) with no hint; no plausible registry measure."
       },
       "decided_by": "agent:C-4",
       "hinted": false,
@@ -3719,8 +3719,8 @@
       "leaf_count": 1,
       "outcome": {
         "measure": null,
-        "flag_type": "requires_more_information",
-        "flag_description": "Pattern '{period}.(J17)' is a junk label with medium-confidence hints suggesting it fills a missing row in the same family as AMEX, DCARD, CCARD, and TNG, but there is insufficient evidence to assign it to a specific registry measure without further client clarification."
+        "flag_type": "other",
+        "flag_description": "Junk label (paren-wrapped, short, no alpha core) with only complementary coverage hints; no convincing evidence for a registry measure."
       },
       "decided_by": "agent:C-4",
       "hinted": true,
@@ -3736,7 +3736,7 @@
       "outcome": {
         "measure": "clearing.card.visa",
         "flag_type": "conflict",
-        "flag_description": "Pattern '{period}.(J18)' is a junk label with high-confidence numeric identity to the sum of 'CREDIT CARD (CR) GROSS SALES #1', which could map to either Visa or Mastercard tender awaiting settlement; label is ambiguous without further detail."
+        "flag_description": "Junk label (paren-wrapped, short, no alpha core) with numeric identity to 'CREDIT CARD (CR)' gross sales; could be Visa or Mastercard. Registry has both; cannot determine which card network is meant."
       },
       "decided_by": "agent:C-4",
       "hinted": true,
@@ -3750,9 +3750,9 @@
       "template": "{period}.(J19)",
       "leaf_count": 1,
       "outcome": {
-        "measure": "clearing.ewallet.grab",
-        "flag_type": null,
-        "flag_description": null
+        "measure": "clearing.ewallet.tng",
+        "flag_type": "conflict",
+        "flag_description": "Junk label (paren-wrapped, short, no alpha core) with numeric identity to Alipay+ e-wallet; could be TNG or Alipay+ per registry. Cannot determine which e-wallet is meant."
       },
       "decided_by": "agent:C-4",
       "hinted": true,
@@ -4648,7 +4648,7 @@
       "outcome": {
         "measure": "clearing.card.visa",
         "flag_type": "conflict",
-        "flag_description": "Pattern 'CREDIT CARD (CR)' could refer to either Visa or Mastercard card tender awaiting settlement; label is ambiguous without further detail."
+        "flag_description": "Label 'CREDIT CARD (CR)' could refer to either Visa or Mastercard; registry has both. Cannot determine which card network is meant without more detail."
       },
       "decided_by": "agent:C-4",
       "hinted": false,
@@ -4665,7 +4665,7 @@
       "outcome": {
         "measure": "clearing.card.visa",
         "flag_type": "conflict",
-        "flag_description": "Pattern 'CREDIT CARD (CR)' could refer to either Visa or Mastercard card tender awaiting settlement; label is ambiguous without further detail."
+        "flag_description": "Label 'CREDIT CARD (CR)' could refer to either Visa or Mastercard; registry has both. Cannot determine which card network is meant without more detail."
       },
       "decided_by": "agent:C-4",
       "hinted": false,
@@ -4682,7 +4682,7 @@
       "outcome": {
         "measure": "clearing.card.visa",
         "flag_type": "conflict",
-        "flag_description": "Pattern 'CREDIT CARD (CR)' could refer to either Visa or Mastercard card tender awaiting settlement; label is ambiguous without further detail."
+        "flag_description": "Label 'CREDIT CARD (CR)' could refer to either Visa or Mastercard; registry has both. Cannot determine which card network is meant without more detail."
       },
       "decided_by": "agent:C-4",
       "hinted": false,
@@ -4733,7 +4733,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Pattern '{period}.col_D' is a junk label with no hint and no plausible registry mapping."
+        "flag_description": "Junk label (col_D); no plausible registry measure."
       },
       "decided_by": "agent:C-4",
       "hinted": false,
@@ -4765,7 +4765,7 @@
       "template": "{period}.TRXN AMT (GHL)",
       "leaf_count": 61,
       "outcome": {
-        "measure": "clearing.online_transfer",
+        "measure": "clearing.card.debit",
         "flag_type": null,
         "flag_description": null
       },
@@ -4782,7 +4782,7 @@
       "template": "{period}.TRXN AMT (SINOPAY)",
       "leaf_count": 61,
       "outcome": {
-        "measure": "clearing.online_transfer",
+        "measure": "clearing.card.debit",
         "flag_type": null,
         "flag_description": null
       },
@@ -4799,9 +4799,9 @@
       "template": "{period}.MBB MERCHANT FEE",
       "leaf_count": 61,
       "outcome": {
-        "measure": "bank.settlements.card.amex",
-        "flag_type": null,
-        "flag_description": null
+        "measure": "expenses.professional_fees",
+        "flag_type": "requires_more_information",
+        "flag_description": "MBB MERCHANT FEE could be a bank/merchant fee (expense) or a deduction from settlement; need client confirmation on treatment."
       },
       "decided_by": "agent:C-4",
       "hinted": false,
@@ -4816,9 +4816,9 @@
       "template": "{period}.MERCHANT FEES 2",
       "leaf_count": 61,
       "outcome": {
-        "measure": "bank.settlements.card.visa",
-        "flag_type": "conflict",
-        "flag_description": "Pattern 'MERCHANT FEES 2' could refer to Visa or Mastercard settlements; label is ambiguous without further detail."
+        "measure": "expenses.professional_fees",
+        "flag_type": "requires_more_information",
+        "flag_description": "MERCHANT FEES 2 could be a bank/merchant fee (expense) or a deduction from settlement; need client confirmation on treatment."
       },
       "decided_by": "agent:C-4",
       "hinted": false,
@@ -4833,9 +4833,9 @@
       "template": "{period}.SINOPAY MERCHANT FEE",
       "leaf_count": 61,
       "outcome": {
-        "measure": "bank.settlements.ewallet.tng",
-        "flag_type": null,
-        "flag_description": null
+        "measure": "expenses.professional_fees",
+        "flag_type": "requires_more_information",
+        "flag_description": "SINOPAY MERCHANT FEE could be a bank/merchant fee (expense) or a deduction from settlement; need client confirmation on treatment."
       },
       "decided_by": "agent:C-4",
       "hinted": false,
@@ -4884,7 +4884,7 @@
       "template": "{period}.ALIPAY - WALLET.Amount #1",
       "leaf_count": 62,
       "outcome": {
-        "measure": "clearing.online_transfer",
+        "measure": "clearing.ewallet.tng",
         "flag_type": null,
         "flag_description": null
       },
@@ -4901,7 +4901,7 @@
       "template": "{period}.ALIPAY - WALLET.Amount #2",
       "leaf_count": 62,
       "outcome": {
-        "measure": "clearing.online_transfer",
+        "measure": "clearing.ewallet.tng",
         "flag_type": null,
         "flag_description": null
       },
@@ -4918,7 +4918,7 @@
       "template": "{period}.ALIPAY - WALLET.Amount #3",
       "leaf_count": 62,
       "outcome": {
-        "measure": "clearing.online_transfer",
+        "measure": "clearing.ewallet.tng",
         "flag_type": null,
         "flag_description": null
       },
@@ -4986,7 +4986,7 @@
       "template": "{period}.UPI (Customer QR)-Wallet (EDC).Amount #1",
       "leaf_count": 62,
       "outcome": {
-        "measure": "clearing.online_transfer",
+        "measure": "clearing.ewallet.tng",
         "flag_type": null,
         "flag_description": null
       },
@@ -5003,7 +5003,7 @@
       "template": "{period}.UPI (Customer QR)-Wallet (EDC).Amount #2",
       "leaf_count": 62,
       "outcome": {
-        "measure": "clearing.online_transfer",
+        "measure": "clearing.ewallet.tng",
         "flag_type": null,
         "flag_description": null
       },
@@ -5020,7 +5020,7 @@
       "template": "{period}.UPI (Customer QR)-Wallet (EDC).Amount #3",
       "leaf_count": 62,
       "outcome": {
-        "measure": "clearing.online_transfer",
+        "measure": "clearing.ewallet.tng",
         "flag_type": null,
         "flag_description": null
       },
@@ -5037,7 +5037,7 @@
       "template": "{period}.WeChat(Crossborder)-eWallet (EDC).Amount #1",
       "leaf_count": 62,
       "outcome": {
-        "measure": "clearing.online_transfer",
+        "measure": "clearing.ewallet.tng",
         "flag_type": null,
         "flag_description": null
       },
@@ -5054,7 +5054,7 @@
       "template": "{period}.WeChat(Crossborder)-eWallet (EDC).Amount #2",
       "leaf_count": 62,
       "outcome": {
-        "measure": "clearing.online_transfer",
+        "measure": "clearing.ewallet.tng",
         "flag_type": null,
         "flag_description": null
       },
@@ -5071,7 +5071,7 @@
       "template": "{period}.WeChat(Crossborder)-eWallet (EDC).Amount #3",
       "leaf_count": 62,
       "outcome": {
-        "measure": "clearing.online_transfer",
+        "measure": "clearing.ewallet.tng",
         "flag_type": null,
         "flag_description": null
       },
@@ -5139,9 +5139,9 @@
       "template": "{period}.Alipay+ - Wallet (EDC).Amount #1",
       "leaf_count": 62,
       "outcome": {
-        "measure": "clearing.ewallet.grab",
-        "flag_type": null,
-        "flag_description": null
+        "measure": "clearing.ewallet.tng",
+        "flag_type": "conflict",
+        "flag_description": "Alipay+ - Wallet (EDC) could be TNG or Alipay+; registry only has TNG. Cannot determine which e-wallet is meant."
       },
       "decided_by": "agent:C-4",
       "hinted": false,
@@ -5156,9 +5156,9 @@
       "template": "{period}.Alipay+ - Wallet (EDC).Amount #2",
       "leaf_count": 62,
       "outcome": {
-        "measure": "clearing.ewallet.grab",
-        "flag_type": null,
-        "flag_description": null
+        "measure": "clearing.ewallet.tng",
+        "flag_type": "conflict",
+        "flag_description": "Alipay+ - Wallet (EDC) could be TNG or Alipay+; registry only has TNG. Cannot determine which e-wallet is meant."
       },
       "decided_by": "agent:C-4",
       "hinted": false,
@@ -5173,9 +5173,9 @@
       "template": "{period}.Alipay+ - Wallet (EDC).Amount #3",
       "leaf_count": 62,
       "outcome": {
-        "measure": "clearing.ewallet.grab",
-        "flag_type": null,
-        "flag_description": null
+        "measure": "clearing.ewallet.tng",
+        "flag_type": "conflict",
+        "flag_description": "Alipay+ - Wallet (EDC) could be TNG or Alipay+; registry only has TNG. Cannot determine which e-wallet is meant."
       },
       "decided_by": "agent:C-4",
       "hinted": false,
@@ -5190,9 +5190,9 @@
       "template": "{period}.Boost-Wallet (EDC).Amount #1",
       "leaf_count": 62,
       "outcome": {
-        "measure": "clearing.ewallet.grab",
-        "flag_type": null,
-        "flag_description": null
+        "measure": "clearing.ewallet.tng",
+        "flag_type": "conflict",
+        "flag_description": "Boost-Wallet (EDC) could be TNG or Boost; registry only has TNG. Cannot determine which e-wallet is meant."
       },
       "decided_by": "agent:C-4",
       "hinted": false,
@@ -5207,9 +5207,9 @@
       "template": "{period}.Boost-Wallet (EDC).Amount #2",
       "leaf_count": 62,
       "outcome": {
-        "measure": "clearing.ewallet.grab",
-        "flag_type": null,
-        "flag_description": null
+        "measure": "clearing.ewallet.tng",
+        "flag_type": "conflict",
+        "flag_description": "Boost-Wallet (EDC) could be TNG or Boost; registry only has TNG. Cannot determine which e-wallet is meant."
       },
       "decided_by": "agent:C-4",
       "hinted": false,
@@ -5224,9 +5224,9 @@
       "template": "{period}.Boost-Wallet (EDC).Amount #3",
       "leaf_count": 62,
       "outcome": {
-        "measure": "clearing.ewallet.grab",
-        "flag_type": null,
-        "flag_description": null
+        "measure": "clearing.ewallet.tng",
+        "flag_type": "conflict",
+        "flag_description": "Boost-Wallet (EDC) could be TNG or Boost; registry only has TNG. Cannot determine which e-wallet is meant."
       },
       "decided_by": "agent:C-4",
       "hinted": false,
@@ -5238,9 +5238,9 @@
   ],
   "summary": {
     "patterns": 320,
-    "clean": 155,
+    "clean": 151,
     "skips": 108,
-    "flagged": 57,
+    "flagged": 61,
     "hinted": 12
   }
 }

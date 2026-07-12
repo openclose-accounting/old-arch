@@ -132,13 +132,13 @@
       },
       "e59db9d2": {
         "measure": "sales.tax_collected",
-        "flag_type": "conflict",
-        "flag_description": "Both 'Tax' and 'Inclusive Tax Amount' appear as separate columns; registry only has one tax_collected leaf. Possible double-counting or split of inclusive/exclusive tax."
+        "flag_type": null,
+        "flag_description": null
       },
       "e70ace6e": {
         "measure": "sales.tax_collected",
-        "flag_type": "conflict",
-        "flag_description": "Both 'Tax' and 'Exclusive Tax Amount' appear as separate columns; registry only has one tax_collected leaf. Possible double-counting or split of inclusive/exclusive tax."
+        "flag_type": null,
+        "flag_description": null
       },
       "3eb09654": {
         "measure": "sales.service_charges",
@@ -147,13 +147,13 @@
       },
       "dc72dc7b": {
         "measure": "sales.service_charges",
-        "flag_type": "conflict",
-        "flag_description": "Both 'Charges' and 'Charges Amt Incl' appear as separate columns; registry only has one service_charges leaf. Possible double-counting or split of inclusive/exclusive charges."
+        "flag_type": null,
+        "flag_description": null
       },
       "b8e3b35a": {
         "measure": "sales.service_charges",
-        "flag_type": "conflict",
-        "flag_description": "Both 'Charges' and 'Charges Amt Excl' appear as separate columns; registry only has one service_charges leaf. Possible double-counting or split of inclusive/exclusive charges."
+        "flag_type": null,
+        "flag_description": null
       },
       "7fe29912": {
         "measure": "sales.adjustments",
@@ -162,18 +162,18 @@
       },
       "1f700163": {
         "measure": "sales.net",
-        "flag_type": "conflict",
-        "flag_description": "'Net Total' and 'Net Sales' both present; registry only has one sales.net leaf. Possible double-counting or different definitions."
+        "flag_type": null,
+        "flag_description": null
       },
       "5b80cc4d": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "AIRASIA is not present in the registry and does not match any existing measure. Likely a payment method or loyalty program not mapped."
+        "flag_description": "AIRASIA is not a recognized tender or sales measure in the registry."
       },
       "b0c1b5a7": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "ALIPAY is not present in the registry and does not match any existing measure. Likely an e-wallet payment method not mapped."
+        "flag_description": "ALIPAY is not a recognized tender or sales measure in the registry."
       },
       "f69c09f1": {
         "measure": "clearing.card.amex",
@@ -183,7 +183,7 @@
       "087ec07b": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "BEEPIT is not present in the registry and does not match any existing measure. Likely a payment method not mapped."
+        "flag_description": "BEEPIT is not a recognized tender or sales measure in the registry."
       },
       "6824697e": {
         "measure": "clearing.cash",
@@ -193,27 +193,27 @@
       "04833698": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "CREDIT is ambiguous; could refer to credit card (multiple types) or credit sales. Registry requires specific card type or clearing context."
+        "flag_description": "CREDIT is ambiguous; could refer to multiple card types or credit sales, not directly mapped in registry."
       },
       "a6412b74": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "CV50 is not present in the registry and does not match any existing measure. Likely a payment method or code not mapped."
+        "flag_description": "CV50 is not a recognized tender or sales measure in the registry."
       },
       "87617ebf": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "CXMPOINT is not present in the registry and does not match any existing measure. Likely a loyalty/reward point system not mapped."
+        "flag_description": "CXMPOINT is not a recognized tender or sales measure in the registry."
       },
       "4d2c6d37": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "CXMWALLET is not present in the registry and does not match any existing measure. Likely an e-wallet payment method not mapped."
+        "flag_description": "CXMWALLET is not a recognized tender or sales measure in the registry."
       },
       "6800b196": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "DIANPING is not present in the registry and does not match any existing measure. Likely a payment method or platform not mapped."
+        "flag_description": "DIANPING is not a recognized tender or sales measure in the registry."
       },
       "137a608f": {
         "measure": "clearing.card.master",
@@ -228,7 +228,7 @@
       "78c06367": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "OC is not present in the registry and does not match any existing measure. Likely a payment method or code not mapped."
+        "flag_description": "OC is not a recognized tender or sales measure in the registry."
       },
       "9882966b": {
         "measure": "clearing.online_transfer",
@@ -253,7 +253,7 @@
       "e7959471": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "WECHATPAY is not present in the registry and does not match any existing measure. Likely an e-wallet payment method not mapped."
+        "flag_description": "WECHATPAY is not a recognized tender or sales measure in the registry."
       },
       "deb7d515": {
         "measure": null,

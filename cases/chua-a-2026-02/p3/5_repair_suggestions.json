@@ -1,885 +1,177 @@
 {
   "suggestions": [
     {
-      "pattern_id": "e59db9d2",
-      "template": "{period}.Inclusive Tax Amount",
-      "suggested_measure": "sales.tax_collected",
-      "confidence": "high",
-      "evidence": [
-        {
-          "member_path": "2026-02-01.Inclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-01) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-02.Inclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-02) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-03.Inclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-03) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-04.Inclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-04) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-05.Inclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-05) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-06.Inclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-06) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-07.Inclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-07) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-08.Inclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-08) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-09.Inclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-09) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-10.Inclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-10) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-11.Inclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-11) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-12.Inclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-12) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-13.Inclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-13) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-14.Inclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-14) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-15.Inclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-15) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-16.Inclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-16) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-17.Inclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-17) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-18.Inclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-18) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-19.Inclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-19) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-20.Inclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-20) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-21.Inclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-21) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-22.Inclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-22) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-23.Inclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-23) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-24.Inclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-24) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-25.Inclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-25) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-26.Inclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-26) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-27.Inclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-27) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-28.Inclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-28) = 0.0",
-          "diff": 0.0
-        }
-      ],
-      "status": "proposed"
-    },
-    {
-      "pattern_id": "e70ace6e",
-      "template": "{period}.Exclusive Tax Amount",
-      "suggested_measure": "sales.tax_collected",
-      "confidence": "high",
-      "evidence": [
-        {
-          "member_path": "2026-02-01.Exclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-01) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-02.Exclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-02) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-03.Exclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-03) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-04.Exclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-04) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-05.Exclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-05) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-06.Exclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-06) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-07.Exclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-07) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-08.Exclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-08) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-09.Exclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-09) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-10.Exclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-10) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-11.Exclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-11) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-12.Exclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-12) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-13.Exclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-13) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-14.Exclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-14) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-15.Exclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-15) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-16.Exclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-16) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-17.Exclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-17) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-18.Exclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-18) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-19.Exclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-19) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-20.Exclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-20) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-21.Exclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-21) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-22.Exclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-22) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-23.Exclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-23) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-24.Exclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-24) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-25.Exclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-25) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-26.Exclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-26) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-27.Exclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-27) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-28.Exclusive Tax Amount",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-28) = 0.0",
-          "diff": 0.0
-        }
-      ],
-      "status": "proposed"
-    },
-    {
-      "pattern_id": "dc72dc7b",
-      "template": "{period}.Charges Amt Incl\u2024",
-      "suggested_measure": "sales.tax_collected",
-      "confidence": "high",
-      "evidence": [
-        {
-          "member_path": "2026-02-01.Charges Amt Incl\u2024",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-01) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-02.Charges Amt Incl\u2024",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-02) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-03.Charges Amt Incl\u2024",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-03) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-04.Charges Amt Incl\u2024",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-04) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-05.Charges Amt Incl\u2024",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-05) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-06.Charges Amt Incl\u2024",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-06) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-07.Charges Amt Incl\u2024",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-07) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-08.Charges Amt Incl\u2024",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-08) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-09.Charges Amt Incl\u2024",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-09) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-10.Charges Amt Incl\u2024",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-10) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-11.Charges Amt Incl\u2024",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-11) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-12.Charges Amt Incl\u2024",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-12) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-13.Charges Amt Incl\u2024",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-13) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-14.Charges Amt Incl\u2024",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-14) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-15.Charges Amt Incl\u2024",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-15) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-16.Charges Amt Incl\u2024",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-16) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-17.Charges Amt Incl\u2024",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-17) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-18.Charges Amt Incl\u2024",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-18) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-19.Charges Amt Incl\u2024",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-19) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-20.Charges Amt Incl\u2024",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-20) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-21.Charges Amt Incl\u2024",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-21) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-22.Charges Amt Incl\u2024",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-22) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-23.Charges Amt Incl\u2024",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-23) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-24.Charges Amt Incl\u2024",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-24) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-25.Charges Amt Incl\u2024",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-25) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-26.Charges Amt Incl\u2024",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-26) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-27.Charges Amt Incl\u2024",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-27) = 0.0",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-28.Charges Amt Incl\u2024",
-          "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-28) = 0.0",
-          "diff": 0.0
-        }
-      ],
-      "status": "proposed"
-    },
-    {
-      "pattern_id": "b8e3b35a",
-      "template": "{period}.Charges Amt Excl\u2024",
-      "suggested_measure": "sales.service_charges",
-      "confidence": "high",
-      "evidence": [
-        {
-          "member_path": "2026-02-01.Charges Amt Excl\u2024",
-          "value": 150.9,
-          "matched": "sum(sales.service_charges, period=2026-02-01) = 150.9",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-02.Charges Amt Excl\u2024",
-          "value": 69.8,
-          "matched": "sum(sales.service_charges, period=2026-02-02) = 69.8",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-03.Charges Amt Excl\u2024",
-          "value": 84.36,
-          "matched": "sum(sales.service_charges, period=2026-02-03) = 84.36",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-04.Charges Amt Excl\u2024",
-          "value": 70.71,
-          "matched": "sum(sales.service_charges, period=2026-02-04) = 70.71",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-05.Charges Amt Excl\u2024",
-          "value": 96.55,
-          "matched": "sum(sales.service_charges, period=2026-02-05) = 96.55",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-06.Charges Amt Excl\u2024",
-          "value": 142.2,
-          "matched": "sum(sales.service_charges, period=2026-02-06) = 142.2",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-07.Charges Amt Excl\u2024",
-          "value": 116.45,
-          "matched": "sum(sales.service_charges, period=2026-02-07) = 116.45",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-08.Charges Amt Excl\u2024",
-          "value": 122.18,
-          "matched": "sum(sales.service_charges, period=2026-02-08) = 122.18",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-09.Charges Amt Excl\u2024",
-          "value": 150.88,
-          "matched": "sum(sales.service_charges, period=2026-02-09) = 150.88",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-10.Charges Amt Excl\u2024",
-          "value": 149.1,
-          "matched": "sum(sales.service_charges, period=2026-02-10) = 149.1",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-11.Charges Amt Excl\u2024",
-          "value": 107.34,
-          "matched": "sum(sales.service_charges, period=2026-02-11) = 107.34",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-12.Charges Amt Excl\u2024",
-          "value": 97.3,
-          "matched": "sum(sales.service_charges, period=2026-02-12) = 97.3",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-13.Charges Amt Excl\u2024",
-          "value": 61.12,
-          "matched": "sum(sales.service_charges, period=2026-02-13) = 61.12",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-14.Charges Amt Excl\u2024",
-          "value": 182.2,
-          "matched": "sum(sales.service_charges, period=2026-02-14) = 182.2",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-15.Charges Amt Excl\u2024",
-          "value": 138.6,
-          "matched": "sum(sales.service_charges, period=2026-02-15) = 138.6",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-16.Charges Amt Excl\u2024",
-          "value": 116.22,
-          "matched": "sum(sales.service_charges, period=2026-02-16) = 116.22",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-17.Charges Amt Excl\u2024",
-          "value": 180.48,
-          "matched": "sum(sales.service_charges, period=2026-02-17) = 180.48",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-18.Charges Amt Excl\u2024",
-          "value": 177.3,
-          "matched": "sum(sales.service_charges, period=2026-02-18) = 177.3",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-19.Charges Amt Excl\u2024",
-          "value": 130.9,
-          "matched": "sum(sales.service_charges, period=2026-02-19) = 130.9",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-20.Charges Amt Excl\u2024",
-          "value": 96.4,
-          "matched": "sum(sales.service_charges, period=2026-02-20) = 96.4",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-21.Charges Amt Excl\u2024",
-          "value": 165.4,
-          "matched": "sum(sales.service_charges, period=2026-02-21) = 165.4",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-22.Charges Amt Excl\u2024",
-          "value": 154.2,
-          "matched": "sum(sales.service_charges, period=2026-02-22) = 154.2",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-23.Charges Amt Excl\u2024",
-          "value": 66.5,
-          "matched": "sum(sales.service_charges, period=2026-02-23) = 66.5",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-24.Charges Amt Excl\u2024",
-          "value": 136.2,
-          "matched": "sum(sales.service_charges, period=2026-02-24) = 136.2",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-25.Charges Amt Excl\u2024",
-          "value": 108.2,
-          "matched": "sum(sales.service_charges, period=2026-02-25) = 108.2",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-26.Charges Amt Excl\u2024",
-          "value": 121.8,
-          "matched": "sum(sales.service_charges, period=2026-02-26) = 121.8",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-27.Charges Amt Excl\u2024",
-          "value": 49.3,
-          "matched": "sum(sales.service_charges, period=2026-02-27) = 49.3",
-          "diff": 0.0
-        },
-        {
-          "member_path": "2026-02-28.Charges Amt Excl\u2024",
-          "value": 98.0,
-          "matched": "sum(sales.service_charges, period=2026-02-28) = 98.0",
-          "diff": 0.0
-        }
-      ],
-      "status": "proposed"
-    },
-    {
       "pattern_id": "5b80cc4d",
       "template": "{period}.AIRASIA",
-      "suggested_measure": "sales.tax_collected",
+      "suggested_measure": "sales.service_charges",
       "confidence": "high",
       "evidence": [
         {
           "member_path": "2026-02-01.AIRASIA",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-01) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-01) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-02.AIRASIA",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-02) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-02) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-03.AIRASIA",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-03) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-03) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-04.AIRASIA",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-04) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-04) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-05.AIRASIA",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-05) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-05) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-06.AIRASIA",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-06) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-06) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-07.AIRASIA",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-07) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-07) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-08.AIRASIA",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-08) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-08) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-09.AIRASIA",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-09) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-09) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-10.AIRASIA",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-10) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-10) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-11.AIRASIA",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-11) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-11) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-12.AIRASIA",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-12) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-12) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-13.AIRASIA",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-13) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-13) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-14.AIRASIA",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-14) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-14) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-15.AIRASIA",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-15) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-15) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-16.AIRASIA",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-16) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-16) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-17.AIRASIA",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-17) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-17) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-18.AIRASIA",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-18) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-18) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-19.AIRASIA",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-19) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-19) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-20.AIRASIA",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-20) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-20) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-21.AIRASIA",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-21) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-21) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-22.AIRASIA",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-22) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-22) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-23.AIRASIA",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-23) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-23) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-24.AIRASIA",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-24) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-24) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-25.AIRASIA",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-25) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-25) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-26.AIRASIA",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-26) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-26) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-27.AIRASIA",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-27) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-27) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-28.AIRASIA",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-28) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-28) = 0.0",
           "diff": 0.0
         }
       ],
@@ -888,175 +180,175 @@
     {
       "pattern_id": "b0c1b5a7",
       "template": "{period}.ALIPAY",
-      "suggested_measure": "sales.tax_collected",
+      "suggested_measure": "sales.service_charges",
       "confidence": "high",
       "evidence": [
         {
           "member_path": "2026-02-01.ALIPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-01) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-01) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-02.ALIPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-02) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-02) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-03.ALIPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-03) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-03) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-04.ALIPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-04) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-04) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-05.ALIPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-05) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-05) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-06.ALIPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-06) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-06) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-07.ALIPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-07) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-07) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-08.ALIPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-08) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-08) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-09.ALIPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-09) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-09) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-10.ALIPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-10) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-10) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-11.ALIPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-11) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-11) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-12.ALIPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-12) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-12) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-13.ALIPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-13) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-13) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-14.ALIPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-14) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-14) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-15.ALIPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-15) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-15) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-16.ALIPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-16) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-16) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-17.ALIPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-17) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-17) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-18.ALIPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-18) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-18) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-19.ALIPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-19) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-19) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-20.ALIPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-20) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-20) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-21.ALIPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-21) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-21) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-22.ALIPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-22) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-22) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-23.ALIPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-23) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-23) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-24.ALIPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-24) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-24) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-25.ALIPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-25) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-25) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-26.ALIPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-26) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-26) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-27.ALIPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-27) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-27) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-28.ALIPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-28) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-28) = 0.0",
           "diff": 0.0
         }
       ],
@@ -1065,175 +357,175 @@
     {
       "pattern_id": "087ec07b",
       "template": "{period}.BEEPIT",
-      "suggested_measure": "sales.tax_collected",
+      "suggested_measure": "sales.service_charges",
       "confidence": "high",
       "evidence": [
         {
           "member_path": "2026-02-01.BEEPIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-01) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-01) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-02.BEEPIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-02) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-02) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-03.BEEPIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-03) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-03) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-04.BEEPIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-04) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-04) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-05.BEEPIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-05) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-05) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-06.BEEPIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-06) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-06) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-07.BEEPIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-07) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-07) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-08.BEEPIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-08) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-08) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-09.BEEPIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-09) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-09) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-10.BEEPIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-10) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-10) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-11.BEEPIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-11) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-11) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-12.BEEPIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-12) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-12) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-13.BEEPIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-13) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-13) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-14.BEEPIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-14) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-14) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-15.BEEPIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-15) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-15) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-16.BEEPIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-16) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-16) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-17.BEEPIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-17) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-17) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-18.BEEPIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-18) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-18) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-19.BEEPIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-19) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-19) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-20.BEEPIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-20) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-20) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-21.BEEPIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-21) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-21) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-22.BEEPIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-22) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-22) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-23.BEEPIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-23) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-23) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-24.BEEPIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-24) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-24) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-25.BEEPIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-25) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-25) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-26.BEEPIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-26) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-26) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-27.BEEPIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-27) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-27) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-28.BEEPIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-28) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-28) = 0.0",
           "diff": 0.0
         }
       ],
@@ -1242,175 +534,175 @@
     {
       "pattern_id": "04833698",
       "template": "{period}.CREDIT",
-      "suggested_measure": "sales.tax_collected",
+      "suggested_measure": "sales.service_charges",
       "confidence": "high",
       "evidence": [
         {
           "member_path": "2026-02-01.CREDIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-01) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-01) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-02.CREDIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-02) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-02) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-03.CREDIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-03) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-03) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-04.CREDIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-04) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-04) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-05.CREDIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-05) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-05) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-06.CREDIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-06) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-06) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-07.CREDIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-07) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-07) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-08.CREDIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-08) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-08) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-09.CREDIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-09) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-09) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-10.CREDIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-10) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-10) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-11.CREDIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-11) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-11) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-12.CREDIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-12) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-12) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-13.CREDIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-13) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-13) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-14.CREDIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-14) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-14) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-15.CREDIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-15) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-15) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-16.CREDIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-16) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-16) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-17.CREDIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-17) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-17) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-18.CREDIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-18) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-18) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-19.CREDIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-19) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-19) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-20.CREDIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-20) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-20) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-21.CREDIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-21) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-21) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-22.CREDIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-22) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-22) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-23.CREDIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-23) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-23) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-24.CREDIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-24) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-24) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-25.CREDIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-25) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-25) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-26.CREDIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-26) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-26) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-27.CREDIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-27) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-27) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-28.CREDIT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-28) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-28) = 0.0",
           "diff": 0.0
         }
       ],
@@ -1596,175 +888,175 @@
     {
       "pattern_id": "87617ebf",
       "template": "{period}.CXMPOINT",
-      "suggested_measure": "sales.tax_collected",
+      "suggested_measure": "sales.service_charges",
       "confidence": "high",
       "evidence": [
         {
           "member_path": "2026-02-01.CXMPOINT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-01) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-01) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-02.CXMPOINT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-02) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-02) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-03.CXMPOINT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-03) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-03) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-04.CXMPOINT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-04) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-04) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-05.CXMPOINT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-05) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-05) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-06.CXMPOINT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-06) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-06) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-07.CXMPOINT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-07) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-07) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-08.CXMPOINT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-08) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-08) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-09.CXMPOINT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-09) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-09) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-10.CXMPOINT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-10) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-10) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-11.CXMPOINT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-11) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-11) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-12.CXMPOINT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-12) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-12) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-13.CXMPOINT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-13) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-13) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-14.CXMPOINT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-14) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-14) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-15.CXMPOINT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-15) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-15) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-16.CXMPOINT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-16) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-16) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-17.CXMPOINT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-17) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-17) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-18.CXMPOINT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-18) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-18) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-19.CXMPOINT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-19) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-19) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-20.CXMPOINT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-20) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-20) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-21.CXMPOINT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-21) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-21) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-22.CXMPOINT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-22) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-22) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-23.CXMPOINT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-23) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-23) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-24.CXMPOINT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-24) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-24) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-25.CXMPOINT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-25) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-25) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-26.CXMPOINT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-26) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-26) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-27.CXMPOINT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-27) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-27) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-28.CXMPOINT",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-28) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-28) = 0.0",
           "diff": 0.0
         }
       ],
@@ -1773,175 +1065,175 @@
     {
       "pattern_id": "4d2c6d37",
       "template": "{period}.CXMWALLET",
-      "suggested_measure": "sales.tax_collected",
+      "suggested_measure": "sales.service_charges",
       "confidence": "high",
       "evidence": [
         {
           "member_path": "2026-02-01.CXMWALLET",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-01) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-01) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-02.CXMWALLET",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-02) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-02) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-03.CXMWALLET",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-03) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-03) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-04.CXMWALLET",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-04) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-04) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-05.CXMWALLET",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-05) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-05) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-06.CXMWALLET",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-06) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-06) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-07.CXMWALLET",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-07) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-07) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-08.CXMWALLET",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-08) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-08) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-09.CXMWALLET",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-09) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-09) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-10.CXMWALLET",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-10) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-10) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-11.CXMWALLET",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-11) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-11) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-12.CXMWALLET",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-12) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-12) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-13.CXMWALLET",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-13) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-13) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-14.CXMWALLET",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-14) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-14) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-15.CXMWALLET",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-15) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-15) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-16.CXMWALLET",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-16) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-16) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-17.CXMWALLET",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-17) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-17) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-18.CXMWALLET",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-18) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-18) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-19.CXMWALLET",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-19) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-19) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-20.CXMWALLET",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-20) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-20) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-21.CXMWALLET",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-21) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-21) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-22.CXMWALLET",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-22) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-22) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-23.CXMWALLET",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-23) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-23) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-24.CXMWALLET",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-24) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-24) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-25.CXMWALLET",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-25) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-25) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-26.CXMWALLET",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-26) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-26) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-27.CXMWALLET",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-27) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-27) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-28.CXMWALLET",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-28) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-28) = 0.0",
           "diff": 0.0
         }
       ],
@@ -1950,175 +1242,175 @@
     {
       "pattern_id": "6800b196",
       "template": "{period}.DIANPING",
-      "suggested_measure": "sales.tax_collected",
+      "suggested_measure": "sales.service_charges",
       "confidence": "high",
       "evidence": [
         {
           "member_path": "2026-02-01.DIANPING",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-01) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-01) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-02.DIANPING",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-02) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-02) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-03.DIANPING",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-03) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-03) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-04.DIANPING",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-04) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-04) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-05.DIANPING",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-05) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-05) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-06.DIANPING",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-06) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-06) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-07.DIANPING",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-07) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-07) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-08.DIANPING",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-08) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-08) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-09.DIANPING",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-09) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-09) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-10.DIANPING",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-10) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-10) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-11.DIANPING",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-11) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-11) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-12.DIANPING",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-12) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-12) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-13.DIANPING",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-13) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-13) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-14.DIANPING",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-14) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-14) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-15.DIANPING",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-15) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-15) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-16.DIANPING",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-16) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-16) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-17.DIANPING",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-17) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-17) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-18.DIANPING",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-18) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-18) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-19.DIANPING",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-19) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-19) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-20.DIANPING",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-20) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-20) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-21.DIANPING",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-21) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-21) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-22.DIANPING",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-22) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-22) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-23.DIANPING",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-23) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-23) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-24.DIANPING",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-24) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-24) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-25.DIANPING",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-25) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-25) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-26.DIANPING",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-26) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-26) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-27.DIANPING",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-27) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-27) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-28.DIANPING",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-28) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-28) = 0.0",
           "diff": 0.0
         }
       ],
@@ -2127,175 +1419,175 @@
     {
       "pattern_id": "78c06367",
       "template": "{period}.OC",
-      "suggested_measure": "sales.tax_collected",
+      "suggested_measure": "sales.service_charges",
       "confidence": "high",
       "evidence": [
         {
           "member_path": "2026-02-01.OC",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-01) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-01) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-02.OC",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-02) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-02) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-03.OC",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-03) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-03) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-04.OC",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-04) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-04) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-05.OC",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-05) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-05) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-06.OC",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-06) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-06) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-07.OC",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-07) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-07) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-08.OC",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-08) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-08) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-09.OC",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-09) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-09) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-10.OC",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-10) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-10) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-11.OC",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-11) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-11) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-12.OC",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-12) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-12) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-13.OC",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-13) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-13) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-14.OC",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-14) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-14) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-15.OC",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-15) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-15) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-16.OC",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-16) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-16) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-17.OC",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-17) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-17) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-18.OC",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-18) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-18) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-19.OC",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-19) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-19) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-20.OC",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-20) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-20) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-21.OC",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-21) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-21) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-22.OC",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-22) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-22) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-23.OC",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-23) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-23) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-24.OC",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-24) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-24) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-25.OC",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-25) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-25) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-26.OC",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-26) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-26) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-27.OC",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-27) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-27) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-28.OC",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-28) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-28) = 0.0",
           "diff": 0.0
         }
       ],
@@ -2304,175 +1596,346 @@
     {
       "pattern_id": "e7959471",
       "template": "{period}.WECHATPAY",
-      "suggested_measure": "sales.tax_collected",
+      "suggested_measure": "sales.service_charges",
       "confidence": "high",
       "evidence": [
         {
           "member_path": "2026-02-01.WECHATPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-01) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-01) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-02.WECHATPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-02) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-02) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-03.WECHATPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-03) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-03) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-04.WECHATPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-04) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-04) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-05.WECHATPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-05) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-05) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-06.WECHATPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-06) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-06) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-07.WECHATPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-07) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-07) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-08.WECHATPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-08) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-08) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-09.WECHATPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-09) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-09) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-10.WECHATPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-10) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-10) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-11.WECHATPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-11) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-11) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-12.WECHATPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-12) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-12) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-13.WECHATPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-13) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-13) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-14.WECHATPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-14) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-14) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-15.WECHATPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-15) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-15) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-16.WECHATPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-16) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-16) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-17.WECHATPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-17) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-17) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-18.WECHATPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-18) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-18) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-19.WECHATPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-19) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-19) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-20.WECHATPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-20) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-20) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-21.WECHATPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-21) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-21) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-22.WECHATPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-22) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-22) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-23.WECHATPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-23) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-23) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-24.WECHATPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-24) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-24) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-25.WECHATPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-25) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-25) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-26.WECHATPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-26) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-26) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-27.WECHATPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-27) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-27) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "2026-02-28.WECHATPAY",
           "value": 0.0,
-          "matched": "sum(sales.tax_collected, period=2026-02-28) = 0.0",
+          "matched": "sum(sales.service_charges, period=2026-02-28) = 0.0",
+          "diff": 0.0
+        }
+      ],
+      "status": "proposed"
+    },
+    {
+      "pattern_id": "f7f7b2ab",
+      "template": "{period}.Tender.Local Tender",
+      "suggested_measure": "sales.net",
+      "confidence": "high",
+      "evidence": [
+        {
+          "member_path": "2/2/2026.Tender.Local Tender",
+          "value": 1543.8000000000002,
+          "matched": "sum(sales.net, period=2026-02-02) = 1543.8",
+          "diff": 0.0
+        },
+        {
+          "member_path": "3/2/2026.Tender.Local Tender",
+          "value": 1155.95,
+          "matched": "sum(sales.net, period=2026-02-03) = 1155.95",
+          "diff": 0.0
+        },
+        {
+          "member_path": "4/2/2026.Tender.Local Tender",
+          "value": 1231.8,
+          "matched": "sum(sales.net, period=2026-02-04) = 1231.8",
+          "diff": 0.0
+        },
+        {
+          "member_path": "5/2/2026.Tender.Local Tender",
+          "value": 2590.05,
+          "matched": "sum(sales.net, period=2026-02-05) = 2590.05",
+          "diff": 0.0
+        },
+        {
+          "member_path": "6/2/2026.Tender.Local Tender",
+          "value": 2151.2,
+          "matched": "sum(sales.net, period=2026-02-06) = 2151.2",
+          "diff": 0.0
+        },
+        {
+          "member_path": "7/2/2026.Tender.Local Tender",
+          "value": 2115.15,
+          "matched": "sum(sales.net, period=2026-02-07) = 2115.15",
+          "diff": 0.0
+        },
+        {
+          "member_path": "8/2/2026.Tender.Local Tender",
+          "value": 2362.0,
+          "matched": "sum(sales.net, period=2026-02-08) = 2362.0",
+          "diff": 0.0
+        },
+        {
+          "member_path": "9/2/2026.Tender.Local Tender",
+          "value": 3229.1,
+          "matched": "sum(sales.net, period=2026-02-09) = 3229.1",
+          "diff": 0.0
+        },
+        {
+          "member_path": "10/2/2026.Tender.Local Tender",
+          "value": 2877.9,
+          "matched": "sum(sales.net, period=2026-02-10) = 2877.9",
+          "diff": 0.0
+        },
+        {
+          "member_path": "11/2/2026.Tender.Local Tender",
+          "value": 2183.8,
+          "matched": "sum(sales.net, period=2026-02-11) = 2183.8",
+          "diff": 0.0
+        },
+        {
+          "member_path": "12/2/2026.Tender.Local Tender",
+          "value": 2303.5,
+          "matched": "sum(sales.net, period=2026-02-12) = 2303.5",
+          "diff": 0.0
+        },
+        {
+          "member_path": "13/2/2026.Tender.Local Tender",
+          "value": 2794.6,
+          "matched": "sum(sales.net, period=2026-02-13) = 2794.6",
+          "diff": 0.0
+        },
+        {
+          "member_path": "14/2/2026.Tender.Local Tender",
+          "value": 3361.2,
+          "matched": "sum(sales.net, period=2026-02-14) = 3361.2",
+          "diff": 0.0
+        },
+        {
+          "member_path": "15/2/2026.Tender.Local Tender",
+          "value": 2744.0000000000005,
+          "matched": "sum(sales.net, period=2026-02-15) = 2744.0",
+          "diff": 0.0
+        },
+        {
+          "member_path": "16/2/2026.Tender.Local Tender",
+          "value": 1628.4,
+          "matched": "sum(sales.net, period=2026-02-16) = 1628.4",
+          "diff": 0.0
+        },
+        {
+          "member_path": "17/2/2026.Tender.Local Tender",
+          "value": 3323.3,
+          "matched": "sum(sales.net, period=2026-02-17) = 3323.3",
+          "diff": 0.0
+        },
+        {
+          "member_path": "18/2/2026.Tender.Local Tender",
+          "value": 2823.5,
+          "matched": "sum(sales.net, period=2026-02-18) = 2823.5",
+          "diff": 0.0
+        },
+        {
+          "member_path": "19/2/2026.Tender.Local Tender",
+          "value": 3455.9,
+          "matched": "sum(sales.net, period=2026-02-19) = 3455.9",
+          "diff": 0.0
+        },
+        {
+          "member_path": "20/2/2026.Tender.Local Tender",
+          "value": 1982.6,
+          "matched": "sum(sales.net, period=2026-02-20) = 1982.6",
+          "diff": 0.0
+        },
+        {
+          "member_path": "21/2/2026.Tender.Local Tender",
+          "value": 2953.0000000000005,
+          "matched": "sum(sales.net, period=2026-02-21) = 2953.0",
+          "diff": 0.0
+        },
+        {
+          "member_path": "22/2/2026.Tender.Local Tender",
+          "value": 2345.2,
+          "matched": "sum(sales.net, period=2026-02-22) = 2345.2",
+          "diff": 0.0
+        },
+        {
+          "member_path": "23/2/2026.Tender.Local Tender",
+          "value": 925.6999999999999,
+          "matched": "sum(sales.net, period=2026-02-23) = 925.7",
+          "diff": -0.0
+        },
+        {
+          "member_path": "24/2/2026.Tender.Local Tender",
+          "value": 3125.0999999999995,
+          "matched": "sum(sales.net, period=2026-02-24) = 3125.1",
+          "diff": -0.0
+        },
+        {
+          "member_path": "25/2/2026.Tender.Local Tender",
+          "value": 1331.1999999999998,
+          "matched": "sum(sales.net, period=2026-02-25) = 1331.2",
+          "diff": -0.0
+        },
+        {
+          "member_path": "26/2/2026.Tender.Local Tender",
+          "value": 2195.8,
+          "matched": "sum(sales.net, period=2026-02-26) = 2195.8",
+          "diff": 0.0
+        },
+        {
+          "member_path": "27/2/2026.Tender.Local Tender",
+          "value": 840.3,
+          "matched": "sum(sales.net, period=2026-02-27) = 840.3",
+          "diff": 0.0
+        },
+        {
+          "member_path": "28/2/2026.Tender.Local Tender",
+          "value": 1804.0000000000002,
+          "matched": "sum(sales.net, period=2026-02-28) = 1804.0",
           "diff": 0.0
         }
       ],
@@ -2496,19 +1959,19 @@
     {
       "pattern_id": "16955bd1",
       "template": "{period}.col_D",
-      "suggested_measure": "clearing.online_transfer",
+      "suggested_measure": "clearing.card.debit",
       "confidence": "high",
       "evidence": [
         {
           "member_path": "JAN'26.col_D",
           "value": 0.0,
-          "matched": "sum(clearing.online_transfer, period=2026-01) = 0.0",
+          "matched": "sum(clearing.card.debit, period=2026-01) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "FEB'26.col_D",
           "value": 0.0,
-          "matched": "sum(clearing.online_transfer, period=2026-02) = 0.0",
+          "matched": "sum(clearing.card.debit, period=2026-02) = 0.0",
           "diff": 0.0
         }
       ],
@@ -2517,19 +1980,19 @@
     {
       "pattern_id": "0a5ccfac",
       "template": "{period}.MERCHANT FEES 2",
-      "suggested_measure": "clearing.online_transfer",
+      "suggested_measure": "clearing.card.debit",
       "confidence": "high",
       "evidence": [
         {
           "member_path": "JAN'26.MERCHANT FEES 2",
           "value": 0.0,
-          "matched": "sum(clearing.online_transfer, period=2026-01) = 0.0",
+          "matched": "sum(clearing.card.debit, period=2026-01) = 0.0",
           "diff": 0.0
         },
         {
           "member_path": "FEB'26.MERCHANT FEES 2",
           "value": 0.0,
-          "matched": "sum(clearing.online_transfer, period=2026-02) = 0.0",
+          "matched": "sum(clearing.card.debit, period=2026-02) = 0.0",
           "diff": 0.0
         }
       ],
@@ -2537,10 +2000,6 @@
     }
   ],
   "unrepaired": [
-    {
-      "pattern_id": "1f700163",
-      "reason": "no consistent numeric identity found"
-    },
     {
       "pattern_id": "e30fc906",
       "reason": "no consistent numeric identity found"
@@ -2567,10 +2026,6 @@
     },
     {
       "pattern_id": "91e73efe",
-      "reason": "no consistent numeric identity found"
-    },
-    {
-      "pattern_id": "f7f7b2ab",
       "reason": "no consistent numeric identity found"
     },
     {
@@ -2686,6 +2141,10 @@
       "reason": "no consistent numeric identity found"
     },
     {
+      "pattern_id": "38b92a62",
+      "reason": "no consistent numeric identity found"
+    },
+    {
       "pattern_id": "19af92d0",
       "reason": "no consistent numeric identity found"
     },
@@ -2695,6 +2154,38 @@
     },
     {
       "pattern_id": "28d75794",
+      "reason": "no consistent numeric identity found"
+    },
+    {
+      "pattern_id": "94b49d13",
+      "reason": "no consistent numeric identity found"
+    },
+    {
+      "pattern_id": "861a37df",
+      "reason": "no consistent numeric identity found"
+    },
+    {
+      "pattern_id": "94949c1e",
+      "reason": "no consistent numeric identity found"
+    },
+    {
+      "pattern_id": "6875b6fb",
+      "reason": "no consistent numeric identity found"
+    },
+    {
+      "pattern_id": "ee64044e",
+      "reason": "no consistent numeric identity found"
+    },
+    {
+      "pattern_id": "c20a5b71",
+      "reason": "no consistent numeric identity found"
+    },
+    {
+      "pattern_id": "cc8629fc",
+      "reason": "no consistent numeric identity found"
+    },
+    {
+      "pattern_id": "adf707b7",
       "reason": "no consistent numeric identity found"
     }
   ]
