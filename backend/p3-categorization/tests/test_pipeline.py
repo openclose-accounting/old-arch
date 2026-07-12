@@ -221,6 +221,55 @@ def test_turn_cap_hit_force_flags_and_persists_report():
     assert result["case_all_transactions"]["records"][0]["flag_type"] == "other"
 
 
+def test_count_measure_is_valid_and_never_monetary():
+    registry = load_registry("accounting", "acct-1.0")
+    assert registry.is_leaf("stats.trans_count")
+    assert registry.kind_of("stats.trans_count") == "count"
+    ledger = {"p1": "pending"}
+    accepted, rejected = harness.validate_output(
+        {"p1": {"measure": "stats.trans_count", "flag_type": None, "flag_description": None}},
+        ledger, registry)
+    assert accepted and not rejected
+    assert registry.kind_of(accepted["p1"]["measure"]) == "count"
+
+
+def test_unhinted_junk_flows_through_flag_to_residual_repair():
+    """A junk-labeled pattern with no surviving §2 hypothesis reaches the
+    agent bare, gets flagged, and only then becomes a §5 candidate."""
+    folded = {"patterns": [
+        _pattern("junk", "{period}.(Z9)", ["m1"], period_min="2026-05", period_max="2026-05"),
+        _pattern("other", "REVENUE", ["m2"], period_min="2026-01", period_max="2026-01"),
+    ]}
+    cat = {"records": [
+        _record("m1", "junk", 12345.67, period="2026-05"),
+        _record("m2", "other", 1.0, period="2026-01"),
+    ]}
+    hint_result = hints_mod.build_hints(folded, cat)
+    assert hint_result["unhinted"] == [{"pattern_id": "junk", "reason": "junk signals present, no hypothesis survived"}]
+
+    decisions = {"decisions": [
+        {"pattern_id": "junk", "template": "{period}.(Z9)", "leaf_count": 1,
+         "outcome": {"measure": None, "flag_type": "other", "flag_description": "no registry measure covers this"},
+         "decided_by": "agent:C-1", "hinted": False, "samples": ["(Z9)"]},
+    ]}
+    suggestions = residual.build_suggestions(cat, decisions, folded)
+    assert suggestions["unrepaired"] == [{"pattern_id": "junk", "reason": "no consistent numeric identity found"}]
+
+
+def test_operator_reapply_never_silently_skips_appends_new_edit_log_entry():
+    folded = {"patterns": [_pattern("p1", "REVENUE", ["m1"])]}
+    cat = {"case_id": "t", "records": [_record("m1", "p1", 1.0)]}
+    outcome = {"p1": {"measure": "sales.gross", "flag_type": None, "flag_description": None}}
+
+    cat, _ = operator.apply(outcome, folded, cat, {"hints": []}, {"p1": "C-1"})
+    assert len(cat["records"][0]["edit_log"]) == 1
+
+    cat, _ = operator.apply(outcome, folded, cat, {"hints": []}, {"p1": "C-2"})
+    assert len(cat["records"][0]["edit_log"]) == 2
+    assert cat["records"][0]["edit_log"][0]["by"] == "agent:C-1"
+    assert cat["records"][0]["edit_log"][1]["by"] == "agent:C-2"
+
+
 # ---------------------------------------------------------------------------
 # §4 — operator: coverage + record mismatch + clean-skip terminal
 # ---------------------------------------------------------------------------
