@@ -1,0 +1,20 @@
+{
+  "agent_id": "C-1",
+  "status": "complete",
+  "assigned": 30,
+  "turns": 1,
+  "flagged": [
+    "8e0bb66e",
+    "5eb0c604"
+  ],
+  "measures_used": [
+    "schedule_e.expenses.insurance",
+    "schedule_e.expenses.other",
+    "schedule_e.expenses.repairs",
+    "schedule_e.expenses.supplies",
+    "schedule_e.expenses.taxes",
+    "schedule_e.expenses.utilities",
+    "schedule_e.income.gross_rents"
+  ],
+  "unresolved": []
+}

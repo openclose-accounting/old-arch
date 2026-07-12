@@ -1,0 +1,13 @@
+{
+  "suggestions": [],
+  "unrepaired": [
+    {
+      "pattern_id": "8e0bb66e",
+      "reason": "no consistent numeric identity found"
+    },
+    {
+      "pattern_id": "5eb0c604",
+      "reason": "no consistent numeric identity found"
+    }
+  ]
+}

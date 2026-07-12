@@ -1,0 +1,1943 @@
+{
+  "sub_agent_id": "C-4",
+  "case": {
+    "case_id": "chua-a-2026-02",
+    "client_id": "chua-a",
+    "entity_type": "sdn_bhd",
+    "country": "Malaysia",
+    "period": {
+      "start": "2026-02-01",
+      "end": "2026-02-28"
+    },
+    "mode": "accounting",
+    "registry_version": "acct-1.0"
+  },
+  "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+  "patterns": [
+    {
+      "pattern_id": "f98bfc93",
+      "source_tab": "SUMMARY",
+      "template": "{period}.(C2)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2025-12",
+        "period_max": "2025-12",
+        "outlet": null
+      },
+      "samples": [
+        "Dec-25.(C2)"
+      ]
+    },
+    {
+      "pattern_id": "05af5b31",
+      "source_tab": "SUMMARY",
+      "template": "{period}.(C3)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2025-12",
+        "period_max": "2025-12",
+        "outlet": null
+      },
+      "samples": [
+        "Dec-25.(C3)"
+      ]
+    },
+    {
+      "pattern_id": "0a53d823",
+      "source_tab": "SUMMARY",
+      "template": "{period}.(C4)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2025-12",
+        "period_max": "2025-12",
+        "outlet": null
+      },
+      "samples": [
+        "Dec-25.(C4)"
+      ]
+    },
+    {
+      "pattern_id": "1b7b215f",
+      "source_tab": "SUMMARY",
+      "template": "{period}.Total",
+      "leaf_count": 3,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2025-02",
+        "period_max": "2026-01",
+        "outlet": null
+      },
+      "samples": [
+        "Dec-25.Total",
+        "Jan-26.Total"
+      ]
+    },
+    {
+      "pattern_id": "b280b08c",
+      "source_tab": "SUMMARY",
+      "template": "{period}.AMEX",
+      "leaf_count": 2,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2025-02",
+        "period_max": "2026-01",
+        "outlet": null
+      },
+      "samples": [
+        "Jan-26.AMEX",
+        "Feb-25.AMEX"
+      ]
+    },
+    {
+      "pattern_id": "9cf67ea3",
+      "source_tab": "SUMMARY",
+      "template": "{period}.DCARD",
+      "leaf_count": 2,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2025-02",
+        "period_max": "2026-01",
+        "outlet": null
+      },
+      "samples": [
+        "Jan-26.DCARD",
+        "Feb-25.DCARD"
+      ]
+    },
+    {
+      "pattern_id": "11536877",
+      "source_tab": "SUMMARY",
+      "template": "{period}.CCARD",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2026-01",
+        "period_max": "2026-01",
+        "outlet": null
+      },
+      "samples": [
+        "Jan-26.CCARD"
+      ]
+    },
+    {
+      "pattern_id": "5b7676b7",
+      "source_tab": "SUMMARY",
+      "template": "{period}.TNG",
+      "leaf_count": 2,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2025-02",
+        "period_max": "2026-01",
+        "outlet": null
+      },
+      "samples": [
+        "Jan-26.TNG",
+        "Feb-25.TNG"
+      ]
+    },
+    {
+      "pattern_id": "6ffece6b",
+      "source_tab": "SUMMARY",
+      "template": "{period}.Difference",
+      "leaf_count": 2,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2025-02",
+        "period_max": "2026-01",
+        "outlet": null
+      },
+      "samples": [
+        "Jan-26.Difference",
+        "Feb-25.Difference"
+      ]
+    },
+    {
+      "pattern_id": "25740124",
+      "source_tab": "SUMMARY",
+      "template": "{period}.(C19)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2025-02",
+        "period_max": "2025-02",
+        "outlet": null
+      },
+      "samples": [
+        "Feb-25.(C19)"
+      ]
+    },
+    {
+      "pattern_id": "40098169",
+      "source_tab": "SUMMARY",
+      "template": "{period}.(J16)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2026-02",
+        "period_max": "2026-02",
+        "outlet": null
+      },
+      "samples": [
+        "Feb-26.(J16)"
+      ]
+    },
+    {
+      "pattern_id": "2f39c29b",
+      "source_tab": "SUMMARY",
+      "template": "{period}.(J17)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2026-02",
+        "period_max": "2026-02",
+        "outlet": null
+      },
+      "samples": [
+        "Feb-26.(J17)"
+      ]
+    },
+    {
+      "pattern_id": "2ed194db",
+      "source_tab": "SUMMARY",
+      "template": "{period}.(J18)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2026-02",
+        "period_max": "2026-02",
+        "outlet": null
+      },
+      "samples": [
+        "Feb-26.(J18)"
+      ]
+    },
+    {
+      "pattern_id": "38b92a62",
+      "source_tab": "SUMMARY",
+      "template": "{period}.(J19)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2026-02",
+        "period_max": "2026-02",
+        "outlet": null
+      },
+      "samples": [
+        "Feb-26.(J19)"
+      ]
+    },
+    {
+      "pattern_id": "236781ee",
+      "source_tab": "CBSB - CIH",
+      "template": "{period}.GRAB MART",
+      "leaf_count": 62,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01-01",
+        "period_max": "2026-03-03",
+        "outlet": null
+      },
+      "samples": [
+        "2026-01-01.GRAB MART",
+        "2026-01-02.GRAB MART"
+      ]
+    },
+    {
+      "pattern_id": "d5bcbfe3",
+      "source_tab": "CBSB - CIH",
+      "template": "{period}.MBB",
+      "leaf_count": 62,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01-01",
+        "period_max": "2026-03-03",
+        "outlet": null
+      },
+      "samples": [
+        "2026-01-01.MBB",
+        "2026-01-02.MBB"
+      ]
+    },
+    {
+      "pattern_id": "be8568ed",
+      "source_tab": "CBSB - CIH",
+      "template": "{period}.AMEX",
+      "leaf_count": 62,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01-01",
+        "period_max": "2026-03-03",
+        "outlet": null
+      },
+      "samples": [
+        "2026-01-01.AMEX",
+        "2026-01-02.AMEX"
+      ]
+    },
+    {
+      "pattern_id": "6c65d47f",
+      "source_tab": "CBSB - CIH",
+      "template": "{period}.TNG",
+      "leaf_count": 62,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01-01",
+        "period_max": "2026-03-03",
+        "outlet": null
+      },
+      "samples": [
+        "2026-01-01.TNG",
+        "2026-01-02.TNG"
+      ]
+    },
+    {
+      "pattern_id": "e4077141",
+      "source_tab": "CBSB - CIH",
+      "template": "{period}.ONLINE",
+      "leaf_count": 62,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01-01",
+        "period_max": "2026-03-03",
+        "outlet": null
+      },
+      "samples": [
+        "2026-01-01.ONLINE",
+        "2026-01-02.ONLINE"
+      ]
+    },
+    {
+      "pattern_id": "6adb832a",
+      "source_tab": "CBSB - CIH",
+      "template": "{period}.VOUCHER",
+      "leaf_count": 62,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01-01",
+        "period_max": "2026-03-03",
+        "outlet": null
+      },
+      "samples": [
+        "2026-01-01.VOUCHER",
+        "2026-01-02.VOUCHER"
+      ]
+    },
+    {
+      "pattern_id": "b06c3d93",
+      "source_tab": "CBSB - CIH",
+      "template": "{period}.TOTAL",
+      "leaf_count": 62,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01-01",
+        "period_max": "2026-03-03",
+        "outlet": null
+      },
+      "samples": [
+        "2026-01-01.TOTAL",
+        "2026-01-02.TOTAL"
+      ]
+    },
+    {
+      "pattern_id": "49dd7d91",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "{period}.Difference",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2026-03",
+        "period_max": "2026-03",
+        "outlet": null
+      },
+      "samples": [
+        "Mar-26.Difference"
+      ]
+    },
+    {
+      "pattern_id": "7b937ab6",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "{period}.Difference (2)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2026-03",
+        "period_max": "2026-03",
+        "outlet": null
+      },
+      "samples": [
+        "Mar-26.Difference (2)"
+      ]
+    },
+    {
+      "pattern_id": "9ec4afde",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "{period}.Difference (3)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2026-03",
+        "period_max": "2026-03",
+        "outlet": null
+      },
+      "samples": [
+        "Mar-26.Difference (3)"
+      ]
+    },
+    {
+      "pattern_id": "3aeef4a8",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "{period}.Difference (4)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2026-03",
+        "period_max": "2026-03",
+        "outlet": null
+      },
+      "samples": [
+        "Mar-26.Difference (4)"
+      ]
+    },
+    {
+      "pattern_id": "2edcdc60",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "{period}.Difference (5)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2026-03",
+        "period_max": "2026-03",
+        "outlet": null
+      },
+      "samples": [
+        "Mar-26.Difference (5)"
+      ]
+    },
+    {
+      "pattern_id": "282b9d50",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "{period}.Difference (6)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2026-03",
+        "period_max": "2026-03",
+        "outlet": null
+      },
+      "samples": [
+        "Mar-26.Difference (6)"
+      ]
+    },
+    {
+      "pattern_id": "bff8f36e",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "{period}.Difference (7)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2026-03",
+        "period_max": "2026-03",
+        "outlet": null
+      },
+      "samples": [
+        "Mar-26.Difference (7)"
+      ]
+    },
+    {
+      "pattern_id": "9efa22d9",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "{period}.Difference (8)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2026-03",
+        "period_max": "2026-03",
+        "outlet": null
+      },
+      "samples": [
+        "Mar-26.Difference (8)"
+      ]
+    },
+    {
+      "pattern_id": "5b6d2ef1",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "{period}.Difference (9)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2026-03",
+        "period_max": "2026-03",
+        "outlet": null
+      },
+      "samples": [
+        "Mar-26.Difference (9)"
+      ]
+    },
+    {
+      "pattern_id": "bd098a78",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "{period}.Difference (10)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2026-03",
+        "period_max": "2026-03",
+        "outlet": null
+      },
+      "samples": [
+        "Mar-26.Difference (10)"
+      ]
+    },
+    {
+      "pattern_id": "5fcec30d",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "{period}.Difference (11)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2026-03",
+        "period_max": "2026-03",
+        "outlet": null
+      },
+      "samples": [
+        "Mar-26.Difference (11)"
+      ]
+    },
+    {
+      "pattern_id": "eafe5081",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "{period}.Difference (12)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2026-03",
+        "period_max": "2026-03",
+        "outlet": null
+      },
+      "samples": [
+        "Mar-26.Difference (12)"
+      ]
+    },
+    {
+      "pattern_id": "036f43b8",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "{period}.Difference (13)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2026-03",
+        "period_max": "2026-03",
+        "outlet": null
+      },
+      "samples": [
+        "Mar-26.Difference (13)"
+      ]
+    },
+    {
+      "pattern_id": "85d97411",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "{period}.Difference (14)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2026-03",
+        "period_max": "2026-03",
+        "outlet": null
+      },
+      "samples": [
+        "Mar-26.Difference (14)"
+      ]
+    },
+    {
+      "pattern_id": "61378c60",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "{period}.Difference (15)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2026-03",
+        "period_max": "2026-03",
+        "outlet": null
+      },
+      "samples": [
+        "Mar-26.Difference (15)"
+      ]
+    },
+    {
+      "pattern_id": "9a7ec80a",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "{period}.Difference (16)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2026-03",
+        "period_max": "2026-03",
+        "outlet": null
+      },
+      "samples": [
+        "Mar-26.Difference (16)"
+      ]
+    },
+    {
+      "pattern_id": "c44af695",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "{period}.Difference (17)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2026-03",
+        "period_max": "2026-03",
+        "outlet": null
+      },
+      "samples": [
+        "Mar-26.Difference (17)"
+      ]
+    },
+    {
+      "pattern_id": "8821a0bd",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "{period}.Difference (18)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2026-03",
+        "period_max": "2026-03",
+        "outlet": null
+      },
+      "samples": [
+        "Mar-26.Difference (18)"
+      ]
+    },
+    {
+      "pattern_id": "449931ec",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "{period}.Difference (19)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2026-03",
+        "period_max": "2026-03",
+        "outlet": null
+      },
+      "samples": [
+        "Mar-26.Difference (19)"
+      ]
+    },
+    {
+      "pattern_id": "c271ad89",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "{period}.Difference (20)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2026-03",
+        "period_max": "2026-03",
+        "outlet": null
+      },
+      "samples": [
+        "Mar-26.Difference (20)"
+      ]
+    },
+    {
+      "pattern_id": "4548cb65",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "{period}.Difference (21)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2026-03",
+        "period_max": "2026-03",
+        "outlet": null
+      },
+      "samples": [
+        "Mar-26.Difference (21)"
+      ]
+    },
+    {
+      "pattern_id": "b1bcb1a5",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "{period}.Difference (22)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2026-03",
+        "period_max": "2026-03",
+        "outlet": null
+      },
+      "samples": [
+        "Mar-26.Difference (22)"
+      ]
+    },
+    {
+      "pattern_id": "9eb3dbb6",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "{period}.Difference (23)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2026-03",
+        "period_max": "2026-03",
+        "outlet": null
+      },
+      "samples": [
+        "Mar-26.Difference (23)"
+      ]
+    },
+    {
+      "pattern_id": "5cbc62e9",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "{period}.Difference (24)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2026-03",
+        "period_max": "2026-03",
+        "outlet": null
+      },
+      "samples": [
+        "Mar-26.Difference (24)"
+      ]
+    },
+    {
+      "pattern_id": "ee098078",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "{period}.Difference (25)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2026-03",
+        "period_max": "2026-03",
+        "outlet": null
+      },
+      "samples": [
+        "Mar-26.Difference (25)"
+      ]
+    },
+    {
+      "pattern_id": "a86ee420",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "{period}.Difference (26)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2026-03",
+        "period_max": "2026-03",
+        "outlet": null
+      },
+      "samples": [
+        "Mar-26.Difference (26)"
+      ]
+    },
+    {
+      "pattern_id": "d0073e2d",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "{period}.Difference (27)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2026-03",
+        "period_max": "2026-03",
+        "outlet": null
+      },
+      "samples": [
+        "Mar-26.Difference (27)"
+      ]
+    },
+    {
+      "pattern_id": "3e1c0fdb",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "{period}.Difference (28)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2026-03",
+        "period_max": "2026-03",
+        "outlet": null
+      },
+      "samples": [
+        "Mar-26.Difference (28)"
+      ]
+    },
+    {
+      "pattern_id": "0b9e9b62",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "{period}.Difference (29)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2026-03",
+        "period_max": "2026-03",
+        "outlet": null
+      },
+      "samples": [
+        "Mar-26.Difference (29)"
+      ]
+    },
+    {
+      "pattern_id": "49998ed3",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "{period}.Difference (30)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2026-03",
+        "period_max": "2026-03",
+        "outlet": null
+      },
+      "samples": [
+        "Mar-26.Difference (30)"
+      ]
+    },
+    {
+      "pattern_id": "9f2489d8",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "{period}.Difference (31)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2026-03",
+        "period_max": "2026-03",
+        "outlet": null
+      },
+      "samples": [
+        "Mar-26.Difference (31)"
+      ]
+    },
+    {
+      "pattern_id": "dc4b0eb4",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "{period}.Difference (32)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2026-03",
+        "period_max": "2026-03",
+        "outlet": null
+      },
+      "samples": [
+        "Mar-26.Difference (32)"
+      ]
+    },
+    {
+      "pattern_id": "99f89bbc",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "{period}.Difference (33)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2026-03",
+        "period_max": "2026-03",
+        "outlet": null
+      },
+      "samples": [
+        "Mar-26.Difference (33)"
+      ]
+    },
+    {
+      "pattern_id": "3c0eb66d",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "{period}.Difference (34)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2026-03",
+        "period_max": "2026-03",
+        "outlet": null
+      },
+      "samples": [
+        "Mar-26.Difference (34)"
+      ]
+    },
+    {
+      "pattern_id": "cd2e79ab",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "{period}.Difference (35)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2026-03",
+        "period_max": "2026-03",
+        "outlet": null
+      },
+      "samples": [
+        "Mar-26.Difference (35)"
+      ]
+    },
+    {
+      "pattern_id": "f9643164",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "{period}.Difference (36)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2026-03",
+        "period_max": "2026-03",
+        "outlet": null
+      },
+      "samples": [
+        "Mar-26.Difference (36)"
+      ]
+    },
+    {
+      "pattern_id": "5a03fd71",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "{period}.Difference (37)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2026-03",
+        "period_max": "2026-03",
+        "outlet": null
+      },
+      "samples": [
+        "Mar-26.Difference (37)"
+      ]
+    },
+    {
+      "pattern_id": "af32c620",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "{period}.Difference (38)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "month",
+        "period_min": "2026-03",
+        "period_max": "2026-03",
+        "outlet": null
+      },
+      "samples": [
+        "Mar-26.Difference (38)"
+      ]
+    },
+    {
+      "pattern_id": "882c553a",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "DATE.{period}.AMEX (AX).GROSS SALES #1",
+      "leaf_count": 61,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01-01",
+        "period_max": "2026-03-02",
+        "outlet": null
+      },
+      "samples": [
+        "DATE.2026-01-01.AMEX (AX).GROSS SALES #1",
+        "DATE.2026-01-02.AMEX (AX).GROSS SALES #1"
+      ]
+    },
+    {
+      "pattern_id": "44fc39bf",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "DATE.{period}.AMEX (AX).GROSS SALES #2",
+      "leaf_count": 61,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01-01",
+        "period_max": "2026-03-02",
+        "outlet": null
+      },
+      "samples": [
+        "DATE.2026-01-01.AMEX (AX).GROSS SALES #2",
+        "DATE.2026-01-02.AMEX (AX).GROSS SALES #2"
+      ]
+    },
+    {
+      "pattern_id": "8ead9dc2",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "DATE.{period}.AMEX (AX).GROSS SALES #3",
+      "leaf_count": 61,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01-01",
+        "period_max": "2026-03-02",
+        "outlet": null
+      },
+      "samples": [
+        "DATE.2026-01-01.AMEX (AX).GROSS SALES #3",
+        "DATE.2026-01-02.AMEX (AX).GROSS SALES #3"
+      ]
+    },
+    {
+      "pattern_id": "89c78e7f",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "DATE.{period}.DEBIT CARD (DR).GROSS SALES #1",
+      "leaf_count": 61,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01-01",
+        "period_max": "2026-03-02",
+        "outlet": null
+      },
+      "samples": [
+        "DATE.2026-01-01.DEBIT CARD (DR).GROSS SALES #1",
+        "DATE.2026-01-02.DEBIT CARD (DR).GROSS SALES #1"
+      ]
+    },
+    {
+      "pattern_id": "ec558784",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "DATE.{period}.DEBIT CARD (DR).GROSS SALES #2",
+      "leaf_count": 61,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01-01",
+        "period_max": "2026-03-02",
+        "outlet": null
+      },
+      "samples": [
+        "DATE.2026-01-01.DEBIT CARD (DR).GROSS SALES #2",
+        "DATE.2026-01-02.DEBIT CARD (DR).GROSS SALES #2"
+      ]
+    },
+    {
+      "pattern_id": "ebdb6f21",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "DATE.{period}.DEBIT CARD (DR).GROSS SALES #3",
+      "leaf_count": 61,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01-01",
+        "period_max": "2026-03-02",
+        "outlet": null
+      },
+      "samples": [
+        "DATE.2026-01-01.DEBIT CARD (DR).GROSS SALES #3",
+        "DATE.2026-01-02.DEBIT CARD (DR).GROSS SALES #3"
+      ]
+    },
+    {
+      "pattern_id": "ed46e8e6",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "DATE.{period}.DEBIT CARD (DR).GROSS SALES #4",
+      "leaf_count": 61,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01-01",
+        "period_max": "2026-03-02",
+        "outlet": null
+      },
+      "samples": [
+        "DATE.2026-01-01.DEBIT CARD (DR).GROSS SALES #4",
+        "DATE.2026-01-02.DEBIT CARD (DR).GROSS SALES #4"
+      ]
+    },
+    {
+      "pattern_id": "29825401",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "DATE.{period}.DEBIT CARD (DR).GROSS SALES #5",
+      "leaf_count": 61,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01-01",
+        "period_max": "2026-03-02",
+        "outlet": null
+      },
+      "samples": [
+        "DATE.2026-01-01.DEBIT CARD (DR).GROSS SALES #5",
+        "DATE.2026-01-02.DEBIT CARD (DR).GROSS SALES #5"
+      ]
+    },
+    {
+      "pattern_id": "ff216f1d",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "DATE.{period}.DEBIT CARD (DR).GROSS SALES #6",
+      "leaf_count": 61,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01-01",
+        "period_max": "2026-03-02",
+        "outlet": null
+      },
+      "samples": [
+        "DATE.2026-01-01.DEBIT CARD (DR).GROSS SALES #6",
+        "DATE.2026-01-02.DEBIT CARD (DR).GROSS SALES #6"
+      ]
+    },
+    {
+      "pattern_id": "19af92d0",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "DATE.{period}.CREDIT CARD (CR).GROSS SALES #1",
+      "leaf_count": 61,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01-01",
+        "period_max": "2026-03-02",
+        "outlet": null
+      },
+      "samples": [
+        "DATE.2026-01-01.CREDIT CARD (CR).GROSS SALES #1",
+        "DATE.2026-01-02.CREDIT CARD (CR).GROSS SALES #1"
+      ]
+    },
+    {
+      "pattern_id": "6ea301e2",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "DATE.{period}.CREDIT CARD (CR).GROSS SALES #2",
+      "leaf_count": 61,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01-01",
+        "period_max": "2026-03-02",
+        "outlet": null
+      },
+      "samples": [
+        "DATE.2026-01-01.CREDIT CARD (CR).GROSS SALES #2",
+        "DATE.2026-01-02.CREDIT CARD (CR).GROSS SALES #2"
+      ]
+    },
+    {
+      "pattern_id": "28d75794",
+      "source_tab": "MBB MERCHANT STATEMENT",
+      "template": "DATE.{period}.CREDIT CARD (CR).GROSS SALES #3",
+      "leaf_count": 61,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01-01",
+        "period_max": "2026-03-02",
+        "outlet": null
+      },
+      "samples": [
+        "DATE.2026-01-01.CREDIT CARD (CR).GROSS SALES #3",
+        "DATE.2026-01-02.CREDIT CARD (CR).GROSS SALES #3"
+      ]
+    },
+    {
+      "pattern_id": "dd6d6144",
+      "source_tab": "CR",
+      "template": "{period}.CBSB-CIH",
+      "leaf_count": 61,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01",
+        "period_max": "2026-02-28",
+        "outlet": null
+      },
+      "samples": [
+        "2026-01-01.CBSB-CIH",
+        "2026-01-02.CBSB-CIH"
+      ]
+    },
+    {
+      "pattern_id": "862c077b",
+      "source_tab": "CR",
+      "template": "{period}.TOTAL_1",
+      "leaf_count": 61,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01",
+        "period_max": "2026-02-28",
+        "outlet": null
+      },
+      "samples": [
+        "2026-01-01.TOTAL_1",
+        "2026-01-02.TOTAL_1"
+      ]
+    },
+    {
+      "pattern_id": "16955bd1",
+      "source_tab": "CR",
+      "template": "{period}.col_D",
+      "leaf_count": 61,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01",
+        "period_max": "2026-02-28",
+        "outlet": null
+      },
+      "samples": [
+        "2026-01-01.col_D",
+        "2026-01-02.col_D"
+      ]
+    },
+    {
+      "pattern_id": "ad27231b",
+      "source_tab": "CR",
+      "template": "{period}.TRXN AMT (MBB)",
+      "leaf_count": 61,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01",
+        "period_max": "2026-02-28",
+        "outlet": null
+      },
+      "samples": [
+        "2026-01-01.TRXN AMT (MBB)",
+        "2026-01-02.TRXN AMT (MBB)"
+      ]
+    },
+    {
+      "pattern_id": "a021c2fb",
+      "source_tab": "CR",
+      "template": "{period}.TRXN AMT (GHL)",
+      "leaf_count": 61,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01",
+        "period_max": "2026-02-28",
+        "outlet": null
+      },
+      "samples": [
+        "2026-01-01.TRXN AMT (GHL)",
+        "2026-01-02.TRXN AMT (GHL)"
+      ]
+    },
+    {
+      "pattern_id": "546046b0",
+      "source_tab": "CR",
+      "template": "{period}.TRXN AMT (SINOPAY)",
+      "leaf_count": 61,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01",
+        "period_max": "2026-02-28",
+        "outlet": null
+      },
+      "samples": [
+        "2026-01-01.TRXN AMT (SINOPAY)",
+        "2026-01-02.TRXN AMT (SINOPAY)"
+      ]
+    },
+    {
+      "pattern_id": "94b49d13",
+      "source_tab": "CR",
+      "template": "{period}.MBB MERCHANT FEE",
+      "leaf_count": 61,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01",
+        "period_max": "2026-02-28",
+        "outlet": null
+      },
+      "samples": [
+        "2026-01-01.MBB MERCHANT FEE",
+        "2026-01-02.MBB MERCHANT FEE"
+      ]
+    },
+    {
+      "pattern_id": "0a5ccfac",
+      "source_tab": "CR",
+      "template": "{period}.MERCHANT FEES 2",
+      "leaf_count": 61,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01",
+        "period_max": "2026-02-28",
+        "outlet": null
+      },
+      "samples": [
+        "2026-01-01.MERCHANT FEES 2",
+        "2026-01-02.MERCHANT FEES 2"
+      ]
+    },
+    {
+      "pattern_id": "861a37df",
+      "source_tab": "CR",
+      "template": "{period}.SINOPAY MERCHANT FEE",
+      "leaf_count": 61,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01",
+        "period_max": "2026-02-28",
+        "outlet": null
+      },
+      "samples": [
+        "2026-01-01.SINOPAY MERCHANT FEE",
+        "2026-01-02.SINOPAY MERCHANT FEE"
+      ]
+    },
+    {
+      "pattern_id": "c0441933",
+      "source_tab": "CR",
+      "template": "{period}.TOTAL_2",
+      "leaf_count": 61,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01",
+        "period_max": "2026-02-28",
+        "outlet": null
+      },
+      "samples": [
+        "2026-01-01.TOTAL_2",
+        "2026-01-02.TOTAL_2"
+      ]
+    },
+    {
+      "pattern_id": "24cf0635",
+      "source_tab": "CR",
+      "template": "{period}.DIFF",
+      "leaf_count": 61,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01",
+        "period_max": "2026-02-28",
+        "outlet": null
+      },
+      "samples": [
+        "2026-01-01.DIFF",
+        "2026-01-02.DIFF"
+      ]
+    },
+    {
+      "pattern_id": "374c8bb9",
+      "source_tab": "SINOPAY MERCHANT STATEMENT",
+      "template": "{period}.ALIPAY - WALLET.Amount #1",
+      "leaf_count": 62,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01-01",
+        "period_max": "2026-03-03",
+        "outlet": null
+      },
+      "samples": [
+        "2026-01-01.ALIPAY - WALLET.Amount #1",
+        "2026-01-02.ALIPAY - WALLET.Amount #1"
+      ]
+    },
+    {
+      "pattern_id": "46fd739a",
+      "source_tab": "SINOPAY MERCHANT STATEMENT",
+      "template": "{period}.ALIPAY - WALLET.Amount #2",
+      "leaf_count": 62,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01-01",
+        "period_max": "2026-03-03",
+        "outlet": null
+      },
+      "samples": [
+        "2026-01-01.ALIPAY - WALLET.Amount #2",
+        "2026-01-02.ALIPAY - WALLET.Amount #2"
+      ]
+    },
+    {
+      "pattern_id": "4bc0eb42",
+      "source_tab": "SINOPAY MERCHANT STATEMENT",
+      "template": "{period}.ALIPAY - WALLET.Amount #3",
+      "leaf_count": 62,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01-01",
+        "period_max": "2026-03-03",
+        "outlet": null
+      },
+      "samples": [
+        "2026-01-01.ALIPAY - WALLET.Amount #3",
+        "2026-01-02.ALIPAY - WALLET.Amount #3"
+      ]
+    },
+    {
+      "pattern_id": "03a662a3",
+      "source_tab": "SINOPAY MERCHANT STATEMENT",
+      "template": "{period}.TnG-Wallet (EDC).Amount #1",
+      "leaf_count": 62,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01-01",
+        "period_max": "2026-03-03",
+        "outlet": null
+      },
+      "samples": [
+        "2026-01-01.TnG-Wallet (EDC).Amount #1",
+        "2026-01-02.TnG-Wallet (EDC).Amount #1"
+      ]
+    },
+    {
+      "pattern_id": "8f56e1e7",
+      "source_tab": "SINOPAY MERCHANT STATEMENT",
+      "template": "{period}.TnG-Wallet (EDC).Amount #2",
+      "leaf_count": 62,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01-01",
+        "period_max": "2026-03-03",
+        "outlet": null
+      },
+      "samples": [
+        "2026-01-01.TnG-Wallet (EDC).Amount #2",
+        "2026-01-02.TnG-Wallet (EDC).Amount #2"
+      ]
+    },
+    {
+      "pattern_id": "a46cb721",
+      "source_tab": "SINOPAY MERCHANT STATEMENT",
+      "template": "{period}.TnG-Wallet (EDC).Amount #3",
+      "leaf_count": 62,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01-01",
+        "period_max": "2026-03-03",
+        "outlet": null
+      },
+      "samples": [
+        "2026-01-01.TnG-Wallet (EDC).Amount #3",
+        "2026-01-02.TnG-Wallet (EDC).Amount #3"
+      ]
+    },
+    {
+      "pattern_id": "8a848cc1",
+      "source_tab": "SINOPAY MERCHANT STATEMENT",
+      "template": "{period}.UPI (Customer QR)-Wallet (EDC).Amount #1",
+      "leaf_count": 62,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01-01",
+        "period_max": "2026-03-03",
+        "outlet": null
+      },
+      "samples": [
+        "2026-01-01.UPI (Customer QR)-Wallet (EDC).Amount #1",
+        "2026-01-02.UPI (Customer QR)-Wallet (EDC).Amount #1"
+      ]
+    },
+    {
+      "pattern_id": "03a533a7",
+      "source_tab": "SINOPAY MERCHANT STATEMENT",
+      "template": "{period}.UPI (Customer QR)-Wallet (EDC).Amount #2",
+      "leaf_count": 62,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01-01",
+        "period_max": "2026-03-03",
+        "outlet": null
+      },
+      "samples": [
+        "2026-01-01.UPI (Customer QR)-Wallet (EDC).Amount #2",
+        "2026-01-02.UPI (Customer QR)-Wallet (EDC).Amount #2"
+      ]
+    },
+    {
+      "pattern_id": "7851e7d8",
+      "source_tab": "SINOPAY MERCHANT STATEMENT",
+      "template": "{period}.UPI (Customer QR)-Wallet (EDC).Amount #3",
+      "leaf_count": 62,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01-01",
+        "period_max": "2026-03-03",
+        "outlet": null
+      },
+      "samples": [
+        "2026-01-01.UPI (Customer QR)-Wallet (EDC).Amount #3",
+        "2026-01-02.UPI (Customer QR)-Wallet (EDC).Amount #3"
+      ]
+    },
+    {
+      "pattern_id": "7c36a1ec",
+      "source_tab": "SINOPAY MERCHANT STATEMENT",
+      "template": "{period}.WeChat(Crossborder)-eWallet (EDC).Amount #1",
+      "leaf_count": 62,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01-01",
+        "period_max": "2026-03-03",
+        "outlet": null
+      },
+      "samples": [
+        "2026-01-01.WeChat(Crossborder)-eWallet (EDC).Amount #1",
+        "2026-01-02.WeChat(Crossborder)-eWallet (EDC).Amount #1"
+      ]
+    },
+    {
+      "pattern_id": "b34678e2",
+      "source_tab": "SINOPAY MERCHANT STATEMENT",
+      "template": "{period}.WeChat(Crossborder)-eWallet (EDC).Amount #2",
+      "leaf_count": 62,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01-01",
+        "period_max": "2026-03-03",
+        "outlet": null
+      },
+      "samples": [
+        "2026-01-01.WeChat(Crossborder)-eWallet (EDC).Amount #2",
+        "2026-01-02.WeChat(Crossborder)-eWallet (EDC).Amount #2"
+      ]
+    },
+    {
+      "pattern_id": "efa22bea",
+      "source_tab": "SINOPAY MERCHANT STATEMENT",
+      "template": "{period}.WeChat(Crossborder)-eWallet (EDC).Amount #3",
+      "leaf_count": 62,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01-01",
+        "period_max": "2026-03-03",
+        "outlet": null
+      },
+      "samples": [
+        "2026-01-01.WeChat(Crossborder)-eWallet (EDC).Amount #3",
+        "2026-01-02.WeChat(Crossborder)-eWallet (EDC).Amount #3"
+      ]
+    },
+    {
+      "pattern_id": "f3f726ac",
+      "source_tab": "SINOPAY MERCHANT STATEMENT",
+      "template": "{period}.GrabPay-eWallet (EDC).Amount #1",
+      "leaf_count": 62,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01-01",
+        "period_max": "2026-03-03",
+        "outlet": null
+      },
+      "samples": [
+        "2026-01-01.GrabPay-eWallet (EDC).Amount #1",
+        "2026-01-02.GrabPay-eWallet (EDC).Amount #1"
+      ]
+    },
+    {
+      "pattern_id": "0457e781",
+      "source_tab": "SINOPAY MERCHANT STATEMENT",
+      "template": "{period}.GrabPay-eWallet (EDC).Amount #2",
+      "leaf_count": 62,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01-01",
+        "period_max": "2026-03-03",
+        "outlet": null
+      },
+      "samples": [
+        "2026-01-01.GrabPay-eWallet (EDC).Amount #2",
+        "2026-01-02.GrabPay-eWallet (EDC).Amount #2"
+      ]
+    },
+    {
+      "pattern_id": "3a67f9a2",
+      "source_tab": "SINOPAY MERCHANT STATEMENT",
+      "template": "{period}.GrabPay-eWallet (EDC).Amount #3",
+      "leaf_count": 62,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01-01",
+        "period_max": "2026-03-03",
+        "outlet": null
+      },
+      "samples": [
+        "2026-01-01.GrabPay-eWallet (EDC).Amount #3",
+        "2026-01-02.GrabPay-eWallet (EDC).Amount #3"
+      ]
+    },
+    {
+      "pattern_id": "94949c1e",
+      "source_tab": "SINOPAY MERCHANT STATEMENT",
+      "template": "{period}.Alipay+ - Wallet (EDC).Amount #1",
+      "leaf_count": 62,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01-01",
+        "period_max": "2026-03-03",
+        "outlet": null
+      },
+      "samples": [
+        "2026-01-01.Alipay+ - Wallet (EDC).Amount #1",
+        "2026-01-02.Alipay+ - Wallet (EDC).Amount #1"
+      ]
+    },
+    {
+      "pattern_id": "6875b6fb",
+      "source_tab": "SINOPAY MERCHANT STATEMENT",
+      "template": "{period}.Alipay+ - Wallet (EDC).Amount #2",
+      "leaf_count": 62,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01-01",
+        "period_max": "2026-03-03",
+        "outlet": null
+      },
+      "samples": [
+        "2026-01-01.Alipay+ - Wallet (EDC).Amount #2",
+        "2026-01-02.Alipay+ - Wallet (EDC).Amount #2"
+      ]
+    },
+    {
+      "pattern_id": "ee64044e",
+      "source_tab": "SINOPAY MERCHANT STATEMENT",
+      "template": "{period}.Alipay+ - Wallet (EDC).Amount #3",
+      "leaf_count": 62,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01-01",
+        "period_max": "2026-03-03",
+        "outlet": null
+      },
+      "samples": [
+        "2026-01-01.Alipay+ - Wallet (EDC).Amount #3",
+        "2026-01-02.Alipay+ - Wallet (EDC).Amount #3"
+      ]
+    },
+    {
+      "pattern_id": "c20a5b71",
+      "source_tab": "SINOPAY MERCHANT STATEMENT",
+      "template": "{period}.Boost-Wallet (EDC).Amount #1",
+      "leaf_count": 62,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01-01",
+        "period_max": "2026-03-03",
+        "outlet": null
+      },
+      "samples": [
+        "2026-01-01.Boost-Wallet (EDC).Amount #1",
+        "2026-01-02.Boost-Wallet (EDC).Amount #1"
+      ]
+    },
+    {
+      "pattern_id": "cc8629fc",
+      "source_tab": "SINOPAY MERCHANT STATEMENT",
+      "template": "{period}.Boost-Wallet (EDC).Amount #2",
+      "leaf_count": 62,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01-01",
+        "period_max": "2026-03-03",
+        "outlet": null
+      },
+      "samples": [
+        "2026-01-01.Boost-Wallet (EDC).Amount #2",
+        "2026-01-02.Boost-Wallet (EDC).Amount #2"
+      ]
+    },
+    {
+      "pattern_id": "adf707b7",
+      "source_tab": "SINOPAY MERCHANT STATEMENT",
+      "template": "{period}.Boost-Wallet (EDC).Amount #3",
+      "leaf_count": 62,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-01-01",
+        "period_max": "2026-03-03",
+        "outlet": null
+      },
+      "samples": [
+        "2026-01-01.Boost-Wallet (EDC).Amount #3",
+        "2026-01-02.Boost-Wallet (EDC).Amount #3"
+      ]
+    }
+  ],
+  "repair_hints": [
+    {
+      "pattern_id": "38b92a62",
+      "template": "{period}.(J19)",
+      "junk_signals": [
+        "paren_wrapped",
+        "short_label",
+        "no_alpha_core"
+      ],
+      "hypotheses": [
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "1b7b215f",
+          "evidence": "occupies the Total row position; the Total series covers Feb-25, Dec-25, Jan-26 and is missing exactly this pattern's period (Feb-26)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "b280b08c",
+          "evidence": "occupies the AMEX row position; the AMEX series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Feb-26)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "9cf67ea3",
+          "evidence": "occupies the DCARD row position; the DCARD series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Feb-26)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "11536877",
+          "evidence": "occupies the CCARD row position; the CCARD series covers Jan-26 and is missing exactly this pattern's period (Feb-26)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "5b7676b7",
+          "evidence": "occupies the TNG row position; the TNG series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Feb-26)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "6ffece6b",
+          "evidence": "occupies the Difference row position; the Difference series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Feb-26)"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "94949c1e",
+          "evidence": "member value equals the Feb-26 sum of the Alipay+ - Wallet (EDC) Amount #1 column (chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB), exact; 1/1 instances, no contradiction"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "pattern_id": "0a53d823",
+      "template": "{period}.(C4)",
+      "junk_signals": [
+        "paren_wrapped",
+        "short_label",
+        "no_alpha_core"
+      ],
+      "hypotheses": [
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "b280b08c",
+          "evidence": "occupies the AMEX row position; the AMEX series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "9cf67ea3",
+          "evidence": "occupies the DCARD row position; the DCARD series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "11536877",
+          "evidence": "occupies the CCARD row position; the CCARD series covers Jan-26 and is missing exactly this pattern's period (Dec-25)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "5b7676b7",
+          "evidence": "occupies the TNG row position; the TNG series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "6ffece6b",
+          "evidence": "occupies the Difference row position; the Difference series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "pattern_id": "05af5b31",
+      "template": "{period}.(C3)",
+      "junk_signals": [
+        "paren_wrapped",
+        "short_label",
+        "no_alpha_core"
+      ],
+      "hypotheses": [
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "b280b08c",
+          "evidence": "occupies the AMEX row position; the AMEX series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "9cf67ea3",
+          "evidence": "occupies the DCARD row position; the DCARD series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "11536877",
+          "evidence": "occupies the CCARD row position; the CCARD series covers Jan-26 and is missing exactly this pattern's period (Dec-25)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "5b7676b7",
+          "evidence": "occupies the TNG row position; the TNG series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "6ffece6b",
+          "evidence": "occupies the Difference row position; the Difference series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "pattern_id": "2f39c29b",
+      "template": "{period}.(J17)",
+      "junk_signals": [
+        "paren_wrapped",
+        "short_label",
+        "no_alpha_core"
+      ],
+      "hypotheses": [
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "1b7b215f",
+          "evidence": "occupies the Total row position; the Total series covers Feb-25, Dec-25, Jan-26 and is missing exactly this pattern's period (Feb-26)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "b280b08c",
+          "evidence": "occupies the AMEX row position; the AMEX series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Feb-26)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "9cf67ea3",
+          "evidence": "occupies the DCARD row position; the DCARD series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Feb-26)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "11536877",
+          "evidence": "occupies the CCARD row position; the CCARD series covers Jan-26 and is missing exactly this pattern's period (Feb-26)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "5b7676b7",
+          "evidence": "occupies the TNG row position; the TNG series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Feb-26)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "6ffece6b",
+          "evidence": "occupies the Difference row position; the Difference series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Feb-26)"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "pattern_id": "2ed194db",
+      "template": "{period}.(J18)",
+      "junk_signals": [
+        "paren_wrapped",
+        "short_label",
+        "no_alpha_core"
+      ],
+      "hypotheses": [
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "1b7b215f",
+          "evidence": "occupies the Total row position; the Total series covers Feb-25, Dec-25, Jan-26 and is missing exactly this pattern's period (Feb-26)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "b280b08c",
+          "evidence": "occupies the AMEX row position; the AMEX series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Feb-26)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "9cf67ea3",
+          "evidence": "occupies the DCARD row position; the DCARD series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Feb-26)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "11536877",
+          "evidence": "occupies the CCARD row position; the CCARD series covers Jan-26 and is missing exactly this pattern's period (Feb-26)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "5b7676b7",
+          "evidence": "occupies the TNG row position; the TNG series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Feb-26)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "6ffece6b",
+          "evidence": "occupies the Difference row position; the Difference series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Feb-26)"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "19af92d0",
+          "evidence": "member value equals the Feb-26 sum of the DATE CREDIT CARD (CR) GROSS SALES #1 column (chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB), exact; 1/1 instances, no contradiction"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "pattern_id": "40098169",
+      "template": "{period}.(J16)",
+      "junk_signals": [
+        "paren_wrapped",
+        "short_label",
+        "no_alpha_core"
+      ],
+      "hypotheses": [
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "1b7b215f",
+          "evidence": "occupies the Total row position; the Total series covers Feb-25, Dec-25, Jan-26 and is missing exactly this pattern's period (Feb-26)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "b280b08c",
+          "evidence": "occupies the AMEX row position; the AMEX series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Feb-26)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "9cf67ea3",
+          "evidence": "occupies the DCARD row position; the DCARD series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Feb-26)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "11536877",
+          "evidence": "occupies the CCARD row position; the CCARD series covers Jan-26 and is missing exactly this pattern's period (Feb-26)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "5b7676b7",
+          "evidence": "occupies the TNG row position; the TNG series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Feb-26)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "6ffece6b",
+          "evidence": "occupies the Difference row position; the Difference series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Feb-26)"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "f69c09f1",
+          "evidence": "member value equals the Feb-26 sum of the AMEX column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "0b1cee67",
+          "evidence": "member value equals the Feb-26 sum of the Subtotal AMEX column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "afe2cf4a",
+          "evidence": "member value equals the Feb-26 sum of the Grand Total AMEX column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "76dd9b0d",
+          "evidence": "member value equals the Feb-26 sum of the Business Dates AMEX-American Express Local Tender column (chua-a-Sales-Payment-Analysis-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "be8568ed",
+          "evidence": "member value equals the Feb-26 sum of the AMEX column (chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "882c553a",
+          "evidence": "member value equals the Feb-26 sum of the DATE AMEX (AX) GROSS SALES #1 column (chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB), exact; 1/1 instances, no contradiction"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "pattern_id": "f98bfc93",
+      "template": "{period}.(C2)",
+      "junk_signals": [
+        "paren_wrapped",
+        "short_label",
+        "no_alpha_core"
+      ],
+      "hypotheses": [
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "b280b08c",
+          "evidence": "occupies the AMEX row position; the AMEX series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "9cf67ea3",
+          "evidence": "occupies the DCARD row position; the DCARD series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "11536877",
+          "evidence": "occupies the CCARD row position; the CCARD series covers Jan-26 and is missing exactly this pattern's period (Dec-25)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "5b7676b7",
+          "evidence": "occupies the TNG row position; the TNG series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "6ffece6b",
+          "evidence": "occupies the Difference row position; the Difference series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
+        }
+      ],
+      "confidence": "medium"
+    }
+  ],
+  "registry_text": "- sales.gross (monetary): Gross sales before discounts\n- sales.discounts (monetary): Discounts given\n- sales.net (monetary): Net sales\n- sales.service_charges (monetary): Service charges collected\n- sales.tax_collected (monetary): SST/GST collected\n- sales.adjustments (monetary): Rounding / manual adjustments\n- clearing.cash (monetary): Cash tender received, awaiting physical custody count\n- clearing.card.amex (monetary): Amex card tender awaiting settlement\n- clearing.card.visa (monetary): Visa card tender awaiting settlement\n- clearing.card.master (monetary): Mastercard tender awaiting settlement\n- clearing.card.debit (monetary): Debit card tender awaiting settlement\n- clearing.ewallet.tng (monetary): Touch 'n Go e-wallet tender awaiting settlement\n- clearing.ewallet.grab (monetary): GrabPay e-wallet tender awaiting settlement\n- clearing.online_transfer (monetary): Direct online transfer tender awaiting settlement\n- clearing.voucher (monetary): Vouchers redeemed, awaiting reconciliation\n- cash_on_hand.balance_bf (monetary): Cash float brought forward\n- cash_on_hand.balance_cf (monetary): Cash float carried forward\n- cash_on_hand.receipts (monetary): Cash physically received by cashier\n- cash_on_hand.deposits_to_bank (monetary): Cash banked in, reducing cash on hand\n- cash_on_hand.petty_cash_out (monetary): Petty cash paid out, reducing cash on hand\n- bank.deposits.cash (monetary): Cash deposits per bank records\n- bank.settlements.card.amex (monetary): Amex card settlements received per bank/CC-recon records\n- bank.settlements.card.visa (monetary): Visa card settlements received per bank/CC-recon records\n- bank.settlements.card.master (monetary): Mastercard settlements received per bank/CC-recon records\n- bank.settlements.ewallet.tng (monetary): Touch 'n Go e-wallet settlements received per bank/CC-recon records\n- expenses.utilities (monetary): Example placeholder \u2014 expenses.<group>.<item> family grows as cases demand\n- expenses.repairs (monetary): Example placeholder \u2014 expenses.<group>.<item> family grows as cases demand\n- expenses.professional_fees (monetary): Example placeholder \u2014 expenses.<group>.<item> family grows as cases demand\n- stats.trans_count (count): Non-monetary transaction count \u2014 never posted, usable by p4\n- stats.guest_count (count): Non-monetary guest count \u2014 never posted, usable by p4",
+  "client_notes": [],
+  "user_notes": []
+}

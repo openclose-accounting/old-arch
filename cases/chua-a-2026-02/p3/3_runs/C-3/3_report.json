@@ -1,0 +1,15 @@
+{
+  "agent_id": "C-3",
+  "status": "complete",
+  "assigned": 10,
+  "turns": 1,
+  "flagged": [
+    "f55b50d0"
+  ],
+  "measures_used": [
+    "cash_on_hand.deposits_to_bank",
+    "cash_on_hand.petty_cash_out",
+    "cash_on_hand.receipts"
+  ],
+  "unresolved": []
+}

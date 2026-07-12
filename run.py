@@ -1,20 +1,22 @@
 #!/usr/bin/env python3
 """Root CLI for the full pipeline — p1 (sheet extraction) -> p2a2 (case prep)
--> p2a (shape & board) -> p2b (transaction categorization).
+-> p3 (categorization). p2a (shape & board) remains as an independent legacy
+stage; p2b (its categorization partner) has been archived and replaced by p3.
 
     python run.py                                    # everything from run-config.txt
     python run.py mike-a.xlsx --process p1,p2a        # just the first two stages
-    python run.py --process p2b --client mike-a --year 2024 --entity individual --state ID
     python run.py --process p2a2 --case chua-a-2026-02   # case-manifest-keyed, not file-keyed
+    python run.py --process p3 --case chua-a-2026-02     # p3 also case-keyed, chains after p2a2
     python run.py --list                              # show result folders for each stage
 
 Edit run-config.txt for the common case; CLI flags override it. A stage you don't
-run is read back from its own last tests/output/r_<name>/ on disk, so you can
-re-run just p2b after tweaking p2a's output, etc.
+run is read back from its own last output on disk, so you can re-run just p3
+after tweaking the registry, etc.
 
-Unlike p1/p2a/p2b (keyed by a single file), p2a2 is keyed by a case: it reads
+Unlike p1/p2a (keyed by a single file), p2a2/p3 are keyed by a case: p2a2 reads
 `cases/<case>/case.json` (or a direct path via --case) and every listed file's
-p1 pair, so it needs no --client/--year/--entity/--state.
+p1 pair; p3 reads p2a2's own output for that same case. Neither needs
+--client/--year/--entity/--state.
 
 Stage modules are imported lazily, only for the stage(s) actually requested —
 so e.g. `--process p1` still works even if another stage's backend directory
@@ -34,14 +36,14 @@ CONFIG = ROOT / "run-config.txt"
 P1_DIR = ROOT / "backend" / "p1-sheet-extractor"
 P2A2_DIR = ROOT / "backend" / "p2a2-case-prep"
 P2A_DIR = ROOT / "backend" / "p2a-shape-board"
-P2B_DIR = ROOT / "backend" / "p2b-transaction-categorization"
+P3_DIR = ROOT / "backend" / "p3-categorization"
 INPUT = ROOT / "input"
 CASES_ROOT = ROOT / "cases"
 
-for d in (P1_DIR, P2A2_DIR, P2A_DIR, P2B_DIR):
+for d in (P1_DIR, P2A2_DIR, P2A_DIR, P3_DIR):
     sys.path.insert(0, str(d))
 
-STAGES = ("p1", "p2a2", "p2a", "p2b")
+STAGES = ("p1", "p2a2", "p2a", "p3")
 
 
 def read_config() -> dict:
@@ -94,12 +96,12 @@ def resolve_process(raw: str) -> list[str]:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Run the sheet -> shape/board -> categorization pipeline.")
     ap.add_argument("file", nargs="?", help="path/name of the .xlsx (default: run-config.txt)")
-    ap.add_argument("--process", help="p1,p2a,p2b (comma-separated) or `all` — overrides run-config.txt")
+    ap.add_argument("--process", help="p1,p2a2,p2a,p3 (comma-separated) or `all` — overrides run-config.txt")
     ap.add_argument("--sheet", action="append", dest="sheets",
                     help="sheet name (repeatable); default = all sheets")
     ap.add_argument("--backend", choices=["ai", "openai", "heuristic"],
                     help="override the backend from run-config.txt. p1 needs ai/openai "
-                         "(it always calls an LLM); heuristic is p2b-only.")
+                         "(it always calls an LLM); heuristic is p3-only.")
     ap.add_argument("--no-ai", action="store_true", help="shorthand for --backend heuristic")
     ap.add_argument("--formatted", action="store_true",
                     help="p1's clean output (Part 4) uses formatted values, e.g. $36,400.40")
@@ -108,18 +110,18 @@ def main(argv=None) -> int:
     ap.add_argument("--entity", dest="entity_type",
                     choices=["individual", "sole_prop", "s_corp", "partnership"])
     ap.add_argument("--state", help="omit for entities with no state")
-    ap.add_argument("--case", help="p2a2 only: case_id under cases/, or a direct path to case.json")
+    ap.add_argument("--case", help="p2a2/p3 only: case_id under cases/, or a direct path to case.json")
     ap.add_argument("--list", action="store_true", help="list result folders for each stage")
     args = ap.parse_args(argv)
 
     if args.list:
         for label, out_dir in (("p1", P1_DIR / "tests" / "output"),
-                               ("p2a", P2A_DIR / "tests" / "output"),
-                               ("p2b", P2B_DIR / "tests" / "output")):
+                               ("p2a", P2A_DIR / "tests" / "output")):
             results = sorted(p.name for p in out_dir.glob("r_*") if p.is_dir()) if out_dir.exists() else []
             print(f"{label}: " + (", ".join(results) if results else "(no results yet)"))
-        p2a2_results = sorted(p.parent.name for p in CASES_ROOT.glob("*/p2a2")) if CASES_ROOT.exists() else []
-        print("p2a2: " + (", ".join(p2a2_results) if p2a2_results else "(no results yet)"))
+        for label, glob in (("p2a2", "*/p2a2"), ("p3", "*/p3")):
+            results = sorted(p.parent.name for p in CASES_ROOT.glob(glob)) if CASES_ROOT.exists() else []
+            print(f"{label}: " + (", ".join(results) if results else "(no results yet)"))
         return 0
 
     cfg = read_config()
@@ -139,12 +141,11 @@ def main(argv=None) -> int:
     entity_type = args.entity_type or cfg.get("entity") or None
     state = args.state if args.state is not None else (cfg.get("state") or None)
 
-    needs_p2 = "p2a" in processes or "p2b" in processes
-    if needs_p2 and not (client_id and tax_year and entity_type):
-        ap.error("p2a/p2b need --client/--year/--entity (or set client/year/entity in run-config.txt)")
+    if "p2a" in processes and not (client_id and tax_year and entity_type):
+        ap.error("p2a needs --client/--year/--entity (or set client/year/entity in run-config.txt)")
     case_arg = args.case or cfg.get("case")
-    if "p2a2" in processes and not case_arg:
-        ap.error("p2a2 needs --case <case_id or path to case.json> (or set case = in run-config.txt)")
+    if ("p2a2" in processes or "p3" in processes) and not case_arg:
+        ap.error("p2a2/p3 need --case <case_id or path to case.json> (or set case = in run-config.txt)")
 
     stem = Path(file).stem if file else None
     p1_out_dir = P1_DIR / "tests" / "output" / f"r_{stem}" if stem else None
@@ -208,20 +209,29 @@ def main(argv=None) -> int:
         p2a_out_dir = p2a_pipeline.run_and_persist(p1_clean, client_id, tax_year, entity_type, state)
         print(f"[p2a] saved: backend/p2a-shape-board/tests/output/{p2a_out_dir.name}/")
 
-    # ---- p2b — transaction categorization ------------------------------------------
-    if "p2b" in processes:
-        if p2a_out_dir is None or not (p2a_out_dir / "1_shape.json").exists():
-            print(f"[p2b] no p2a output for {client_id!r} — run p2a first "
-                  f"(expected {p2a_out_dir}/1_shape.json)", file=sys.stderr)
+    # ---- p3 — categorization (case-keyed, chains after p2a2) ----------------------
+    if "p3" in processes:
+        case_path = Path(case_arg)
+        if not case_path.exists():
+            case_path = CASES_ROOT / case_arg / "case.json"
+        if not case_path.exists():
+            print(f"[p3] case manifest not found: {case_arg!r} (looked for {case_path})", file=sys.stderr)
             return 2
-        shape = json.loads((p2a_out_dir / "1_shape.json").read_text())
-        position_map = json.loads((p2a_out_dir / "2_position_map.json").read_text())
-        board = json.loads((p2a_out_dir / "3_board.json").read_text())
+        case_id = json.loads(case_path.read_text())["case_id"]
+        p2a2_dir = CASES_ROOT / case_id / "p2a2"
+        required = ("0_case.json", "4_folded_shape.json", "5_case_all_transactions.json")
+        if not all((p2a2_dir / f).exists() for f in required):
+            print(f"[p3] no p2a2 output for {case_id!r} — run p2a2 first "
+                  f"(expected {p2a2_dir}/{{{','.join(required)}}})", file=sys.stderr)
+            return 2
+        case = json.loads((p2a2_dir / "0_case.json").read_text())
+        folded_shape = json.loads((p2a2_dir / "4_folded_shape.json").read_text())
+        case_all_transactions = json.loads((p2a2_dir / "5_case_all_transactions.json").read_text())
 
-        from categorize import pipeline as p2b_pipeline
-        out_dir = p2b_pipeline.run_and_persist(shape, board, position_map, client_id, tax_year,
-                                               entity_type, state, backend=backend)
-        print(f"[p2b] saved: backend/p2b-transaction-categorization/tests/output/{out_dir.name}/")
+        from categorize import pipeline as p3_pipeline
+        p3_out_dir = p3_pipeline.run_and_persist(case, folded_shape, case_all_transactions,
+                                                  cases_root=CASES_ROOT, backend=backend)
+        print(f"[p3] saved: cases/{p3_out_dir.parent.name}/p3/")
 
     return 0
 

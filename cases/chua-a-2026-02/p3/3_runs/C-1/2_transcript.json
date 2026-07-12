@@ -1,0 +1,575 @@
+[
+  {
+    "turn": 1,
+    "input_pattern_ids": [
+      "17675a27",
+      "ecd7b2a3",
+      "b2d7c020",
+      "24e2c68b",
+      "7f3a20f0",
+      "d29fe2d5",
+      "e59db9d2",
+      "e70ace6e",
+      "3eb09654",
+      "dc72dc7b",
+      "b8e3b35a",
+      "7fe29912",
+      "1f700163",
+      "5b80cc4d",
+      "b0c1b5a7",
+      "f69c09f1",
+      "087ec07b",
+      "6824697e",
+      "04833698",
+      "a6412b74",
+      "87617ebf",
+      "4d2c6d37",
+      "6800b196",
+      "137a608f",
+      "be1d9b30",
+      "78c06367",
+      "9882966b",
+      "f5fd6e26",
+      "f079a0b6",
+      "5a56d6b3",
+      "e7959471",
+      "deb7d515",
+      "59026f26",
+      "6af7f0e6",
+      "628b6cd1",
+      "2b4c2a57",
+      "58113b48",
+      "8e3785fc",
+      "e92a784b",
+      "632cbb48",
+      "9ff48a4e",
+      "5bc8f22e",
+      "b9f3a6af",
+      "0a3892e7",
+      "5828c540",
+      "e28a6ce0",
+      "0b1cee67",
+      "8c45c431",
+      "3809d5e2",
+      "c75c2622",
+      "a7e46073",
+      "3f94f6f1",
+      "24d54bc2",
+      "496d1fa7",
+      "6f8c7ae1",
+      "58e3ffc4",
+      "c31b2775",
+      "6204c5c0",
+      "9003813b",
+      "8bb14ab7",
+      "63d681b8",
+      "cb6592b1",
+      "2cd2cc35",
+      "522cc3c2",
+      "2e79035b",
+      "e6254fcb",
+      "905a514d",
+      "dd98bf99",
+      "088cd25c",
+      "23cf2ec3",
+      "9f636851",
+      "25aa8b4a",
+      "bd3bed28",
+      "5785045a",
+      "c4bae6f0",
+      "a905d6e8",
+      "dc13b39e",
+      "afe2cf4a",
+      "e0ca9334",
+      "9951462a",
+      "b06d96dc",
+      "5bd7b35e",
+      "9ddb35de",
+      "fa1b519b",
+      "582b62d9",
+      "b3230bb1",
+      "828cea13",
+      "e77aeedf",
+      "fa16d606",
+      "3bae838c",
+      "b9909c35",
+      "be34a67d",
+      "d4758a95",
+      "d2019620"
+    ],
+    "reprompt_reason": null,
+    "rejected": [],
+    "outcome": {
+      "17675a27": {
+        "measure": "stats.trans_count",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "ecd7b2a3": {
+        "measure": "stats.guest_count",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "b2d7c020": {
+        "measure": "sales.gross",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "24e2c68b": {
+        "measure": "sales.discounts",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "7f3a20f0": {
+        "measure": "sales.net",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "d29fe2d5": {
+        "measure": "sales.tax_collected",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "e59db9d2": {
+        "measure": "sales.tax_collected",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "e70ace6e": {
+        "measure": "sales.tax_collected",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "3eb09654": {
+        "measure": "sales.service_charges",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "dc72dc7b": {
+        "measure": "sales.service_charges",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "b8e3b35a": {
+        "measure": "sales.service_charges",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "7fe29912": {
+        "measure": "sales.adjustments",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "1f700163": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "5b80cc4d": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.AIRASIA'"
+      },
+      "b0c1b5a7": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.ALIPAY'"
+      },
+      "f69c09f1": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.AMEX'"
+      },
+      "087ec07b": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.BEEPIT'"
+      },
+      "6824697e": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.CASH'"
+      },
+      "04833698": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.CREDIT'"
+      },
+      "a6412b74": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.CV50'"
+      },
+      "87617ebf": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.CXMPOINT'"
+      },
+      "4d2c6d37": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.CXMWALLET'"
+      },
+      "6800b196": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.DIANPING'"
+      },
+      "137a608f": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.MASTER'"
+      },
+      "be1d9b30": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.MYDEBIT'"
+      },
+      "78c06367": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.OC'"
+      },
+      "9882966b": {
+        "measure": "stats.trans_count",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "f5fd6e26": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.TNG'"
+      },
+      "f079a0b6": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.VISA'"
+      },
+      "5a56d6b3": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.VOUCHER'"
+      },
+      "e7959471": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.WECHATPAY'"
+      },
+      "deb7d515": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "59026f26": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "6af7f0e6": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "628b6cd1": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "2b4c2a57": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "58113b48": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "8e3785fc": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "e92a784b": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "632cbb48": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "9ff48a4e": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "5bc8f22e": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "b9f3a6af": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "0a3892e7": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "5828c540": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "e28a6ce0": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "0b1cee67": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "8c45c431": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "3809d5e2": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "c75c2622": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "a7e46073": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "3f94f6f1": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "24d54bc2": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "496d1fa7": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "6f8c7ae1": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "58e3ffc4": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "c31b2775": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "6204c5c0": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "9003813b": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "8bb14ab7": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "63d681b8": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "cb6592b1": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "2cd2cc35": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "522cc3c2": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "2e79035b": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "e6254fcb": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "905a514d": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "dd98bf99": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "088cd25c": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "23cf2ec3": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "9f636851": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "25aa8b4a": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "bd3bed28": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "5785045a": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "c4bae6f0": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "a905d6e8": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "dc13b39e": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "afe2cf4a": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "e0ca9334": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "9951462a": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "b06d96dc": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "5bd7b35e": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "9ddb35de": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "fa1b519b": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "582b62d9": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "b3230bb1": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "828cea13": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "e77aeedf": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "fa16d606": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "3bae838c": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "b9909c35": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "be34a67d": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "d4758a95": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "d2019620": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '(uncaptured cells).(M40)'"
+      }
+    }
+  }
+]

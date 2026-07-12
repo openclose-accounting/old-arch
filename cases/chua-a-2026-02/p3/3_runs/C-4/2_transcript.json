@@ -1,0 +1,686 @@
+[
+  {
+    "turn": 1,
+    "input_pattern_ids": [
+      "f98bfc93",
+      "05af5b31",
+      "0a53d823",
+      "1b7b215f",
+      "b280b08c",
+      "9cf67ea3",
+      "11536877",
+      "5b7676b7",
+      "6ffece6b",
+      "25740124",
+      "40098169",
+      "2f39c29b",
+      "2ed194db",
+      "38b92a62",
+      "236781ee",
+      "d5bcbfe3",
+      "be8568ed",
+      "6c65d47f",
+      "e4077141",
+      "6adb832a",
+      "b06c3d93",
+      "49dd7d91",
+      "7b937ab6",
+      "9ec4afde",
+      "3aeef4a8",
+      "2edcdc60",
+      "282b9d50",
+      "bff8f36e",
+      "9efa22d9",
+      "5b6d2ef1",
+      "bd098a78",
+      "5fcec30d",
+      "eafe5081",
+      "036f43b8",
+      "85d97411",
+      "61378c60",
+      "9a7ec80a",
+      "c44af695",
+      "8821a0bd",
+      "449931ec",
+      "c271ad89",
+      "4548cb65",
+      "b1bcb1a5",
+      "9eb3dbb6",
+      "5cbc62e9",
+      "ee098078",
+      "a86ee420",
+      "d0073e2d",
+      "3e1c0fdb",
+      "0b9e9b62",
+      "49998ed3",
+      "9f2489d8",
+      "dc4b0eb4",
+      "99f89bbc",
+      "3c0eb66d",
+      "cd2e79ab",
+      "f9643164",
+      "5a03fd71",
+      "af32c620",
+      "882c553a",
+      "44fc39bf",
+      "8ead9dc2",
+      "89c78e7f",
+      "ec558784",
+      "ebdb6f21",
+      "ed46e8e6",
+      "29825401",
+      "ff216f1d",
+      "19af92d0",
+      "6ea301e2",
+      "28d75794",
+      "dd6d6144",
+      "862c077b",
+      "16955bd1",
+      "ad27231b",
+      "a021c2fb",
+      "546046b0",
+      "94b49d13",
+      "0a5ccfac",
+      "861a37df",
+      "c0441933",
+      "24cf0635",
+      "374c8bb9",
+      "46fd739a",
+      "4bc0eb42",
+      "03a662a3",
+      "8f56e1e7",
+      "a46cb721",
+      "8a848cc1",
+      "03a533a7",
+      "7851e7d8",
+      "7c36a1ec",
+      "b34678e2",
+      "efa22bea",
+      "f3f726ac",
+      "0457e781",
+      "3a67f9a2",
+      "94949c1e",
+      "6875b6fb",
+      "ee64044e",
+      "c20a5b71",
+      "cc8629fc",
+      "adf707b7"
+    ],
+    "reprompt_reason": null,
+    "rejected": [
+      {
+        "pattern_id": "9cf67ea3",
+        "error": "measure 'bank.settlements.card.debit' is not a registry leaf"
+      }
+    ],
+    "outcome": {
+      "f98bfc93": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.(C2)'"
+      },
+      "05af5b31": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.(C3)'"
+      },
+      "0a53d823": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.(C4)'"
+      },
+      "1b7b215f": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "b280b08c": {
+        "measure": "bank.settlements.card.amex",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "11536877": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.CCARD'"
+      },
+      "5b7676b7": {
+        "measure": "bank.settlements.ewallet.tng",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "6ffece6b": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "25740124": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.(C19)'"
+      },
+      "40098169": {
+        "measure": "bank.settlements.card.amex",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "2f39c29b": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.(J17)'"
+      },
+      "2ed194db": {
+        "measure": "bank.settlements.card.amex",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "38b92a62": {
+        "measure": "bank.settlements.card.amex",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "236781ee": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.GRAB MART'"
+      },
+      "d5bcbfe3": {
+        "measure": "bank.deposits.cash",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "be8568ed": {
+        "measure": "bank.settlements.card.amex",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "6c65d47f": {
+        "measure": "bank.settlements.ewallet.tng",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "e4077141": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.ONLINE'"
+      },
+      "6adb832a": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.VOUCHER'"
+      },
+      "b06c3d93": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "49dd7d91": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "7b937ab6": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "9ec4afde": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "3aeef4a8": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "2edcdc60": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "282b9d50": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "bff8f36e": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "9efa22d9": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "5b6d2ef1": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "bd098a78": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "5fcec30d": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "eafe5081": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "036f43b8": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "85d97411": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "61378c60": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "9a7ec80a": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "c44af695": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "8821a0bd": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "449931ec": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "c271ad89": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "4548cb65": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "b1bcb1a5": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "9eb3dbb6": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "5cbc62e9": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "ee098078": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "a86ee420": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "d0073e2d": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "3e1c0fdb": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "0b9e9b62": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "49998ed3": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "9f2489d8": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "dc4b0eb4": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "99f89bbc": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "3c0eb66d": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "cd2e79ab": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "f9643164": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "5a03fd71": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "af32c620": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "882c553a": {
+        "measure": "bank.settlements.card.amex",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "44fc39bf": {
+        "measure": "bank.settlements.card.amex",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "8ead9dc2": {
+        "measure": "bank.settlements.card.amex",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "89c78e7f": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers 'DATE.{period}.DEBIT CARD (DR).GROSS SALES #1'"
+      },
+      "ec558784": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers 'DATE.{period}.DEBIT CARD (DR).GROSS SALES #2'"
+      },
+      "ebdb6f21": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers 'DATE.{period}.DEBIT CARD (DR).GROSS SALES #3'"
+      },
+      "ed46e8e6": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers 'DATE.{period}.DEBIT CARD (DR).GROSS SALES #4'"
+      },
+      "29825401": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers 'DATE.{period}.DEBIT CARD (DR).GROSS SALES #5'"
+      },
+      "ff216f1d": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers 'DATE.{period}.DEBIT CARD (DR).GROSS SALES #6'"
+      },
+      "19af92d0": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers 'DATE.{period}.CREDIT CARD (CR).GROSS SALES #1'"
+      },
+      "6ea301e2": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers 'DATE.{period}.CREDIT CARD (CR).GROSS SALES #2'"
+      },
+      "28d75794": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers 'DATE.{period}.CREDIT CARD (CR).GROSS SALES #3'"
+      },
+      "dd6d6144": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.CBSB-CIH'"
+      },
+      "862c077b": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "16955bd1": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.col_D'"
+      },
+      "ad27231b": {
+        "measure": "bank.deposits.cash",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "a021c2fb": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.TRXN AMT (GHL)'"
+      },
+      "546046b0": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.TRXN AMT (SINOPAY)'"
+      },
+      "94b49d13": {
+        "measure": "bank.deposits.cash",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "0a5ccfac": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.MERCHANT FEES 2'"
+      },
+      "861a37df": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.SINOPAY MERCHANT FEE'"
+      },
+      "c0441933": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "24cf0635": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.DIFF'"
+      },
+      "374c8bb9": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.ALIPAY - WALLET.Amount #1'"
+      },
+      "46fd739a": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.ALIPAY - WALLET.Amount #2'"
+      },
+      "4bc0eb42": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.ALIPAY - WALLET.Amount #3'"
+      },
+      "03a662a3": {
+        "measure": "bank.settlements.ewallet.tng",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "8f56e1e7": {
+        "measure": "bank.settlements.ewallet.tng",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "a46cb721": {
+        "measure": "bank.settlements.ewallet.tng",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "8a848cc1": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.UPI (Customer QR)-Wallet (EDC).Amount #1'"
+      },
+      "03a533a7": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.UPI (Customer QR)-Wallet (EDC).Amount #2'"
+      },
+      "7851e7d8": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.UPI (Customer QR)-Wallet (EDC).Amount #3'"
+      },
+      "7c36a1ec": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.WeChat(Crossborder)-eWallet (EDC).Amount #1'"
+      },
+      "b34678e2": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.WeChat(Crossborder)-eWallet (EDC).Amount #2'"
+      },
+      "efa22bea": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.WeChat(Crossborder)-eWallet (EDC).Amount #3'"
+      },
+      "f3f726ac": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.GrabPay-eWallet (EDC).Amount #1'"
+      },
+      "0457e781": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.GrabPay-eWallet (EDC).Amount #2'"
+      },
+      "3a67f9a2": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.GrabPay-eWallet (EDC).Amount #3'"
+      },
+      "94949c1e": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.Alipay+ - Wallet (EDC).Amount #1'"
+      },
+      "6875b6fb": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.Alipay+ - Wallet (EDC).Amount #2'"
+      },
+      "ee64044e": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.Alipay+ - Wallet (EDC).Amount #3'"
+      },
+      "c20a5b71": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.Boost-Wallet (EDC).Amount #1'"
+      },
+      "cc8629fc": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.Boost-Wallet (EDC).Amount #2'"
+      },
+      "adf707b7": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.Boost-Wallet (EDC).Amount #3'"
+      }
+    }
+  },
+  {
+    "turn": 2,
+    "input_pattern_ids": [
+      "9cf67ea3"
+    ],
+    "reprompt_reason": "completion check: 1 pattern(s) still pending after turn 1",
+    "rejected": [
+      {
+        "pattern_id": "9cf67ea3",
+        "error": "measure 'bank.settlements.card.debit' is not a registry leaf"
+      }
+    ],
+    "outcome": {}
+  },
+  {
+    "turn": 3,
+    "input_pattern_ids": [
+      "9cf67ea3"
+    ],
+    "reprompt_reason": "completion check: 1 pattern(s) still pending after turn 2",
+    "rejected": [
+      {
+        "pattern_id": "9cf67ea3",
+        "error": "measure 'bank.settlements.card.debit' is not a registry leaf"
+      }
+    ],
+    "outcome": {}
+  },
+  {
+    "turn": 4,
+    "input_pattern_ids": [
+      "9cf67ea3"
+    ],
+    "reprompt_reason": "completion check: 1 pattern(s) still pending after turn 3",
+    "rejected": [
+      {
+        "pattern_id": "9cf67ea3",
+        "error": "measure 'bank.settlements.card.debit' is not a registry leaf"
+      }
+    ],
+    "outcome": {}
+  },
+  {
+    "turn": 5,
+    "input_pattern_ids": [
+      "9cf67ea3"
+    ],
+    "reprompt_reason": "turn/step cap hit",
+    "rejected": [],
+    "outcome": {
+      "9cf67ea3": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "turn cap hit"
+      }
+    }
+  }
+]

@@ -1,0 +1,71 @@
+[
+  {
+    "turn": 1,
+    "input_pattern_ids": [
+      "47cc73a2",
+      "f55b50d0",
+      "e04547c2",
+      "93a8dda3",
+      "9cb4d8ad",
+      "f77e3c82",
+      "035778a8",
+      "7f0c021d",
+      "1046a8d6",
+      "d3c061ce"
+    ],
+    "reprompt_reason": null,
+    "rejected": [],
+    "outcome": {
+      "47cc73a2": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "f55b50d0": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.DEBIT.GENERAL'"
+      },
+      "e04547c2": {
+        "measure": "cash_on_hand.receipts",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "93a8dda3": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "9cb4d8ad": {
+        "measure": "cash_on_hand.deposits_to_bank",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "f77e3c82": {
+        "measure": "cash_on_hand.petty_cash_out",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "035778a8": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "7f0c021d": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "1046a8d6": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "d3c061ce": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      }
+    }
+  }
+]

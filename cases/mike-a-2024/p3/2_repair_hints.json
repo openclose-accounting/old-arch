@@ -1,0 +1,13 @@
+{
+  "hints": [],
+  "unhinted": [
+    {
+      "pattern_id": "a44298a0",
+      "reason": "junk signals present, no hypothesis survived"
+    },
+    {
+      "pattern_id": "9f4a6027",
+      "reason": "junk signals present, no hypothesis survived"
+    }
+  ]
+}

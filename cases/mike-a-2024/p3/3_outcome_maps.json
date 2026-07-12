@@ -1,0 +1,154 @@
+{
+  "outcomes": {
+    "482b6fbb": {
+      "measure": "schedule_e.income.gross_rents",
+      "flag_type": null,
+      "flag_description": null
+    },
+    "47febc3d": {
+      "measure": "schedule_e.income.gross_rents",
+      "flag_type": null,
+      "flag_description": null
+    },
+    "a44298a0": {
+      "measure": null,
+      "flag_type": null,
+      "flag_description": null
+    },
+    "9f4a6027": {
+      "measure": null,
+      "flag_type": null,
+      "flag_description": null
+    },
+    "8e0bb66e": {
+      "measure": null,
+      "flag_type": "other",
+      "flag_description": "no registry measure covers 'RENTAL PROPERTY EXPENSES.Amount'"
+    },
+    "5eb0c604": {
+      "measure": null,
+      "flag_type": "other",
+      "flag_description": "no registry measure covers 'RENTAL PROPERTY EXPENSES.col_D'"
+    },
+    "d90137be": {
+      "measure": "schedule_e.expenses.utilities",
+      "flag_type": null,
+      "flag_description": null
+    },
+    "0e7db30d": {
+      "measure": "schedule_e.expenses.utilities",
+      "flag_type": null,
+      "flag_description": null
+    },
+    "723189c9": {
+      "measure": "schedule_e.expenses.utilities",
+      "flag_type": null,
+      "flag_description": null
+    },
+    "a1b0c21e": {
+      "measure": "schedule_e.expenses.utilities",
+      "flag_type": null,
+      "flag_description": null
+    },
+    "cb812e37": {
+      "measure": "schedule_e.expenses.utilities",
+      "flag_type": null,
+      "flag_description": null
+    },
+    "a073a415": {
+      "measure": "schedule_e.expenses.utilities",
+      "flag_type": null,
+      "flag_description": null
+    },
+    "4780b7b1": {
+      "measure": "schedule_e.expenses.utilities",
+      "flag_type": null,
+      "flag_description": null
+    },
+    "75bd52f0": {
+      "measure": "schedule_e.expenses.utilities",
+      "flag_type": null,
+      "flag_description": null
+    },
+    "4013a1d6": {
+      "measure": "schedule_e.expenses.other",
+      "flag_type": null,
+      "flag_description": null
+    },
+    "8f6d3bd7": {
+      "measure": "schedule_e.expenses.other",
+      "flag_type": null,
+      "flag_description": null
+    },
+    "fdefa173": {
+      "measure": "schedule_e.expenses.other",
+      "flag_type": null,
+      "flag_description": null
+    },
+    "1e2d972d": {
+      "measure": "schedule_e.expenses.other",
+      "flag_type": null,
+      "flag_description": null
+    },
+    "3ab02ff6": {
+      "measure": "schedule_e.expenses.repairs",
+      "flag_type": null,
+      "flag_description": null
+    },
+    "06f74e3f": {
+      "measure": "schedule_e.expenses.repairs",
+      "flag_type": null,
+      "flag_description": null
+    },
+    "90b975d9": {
+      "measure": "schedule_e.expenses.other",
+      "flag_type": null,
+      "flag_description": null
+    },
+    "52f8e7ec": {
+      "measure": "schedule_e.expenses.other",
+      "flag_type": null,
+      "flag_description": null
+    },
+    "2673bc1d": {
+      "measure": "schedule_e.expenses.supplies",
+      "flag_type": null,
+      "flag_description": null
+    },
+    "63945034": {
+      "measure": "schedule_e.expenses.supplies",
+      "flag_type": null,
+      "flag_description": null
+    },
+    "72a15c5d": {
+      "measure": "schedule_e.expenses.insurance",
+      "flag_type": null,
+      "flag_description": null
+    },
+    "c4aefa1d": {
+      "measure": "schedule_e.expenses.insurance",
+      "flag_type": null,
+      "flag_description": null
+    },
+    "821b60fa": {
+      "measure": "schedule_e.expenses.taxes",
+      "flag_type": null,
+      "flag_description": null
+    },
+    "b1c9623e": {
+      "measure": "schedule_e.expenses.taxes",
+      "flag_type": null,
+      "flag_description": null
+    },
+    "386036a6": {
+      "measure": null,
+      "flag_type": null,
+      "flag_description": null
+    },
+    "b66c8231": {
+      "measure": null,
+      "flag_type": null,
+      "flag_description": null
+    }
+  }
+}

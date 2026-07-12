@@ -1,0 +1,37 @@
+{
+  "agent_id": "C-1",
+  "status": "complete",
+  "assigned": 94,
+  "turns": 1,
+  "flagged": [
+    "5b80cc4d",
+    "b0c1b5a7",
+    "f69c09f1",
+    "087ec07b",
+    "6824697e",
+    "04833698",
+    "a6412b74",
+    "87617ebf",
+    "4d2c6d37",
+    "6800b196",
+    "137a608f",
+    "be1d9b30",
+    "78c06367",
+    "f5fd6e26",
+    "f079a0b6",
+    "5a56d6b3",
+    "e7959471",
+    "d2019620"
+  ],
+  "measures_used": [
+    "sales.adjustments",
+    "sales.discounts",
+    "sales.gross",
+    "sales.net",
+    "sales.service_charges",
+    "sales.tax_collected",
+    "stats.guest_count",
+    "stats.trans_count"
+  ],
+  "unresolved": []
+}

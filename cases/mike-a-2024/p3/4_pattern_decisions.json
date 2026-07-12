@@ -1,0 +1,492 @@
+{
+  "case_id": "mike-a-2024",
+  "decisions": [
+    {
+      "pattern_id": "482b6fbb",
+      "source_file_name": "mike-a.xlsx",
+      "template": "REAL ESTATE 1099",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": "schedule_e.income.gross_rents",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-1",
+      "hinted": false,
+      "samples": [
+        "REAL ESTATE 1099"
+      ]
+    },
+    {
+      "pattern_id": "47febc3d",
+      "source_file_name": "mike-a.xlsx",
+      "template": "RENTAL INCOME",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": "schedule_e.income.gross_rents",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-1",
+      "hinted": false,
+      "samples": [
+        "RENTAL INCOME"
+      ]
+    },
+    {
+      "pattern_id": "a44298a0",
+      "source_file_name": "mike-a.xlsx",
+      "template": "(uncaptured cells).YEAR.col_B",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-1",
+      "hinted": false,
+      "samples": [
+        "(uncaptured cells).YEAR.col_B"
+      ]
+    },
+    {
+      "pattern_id": "9f4a6027",
+      "source_file_name": "mike-a.xlsx",
+      "template": "(uncaptured cells).TOTAL.col_D",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-1",
+      "hinted": false,
+      "samples": [
+        "(uncaptured cells).TOTAL.col_D"
+      ]
+    },
+    {
+      "pattern_id": "8e0bb66e",
+      "source_file_name": "mike-a.xlsx",
+      "template": "RENTAL PROPERTY EXPENSES.Amount",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers 'RENTAL PROPERTY EXPENSES.Amount'"
+      },
+      "decided_by": "agent:C-1",
+      "hinted": false,
+      "samples": [
+        "RENTAL PROPERTY EXPENSES.Amount"
+      ]
+    },
+    {
+      "pattern_id": "5eb0c604",
+      "source_file_name": "mike-a.xlsx",
+      "template": "RENTAL PROPERTY EXPENSES.col_D",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers 'RENTAL PROPERTY EXPENSES.col_D'"
+      },
+      "decided_by": "agent:C-1",
+      "hinted": false,
+      "samples": [
+        "RENTAL PROPERTY EXPENSES.col_D"
+      ]
+    },
+    {
+      "pattern_id": "d90137be",
+      "source_file_name": "mike-a.xlsx",
+      "template": "Internet and TV.Amount",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": "schedule_e.expenses.utilities",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-1",
+      "hinted": false,
+      "samples": [
+        "Internet and TV.Amount"
+      ]
+    },
+    {
+      "pattern_id": "0e7db30d",
+      "source_file_name": "mike-a.xlsx",
+      "template": "Internet and TV.col_D",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": "schedule_e.expenses.utilities",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-1",
+      "hinted": false,
+      "samples": [
+        "Internet and TV.col_D"
+      ]
+    },
+    {
+      "pattern_id": "723189c9",
+      "source_file_name": "mike-a.xlsx",
+      "template": "Water, Sewer, Garbage.Amount",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": "schedule_e.expenses.utilities",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-1",
+      "hinted": false,
+      "samples": [
+        "Water, Sewer, Garbage.Amount"
+      ]
+    },
+    {
+      "pattern_id": "a1b0c21e",
+      "source_file_name": "mike-a.xlsx",
+      "template": "Water, Sewer, Garbage.col_D",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": "schedule_e.expenses.utilities",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-1",
+      "hinted": false,
+      "samples": [
+        "Water, Sewer, Garbage.col_D"
+      ]
+    },
+    {
+      "pattern_id": "cb812e37",
+      "source_file_name": "mike-a.xlsx",
+      "template": "Idaho Power.Amount",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": "schedule_e.expenses.utilities",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-1",
+      "hinted": false,
+      "samples": [
+        "Idaho Power.Amount"
+      ]
+    },
+    {
+      "pattern_id": "a073a415",
+      "source_file_name": "mike-a.xlsx",
+      "template": "Idaho Power.col_D",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": "schedule_e.expenses.utilities",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-1",
+      "hinted": false,
+      "samples": [
+        "Idaho Power.col_D"
+      ]
+    },
+    {
+      "pattern_id": "4780b7b1",
+      "source_file_name": "mike-a.xlsx",
+      "template": "Intermountain Gas.Amount",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": "schedule_e.expenses.utilities",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-1",
+      "hinted": false,
+      "samples": [
+        "Intermountain Gas.Amount"
+      ]
+    },
+    {
+      "pattern_id": "75bd52f0",
+      "source_file_name": "mike-a.xlsx",
+      "template": "Intermountain Gas.col_D",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": "schedule_e.expenses.utilities",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-1",
+      "hinted": false,
+      "samples": [
+        "Intermountain Gas.col_D"
+      ]
+    },
+    {
+      "pattern_id": "4013a1d6",
+      "source_file_name": "mike-a.xlsx",
+      "template": "Lawn Maint.Amount",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": "schedule_e.expenses.other",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-1",
+      "hinted": false,
+      "samples": [
+        "Lawn Maint.Amount"
+      ]
+    },
+    {
+      "pattern_id": "8f6d3bd7",
+      "source_file_name": "mike-a.xlsx",
+      "template": "Lawn Maint.col_D",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": "schedule_e.expenses.other",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-1",
+      "hinted": false,
+      "samples": [
+        "Lawn Maint.col_D"
+      ]
+    },
+    {
+      "pattern_id": "fdefa173",
+      "source_file_name": "mike-a.xlsx",
+      "template": "Cleaning.Amount",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": "schedule_e.expenses.other",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-1",
+      "hinted": false,
+      "samples": [
+        "Cleaning.Amount"
+      ]
+    },
+    {
+      "pattern_id": "1e2d972d",
+      "source_file_name": "mike-a.xlsx",
+      "template": "Cleaning.col_D",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": "schedule_e.expenses.other",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-1",
+      "hinted": false,
+      "samples": [
+        "Cleaning.col_D"
+      ]
+    },
+    {
+      "pattern_id": "3ab02ff6",
+      "source_file_name": "mike-a.xlsx",
+      "template": "Other Maint.Amount",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": "schedule_e.expenses.repairs",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-1",
+      "hinted": false,
+      "samples": [
+        "Other Maint.Amount"
+      ]
+    },
+    {
+      "pattern_id": "06f74e3f",
+      "source_file_name": "mike-a.xlsx",
+      "template": "Other Maint.col_D",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": "schedule_e.expenses.repairs",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-1",
+      "hinted": false,
+      "samples": [
+        "Other Maint.col_D"
+      ]
+    },
+    {
+      "pattern_id": "90b975d9",
+      "source_file_name": "mike-a.xlsx",
+      "template": "Irrigation.Amount",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": "schedule_e.expenses.other",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-1",
+      "hinted": false,
+      "samples": [
+        "Irrigation.Amount"
+      ]
+    },
+    {
+      "pattern_id": "52f8e7ec",
+      "source_file_name": "mike-a.xlsx",
+      "template": "Irrigation.col_D",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": "schedule_e.expenses.other",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-1",
+      "hinted": false,
+      "samples": [
+        "Irrigation.col_D"
+      ]
+    },
+    {
+      "pattern_id": "2673bc1d",
+      "source_file_name": "mike-a.xlsx",
+      "template": "Supplies.Amount",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": "schedule_e.expenses.supplies",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-1",
+      "hinted": false,
+      "samples": [
+        "Supplies.Amount"
+      ]
+    },
+    {
+      "pattern_id": "63945034",
+      "source_file_name": "mike-a.xlsx",
+      "template": "Supplies.col_D",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": "schedule_e.expenses.supplies",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-1",
+      "hinted": false,
+      "samples": [
+        "Supplies.col_D"
+      ]
+    },
+    {
+      "pattern_id": "72a15c5d",
+      "source_file_name": "mike-a.xlsx",
+      "template": "Homeowners Insurance.Amount",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": "schedule_e.expenses.insurance",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-1",
+      "hinted": false,
+      "samples": [
+        "Homeowners Insurance.Amount"
+      ]
+    },
+    {
+      "pattern_id": "c4aefa1d",
+      "source_file_name": "mike-a.xlsx",
+      "template": "Homeowners Insurance.col_D",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": "schedule_e.expenses.insurance",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-1",
+      "hinted": false,
+      "samples": [
+        "Homeowners Insurance.col_D"
+      ]
+    },
+    {
+      "pattern_id": "821b60fa",
+      "source_file_name": "mike-a.xlsx",
+      "template": "Property Taxes.Amount",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": "schedule_e.expenses.taxes",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-1",
+      "hinted": false,
+      "samples": [
+        "Property Taxes.Amount"
+      ]
+    },
+    {
+      "pattern_id": "b1c9623e",
+      "source_file_name": "mike-a.xlsx",
+      "template": "Property Taxes.col_D",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": "schedule_e.expenses.taxes",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-1",
+      "hinted": false,
+      "samples": [
+        "Property Taxes.col_D"
+      ]
+    },
+    {
+      "pattern_id": "386036a6",
+      "source_file_name": "mike-a.xlsx",
+      "template": "TOTAL RENTAL PROPERTY EXPENSES.Amount",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-1",
+      "hinted": false,
+      "samples": [
+        "TOTAL RENTAL PROPERTY EXPENSES.Amount"
+      ]
+    },
+    {
+      "pattern_id": "b66c8231",
+      "source_file_name": "mike-a.xlsx",
+      "template": "TOTAL RENTAL PROPERTY EXPENSES.col_D",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-1",
+      "hinted": false,
+      "samples": [
+        "TOTAL RENTAL PROPERTY EXPENSES.col_D"
+      ]
+    }
+  ],
+  "summary": {
+    "patterns": 30,
+    "clean": 24,
+    "skips": 4,
+    "flagged": 2,
+    "hinted": 0
+  }
+}

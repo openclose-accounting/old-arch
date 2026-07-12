@@ -1,0 +1,1492 @@
+{
+  "sub_agent_id": "C-1",
+  "case": {
+    "case_id": "chua-a-2026-02",
+    "client_id": "chua-a",
+    "entity_type": "sdn_bhd",
+    "country": "Malaysia",
+    "period": {
+      "start": "2026-02-01",
+      "end": "2026-02-28"
+    },
+    "mode": "accounting",
+    "registry_version": "acct-1.0"
+  },
+  "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+  "patterns": [
+    {
+      "pattern_id": "17675a27",
+      "source_tab": "Sheet1",
+      "template": "{period}.Trans\u2024 Count",
+      "leaf_count": 28,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-01",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2026-02-01.Trans\u2024 Count",
+        "2026-02-02.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "ecd7b2a3",
+      "source_tab": "Sheet1",
+      "template": "{period}.Guest Count",
+      "leaf_count": 28,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-01",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2026-02-01.Guest Count",
+        "2026-02-02.Guest Count"
+      ]
+    },
+    {
+      "pattern_id": "b2d7c020",
+      "source_tab": "Sheet1",
+      "template": "{period}.Gross Amount Excl\u2024",
+      "leaf_count": 28,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-01",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2026-02-01.Gross Amount Excl\u2024",
+        "2026-02-02.Gross Amount Excl\u2024"
+      ]
+    },
+    {
+      "pattern_id": "24e2c68b",
+      "source_tab": "Sheet1",
+      "template": "{period}.Discount",
+      "leaf_count": 28,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-01",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2026-02-01.Discount",
+        "2026-02-02.Discount"
+      ]
+    },
+    {
+      "pattern_id": "7f3a20f0",
+      "source_tab": "Sheet1",
+      "template": "{period}.Net Sales",
+      "leaf_count": 28,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-01",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2026-02-01.Net Sales",
+        "2026-02-02.Net Sales"
+      ]
+    },
+    {
+      "pattern_id": "d29fe2d5",
+      "source_tab": "Sheet1",
+      "template": "{period}.Tax",
+      "leaf_count": 28,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-01",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2026-02-01.Tax",
+        "2026-02-02.Tax"
+      ]
+    },
+    {
+      "pattern_id": "e59db9d2",
+      "source_tab": "Sheet1",
+      "template": "{period}.Inclusive Tax Amount",
+      "leaf_count": 28,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-01",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2026-02-01.Inclusive Tax Amount",
+        "2026-02-02.Inclusive Tax Amount"
+      ]
+    },
+    {
+      "pattern_id": "e70ace6e",
+      "source_tab": "Sheet1",
+      "template": "{period}.Exclusive Tax Amount",
+      "leaf_count": 28,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-01",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2026-02-01.Exclusive Tax Amount",
+        "2026-02-02.Exclusive Tax Amount"
+      ]
+    },
+    {
+      "pattern_id": "3eb09654",
+      "source_tab": "Sheet1",
+      "template": "{period}.Charges",
+      "leaf_count": 28,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-01",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2026-02-01.Charges",
+        "2026-02-02.Charges"
+      ]
+    },
+    {
+      "pattern_id": "dc72dc7b",
+      "source_tab": "Sheet1",
+      "template": "{period}.Charges Amt Incl\u2024",
+      "leaf_count": 28,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-01",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2026-02-01.Charges Amt Incl\u2024",
+        "2026-02-02.Charges Amt Incl\u2024"
+      ]
+    },
+    {
+      "pattern_id": "b8e3b35a",
+      "source_tab": "Sheet1",
+      "template": "{period}.Charges Amt Excl\u2024",
+      "leaf_count": 28,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-01",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2026-02-01.Charges Amt Excl\u2024",
+        "2026-02-02.Charges Amt Excl\u2024"
+      ]
+    },
+    {
+      "pattern_id": "7fe29912",
+      "source_tab": "Sheet1",
+      "template": "{period}.Adj\u2024 Amount",
+      "leaf_count": 28,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-01",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2026-02-01.Adj\u2024 Amount",
+        "2026-02-02.Adj\u2024 Amount"
+      ]
+    },
+    {
+      "pattern_id": "1f700163",
+      "source_tab": "Sheet1",
+      "template": "{period}.Net Total",
+      "leaf_count": 28,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-01",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2026-02-01.Net Total",
+        "2026-02-02.Net Total"
+      ]
+    },
+    {
+      "pattern_id": "5b80cc4d",
+      "source_tab": "Sheet1",
+      "template": "{period}.AIRASIA",
+      "leaf_count": 28,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-01",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2026-02-01.AIRASIA",
+        "2026-02-02.AIRASIA"
+      ]
+    },
+    {
+      "pattern_id": "b0c1b5a7",
+      "source_tab": "Sheet1",
+      "template": "{period}.ALIPAY",
+      "leaf_count": 28,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-01",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2026-02-01.ALIPAY",
+        "2026-02-02.ALIPAY"
+      ]
+    },
+    {
+      "pattern_id": "f69c09f1",
+      "source_tab": "Sheet1",
+      "template": "{period}.AMEX",
+      "leaf_count": 28,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-01",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2026-02-01.AMEX",
+        "2026-02-02.AMEX"
+      ]
+    },
+    {
+      "pattern_id": "087ec07b",
+      "source_tab": "Sheet1",
+      "template": "{period}.BEEPIT",
+      "leaf_count": 28,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-01",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2026-02-01.BEEPIT",
+        "2026-02-02.BEEPIT"
+      ]
+    },
+    {
+      "pattern_id": "6824697e",
+      "source_tab": "Sheet1",
+      "template": "{period}.CASH",
+      "leaf_count": 28,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-01",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2026-02-01.CASH",
+        "2026-02-02.CASH"
+      ]
+    },
+    {
+      "pattern_id": "04833698",
+      "source_tab": "Sheet1",
+      "template": "{period}.CREDIT",
+      "leaf_count": 28,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-01",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2026-02-01.CREDIT",
+        "2026-02-02.CREDIT"
+      ]
+    },
+    {
+      "pattern_id": "a6412b74",
+      "source_tab": "Sheet1",
+      "template": "{period}.CV50",
+      "leaf_count": 28,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-01",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2026-02-01.CV50",
+        "2026-02-02.CV50"
+      ]
+    },
+    {
+      "pattern_id": "87617ebf",
+      "source_tab": "Sheet1",
+      "template": "{period}.CXMPOINT",
+      "leaf_count": 28,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-01",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2026-02-01.CXMPOINT",
+        "2026-02-02.CXMPOINT"
+      ]
+    },
+    {
+      "pattern_id": "4d2c6d37",
+      "source_tab": "Sheet1",
+      "template": "{period}.CXMWALLET",
+      "leaf_count": 28,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-01",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2026-02-01.CXMWALLET",
+        "2026-02-02.CXMWALLET"
+      ]
+    },
+    {
+      "pattern_id": "6800b196",
+      "source_tab": "Sheet1",
+      "template": "{period}.DIANPING",
+      "leaf_count": 28,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-01",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2026-02-01.DIANPING",
+        "2026-02-02.DIANPING"
+      ]
+    },
+    {
+      "pattern_id": "137a608f",
+      "source_tab": "Sheet1",
+      "template": "{period}.MASTER",
+      "leaf_count": 28,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-01",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2026-02-01.MASTER",
+        "2026-02-02.MASTER"
+      ]
+    },
+    {
+      "pattern_id": "be1d9b30",
+      "source_tab": "Sheet1",
+      "template": "{period}.MYDEBIT",
+      "leaf_count": 28,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-01",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2026-02-01.MYDEBIT",
+        "2026-02-02.MYDEBIT"
+      ]
+    },
+    {
+      "pattern_id": "78c06367",
+      "source_tab": "Sheet1",
+      "template": "{period}.OC",
+      "leaf_count": 28,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-01",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2026-02-01.OC",
+        "2026-02-02.OC"
+      ]
+    },
+    {
+      "pattern_id": "9882966b",
+      "source_tab": "Sheet1",
+      "template": "{period}.ONLINETRANSFER",
+      "leaf_count": 28,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-01",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2026-02-01.ONLINETRANSFER",
+        "2026-02-02.ONLINETRANSFER"
+      ]
+    },
+    {
+      "pattern_id": "f5fd6e26",
+      "source_tab": "Sheet1",
+      "template": "{period}.TNG",
+      "leaf_count": 28,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-01",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2026-02-01.TNG",
+        "2026-02-02.TNG"
+      ]
+    },
+    {
+      "pattern_id": "f079a0b6",
+      "source_tab": "Sheet1",
+      "template": "{period}.VISA",
+      "leaf_count": 28,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-01",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2026-02-01.VISA",
+        "2026-02-02.VISA"
+      ]
+    },
+    {
+      "pattern_id": "5a56d6b3",
+      "source_tab": "Sheet1",
+      "template": "{period}.VOUCHER",
+      "leaf_count": 28,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-01",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2026-02-01.VOUCHER",
+        "2026-02-02.VOUCHER"
+      ]
+    },
+    {
+      "pattern_id": "e7959471",
+      "source_tab": "Sheet1",
+      "template": "{period}.WECHATPAY",
+      "leaf_count": 28,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-01",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2026-02-01.WECHATPAY",
+        "2026-02-02.WECHATPAY"
+      ]
+    },
+    {
+      "pattern_id": "deb7d515",
+      "source_tab": "Sheet1",
+      "template": "Subtotal.Trans\u2024 Count",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Subtotal.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "59026f26",
+      "source_tab": "Sheet1",
+      "template": "Subtotal.Guest Count",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Subtotal.Guest Count"
+      ]
+    },
+    {
+      "pattern_id": "6af7f0e6",
+      "source_tab": "Sheet1",
+      "template": "Subtotal.Gross Amount Excl\u2024",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Subtotal.Gross Amount Excl\u2024"
+      ]
+    },
+    {
+      "pattern_id": "628b6cd1",
+      "source_tab": "Sheet1",
+      "template": "Subtotal.Discount",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Subtotal.Discount"
+      ]
+    },
+    {
+      "pattern_id": "2b4c2a57",
+      "source_tab": "Sheet1",
+      "template": "Subtotal.Net Sales",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Subtotal.Net Sales"
+      ]
+    },
+    {
+      "pattern_id": "58113b48",
+      "source_tab": "Sheet1",
+      "template": "Subtotal.Tax",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Subtotal.Tax"
+      ]
+    },
+    {
+      "pattern_id": "8e3785fc",
+      "source_tab": "Sheet1",
+      "template": "Subtotal.Inclusive Tax Amount",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Subtotal.Inclusive Tax Amount"
+      ]
+    },
+    {
+      "pattern_id": "e92a784b",
+      "source_tab": "Sheet1",
+      "template": "Subtotal.Exclusive Tax Amount",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Subtotal.Exclusive Tax Amount"
+      ]
+    },
+    {
+      "pattern_id": "632cbb48",
+      "source_tab": "Sheet1",
+      "template": "Subtotal.Charges",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Subtotal.Charges"
+      ]
+    },
+    {
+      "pattern_id": "9ff48a4e",
+      "source_tab": "Sheet1",
+      "template": "Subtotal.Charges Amt Incl\u2024",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Subtotal.Charges Amt Incl\u2024"
+      ]
+    },
+    {
+      "pattern_id": "5bc8f22e",
+      "source_tab": "Sheet1",
+      "template": "Subtotal.Charges Amt Excl\u2024",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Subtotal.Charges Amt Excl\u2024"
+      ]
+    },
+    {
+      "pattern_id": "b9f3a6af",
+      "source_tab": "Sheet1",
+      "template": "Subtotal.Adj\u2024 Amount",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Subtotal.Adj\u2024 Amount"
+      ]
+    },
+    {
+      "pattern_id": "0a3892e7",
+      "source_tab": "Sheet1",
+      "template": "Subtotal.Net Total",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Subtotal.Net Total"
+      ]
+    },
+    {
+      "pattern_id": "5828c540",
+      "source_tab": "Sheet1",
+      "template": "Subtotal.AIRASIA",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Subtotal.AIRASIA"
+      ]
+    },
+    {
+      "pattern_id": "e28a6ce0",
+      "source_tab": "Sheet1",
+      "template": "Subtotal.ALIPAY",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Subtotal.ALIPAY"
+      ]
+    },
+    {
+      "pattern_id": "0b1cee67",
+      "source_tab": "Sheet1",
+      "template": "Subtotal.AMEX",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Subtotal.AMEX"
+      ]
+    },
+    {
+      "pattern_id": "8c45c431",
+      "source_tab": "Sheet1",
+      "template": "Subtotal.BEEPIT",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Subtotal.BEEPIT"
+      ]
+    },
+    {
+      "pattern_id": "3809d5e2",
+      "source_tab": "Sheet1",
+      "template": "Subtotal.CASH",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Subtotal.CASH"
+      ]
+    },
+    {
+      "pattern_id": "c75c2622",
+      "source_tab": "Sheet1",
+      "template": "Subtotal.CREDIT",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Subtotal.CREDIT"
+      ]
+    },
+    {
+      "pattern_id": "a7e46073",
+      "source_tab": "Sheet1",
+      "template": "Subtotal.CV50",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Subtotal.CV50"
+      ]
+    },
+    {
+      "pattern_id": "3f94f6f1",
+      "source_tab": "Sheet1",
+      "template": "Subtotal.CXMPOINT",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Subtotal.CXMPOINT"
+      ]
+    },
+    {
+      "pattern_id": "24d54bc2",
+      "source_tab": "Sheet1",
+      "template": "Subtotal.CXMWALLET",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Subtotal.CXMWALLET"
+      ]
+    },
+    {
+      "pattern_id": "496d1fa7",
+      "source_tab": "Sheet1",
+      "template": "Subtotal.DIANPING",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Subtotal.DIANPING"
+      ]
+    },
+    {
+      "pattern_id": "6f8c7ae1",
+      "source_tab": "Sheet1",
+      "template": "Subtotal.MASTER",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Subtotal.MASTER"
+      ]
+    },
+    {
+      "pattern_id": "58e3ffc4",
+      "source_tab": "Sheet1",
+      "template": "Subtotal.MYDEBIT",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Subtotal.MYDEBIT"
+      ]
+    },
+    {
+      "pattern_id": "c31b2775",
+      "source_tab": "Sheet1",
+      "template": "Subtotal.OC",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Subtotal.OC"
+      ]
+    },
+    {
+      "pattern_id": "6204c5c0",
+      "source_tab": "Sheet1",
+      "template": "Subtotal.ONLINETRANSFER",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Subtotal.ONLINETRANSFER"
+      ]
+    },
+    {
+      "pattern_id": "9003813b",
+      "source_tab": "Sheet1",
+      "template": "Subtotal.TNG",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Subtotal.TNG"
+      ]
+    },
+    {
+      "pattern_id": "8bb14ab7",
+      "source_tab": "Sheet1",
+      "template": "Subtotal.VISA",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Subtotal.VISA"
+      ]
+    },
+    {
+      "pattern_id": "63d681b8",
+      "source_tab": "Sheet1",
+      "template": "Subtotal.VOUCHER",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Subtotal.VOUCHER"
+      ]
+    },
+    {
+      "pattern_id": "cb6592b1",
+      "source_tab": "Sheet1",
+      "template": "Subtotal.WECHATPAY",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Subtotal.WECHATPAY"
+      ]
+    },
+    {
+      "pattern_id": "2cd2cc35",
+      "source_tab": "Sheet1",
+      "template": "Grand Total.Trans\u2024 Count",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Grand Total.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "522cc3c2",
+      "source_tab": "Sheet1",
+      "template": "Grand Total.Guest Count",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Grand Total.Guest Count"
+      ]
+    },
+    {
+      "pattern_id": "2e79035b",
+      "source_tab": "Sheet1",
+      "template": "Grand Total.Gross Amount Excl\u2024",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Grand Total.Gross Amount Excl\u2024"
+      ]
+    },
+    {
+      "pattern_id": "e6254fcb",
+      "source_tab": "Sheet1",
+      "template": "Grand Total.Discount",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Grand Total.Discount"
+      ]
+    },
+    {
+      "pattern_id": "905a514d",
+      "source_tab": "Sheet1",
+      "template": "Grand Total.Net Sales",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Grand Total.Net Sales"
+      ]
+    },
+    {
+      "pattern_id": "dd98bf99",
+      "source_tab": "Sheet1",
+      "template": "Grand Total.Tax",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Grand Total.Tax"
+      ]
+    },
+    {
+      "pattern_id": "088cd25c",
+      "source_tab": "Sheet1",
+      "template": "Grand Total.Inclusive Tax Amount",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Grand Total.Inclusive Tax Amount"
+      ]
+    },
+    {
+      "pattern_id": "23cf2ec3",
+      "source_tab": "Sheet1",
+      "template": "Grand Total.Exclusive Tax Amount",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Grand Total.Exclusive Tax Amount"
+      ]
+    },
+    {
+      "pattern_id": "9f636851",
+      "source_tab": "Sheet1",
+      "template": "Grand Total.Charges",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Grand Total.Charges"
+      ]
+    },
+    {
+      "pattern_id": "25aa8b4a",
+      "source_tab": "Sheet1",
+      "template": "Grand Total.Charges Amt Incl\u2024",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Grand Total.Charges Amt Incl\u2024"
+      ]
+    },
+    {
+      "pattern_id": "bd3bed28",
+      "source_tab": "Sheet1",
+      "template": "Grand Total.Charges Amt Excl\u2024",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Grand Total.Charges Amt Excl\u2024"
+      ]
+    },
+    {
+      "pattern_id": "5785045a",
+      "source_tab": "Sheet1",
+      "template": "Grand Total.Adj\u2024 Amount",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Grand Total.Adj\u2024 Amount"
+      ]
+    },
+    {
+      "pattern_id": "c4bae6f0",
+      "source_tab": "Sheet1",
+      "template": "Grand Total.Net Total",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Grand Total.Net Total"
+      ]
+    },
+    {
+      "pattern_id": "a905d6e8",
+      "source_tab": "Sheet1",
+      "template": "Grand Total.AIRASIA",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Grand Total.AIRASIA"
+      ]
+    },
+    {
+      "pattern_id": "dc13b39e",
+      "source_tab": "Sheet1",
+      "template": "Grand Total.ALIPAY",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Grand Total.ALIPAY"
+      ]
+    },
+    {
+      "pattern_id": "afe2cf4a",
+      "source_tab": "Sheet1",
+      "template": "Grand Total.AMEX",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Grand Total.AMEX"
+      ]
+    },
+    {
+      "pattern_id": "e0ca9334",
+      "source_tab": "Sheet1",
+      "template": "Grand Total.BEEPIT",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Grand Total.BEEPIT"
+      ]
+    },
+    {
+      "pattern_id": "9951462a",
+      "source_tab": "Sheet1",
+      "template": "Grand Total.CASH",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Grand Total.CASH"
+      ]
+    },
+    {
+      "pattern_id": "b06d96dc",
+      "source_tab": "Sheet1",
+      "template": "Grand Total.CREDIT",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Grand Total.CREDIT"
+      ]
+    },
+    {
+      "pattern_id": "5bd7b35e",
+      "source_tab": "Sheet1",
+      "template": "Grand Total.CV50",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Grand Total.CV50"
+      ]
+    },
+    {
+      "pattern_id": "9ddb35de",
+      "source_tab": "Sheet1",
+      "template": "Grand Total.CXMPOINT",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Grand Total.CXMPOINT"
+      ]
+    },
+    {
+      "pattern_id": "fa1b519b",
+      "source_tab": "Sheet1",
+      "template": "Grand Total.CXMWALLET",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Grand Total.CXMWALLET"
+      ]
+    },
+    {
+      "pattern_id": "582b62d9",
+      "source_tab": "Sheet1",
+      "template": "Grand Total.DIANPING",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Grand Total.DIANPING"
+      ]
+    },
+    {
+      "pattern_id": "b3230bb1",
+      "source_tab": "Sheet1",
+      "template": "Grand Total.MASTER",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Grand Total.MASTER"
+      ]
+    },
+    {
+      "pattern_id": "828cea13",
+      "source_tab": "Sheet1",
+      "template": "Grand Total.MYDEBIT",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Grand Total.MYDEBIT"
+      ]
+    },
+    {
+      "pattern_id": "e77aeedf",
+      "source_tab": "Sheet1",
+      "template": "Grand Total.OC",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Grand Total.OC"
+      ]
+    },
+    {
+      "pattern_id": "fa16d606",
+      "source_tab": "Sheet1",
+      "template": "Grand Total.ONLINETRANSFER",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Grand Total.ONLINETRANSFER"
+      ]
+    },
+    {
+      "pattern_id": "3bae838c",
+      "source_tab": "Sheet1",
+      "template": "Grand Total.TNG",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Grand Total.TNG"
+      ]
+    },
+    {
+      "pattern_id": "b9909c35",
+      "source_tab": "Sheet1",
+      "template": "Grand Total.VISA",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Grand Total.VISA"
+      ]
+    },
+    {
+      "pattern_id": "be34a67d",
+      "source_tab": "Sheet1",
+      "template": "Grand Total.VOUCHER",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Grand Total.VOUCHER"
+      ]
+    },
+    {
+      "pattern_id": "d4758a95",
+      "source_tab": "Sheet1",
+      "template": "Grand Total.WECHATPAY",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Grand Total.WECHATPAY"
+      ]
+    },
+    {
+      "pattern_id": "d2019620",
+      "source_tab": "Sheet1",
+      "template": "(uncaptured cells).(M40)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(uncaptured cells).(M40)"
+      ]
+    }
+  ],
+  "repair_hints": [
+    {
+      "pattern_id": "d2019620",
+      "template": "(uncaptured cells).(M40)",
+      "junk_signals": [
+        "structural_anomaly",
+        "paren_wrapped",
+        "short_label",
+        "no_alpha_core"
+      ],
+      "hypotheses": [
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "0a3892e7",
+          "evidence": "member value equals the this period sum of the Subtotal Net Total column (chua-a-Sales-Summary-Feb'26), cash_rounding; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "c4bae6f0",
+          "evidence": "member value equals the this period sum of the Grand Total Net Total column (chua-a-Sales-Summary-Feb'26), cash_rounding; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "8f654694",
+          "evidence": "member value equals the this period sum of the Business Dates Tender Local Tender column (chua-a-Sales-Payment-Analysis-Feb'26), cash_rounding; 1/1 instances, no contradiction"
+        }
+      ],
+      "confidence": "medium"
+    }
+  ],
+  "registry_text": "- sales.gross (monetary): Gross sales before discounts\n- sales.discounts (monetary): Discounts given\n- sales.net (monetary): Net sales\n- sales.service_charges (monetary): Service charges collected\n- sales.tax_collected (monetary): SST/GST collected\n- sales.adjustments (monetary): Rounding / manual adjustments\n- clearing.cash (monetary): Cash tender received, awaiting physical custody count\n- clearing.card.amex (monetary): Amex card tender awaiting settlement\n- clearing.card.visa (monetary): Visa card tender awaiting settlement\n- clearing.card.master (monetary): Mastercard tender awaiting settlement\n- clearing.card.debit (monetary): Debit card tender awaiting settlement\n- clearing.ewallet.tng (monetary): Touch 'n Go e-wallet tender awaiting settlement\n- clearing.ewallet.grab (monetary): GrabPay e-wallet tender awaiting settlement\n- clearing.online_transfer (monetary): Direct online transfer tender awaiting settlement\n- clearing.voucher (monetary): Vouchers redeemed, awaiting reconciliation\n- cash_on_hand.balance_bf (monetary): Cash float brought forward\n- cash_on_hand.balance_cf (monetary): Cash float carried forward\n- cash_on_hand.receipts (monetary): Cash physically received by cashier\n- cash_on_hand.deposits_to_bank (monetary): Cash banked in, reducing cash on hand\n- cash_on_hand.petty_cash_out (monetary): Petty cash paid out, reducing cash on hand\n- bank.deposits.cash (monetary): Cash deposits per bank records\n- bank.settlements.card.amex (monetary): Amex card settlements received per bank/CC-recon records\n- bank.settlements.card.visa (monetary): Visa card settlements received per bank/CC-recon records\n- bank.settlements.card.master (monetary): Mastercard settlements received per bank/CC-recon records\n- bank.settlements.ewallet.tng (monetary): Touch 'n Go e-wallet settlements received per bank/CC-recon records\n- expenses.utilities (monetary): Example placeholder \u2014 expenses.<group>.<item> family grows as cases demand\n- expenses.repairs (monetary): Example placeholder \u2014 expenses.<group>.<item> family grows as cases demand\n- expenses.professional_fees (monetary): Example placeholder \u2014 expenses.<group>.<item> family grows as cases demand\n- stats.trans_count (count): Non-monetary transaction count \u2014 never posted, usable by p4\n- stats.guest_count (count): Non-monetary guest count \u2014 never posted, usable by p4",
+  "client_notes": [],
+  "user_notes": []
+}

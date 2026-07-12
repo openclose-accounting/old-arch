@@ -1,0 +1,689 @@
+[
+  {
+    "turn": 1,
+    "input_pattern_ids": [
+      "e30fc906",
+      "9f7ccb7a",
+      "3ee154c6",
+      "03f9a2a8",
+      "91cb8a4d",
+      "4f272f33",
+      "8d3646ce",
+      "2ebef063",
+      "470fe08c",
+      "2a389fb0",
+      "7f55baa5",
+      "bfc31ed5",
+      "09eca469",
+      "671651a9",
+      "f2c25b98",
+      "d9614780",
+      "ce2ce44e",
+      "acf04b04",
+      "3eb80205",
+      "c11e09a7",
+      "b5061355",
+      "53058c60",
+      "1746d197",
+      "702740d8",
+      "e9ea0680",
+      "9d70dbf4",
+      "03afcc02",
+      "a095cac7",
+      "99c0e9fe",
+      "59200d75",
+      "27fe01c3",
+      "3650c741",
+      "87249464",
+      "b007a07e",
+      "b165d75d",
+      "449f41a7",
+      "2f945757",
+      "7b14a0d4",
+      "375f903c",
+      "520088de",
+      "9bc080bf",
+      "8bc442b8",
+      "71183f0c",
+      "cb3fce6d",
+      "8ff9c62b",
+      "9e66415d",
+      "0584ee5d",
+      "cf5131fa",
+      "2441fda2",
+      "0a402ee4",
+      "207617aa",
+      "57098261",
+      "32d540e4",
+      "12fd6de1",
+      "50ff2ca4",
+      "05b4a19c",
+      "7a92ca02",
+      "91e73efe",
+      "79a768c7",
+      "545dc6aa",
+      "0f7e9621",
+      "60ebb084",
+      "8aeaccf4",
+      "0f96df5c",
+      "4f157055",
+      "348df989",
+      "5f83c347",
+      "587517bc",
+      "9fd381ed",
+      "d6938ae4",
+      "2e79f9f2",
+      "c46e8ec5",
+      "87e19591",
+      "3ee23be1",
+      "7d18b8e8",
+      "f7f7b2ab",
+      "4e0fc9fc",
+      "fa0e9c10",
+      "76dd9b0d",
+      "2362d921",
+      "d5880b74",
+      "b7a20b43",
+      "24e00d14",
+      "010de540",
+      "b5cd3a2b",
+      "5952663e",
+      "ab9c483c",
+      "472ef346",
+      "fa298fb0",
+      "e23425a9",
+      "4c2d3ad4",
+      "746c9deb",
+      "7219c45b",
+      "74486d7d",
+      "8f654694",
+      "904c9f4e",
+      "6b16b31c",
+      "e615df95",
+      "385e0295",
+      "5e683b7b",
+      "e282a55f",
+      "a581d88f",
+      "d08353f3",
+      "623b8335",
+      "738cb4d3",
+      "ab861aad",
+      "ed63e4c1",
+      "271a2ba8",
+      "3848fe09",
+      "734d489d",
+      "59dcbec2",
+      "21091ea7",
+      "50a63242"
+    ],
+    "reprompt_reason": null,
+    "rejected": [],
+    "outcome": {
+      "e30fc906": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers 'Printed On: 30/3/2026 2:08 PM.{period}'"
+      },
+      "9f7ccb7a": {
+        "measure": "clearing.card.amex",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "3ee154c6": {
+        "measure": "clearing.card.amex",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "03f9a2a8": {
+        "measure": "clearing.cash",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "91cb8a4d": {
+        "measure": "clearing.cash",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "4f272f33": {
+        "measure": "clearing.card.master",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "8d3646ce": {
+        "measure": "clearing.card.master",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "2ebef063": {
+        "measure": "clearing.card.debit",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "470fe08c": {
+        "measure": "clearing.card.debit",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "2a389fb0": {
+        "measure": "clearing.online_transfer",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "7f55baa5": {
+        "measure": "clearing.online_transfer",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "bfc31ed5": {
+        "measure": "clearing.ewallet.tng",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "09eca469": {
+        "measure": "clearing.ewallet.tng",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "671651a9": {
+        "measure": "clearing.card.visa",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "f2c25b98": {
+        "measure": "clearing.card.visa",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "d9614780": {
+        "measure": "clearing.voucher",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "ce2ce44e": {
+        "measure": "clearing.voucher",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "acf04b04": {
+        "measure": "stats.trans_count",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "3eb80205": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers 'Printed On: 30/3/2026 2:08 PM.Tender.Local Tender'"
+      },
+      "c11e09a7": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers 'Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.{period}'"
+      },
+      "b5061355": {
+        "measure": "clearing.card.amex",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "53058c60": {
+        "measure": "clearing.card.amex",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "1746d197": {
+        "measure": "clearing.cash",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "702740d8": {
+        "measure": "clearing.cash",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "e9ea0680": {
+        "measure": "clearing.card.master",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "9d70dbf4": {
+        "measure": "clearing.card.master",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "03afcc02": {
+        "measure": "clearing.card.debit",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "a095cac7": {
+        "measure": "clearing.card.debit",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "99c0e9fe": {
+        "measure": "clearing.online_transfer",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "59200d75": {
+        "measure": "clearing.online_transfer",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "27fe01c3": {
+        "measure": "clearing.ewallet.tng",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "3650c741": {
+        "measure": "clearing.ewallet.tng",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "87249464": {
+        "measure": "clearing.card.visa",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "b007a07e": {
+        "measure": "clearing.card.visa",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "b165d75d": {
+        "measure": "clearing.voucher",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "449f41a7": {
+        "measure": "clearing.voucher",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "2f945757": {
+        "measure": "stats.trans_count",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "7b14a0d4": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers 'Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.Tender.Local Tender'"
+      },
+      "375f903c": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '(A6).{period}'"
+      },
+      "520088de": {
+        "measure": "clearing.card.amex",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "9bc080bf": {
+        "measure": "clearing.card.amex",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "8bc442b8": {
+        "measure": "clearing.cash",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "71183f0c": {
+        "measure": "clearing.cash",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "cb3fce6d": {
+        "measure": "clearing.card.master",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "8ff9c62b": {
+        "measure": "clearing.card.master",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "9e66415d": {
+        "measure": "clearing.card.debit",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "0584ee5d": {
+        "measure": "clearing.card.debit",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "cf5131fa": {
+        "measure": "clearing.online_transfer",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "2441fda2": {
+        "measure": "clearing.online_transfer",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "0a402ee4": {
+        "measure": "clearing.ewallet.tng",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "207617aa": {
+        "measure": "clearing.ewallet.tng",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "57098261": {
+        "measure": "clearing.card.visa",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "32d540e4": {
+        "measure": "clearing.card.visa",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "12fd6de1": {
+        "measure": "clearing.voucher",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "50ff2ca4": {
+        "measure": "clearing.voucher",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "05b4a19c": {
+        "measure": "stats.trans_count",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "7a92ca02": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '(A6).Tender.Local Tender'"
+      },
+      "91e73efe": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.1/2/2026'"
+      },
+      "79a768c7": {
+        "measure": "clearing.card.amex",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "545dc6aa": {
+        "measure": "clearing.card.amex",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "0f7e9621": {
+        "measure": "clearing.cash",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "60ebb084": {
+        "measure": "clearing.cash",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "8aeaccf4": {
+        "measure": "clearing.card.master",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "0f96df5c": {
+        "measure": "clearing.card.master",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "4f157055": {
+        "measure": "clearing.card.debit",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "348df989": {
+        "measure": "clearing.card.debit",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "5f83c347": {
+        "measure": "clearing.online_transfer",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "587517bc": {
+        "measure": "clearing.online_transfer",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "9fd381ed": {
+        "measure": "clearing.ewallet.tng",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "d6938ae4": {
+        "measure": "clearing.ewallet.tng",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "2e79f9f2": {
+        "measure": "clearing.card.visa",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "c46e8ec5": {
+        "measure": "clearing.card.visa",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "87e19591": {
+        "measure": "clearing.voucher",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "3ee23be1": {
+        "measure": "clearing.voucher",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "7d18b8e8": {
+        "measure": "stats.trans_count",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "f7f7b2ab": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers '{period}.Tender.Local Tender'"
+      },
+      "4e0fc9fc": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers 'Business Dates.{period}'"
+      },
+      "fa0e9c10": {
+        "measure": "clearing.card.amex",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "76dd9b0d": {
+        "measure": "clearing.card.amex",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "2362d921": {
+        "measure": "clearing.cash",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "d5880b74": {
+        "measure": "clearing.cash",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "b7a20b43": {
+        "measure": "clearing.card.master",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "24e00d14": {
+        "measure": "clearing.card.master",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "010de540": {
+        "measure": "clearing.card.debit",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "b5cd3a2b": {
+        "measure": "clearing.card.debit",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "5952663e": {
+        "measure": "clearing.online_transfer",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "ab9c483c": {
+        "measure": "clearing.online_transfer",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "472ef346": {
+        "measure": "clearing.ewallet.tng",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "fa298fb0": {
+        "measure": "clearing.ewallet.tng",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "e23425a9": {
+        "measure": "clearing.card.visa",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "4c2d3ad4": {
+        "measure": "clearing.card.visa",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "746c9deb": {
+        "measure": "clearing.voucher",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "7219c45b": {
+        "measure": "clearing.voucher",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "74486d7d": {
+        "measure": "stats.trans_count",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "8f654694": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "no registry measure covers 'Business Dates.Tender.Local Tender'"
+      },
+      "904c9f4e": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "6b16b31c": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "e615df95": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "385e0295": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "5e683b7b": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "e282a55f": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "a581d88f": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "d08353f3": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "623b8335": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "738cb4d3": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "ab861aad": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "ed63e4c1": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "271a2ba8": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "3848fe09": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "734d489d": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "59dcbec2": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "21091ea7": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "50a63242": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      }
+    }
+  }
+]

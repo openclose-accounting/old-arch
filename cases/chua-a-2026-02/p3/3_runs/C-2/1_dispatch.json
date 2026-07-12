@@ -1,0 +1,2057 @@
+{
+  "sub_agent_id": "C-2",
+  "case": {
+    "case_id": "chua-a-2026-02",
+    "client_id": "chua-a",
+    "entity_type": "sdn_bhd",
+    "country": "Malaysia",
+    "period": {
+      "start": "2026-02-01",
+      "end": "2026-02-28"
+    },
+    "mode": "accounting",
+    "registry_version": "acct-1.0"
+  },
+  "source_file_name": "chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+  "patterns": [
+    {
+      "pattern_id": "e30fc906",
+      "source_tab": "Sheet1",
+      "template": "Printed On: 30/3/2026 2:08 PM.{period}",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-01",
+        "period_max": "2026-02-01",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Printed On: 30/3/2026 2:08 PM.1/2/2026"
+      ]
+    },
+    {
+      "pattern_id": "9f7ccb7a",
+      "source_tab": "Sheet1",
+      "template": "Printed On: 30/3/2026 2:08 PM.AMEX-American Express.Trans\u2024 Count",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Printed On: 30/3/2026 2:08 PM.AMEX-American Express.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "3ee154c6",
+      "source_tab": "Sheet1",
+      "template": "Printed On: 30/3/2026 2:08 PM.AMEX-American Express.Local Tender",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Printed On: 30/3/2026 2:08 PM.AMEX-American Express.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "03f9a2a8",
+      "source_tab": "Sheet1",
+      "template": "Printed On: 30/3/2026 2:08 PM.CASH-Cash.Trans\u2024 Count",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Printed On: 30/3/2026 2:08 PM.CASH-Cash.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "91cb8a4d",
+      "source_tab": "Sheet1",
+      "template": "Printed On: 30/3/2026 2:08 PM.CASH-Cash.Local Tender",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Printed On: 30/3/2026 2:08 PM.CASH-Cash.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "4f272f33",
+      "source_tab": "Sheet1",
+      "template": "Printed On: 30/3/2026 2:08 PM.MASTER-Master.Trans\u2024 Count",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Printed On: 30/3/2026 2:08 PM.MASTER-Master.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "8d3646ce",
+      "source_tab": "Sheet1",
+      "template": "Printed On: 30/3/2026 2:08 PM.MASTER-Master.Local Tender",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Printed On: 30/3/2026 2:08 PM.MASTER-Master.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "2ebef063",
+      "source_tab": "Sheet1",
+      "template": "Printed On: 30/3/2026 2:08 PM.MYDEBIT-MyDebit.Trans\u2024 Count",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Printed On: 30/3/2026 2:08 PM.MYDEBIT-MyDebit.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "470fe08c",
+      "source_tab": "Sheet1",
+      "template": "Printed On: 30/3/2026 2:08 PM.MYDEBIT-MyDebit.Local Tender",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Printed On: 30/3/2026 2:08 PM.MYDEBIT-MyDebit.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "2a389fb0",
+      "source_tab": "Sheet1",
+      "template": "Printed On: 30/3/2026 2:08 PM.ONLINETRANSFER-Online Transfer.Trans\u2024 Count",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Printed On: 30/3/2026 2:08 PM.ONLINETRANSFER-Online Transfer.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "7f55baa5",
+      "source_tab": "Sheet1",
+      "template": "Printed On: 30/3/2026 2:08 PM.ONLINETRANSFER-Online Transfer.Local Tender",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Printed On: 30/3/2026 2:08 PM.ONLINETRANSFER-Online Transfer.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "bfc31ed5",
+      "source_tab": "Sheet1",
+      "template": "Printed On: 30/3/2026 2:08 PM.TNG-Touch'N Go eWallet.Trans\u2024 Count",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Printed On: 30/3/2026 2:08 PM.TNG-Touch'N Go eWallet.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "09eca469",
+      "source_tab": "Sheet1",
+      "template": "Printed On: 30/3/2026 2:08 PM.TNG-Touch'N Go eWallet.Local Tender",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Printed On: 30/3/2026 2:08 PM.TNG-Touch'N Go eWallet.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "671651a9",
+      "source_tab": "Sheet1",
+      "template": "Printed On: 30/3/2026 2:08 PM.VISA-Visa.Trans\u2024 Count",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Printed On: 30/3/2026 2:08 PM.VISA-Visa.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "f2c25b98",
+      "source_tab": "Sheet1",
+      "template": "Printed On: 30/3/2026 2:08 PM.VISA-Visa.Local Tender",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Printed On: 30/3/2026 2:08 PM.VISA-Visa.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "d9614780",
+      "source_tab": "Sheet1",
+      "template": "Printed On: 30/3/2026 2:08 PM.CV50-RM50 Cash Voucher.Trans\u2024 Count",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Printed On: 30/3/2026 2:08 PM.CV50-RM50 Cash Voucher.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "ce2ce44e",
+      "source_tab": "Sheet1",
+      "template": "Printed On: 30/3/2026 2:08 PM.CV50-RM50 Cash Voucher.Local Tender",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Printed On: 30/3/2026 2:08 PM.CV50-RM50 Cash Voucher.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "acf04b04",
+      "source_tab": "Sheet1",
+      "template": "Printed On: 30/3/2026 2:08 PM.Tender.Trans\u2024 Count",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Printed On: 30/3/2026 2:08 PM.Tender.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "3eb80205",
+      "source_tab": "Sheet1",
+      "template": "Printed On: 30/3/2026 2:08 PM.Tender.Local Tender",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Printed On: 30/3/2026 2:08 PM.Tender.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "c11e09a7",
+      "source_tab": "Sheet1",
+      "template": "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.{period}",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-01",
+        "period_max": "2026-02-01",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.1/2/2026"
+      ]
+    },
+    {
+      "pattern_id": "b5061355",
+      "source_tab": "Sheet1",
+      "template": "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.AMEX-American Express.Trans\u2024 Count",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.AMEX-American Express.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "53058c60",
+      "source_tab": "Sheet1",
+      "template": "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.AMEX-American Express.Local Tender",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.AMEX-American Express.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "1746d197",
+      "source_tab": "Sheet1",
+      "template": "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.CASH-Cash.Trans\u2024 Count",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.CASH-Cash.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "702740d8",
+      "source_tab": "Sheet1",
+      "template": "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.CASH-Cash.Local Tender",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.CASH-Cash.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "e9ea0680",
+      "source_tab": "Sheet1",
+      "template": "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.MASTER-Master.Trans\u2024 Count",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.MASTER-Master.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "9d70dbf4",
+      "source_tab": "Sheet1",
+      "template": "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.MASTER-Master.Local Tender",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.MASTER-Master.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "03afcc02",
+      "source_tab": "Sheet1",
+      "template": "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.MYDEBIT-MyDebit.Trans\u2024 Count",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.MYDEBIT-MyDebit.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "a095cac7",
+      "source_tab": "Sheet1",
+      "template": "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.MYDEBIT-MyDebit.Local Tender",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.MYDEBIT-MyDebit.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "99c0e9fe",
+      "source_tab": "Sheet1",
+      "template": "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.ONLINETRANSFER-Online Transfer.Trans\u2024 Count",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.ONLINETRANSFER-Online Transfer.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "59200d75",
+      "source_tab": "Sheet1",
+      "template": "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.ONLINETRANSFER-Online Transfer.Local Tender",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.ONLINETRANSFER-Online Transfer.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "27fe01c3",
+      "source_tab": "Sheet1",
+      "template": "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.TNG-Touch'N Go eWallet.Trans\u2024 Count",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.TNG-Touch'N Go eWallet.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "3650c741",
+      "source_tab": "Sheet1",
+      "template": "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.TNG-Touch'N Go eWallet.Local Tender",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.TNG-Touch'N Go eWallet.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "87249464",
+      "source_tab": "Sheet1",
+      "template": "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.VISA-Visa.Trans\u2024 Count",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.VISA-Visa.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "b007a07e",
+      "source_tab": "Sheet1",
+      "template": "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.VISA-Visa.Local Tender",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.VISA-Visa.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "b165d75d",
+      "source_tab": "Sheet1",
+      "template": "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.CV50-RM50 Cash Voucher.Trans\u2024 Count",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.CV50-RM50 Cash Voucher.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "449f41a7",
+      "source_tab": "Sheet1",
+      "template": "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.CV50-RM50 Cash Voucher.Local Tender",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.CV50-RM50 Cash Voucher.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "2f945757",
+      "source_tab": "Sheet1",
+      "template": "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.Tender.Trans\u2024 Count",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.Tender.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "7b14a0d4",
+      "source_tab": "Sheet1",
+      "template": "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.Tender.Local Tender",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.Tender.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "375f903c",
+      "source_tab": "Sheet1",
+      "template": "(A6).{period}",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-01",
+        "period_max": "2026-02-01",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(A6).1/2/2026"
+      ]
+    },
+    {
+      "pattern_id": "520088de",
+      "source_tab": "Sheet1",
+      "template": "(A6).AMEX-American Express.Trans\u2024 Count",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(A6).AMEX-American Express.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "9bc080bf",
+      "source_tab": "Sheet1",
+      "template": "(A6).AMEX-American Express.Local Tender",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(A6).AMEX-American Express.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "8bc442b8",
+      "source_tab": "Sheet1",
+      "template": "(A6).CASH-Cash.Trans\u2024 Count",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(A6).CASH-Cash.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "71183f0c",
+      "source_tab": "Sheet1",
+      "template": "(A6).CASH-Cash.Local Tender",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(A6).CASH-Cash.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "cb3fce6d",
+      "source_tab": "Sheet1",
+      "template": "(A6).MASTER-Master.Trans\u2024 Count",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(A6).MASTER-Master.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "8ff9c62b",
+      "source_tab": "Sheet1",
+      "template": "(A6).MASTER-Master.Local Tender",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(A6).MASTER-Master.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "9e66415d",
+      "source_tab": "Sheet1",
+      "template": "(A6).MYDEBIT-MyDebit.Trans\u2024 Count",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(A6).MYDEBIT-MyDebit.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "0584ee5d",
+      "source_tab": "Sheet1",
+      "template": "(A6).MYDEBIT-MyDebit.Local Tender",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(A6).MYDEBIT-MyDebit.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "cf5131fa",
+      "source_tab": "Sheet1",
+      "template": "(A6).ONLINETRANSFER-Online Transfer.Trans\u2024 Count",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(A6).ONLINETRANSFER-Online Transfer.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "2441fda2",
+      "source_tab": "Sheet1",
+      "template": "(A6).ONLINETRANSFER-Online Transfer.Local Tender",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(A6).ONLINETRANSFER-Online Transfer.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "0a402ee4",
+      "source_tab": "Sheet1",
+      "template": "(A6).TNG-Touch'N Go eWallet.Trans\u2024 Count",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(A6).TNG-Touch'N Go eWallet.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "207617aa",
+      "source_tab": "Sheet1",
+      "template": "(A6).TNG-Touch'N Go eWallet.Local Tender",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(A6).TNG-Touch'N Go eWallet.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "57098261",
+      "source_tab": "Sheet1",
+      "template": "(A6).VISA-Visa.Trans\u2024 Count",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(A6).VISA-Visa.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "32d540e4",
+      "source_tab": "Sheet1",
+      "template": "(A6).VISA-Visa.Local Tender",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(A6).VISA-Visa.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "12fd6de1",
+      "source_tab": "Sheet1",
+      "template": "(A6).CV50-RM50 Cash Voucher.Trans\u2024 Count",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(A6).CV50-RM50 Cash Voucher.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "50ff2ca4",
+      "source_tab": "Sheet1",
+      "template": "(A6).CV50-RM50 Cash Voucher.Local Tender",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(A6).CV50-RM50 Cash Voucher.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "05b4a19c",
+      "source_tab": "Sheet1",
+      "template": "(A6).Tender.Trans\u2024 Count",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(A6).Tender.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "7a92ca02",
+      "source_tab": "Sheet1",
+      "template": "(A6).Tender.Local Tender",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(A6).Tender.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "91e73efe",
+      "source_tab": "Sheet1",
+      "template": "{period}.1/2/2026",
+      "leaf_count": 27,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-02",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2/2/2026.1/2/2026",
+        "3/2/2026.1/2/2026"
+      ]
+    },
+    {
+      "pattern_id": "79a768c7",
+      "source_tab": "Sheet1",
+      "template": "{period}.AMEX-American Express.Trans\u2024 Count",
+      "leaf_count": 27,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-02",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2/2/2026.AMEX-American Express.Trans\u2024 Count",
+        "3/2/2026.AMEX-American Express.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "545dc6aa",
+      "source_tab": "Sheet1",
+      "template": "{period}.AMEX-American Express.Local Tender",
+      "leaf_count": 27,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-02",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2/2/2026.AMEX-American Express.Local Tender",
+        "3/2/2026.AMEX-American Express.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "0f7e9621",
+      "source_tab": "Sheet1",
+      "template": "{period}.CASH-Cash.Trans\u2024 Count",
+      "leaf_count": 27,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-02",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2/2/2026.CASH-Cash.Trans\u2024 Count",
+        "3/2/2026.CASH-Cash.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "60ebb084",
+      "source_tab": "Sheet1",
+      "template": "{period}.CASH-Cash.Local Tender",
+      "leaf_count": 27,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-02",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2/2/2026.CASH-Cash.Local Tender",
+        "3/2/2026.CASH-Cash.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "8aeaccf4",
+      "source_tab": "Sheet1",
+      "template": "{period}.MASTER-Master.Trans\u2024 Count",
+      "leaf_count": 27,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-02",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2/2/2026.MASTER-Master.Trans\u2024 Count",
+        "3/2/2026.MASTER-Master.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "0f96df5c",
+      "source_tab": "Sheet1",
+      "template": "{period}.MASTER-Master.Local Tender",
+      "leaf_count": 27,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-02",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2/2/2026.MASTER-Master.Local Tender",
+        "3/2/2026.MASTER-Master.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "4f157055",
+      "source_tab": "Sheet1",
+      "template": "{period}.MYDEBIT-MyDebit.Trans\u2024 Count",
+      "leaf_count": 27,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-02",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2/2/2026.MYDEBIT-MyDebit.Trans\u2024 Count",
+        "3/2/2026.MYDEBIT-MyDebit.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "348df989",
+      "source_tab": "Sheet1",
+      "template": "{period}.MYDEBIT-MyDebit.Local Tender",
+      "leaf_count": 27,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-02",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2/2/2026.MYDEBIT-MyDebit.Local Tender",
+        "3/2/2026.MYDEBIT-MyDebit.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "5f83c347",
+      "source_tab": "Sheet1",
+      "template": "{period}.ONLINETRANSFER-Online Transfer.Trans\u2024 Count",
+      "leaf_count": 27,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-02",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2/2/2026.ONLINETRANSFER-Online Transfer.Trans\u2024 Count",
+        "3/2/2026.ONLINETRANSFER-Online Transfer.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "587517bc",
+      "source_tab": "Sheet1",
+      "template": "{period}.ONLINETRANSFER-Online Transfer.Local Tender",
+      "leaf_count": 27,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-02",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2/2/2026.ONLINETRANSFER-Online Transfer.Local Tender",
+        "3/2/2026.ONLINETRANSFER-Online Transfer.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "9fd381ed",
+      "source_tab": "Sheet1",
+      "template": "{period}.TNG-Touch'N Go eWallet.Trans\u2024 Count",
+      "leaf_count": 27,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-02",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2/2/2026.TNG-Touch'N Go eWallet.Trans\u2024 Count",
+        "3/2/2026.TNG-Touch'N Go eWallet.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "d6938ae4",
+      "source_tab": "Sheet1",
+      "template": "{period}.TNG-Touch'N Go eWallet.Local Tender",
+      "leaf_count": 27,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-02",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2/2/2026.TNG-Touch'N Go eWallet.Local Tender",
+        "3/2/2026.TNG-Touch'N Go eWallet.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "2e79f9f2",
+      "source_tab": "Sheet1",
+      "template": "{period}.VISA-Visa.Trans\u2024 Count",
+      "leaf_count": 27,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-02",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2/2/2026.VISA-Visa.Trans\u2024 Count",
+        "3/2/2026.VISA-Visa.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "c46e8ec5",
+      "source_tab": "Sheet1",
+      "template": "{period}.VISA-Visa.Local Tender",
+      "leaf_count": 27,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-02",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2/2/2026.VISA-Visa.Local Tender",
+        "3/2/2026.VISA-Visa.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "87e19591",
+      "source_tab": "Sheet1",
+      "template": "{period}.CV50-RM50 Cash Voucher.Trans\u2024 Count",
+      "leaf_count": 27,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-02",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2/2/2026.CV50-RM50 Cash Voucher.Trans\u2024 Count",
+        "3/2/2026.CV50-RM50 Cash Voucher.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "3ee23be1",
+      "source_tab": "Sheet1",
+      "template": "{period}.CV50-RM50 Cash Voucher.Local Tender",
+      "leaf_count": 27,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-02",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2/2/2026.CV50-RM50 Cash Voucher.Local Tender",
+        "3/2/2026.CV50-RM50 Cash Voucher.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "7d18b8e8",
+      "source_tab": "Sheet1",
+      "template": "{period}.Tender.Trans\u2024 Count",
+      "leaf_count": 27,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-02",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2/2/2026.Tender.Trans\u2024 Count",
+        "3/2/2026.Tender.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "f7f7b2ab",
+      "source_tab": "Sheet1",
+      "template": "{period}.Tender.Local Tender",
+      "leaf_count": 27,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-02",
+        "period_max": "2026-02-28",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "2/2/2026.Tender.Local Tender",
+        "3/2/2026.Tender.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "4e0fc9fc",
+      "source_tab": "Sheet1",
+      "template": "Business Dates.{period}",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": "day",
+        "period_min": "2026-02-01",
+        "period_max": "2026-02-01",
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Business Dates.1/2/2026"
+      ]
+    },
+    {
+      "pattern_id": "fa0e9c10",
+      "source_tab": "Sheet1",
+      "template": "Business Dates.AMEX-American Express.Trans\u2024 Count",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Business Dates.AMEX-American Express.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "76dd9b0d",
+      "source_tab": "Sheet1",
+      "template": "Business Dates.AMEX-American Express.Local Tender",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Business Dates.AMEX-American Express.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "2362d921",
+      "source_tab": "Sheet1",
+      "template": "Business Dates.CASH-Cash.Trans\u2024 Count",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Business Dates.CASH-Cash.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "d5880b74",
+      "source_tab": "Sheet1",
+      "template": "Business Dates.CASH-Cash.Local Tender",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Business Dates.CASH-Cash.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "b7a20b43",
+      "source_tab": "Sheet1",
+      "template": "Business Dates.MASTER-Master.Trans\u2024 Count",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Business Dates.MASTER-Master.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "24e00d14",
+      "source_tab": "Sheet1",
+      "template": "Business Dates.MASTER-Master.Local Tender",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Business Dates.MASTER-Master.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "010de540",
+      "source_tab": "Sheet1",
+      "template": "Business Dates.MYDEBIT-MyDebit.Trans\u2024 Count",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Business Dates.MYDEBIT-MyDebit.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "b5cd3a2b",
+      "source_tab": "Sheet1",
+      "template": "Business Dates.MYDEBIT-MyDebit.Local Tender",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Business Dates.MYDEBIT-MyDebit.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "5952663e",
+      "source_tab": "Sheet1",
+      "template": "Business Dates.ONLINETRANSFER-Online Transfer.Trans\u2024 Count",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Business Dates.ONLINETRANSFER-Online Transfer.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "ab9c483c",
+      "source_tab": "Sheet1",
+      "template": "Business Dates.ONLINETRANSFER-Online Transfer.Local Tender",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Business Dates.ONLINETRANSFER-Online Transfer.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "472ef346",
+      "source_tab": "Sheet1",
+      "template": "Business Dates.TNG-Touch'N Go eWallet.Trans\u2024 Count",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Business Dates.TNG-Touch'N Go eWallet.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "fa298fb0",
+      "source_tab": "Sheet1",
+      "template": "Business Dates.TNG-Touch'N Go eWallet.Local Tender",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Business Dates.TNG-Touch'N Go eWallet.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "e23425a9",
+      "source_tab": "Sheet1",
+      "template": "Business Dates.VISA-Visa.Trans\u2024 Count",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Business Dates.VISA-Visa.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "4c2d3ad4",
+      "source_tab": "Sheet1",
+      "template": "Business Dates.VISA-Visa.Local Tender",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Business Dates.VISA-Visa.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "746c9deb",
+      "source_tab": "Sheet1",
+      "template": "Business Dates.CV50-RM50 Cash Voucher.Trans\u2024 Count",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Business Dates.CV50-RM50 Cash Voucher.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "7219c45b",
+      "source_tab": "Sheet1",
+      "template": "Business Dates.CV50-RM50 Cash Voucher.Local Tender",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Business Dates.CV50-RM50 Cash Voucher.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "74486d7d",
+      "source_tab": "Sheet1",
+      "template": "Business Dates.Tender.Trans\u2024 Count",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Business Dates.Tender.Trans\u2024 Count"
+      ]
+    },
+    {
+      "pattern_id": "8f654694",
+      "source_tab": "Sheet1",
+      "template": "Business Dates.Tender.Local Tender",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "Business Dates.Tender.Local Tender"
+      ]
+    },
+    {
+      "pattern_id": "904c9f4e",
+      "source_tab": "Sheet1",
+      "template": "(uncaptured cells).Business Dates.col_C",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(uncaptured cells).Business Dates.col_C"
+      ]
+    },
+    {
+      "pattern_id": "6b16b31c",
+      "source_tab": "Sheet1",
+      "template": "(uncaptured cells).Business Dates.col_D",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(uncaptured cells).Business Dates.col_D"
+      ]
+    },
+    {
+      "pattern_id": "e615df95",
+      "source_tab": "Sheet1",
+      "template": "(uncaptured cells).Business Dates.col_E",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(uncaptured cells).Business Dates.col_E"
+      ]
+    },
+    {
+      "pattern_id": "385e0295",
+      "source_tab": "Sheet1",
+      "template": "(uncaptured cells).Business Dates.col_F",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(uncaptured cells).Business Dates.col_F"
+      ]
+    },
+    {
+      "pattern_id": "5e683b7b",
+      "source_tab": "Sheet1",
+      "template": "(uncaptured cells).Business Dates.col_G",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(uncaptured cells).Business Dates.col_G"
+      ]
+    },
+    {
+      "pattern_id": "e282a55f",
+      "source_tab": "Sheet1",
+      "template": "(uncaptured cells).Business Dates.col_H",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(uncaptured cells).Business Dates.col_H"
+      ]
+    },
+    {
+      "pattern_id": "a581d88f",
+      "source_tab": "Sheet1",
+      "template": "(uncaptured cells).Business Dates.col_I",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(uncaptured cells).Business Dates.col_I"
+      ]
+    },
+    {
+      "pattern_id": "d08353f3",
+      "source_tab": "Sheet1",
+      "template": "(uncaptured cells).Business Dates.col_J",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(uncaptured cells).Business Dates.col_J"
+      ]
+    },
+    {
+      "pattern_id": "623b8335",
+      "source_tab": "Sheet1",
+      "template": "(uncaptured cells).Business Dates.col_K",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(uncaptured cells).Business Dates.col_K"
+      ]
+    },
+    {
+      "pattern_id": "738cb4d3",
+      "source_tab": "Sheet1",
+      "template": "(uncaptured cells).Business Dates.col_L",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(uncaptured cells).Business Dates.col_L"
+      ]
+    },
+    {
+      "pattern_id": "ab861aad",
+      "source_tab": "Sheet1",
+      "template": "(uncaptured cells).Business Dates.col_M",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(uncaptured cells).Business Dates.col_M"
+      ]
+    },
+    {
+      "pattern_id": "ed63e4c1",
+      "source_tab": "Sheet1",
+      "template": "(uncaptured cells).Business Dates.col_N",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(uncaptured cells).Business Dates.col_N"
+      ]
+    },
+    {
+      "pattern_id": "271a2ba8",
+      "source_tab": "Sheet1",
+      "template": "(uncaptured cells).Business Dates.col_O",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(uncaptured cells).Business Dates.col_O"
+      ]
+    },
+    {
+      "pattern_id": "3848fe09",
+      "source_tab": "Sheet1",
+      "template": "(uncaptured cells).Business Dates.col_P",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(uncaptured cells).Business Dates.col_P"
+      ]
+    },
+    {
+      "pattern_id": "734d489d",
+      "source_tab": "Sheet1",
+      "template": "(uncaptured cells).Business Dates.col_Q",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(uncaptured cells).Business Dates.col_Q"
+      ]
+    },
+    {
+      "pattern_id": "59dcbec2",
+      "source_tab": "Sheet1",
+      "template": "(uncaptured cells).Business Dates.col_R",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(uncaptured cells).Business Dates.col_R"
+      ]
+    },
+    {
+      "pattern_id": "21091ea7",
+      "source_tab": "Sheet1",
+      "template": "(uncaptured cells).Business Dates.col_S",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(uncaptured cells).Business Dates.col_S"
+      ]
+    },
+    {
+      "pattern_id": "50a63242",
+      "source_tab": "Sheet1",
+      "template": "(uncaptured cells).Business Dates.col_T",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(uncaptured cells).Business Dates.col_T"
+      ]
+    }
+  ],
+  "repair_hints": [
+    {
+      "pattern_id": "734d489d",
+      "template": "(uncaptured cells).Business Dates.col_Q",
+      "junk_signals": [
+        "structural_anomaly"
+      ],
+      "hypotheses": [
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "58113b48",
+          "evidence": "member value equals the this period sum of the Subtotal Tax column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "8e3785fc",
+          "evidence": "member value equals the this period sum of the Subtotal Inclusive Tax Amount column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "e92a784b",
+          "evidence": "member value equals the this period sum of the Subtotal Exclusive Tax Amount column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "9ff48a4e",
+          "evidence": "member value equals the this period sum of the Subtotal Charges Amt Incl\u2024 column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "b9f3a6af",
+          "evidence": "member value equals the this period sum of the Subtotal Adj\u2024 Amount column (chua-a-Sales-Summary-Feb'26), cash_rounding; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "5828c540",
+          "evidence": "member value equals the this period sum of the Subtotal AIRASIA column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "e28a6ce0",
+          "evidence": "member value equals the this period sum of the Subtotal ALIPAY column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "8c45c431",
+          "evidence": "member value equals the this period sum of the Subtotal BEEPIT column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "c75c2622",
+          "evidence": "member value equals the this period sum of the Subtotal CREDIT column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "3f94f6f1",
+          "evidence": "member value equals the this period sum of the Subtotal CXMPOINT column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "24d54bc2",
+          "evidence": "member value equals the this period sum of the Subtotal CXMWALLET column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "496d1fa7",
+          "evidence": "member value equals the this period sum of the Subtotal DIANPING column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "c31b2775",
+          "evidence": "member value equals the this period sum of the Subtotal OC column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "63d681b8",
+          "evidence": "member value equals the this period sum of the Subtotal VOUCHER column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "cb6592b1",
+          "evidence": "member value equals the this period sum of the Subtotal WECHATPAY column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "dd98bf99",
+          "evidence": "member value equals the this period sum of the Grand Total Tax column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "088cd25c",
+          "evidence": "member value equals the this period sum of the Grand Total Inclusive Tax Amount column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "23cf2ec3",
+          "evidence": "member value equals the this period sum of the Grand Total Exclusive Tax Amount column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "25aa8b4a",
+          "evidence": "member value equals the this period sum of the Grand Total Charges Amt Incl\u2024 column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "5785045a",
+          "evidence": "member value equals the this period sum of the Grand Total Adj\u2024 Amount column (chua-a-Sales-Summary-Feb'26), cash_rounding; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "a905d6e8",
+          "evidence": "member value equals the this period sum of the Grand Total AIRASIA column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "dc13b39e",
+          "evidence": "member value equals the this period sum of the Grand Total ALIPAY column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "e0ca9334",
+          "evidence": "member value equals the this period sum of the Grand Total BEEPIT column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "b06d96dc",
+          "evidence": "member value equals the this period sum of the Grand Total CREDIT column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "9ddb35de",
+          "evidence": "member value equals the this period sum of the Grand Total CXMPOINT column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "fa1b519b",
+          "evidence": "member value equals the this period sum of the Grand Total CXMWALLET column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "582b62d9",
+          "evidence": "member value equals the this period sum of the Grand Total DIANPING column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "e77aeedf",
+          "evidence": "member value equals the this period sum of the Grand Total OC column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "be34a67d",
+          "evidence": "member value equals the this period sum of the Grand Total VOUCHER column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "d4758a95",
+          "evidence": "member value equals the this period sum of the Grand Total WECHATPAY column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "pattern_id": "59dcbec2",
+      "template": "(uncaptured cells).Business Dates.col_R",
+      "junk_signals": [
+        "structural_anomaly"
+      ],
+      "hypotheses": [
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "58113b48",
+          "evidence": "member value equals the this period sum of the Subtotal Tax column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "8e3785fc",
+          "evidence": "member value equals the this period sum of the Subtotal Inclusive Tax Amount column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "e92a784b",
+          "evidence": "member value equals the this period sum of the Subtotal Exclusive Tax Amount column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "9ff48a4e",
+          "evidence": "member value equals the this period sum of the Subtotal Charges Amt Incl\u2024 column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "b9f3a6af",
+          "evidence": "member value equals the this period sum of the Subtotal Adj\u2024 Amount column (chua-a-Sales-Summary-Feb'26), cash_rounding; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "5828c540",
+          "evidence": "member value equals the this period sum of the Subtotal AIRASIA column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "e28a6ce0",
+          "evidence": "member value equals the this period sum of the Subtotal ALIPAY column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "8c45c431",
+          "evidence": "member value equals the this period sum of the Subtotal BEEPIT column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "c75c2622",
+          "evidence": "member value equals the this period sum of the Subtotal CREDIT column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "3f94f6f1",
+          "evidence": "member value equals the this period sum of the Subtotal CXMPOINT column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "24d54bc2",
+          "evidence": "member value equals the this period sum of the Subtotal CXMWALLET column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "496d1fa7",
+          "evidence": "member value equals the this period sum of the Subtotal DIANPING column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "c31b2775",
+          "evidence": "member value equals the this period sum of the Subtotal OC column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "63d681b8",
+          "evidence": "member value equals the this period sum of the Subtotal VOUCHER column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "cb6592b1",
+          "evidence": "member value equals the this period sum of the Subtotal WECHATPAY column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "dd98bf99",
+          "evidence": "member value equals the this period sum of the Grand Total Tax column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "088cd25c",
+          "evidence": "member value equals the this period sum of the Grand Total Inclusive Tax Amount column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "23cf2ec3",
+          "evidence": "member value equals the this period sum of the Grand Total Exclusive Tax Amount column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "25aa8b4a",
+          "evidence": "member value equals the this period sum of the Grand Total Charges Amt Incl\u2024 column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "5785045a",
+          "evidence": "member value equals the this period sum of the Grand Total Adj\u2024 Amount column (chua-a-Sales-Summary-Feb'26), cash_rounding; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "a905d6e8",
+          "evidence": "member value equals the this period sum of the Grand Total AIRASIA column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "dc13b39e",
+          "evidence": "member value equals the this period sum of the Grand Total ALIPAY column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "e0ca9334",
+          "evidence": "member value equals the this period sum of the Grand Total BEEPIT column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "b06d96dc",
+          "evidence": "member value equals the this period sum of the Grand Total CREDIT column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "9ddb35de",
+          "evidence": "member value equals the this period sum of the Grand Total CXMPOINT column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "fa1b519b",
+          "evidence": "member value equals the this period sum of the Grand Total CXMWALLET column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "582b62d9",
+          "evidence": "member value equals the this period sum of the Grand Total DIANPING column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "e77aeedf",
+          "evidence": "member value equals the this period sum of the Grand Total OC column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "be34a67d",
+          "evidence": "member value equals the this period sum of the Grand Total VOUCHER column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "d4758a95",
+          "evidence": "member value equals the this period sum of the Grand Total WECHATPAY column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        }
+      ],
+      "confidence": "medium"
+    }
+  ],
+  "registry_text": "- sales.gross (monetary): Gross sales before discounts\n- sales.discounts (monetary): Discounts given\n- sales.net (monetary): Net sales\n- sales.service_charges (monetary): Service charges collected\n- sales.tax_collected (monetary): SST/GST collected\n- sales.adjustments (monetary): Rounding / manual adjustments\n- clearing.cash (monetary): Cash tender received, awaiting physical custody count\n- clearing.card.amex (monetary): Amex card tender awaiting settlement\n- clearing.card.visa (monetary): Visa card tender awaiting settlement\n- clearing.card.master (monetary): Mastercard tender awaiting settlement\n- clearing.card.debit (monetary): Debit card tender awaiting settlement\n- clearing.ewallet.tng (monetary): Touch 'n Go e-wallet tender awaiting settlement\n- clearing.ewallet.grab (monetary): GrabPay e-wallet tender awaiting settlement\n- clearing.online_transfer (monetary): Direct online transfer tender awaiting settlement\n- clearing.voucher (monetary): Vouchers redeemed, awaiting reconciliation\n- cash_on_hand.balance_bf (monetary): Cash float brought forward\n- cash_on_hand.balance_cf (monetary): Cash float carried forward\n- cash_on_hand.receipts (monetary): Cash physically received by cashier\n- cash_on_hand.deposits_to_bank (monetary): Cash banked in, reducing cash on hand\n- cash_on_hand.petty_cash_out (monetary): Petty cash paid out, reducing cash on hand\n- bank.deposits.cash (monetary): Cash deposits per bank records\n- bank.settlements.card.amex (monetary): Amex card settlements received per bank/CC-recon records\n- bank.settlements.card.visa (monetary): Visa card settlements received per bank/CC-recon records\n- bank.settlements.card.master (monetary): Mastercard settlements received per bank/CC-recon records\n- bank.settlements.ewallet.tng (monetary): Touch 'n Go e-wallet settlements received per bank/CC-recon records\n- expenses.utilities (monetary): Example placeholder \u2014 expenses.<group>.<item> family grows as cases demand\n- expenses.repairs (monetary): Example placeholder \u2014 expenses.<group>.<item> family grows as cases demand\n- expenses.professional_fees (monetary): Example placeholder \u2014 expenses.<group>.<item> family grows as cases demand\n- stats.trans_count (count): Non-monetary transaction count \u2014 never posted, usable by p4\n- stats.guest_count (count): Non-monetary guest count \u2014 never posted, usable by p4",
+  "client_notes": [],
+  "user_notes": []
+}
