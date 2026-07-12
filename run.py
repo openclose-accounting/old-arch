@@ -158,7 +158,7 @@ def main(argv=None) -> int:
             ap.error("no file: pass one, or set `file =` in run-config.txt")
         if backend not in ("ai", "openai"):
             ap.error("p1 needs backend ai or openai — it always calls an LLM "
-                     "(a full-sheet snapshot per sheet); heuristic is p2b-only")
+                     "(a full-sheet snapshot per sheet); heuristic is p3-only")
         path = resolve_file(file)
         if not path.exists():
             print(f"file not found: {path}", file=sys.stderr)
