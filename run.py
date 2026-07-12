@@ -81,6 +81,18 @@ def _print_sheet_summary(sheets: list[dict]) -> None:
         print(line)
 
 
+def resolve_case(case_arg: str) -> tuple[str, Path]:
+    """A case arg is either a case_id under cases/ or a direct path to a case.json.
+    Returns (case_id, case_path)."""
+    case_path = Path(case_arg)
+    if not case_path.exists():
+        case_path = CASES_ROOT / case_arg / "case.json"
+    if not case_path.exists():
+        raise FileNotFoundError(case_path)
+    case_id = json.loads(case_path.read_text())["case_id"]
+    return case_id, case_path
+
+
 def resolve_process(raw: str) -> list[str]:
     raw = (raw or "all").strip().lower()
     if raw == "all":
@@ -115,12 +127,17 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
 
     if args.list:
-        for label, out_dir in (("p1", P1_DIR / "tests" / "output"),
-                               ("p2a", P2A_DIR / "tests" / "output")):
+        legacy_p1 = P1_DIR / "tests" / "output"
+        results = sorted(p.name for p in legacy_p1.glob("r_*") if p.is_dir()) if legacy_p1.exists() else []
+        print("p1 (no --case yet): " + (", ".join(results) if results else "(no results yet)"))
+        for label, out_dir in (("p2a", P2A_DIR / "tests" / "output"),):
             results = sorted(p.name for p in out_dir.glob("r_*") if p.is_dir()) if out_dir.exists() else []
             print(f"{label}: " + (", ".join(results) if results else "(no results yet)"))
-        for label, glob in (("p2a2", "*/p2a2"), ("p3", "*/p3")):
-            results = sorted(p.parent.name for p in CASES_ROOT.glob(glob)) if CASES_ROOT.exists() else []
+        for label, glob in (("p1", "*/p1/r_*"), ("p2a2", "*/p2a2"), ("p3", "*/p3")):
+            if label == "p1":
+                results = sorted(f"{p.parent.parent.name}/{p.name}" for p in CASES_ROOT.glob(glob)) if CASES_ROOT.exists() else []
+            else:
+                results = sorted(p.parent.name for p in CASES_ROOT.glob(glob)) if CASES_ROOT.exists() else []
             print(f"{label}: " + (", ".join(results) if results else "(no results yet)"))
         return 0
 
@@ -147,8 +164,24 @@ def main(argv=None) -> int:
     if ("p2a2" in processes or "p3" in processes) and not case_arg:
         ap.error("p2a2/p3 need --case <case_id or path to case.json> (or set case = in run-config.txt)")
 
+    # p1 is file-keyed but, when run as part of a case (--case given), its output
+    # is written under cases/<case_id>/p1/ instead of the legacy backend location —
+    # same convention as p2a2/p3, and it means p1 output moves with the rest of the
+    # case's artifacts and doesn't need re-running once it's there.
+    p1_case_id = None
+    if case_arg:
+        try:
+            p1_case_id, _ = resolve_case(case_arg)
+        except FileNotFoundError as e:
+            print(f"case manifest not found: {case_arg!r} (looked for {e})", file=sys.stderr)
+            return 2
     stem = Path(file).stem if file else None
-    p1_out_dir = P1_DIR / "tests" / "output" / f"r_{stem}" if stem else None
+    if stem:
+        case_p1_dir = (CASES_ROOT / p1_case_id / "p1" / f"r_{stem}") if p1_case_id else None
+        legacy_p1_dir = P1_DIR / "tests" / "output" / f"r_{stem}"
+        p1_out_dir = case_p1_dir if case_p1_dir and case_p1_dir.exists() else legacy_p1_dir
+    else:
+        p1_out_dir = None
     p2a_out_dir = P2A_DIR / "tests" / "output" / f"r_{client_id}" if client_id else None
 
     # ---- p1 — sheet extraction --------------------------------------------------
@@ -163,21 +196,21 @@ def main(argv=None) -> int:
         if not path.exists():
             print(f"file not found: {path}", file=sys.stderr)
             return 2
+        p1_out_root = (CASES_ROOT / p1_case_id / "p1") if p1_case_id else None
         from sheet_extractor import pipeline as p1_pipeline
         record = p1_pipeline.extract_file(str(path), backend=backend, sheets=sheets,
-                                          formatted=args.formatted)
+                                          formatted=args.formatted, out_root=p1_out_root)
         print(f"[p1] {record['file']}  ({record['backend']} backend)")
         _print_sheet_summary(record["sheets"])
-        print(f"[p1] saved: backend/p1-sheet-extractor/tests/output/{record['out_dir']}/")
-        p1_out_dir = P1_DIR / "tests" / "output" / record["out_dir"]
+        p1_out_dir = (p1_out_root or (P1_DIR / "tests" / "output")) / record["out_dir"]
+        print(f"[p1] saved: {p1_out_dir.relative_to(ROOT)}/")
 
     # ---- p2a2 — case prep (case-manifest-keyed, not file-keyed) --------------------
     if "p2a2" in processes:
-        case_path = Path(case_arg)
-        if not case_path.exists():
-            case_path = CASES_ROOT / case_arg / "case.json"
-        if not case_path.exists():
-            print(f"[p2a2] case manifest not found: {case_arg!r} (looked for {case_path})", file=sys.stderr)
+        try:
+            case_id, case_path = resolve_case(case_arg)
+        except FileNotFoundError as e:
+            print(f"[p2a2] case manifest not found: {case_arg!r} (looked for {e})", file=sys.stderr)
             return 2
         case = json.loads(case_path.read_text())
 
@@ -185,7 +218,7 @@ def main(argv=None) -> int:
         p1_outputs = {}
         for entry in case["files"]:
             file_stem = Path(entry["file"]).stem
-            out_dir = P1_DIR / "tests" / "output" / f"r_{file_stem}"
+            out_dir = CASES_ROOT / case_id / "p1" / f"r_{file_stem}"
             clean_path, result_path = out_dir / "4_clean.json", out_dir / "3_result.json"
             if not clean_path.exists() or not result_path.exists():
                 print(f"[p2a2] no p1 output for {entry['file']!r} — run p1 first "
@@ -211,13 +244,11 @@ def main(argv=None) -> int:
 
     # ---- p3 — categorization (case-keyed, chains after p2a2) ----------------------
     if "p3" in processes:
-        case_path = Path(case_arg)
-        if not case_path.exists():
-            case_path = CASES_ROOT / case_arg / "case.json"
-        if not case_path.exists():
-            print(f"[p3] case manifest not found: {case_arg!r} (looked for {case_path})", file=sys.stderr)
+        try:
+            case_id, case_path = resolve_case(case_arg)
+        except FileNotFoundError as e:
+            print(f"[p3] case manifest not found: {case_arg!r} (looked for {e})", file=sys.stderr)
             return 2
-        case_id = json.loads(case_path.read_text())["case_id"]
         p2a2_dir = CASES_ROOT / case_id / "p2a2"
         required = ("0_case.json", "4_folded_shape.json", "5_case_all_transactions.json")
         if not all((p2a2_dir / f).exists() for f in required):

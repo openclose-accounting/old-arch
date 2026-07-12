@@ -4,7 +4,7 @@
     python run.py ../../cases/chua-a-2026-02/case.json
     python run.py ../../cases/chua-a-2026-02/case.json --p1-root /other/path
 
-Reads each manifest file's p1 pair from p1's tests/output/r_<file-stem>/
+Reads each manifest file's p1 pair from cases/<case_id>/p1/r_<file-stem>/
 (override with --p1-root) and writes cases/<case_id>/p2a2/*.
 """
 
@@ -18,7 +18,6 @@ from pathlib import Path
 from case_prep import pipeline
 
 ROOT = Path(__file__).resolve().parent
-DEFAULT_P1_ROOT = ROOT.parent / "p1-sheet-extractor" / "tests" / "output"
 CASES_ROOT = ROOT.parent.parent / "cases"
 
 
@@ -52,7 +51,7 @@ def main(argv=None) -> int:
         return 2
     case = json.loads(case_path.read_text())
 
-    p1_root = Path(args.p1_root) if args.p1_root else DEFAULT_P1_ROOT
+    p1_root = Path(args.p1_root) if args.p1_root else CASES_ROOT / case["case_id"] / "p1"
     p1_outputs = _load_p1_outputs(case, p1_root)
 
     out_dir = pipeline.run_and_persist(case, p1_outputs, cases_root=CASES_ROOT)

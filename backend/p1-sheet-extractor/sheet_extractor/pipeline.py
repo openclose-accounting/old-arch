@@ -63,9 +63,13 @@ def extract_sheet(store: CellStore, *, backend: str = "ai",
 
 
 def extract_file(path: str, *, backend: str = "ai", sheets: list[str] | None = None,
-                 echo_log: bool = True, formatted: bool = False) -> dict:
+                 echo_log: bool = True, formatted: bool = False,
+                 out_root: Path | None = None) -> dict:
     """Read a workbook, extract each sheet, write one file per phase. Returns a small
-    record describing what happened (used by the CLI for its summary line)."""
+    record describing what happened (used by the CLI for its summary line).
+
+    out_root overrides the default tests/output/ location — the root CLI passes
+    cases/<case_id>/p1/ so a case's p1 runs land next to its p2a2/p3 output."""
     path = str(path)
     log = RunLog(echo=echo_log)
     log.log("start", f"{Path(path).name}  (backend={backend})")
@@ -89,7 +93,7 @@ def extract_file(path: str, *, backend: str = "ai", sheets: list[str] | None = N
             per_sheet.append({"sheet": name, "status": "error", "error": str(e)})
 
     stem = Path(path).stem
-    out_dir = OUTPUT / f"r_{stem}"
+    out_dir = (out_root or OUTPUT) / f"r_{stem}"
     meta = {
         "file": Path(path).name,
         "path": path,
@@ -100,7 +104,9 @@ def extract_file(path: str, *, backend: str = "ai", sheets: list[str] | None = N
     log.log("Part 4", "projecting clean output…")
     clean = p4.project_sheets(per_sheet, formatted=formatted)
 
-    log.log("done", f"saved {out_dir.relative_to(OUTPUT.parent.parent)}/ (phase files + llm i/o)")
+    repo_root = OUTPUT.parent.parent.parent.parent
+    shown = out_dir.relative_to(repo_root) if repo_root in out_dir.parents else out_dir
+    log.log("done", f"saved {shown}/ (phase files + llm i/o)")
     _persist_phases(out_dir, meta, stores, targets, per_sheet, log.lines, clean)
 
     return {
