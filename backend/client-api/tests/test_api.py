@@ -1,6 +1,7 @@
 from fastapi.testclient import TestClient
 
 from clientapi import api as api_module
+from clientapi import joins
 from clientapi.api import app
 
 client = TestClient(app)
@@ -166,6 +167,70 @@ def test_recon_mike_endpoints_are_sane():
         assert resp.status_code == 200
 
 
+def test_findings_chua():
+    resp = client.get("/cases/chua-a-2026-02/findings")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["summary"]["total"] == len(data["findings"])
+    assert len(data["findings"]) == len(data["p3_findings"]) + len(data["p4_findings"])
+    assert "token" in data
+
+
+def test_refresh_regenerates_findings(tmp_path, mike_dir, monkeypatch):
+    import shutil
+
+    dest = tmp_path / "mike-findings-refresh"
+    shutil.copytree(mike_dir, dest)
+    monkeypatch.setattr(api_module, "_case_dir", lambda case_id: dest)
+
+    refreshed = api_module.post_refresh(case_id="mike-findings")
+    assert refreshed["findings_summary"]["total"] > 0
+    assert (dest / "client" / "audit" / "findings.json").exists()
+
+
+def test_bugs_routes_roundtrip(tmp_path, mike_dir, monkeypatch):
+    import shutil
+
+    dest = tmp_path / "mike-bugs"
+    shutil.copytree(mike_dir, dest)
+    monkeypatch.setattr(api_module, "_case_dir", lambda case_id: dest)
+
+    empty = api_module.get_bugs(case_id="mike-bugs")
+    assert empty["bugs"] == []
+    assert "wrong_pairing" in empty["categories"]
+
+    pattern_id = api_module.get_patterns(case_id="mike-bugs")["patterns"][0]["pattern_id"]
+    bug = api_module.post_bug(
+        case_id="mike-bugs",
+        payload={
+            "refs": {"pattern_id": pattern_id},
+            "category": "wrong_measure",
+            "title": "route roundtrip",
+            "description": "",
+        },
+    )
+    assert bug["bug_id"] == "bug-1"
+    assert bug["snapshot"]["pattern"]["pattern_id"] == pattern_id
+
+    patched = api_module.patch_bug(case_id="mike-bugs", bug_id="bug-1", payload={"status": "closed"})
+    assert patched["status"] == "closed"
+
+    exported = api_module.post_bugs_export(case_id="mike-bugs", payload={"bug_ids": ["bug-1"]})
+    assert f"pattern `{pattern_id}`" in exported["markdown"]
+    assert (dest / exported["path"]).exists()
+
+
+def test_transaction_journey_ok_and_404():
+    resp = client.get("/cases/chua-a-2026-02/transactions/1d53e6f1")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["current"]["measure"] == "cash_on_hand.receipts"
+    assert "token" in data
+
+    resp_404 = client.get("/cases/chua-a-2026-02/transactions/does-not-exist")
+    assert resp_404.status_code == 404
+
+
 def test_no_p4_case_serves_all_endpoints(no_p4_dir, monkeypatch):
     """Proves the endpoint code path against a case that never ran p4 —
     the fixture isn't reachable via HTTP routing (it lives in a tmp dir,
@@ -193,3 +258,13 @@ def test_no_p4_case_serves_all_endpoints(no_p4_dir, monkeypatch):
 
     recon_coverage = api_module.get_recon_coverage(case_id="no-p4")
     assert "unusable_by_reason" in recon_coverage
+
+    any_txn_id = next(iter(joins.build_join2(no_p4_dir)))
+    journey = api_module.get_transaction_journey(case_id="no-p4", txn_id=any_txn_id)
+    assert journey["ties"] == []
+
+    findings = api_module.get_findings(case_id="no-p4")
+    p4_kinds = {f["kind"] for f in findings["p4_findings"]}
+    assert findings["p3_findings"]  # p3 ran, so p3 findings exist
+    # p4 never ran: no p4 finding may fire off missing artifacts
+    assert p4_kinds == set()

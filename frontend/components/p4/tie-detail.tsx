@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { InstanceValueCell } from "@/components/p4/instance-value-cell";
+import { FlagBugButton } from "@/components/bugs/flag-bug-button";
 import { TranscriptLink } from "@/components/p4/transcript-link";
 import type { TieDetail as TieDetailData } from "@/lib/types";
 import { hrefClosingTie, type QueryParams } from "@/lib/url";
@@ -137,10 +138,10 @@ export function TieDetail({
                   >
                     <td className="py-1 pr-2">{instanceKey(instance.dims)}</td>
                     <td className="py-1 pr-2 text-right">
-                      <InstanceValueCell value={instance.lhs_value} facts={instance.lhs_facts} />
+                      <InstanceValueCell value={instance.lhs_value} facts={instance.lhs_facts} params={params} />
                     </td>
                     <td className="py-1 pr-2 text-right">
-                      <InstanceValueCell value={instance.rhs_value} facts={instance.rhs_facts} />
+                      <InstanceValueCell value={instance.rhs_value} facts={instance.rhs_facts} params={params} />
                     </td>
                     <td className="py-1 pr-2 text-right tabular-nums">
                       {instance.diff !== null ? instance.diff.toFixed(2) : "—"}
@@ -166,13 +167,11 @@ export function TieDetail({
         <Section title="Actions">
           <div className="flex flex-wrap items-center gap-3 text-xs">
             <TranscriptLink caseId={caseId} kind="planner" />
-            <button
-              disabled
-              title="deferred — Bug Board lands in phase ⑧"
-              className="cursor-not-allowed rounded border border-border px-2 py-1 text-muted-foreground opacity-50"
-            >
-              🐛 Flag as bug
-            </button>
+            <FlagBugButton
+              caseId={caseId}
+              refs={{ tie_id: detail.tie_id }}
+              defaultCategory="wrong_pairing"
+            />
           </div>
         </Section>
       </div>

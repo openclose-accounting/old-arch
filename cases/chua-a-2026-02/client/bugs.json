@@ -1,0 +1,315 @@
+{
+  "case_id": "chua-a-2026-02",
+  "bugs": [
+    {
+      "bug_id": "bug-1",
+      "refs": {
+        "tie_id": "T-COM-001"
+      },
+      "category": "wrong_pairing",
+      "title": "Planner paired completeness LHS to the CBSB file",
+      "description": "Predicted completeness pairing was the payment-analysis file; actual plan used CBSB as LHS and rejected 0/28 with diffs like 1,943.60.",
+      "snapshot": {
+        "taken_at": "2026-07-13T09:11:02.331811+00:00",
+        "tie": {
+          "tie_id": "T-COM-001",
+          "tie_type": "completeness",
+          "lhs": {
+            "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+            "measures": [
+              "clearing.card.amex",
+              "clearing.card.debit",
+              "clearing.cash",
+              "clearing.ewallet.grab",
+              "clearing.ewallet.tng",
+              "clearing.online_transfer",
+              "clearing.voucher"
+            ],
+            "agg": null,
+            "period_shift_days": 0
+          },
+          "rhs": {
+            "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+            "measures": [
+              "sales.net",
+              "sales.service_charges"
+            ],
+            "agg": null,
+            "period_shift_days": 0
+          },
+          "align_on": [
+            "period"
+          ],
+          "tolerance": {
+            "policy": "cash_rounding"
+          },
+          "rationale": "Every payment tender collected should sum to the reported net sales plus service charges \u2014 nothing tendered should be missing from the top-line sales figure.",
+          "status": "rejected",
+          "checked": 28,
+          "matched": 0,
+          "within_tolerance": 0,
+          "mismatched": 28,
+          "one_sided": 1,
+          "score": 0.0,
+          "retry": "re-planned once, rejected again",
+          "exception_count": 0
+        }
+      },
+      "status": "open",
+      "created_by": "local",
+      "created_at": "2026-07-13T09:11:02.332520+00:00",
+      "exported_at": "2026-07-13T09:11:54.053332+00:00"
+    },
+    {
+      "bug_id": "bug-2",
+      "refs": {
+        "pattern_id": "5b80cc4d"
+      },
+      "category": "bad_suggestion",
+      "title": "\u00a75 accepted a 0==0 vacuous match at confidence:high",
+      "description": "Every member value is 0.0 and the match is 0.0 == 0.0 \u2014 vacuous, not evidence. Confidence scoring in categorize/residual.py should discount zero-value matches.",
+      "snapshot": {
+        "taken_at": "2026-07-13T09:11:29.054935+00:00",
+        "pattern": {
+          "pattern_id": "5b80cc4d",
+          "template": "{period}.AIRASIA",
+          "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+          "source_tab": "Sheet1",
+          "leaf_count": 28,
+          "dims_coverage": {
+            "grain": "day",
+            "period_min": "2026-02-01",
+            "period_max": "2026-02-28",
+            "outlet": "PAV"
+          },
+          "member_ids": [
+            "2cc633b0",
+            "efc55e83",
+            "dcd4ff9e",
+            "31521056",
+            "f8d73314",
+            "be8c3b1c",
+            "09aec301",
+            "72c5e1a2",
+            "a8c307fa",
+            "ae8d74ad",
+            "9b6e7980",
+            "fa4e9ff1",
+            "31f63d30",
+            "be97f8e6",
+            "0dfa4cd3",
+            "38bdbc57",
+            "c72ab463",
+            "e7a9c050",
+            "da180764",
+            "f555f3cc",
+            "a997084c",
+            "85a9dfa2",
+            "2a57c0c7",
+            "c9dcd6da",
+            "a98d98ea",
+            "93221800",
+            "29566014",
+            "ee5e9130"
+          ],
+          "samples": [
+            "2026-02-01.AIRASIA",
+            "2026-02-02.AIRASIA"
+          ],
+          "measure": null,
+          "flag_type": "other",
+          "flag_description": "AIRASIA is not a recognized tender or sales measure in the registry.",
+          "decided_by": "agent:C-1",
+          "hinted": false,
+          "bucket": "flagged",
+          "has_suggestion": true,
+          "status_dots": [
+            "flagged",
+            "suggested"
+          ],
+          "suggestion": {
+            "pattern_id": "5b80cc4d",
+            "template": "{period}.AIRASIA",
+            "suggested_measure": "sales.service_charges",
+            "confidence": "high",
+            "evidence": [
+              {
+                "member_path": "2026-02-01.AIRASIA",
+                "value": 0.0,
+                "matched": "sum(sales.service_charges, period=2026-02-01) = 0.0",
+                "diff": 0.0
+              },
+              {
+                "member_path": "2026-02-02.AIRASIA",
+                "value": 0.0,
+                "matched": "sum(sales.service_charges, period=2026-02-02) = 0.0",
+                "diff": 0.0
+              },
+              {
+                "member_path": "2026-02-03.AIRASIA",
+                "value": 0.0,
+                "matched": "sum(sales.service_charges, period=2026-02-03) = 0.0",
+                "diff": 0.0
+              },
+              {
+                "member_path": "2026-02-04.AIRASIA",
+                "value": 0.0,
+                "matched": "sum(sales.service_charges, period=2026-02-04) = 0.0",
+                "diff": 0.0
+              },
+              {
+                "member_path": "2026-02-05.AIRASIA",
+                "value": 0.0,
+                "matched": "sum(sales.service_charges, period=2026-02-05) = 0.0",
+                "diff": 0.0
+              },
+              {
+                "member_path": "2026-02-06.AIRASIA",
+                "value": 0.0,
+                "matched": "sum(sales.service_charges, period=2026-02-06) = 0.0",
+                "diff": 0.0
+              },
+              {
+                "member_path": "2026-02-07.AIRASIA",
+                "value": 0.0,
+                "matched": "sum(sales.service_charges, period=2026-02-07) = 0.0",
+                "diff": 0.0
+              },
+              {
+                "member_path": "2026-02-08.AIRASIA",
+                "value": 0.0,
+                "matched": "sum(sales.service_charges, period=2026-02-08) = 0.0",
+                "diff": 0.0
+              },
+              {
+                "member_path": "2026-02-09.AIRASIA",
+                "value": 0.0,
+                "matched": "sum(sales.service_charges, period=2026-02-09) = 0.0",
+                "diff": 0.0
+              },
+              {
+                "member_path": "2026-02-10.AIRASIA",
+                "value": 0.0,
+                "matched": "sum(sales.service_charges, period=2026-02-10) = 0.0",
+                "diff": 0.0
+              },
+              {
+                "member_path": "2026-02-11.AIRASIA",
+                "value": 0.0,
+                "matched": "sum(sales.service_charges, period=2026-02-11) = 0.0",
+                "diff": 0.0
+              },
+              {
+                "member_path": "2026-02-12.AIRASIA",
+                "value": 0.0,
+                "matched": "sum(sales.service_charges, period=2026-02-12) = 0.0",
+                "diff": 0.0
+              },
+              {
+                "member_path": "2026-02-13.AIRASIA",
+                "value": 0.0,
+                "matched": "sum(sales.service_charges, period=2026-02-13) = 0.0",
+                "diff": 0.0
+              },
+              {
+                "member_path": "2026-02-14.AIRASIA",
+                "value": 0.0,
+                "matched": "sum(sales.service_charges, period=2026-02-14) = 0.0",
+                "diff": 0.0
+              },
+              {
+                "member_path": "2026-02-15.AIRASIA",
+                "value": 0.0,
+                "matched": "sum(sales.service_charges, period=2026-02-15) = 0.0",
+                "diff": 0.0
+              },
+              {
+                "member_path": "2026-02-16.AIRASIA",
+                "value": 0.0,
+                "matched": "sum(sales.service_charges, period=2026-02-16) = 0.0",
+                "diff": 0.0
+              },
+              {
+                "member_path": "2026-02-17.AIRASIA",
+                "value": 0.0,
+                "matched": "sum(sales.service_charges, period=2026-02-17) = 0.0",
+                "diff": 0.0
+              },
+              {
+                "member_path": "2026-02-18.AIRASIA",
+                "value": 0.0,
+                "matched": "sum(sales.service_charges, period=2026-02-18) = 0.0",
+                "diff": 0.0
+              },
+              {
+                "member_path": "2026-02-19.AIRASIA",
+                "value": 0.0,
+                "matched": "sum(sales.service_charges, period=2026-02-19) = 0.0",
+                "diff": 0.0
+              },
+              {
+                "member_path": "2026-02-20.AIRASIA",
+                "value": 0.0,
+                "matched": "sum(sales.service_charges, period=2026-02-20) = 0.0",
+                "diff": 0.0
+              },
+              {
+                "member_path": "2026-02-21.AIRASIA",
+                "value": 0.0,
+                "matched": "sum(sales.service_charges, period=2026-02-21) = 0.0",
+                "diff": 0.0
+              },
+              {
+                "member_path": "2026-02-22.AIRASIA",
+                "value": 0.0,
+                "matched": "sum(sales.service_charges, period=2026-02-22) = 0.0",
+                "diff": 0.0
+              },
+              {
+                "member_path": "2026-02-23.AIRASIA",
+                "value": 0.0,
+                "matched": "sum(sales.service_charges, period=2026-02-23) = 0.0",
+                "diff": 0.0
+              },
+              {
+                "member_path": "2026-02-24.AIRASIA",
+                "value": 0.0,
+                "matched": "sum(sales.service_charges, period=2026-02-24) = 0.0",
+                "diff": 0.0
+              },
+              {
+                "member_path": "2026-02-25.AIRASIA",
+                "value": 0.0,
+                "matched": "sum(sales.service_charges, period=2026-02-25) = 0.0",
+                "diff": 0.0
+              },
+              {
+                "member_path": "2026-02-26.AIRASIA",
+                "value": 0.0,
+                "matched": "sum(sales.service_charges, period=2026-02-26) = 0.0",
+                "diff": 0.0
+              },
+              {
+                "member_path": "2026-02-27.AIRASIA",
+                "value": 0.0,
+                "matched": "sum(sales.service_charges, period=2026-02-27) = 0.0",
+                "diff": 0.0
+              },
+              {
+                "member_path": "2026-02-28.AIRASIA",
+                "value": 0.0,
+                "matched": "sum(sales.service_charges, period=2026-02-28) = 0.0",
+                "diff": 0.0
+              }
+            ],
+            "status": "proposed"
+          }
+        }
+      },
+      "status": "open",
+      "created_by": "local",
+      "created_at": "2026-07-13T09:11:29.057226+00:00",
+      "exported_at": "2026-07-13T09:11:54.053332+00:00"
+    }
+  ]
+}

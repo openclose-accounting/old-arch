@@ -6,7 +6,10 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 
+from . import bugs as bugs_module
+from . import journey as journey_module
 from . import joins, recon
+from .findings import read_or_regenerate_findings, write_findings
 from .resolve import find_cases_root, freshness_token, list_cases
 from .status_split import read_or_regenerate_status_split, write_status_split
 
@@ -96,12 +99,21 @@ def get_case_summary(case_id: str):
 
 @app.post("/cases/{case_id}/refresh")
 def post_refresh(case_id: str):
-    """Regenerates client/status/* unconditionally (unlike GET /status-split's
-    stale-check). client/audit/* regeneration lands in Phase ⑦ once
-    findings.py exists."""
+    """Regenerates client/status/* AND client/audit/* unconditionally (unlike
+    the GET endpoints' stale-check)."""
     case_dir = _case_dir(case_id)
     split = write_status_split(case_dir)
-    return {**split, "token": freshness_token(case_dir)}
+    findings = write_findings(case_dir)
+    return {**split, "findings_summary": findings["summary"], "token": freshness_token(case_dir)}
+
+
+@app.get("/cases/{case_id}/findings")
+def get_findings(case_id: str):
+    """Auto-regenerates when the recorded freshness token is stale, else
+    serves straight off disk — same safety net as GET /status-split."""
+    case_dir = _case_dir(case_id)
+    result = read_or_regenerate_findings(case_dir)
+    return {**result, "token": freshness_token(case_dir)}
 
 
 @app.get("/cases/{case_id}/recon/summary")
@@ -157,3 +169,56 @@ def get_recon_planner_session(case_id: str):
     if detail is None:
         raise HTTPException(status_code=404, detail="no planner session recorded for this case")
     return detail
+
+
+@app.get("/cases/{case_id}/bugs")
+def get_bugs(case_id: str):
+    case_dir = _case_dir(case_id)
+    return {**bugs_module.read_bugs(case_dir), "categories": list(bugs_module.CATEGORIES)}
+
+
+@app.post("/cases/{case_id}/bugs", status_code=201)
+def post_bug(case_id: str, payload: dict):
+    case_dir = _case_dir(case_id)
+    try:
+        bug = bugs_module.create_bug(
+            case_dir,
+            refs=payload.get("refs") or {},
+            category=payload.get("category", ""),
+            title=payload.get("title", ""),
+            description=payload.get("description", ""),
+            created_by=payload.get("created_by", "local"),
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    return bug
+
+
+@app.patch("/cases/{case_id}/bugs/{bug_id}")
+def patch_bug(case_id: str, bug_id: str, payload: dict):
+    case_dir = _case_dir(case_id)
+    try:
+        bug = bugs_module.update_bug(case_dir, bug_id, payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    if bug is None:
+        raise HTTPException(status_code=404, detail=f"no such bug: {bug_id!r}")
+    return bug
+
+
+@app.post("/cases/{case_id}/bugs/export")
+def post_bugs_export(case_id: str, payload: dict | None = None):
+    case_dir = _case_dir(case_id)
+    try:
+        return bugs_module.export_markdown(case_dir, (payload or {}).get("bug_ids"))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@app.get("/cases/{case_id}/transactions/{txn_id}")
+def get_transaction_journey(case_id: str, txn_id: str):
+    case_dir = _case_dir(case_id)
+    result = journey_module.build_journey(case_dir, txn_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail=f"no such transaction: {txn_id!r}")
+    return {**result, "token": freshness_token(case_dir)}

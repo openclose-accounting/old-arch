@@ -80,12 +80,14 @@ def _build_exception_join(case_dir: Path) -> dict:
         for eid in touched:
             session_for_exception[eid] = session_id
 
+    fact_map = build_fact_map(case_dir)
     rows = []
     for exc in exceptions:
         outcome = outcomes.get(exc["exception_id"], {})
         session_id = session_for_exception.get(exc["exception_id"])
         session_report = sessions.get(session_id) if session_id else None
         cluster = clusters.get(exc.get("cluster_id"))
+        isolated_to = exc.get("isolated_to", {})
         rows.append(
             {
                 **exc,
@@ -97,6 +99,9 @@ def _build_exception_join(case_dir: Path) -> dict:
                 "cluster_signature": cluster.get("shared_signature") if cluster else None,
                 "session_id": session_id,
                 "session_status": session_report.get("status") if session_report else None,
+                "session_turns": session_report.get("turns") if session_report else None,
+                "lhs_facts": _resolve_ids(fact_map, isolated_to.get("lhs_ids", [])),
+                "rhs_facts": _resolve_ids(fact_map, isolated_to.get("rhs_ids", [])),
             }
         )
     return {"exceptions": rows, "current_session_ids": sorted(sessions.keys())}

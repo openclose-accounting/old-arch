@@ -16,18 +16,19 @@ Upstream producers: [`p3`](../p3-categorization/p3-task.md),
 [`p4`](../p4-reconciliation/p4-task.md) — real output for both cases is
 committed and is the dev fixture; no mock data anywhere in this build.
 
-**Status (2026-07-13): Phases ⓪ + ① + ② + ③ + ④ built and ship-checked.**
-`backend/client-api/` (resolve/joins/status_split/recon/registry/api, 63
-tests green against chua, mike, and a synthesized no-p4 case) and the
-`frontend/` app (case picker, tabbed case layout, Case Summary + Recon
-Summary, freshness banner + refresh, full Categorization tab, full
-Reconciliation tab's summary/board/detail — all filter state in the URL)
-exist end-to-end. Phase ④ added Join 3 (`clientapi/recon.py`: tie_plan ⋈
-tie_results, exceptions ⋈ outcome_maps ⋈ clusters ⋈ current `6_runs/`
-sessions) and its 7 endpoints, plus Recon Summary / Tie Board / Tie Detail.
-Exceptions & Client Questions board and Coverage Board (their backend
-endpoints already exist) are Phase ⑥; Transaction Journey (referenced by
-several stubbed links in ③ and ④) is Phase ⑤. Phases ⑤⑥⑦⑧⑨ not started.
+**Status (2026-07-13): Phases ⓪–⑧ all built and ship-checked; ⑨ remains
+deferred per the scope fence.** `backend/client-api/` (resolve/joins/
+status_split/recon/journey/findings/findings_p3/findings_p4/bugs/registry/
+api — 92 tests green against chua, mike, and a synthesized no-p4 case) and
+the `frontend/` app exist end-to-end: case picker, tabbed shell with
+findings badge/panel, Case Summary + Recon Summary, full Categorization
+tab, full Reconciliation tab (summary/board/detail + Exceptions & Client
+Questions + Coverage), Transaction Journey overlay + full-page fallback
+route, Bug Board with snapshot-frozen tickets and markdown export, and the
+findings feed (`client/audit/*`, 17 kinds, `python -m client_audit
+cases/<id>` CLI + Refresh wiring + auto-regen-on-stale GET). Goal-3
+acceptance ran: a cold agent session verified every finding kind from
+`for_agent.read` alone (two description gaps it caught are fixed).
 Stack decision settled (2026-07-13): Next.js (App Router) + React + shadcn/ui
 + Tailwind; FastAPI read layer at `backend/client-api/`.
 
@@ -263,74 +264,167 @@ cross-file ties, empty tie plan) — plus at least one absent-artifact state
       Backend: 63 pytest tests green (24 new). `tsc --noEmit` and
       `next build` both clean.
 
-## ⑤ Transaction Journey (the drill-down terminus)
+## ⑤ Transaction Journey (the drill-down terminus) ✅
 
-- [ ] **Join 4 (reverse indexes)**: txn → ties / exceptions / edges /
-      pattern; built per case load, memoized on token.
-- [ ] `journey.py` + `GET /cases/{id}/transactions/{txn_id}`: stage cards
+- [x] **Join 4 (reverse indexes)**: txn → ties / exceptions / edges /
+      pattern; built per case load, memoized on token. New module
+      `clientapi/journey.py`; pattern lookup didn't need a new index (join2
+      records already carry `pattern_id`, so it's a plain join1 lookup) —
+      only ties/exceptions/graph-edges needed real reverse scans. `resolve.py`
+      extended with `p2a2_identity`/`p2a2_dims`/`p2a2_value` fallbacks (keyed
+      directly by `transaction_id`, unlike p1) and `resolve_p1_result`
+      (provenance lookup: p1 predates transaction_ids, so its file is found
+      by source_file_name → `p1/r_<stem>/3_result.json`, then matched by
+      source_tab + source_cell inside it).
+- [x] `journey.py` + `GET /cases/{id}/transactions/{txn_id}`: stage cards
       per the shared spec's source table (p1 by provenance, p2a2 numbered
       files by id, p3 via pattern, p4 via join 4 + record map), edit_log
-      verbatim as spine; absent stages collapse.
-- [ ] Slide-over via intercepting route `@overlay/(.)txn/[txnId]` +
-      full-page fallback route; **every id rendered anywhere becomes a
-      link** (`<TxnLink>`/`<PatternLink>`/`<TieLink>`/`<ExceptionLink>`
-      components — the click-through invariant).
-- [ ] Ship-check: `1d53e6f1` reproduces the shared-spec walkthrough
-      (extraction → dims → e04547c2 → cash_on_hand.receipts by C-3 →
-      T-CAS-004 → x-001 → R-1 flag → client question) in one panel; a
-      boring assigned leaf shows a short clean journey; deep-link URL
-      cold-loads.
+      verbatim as spine; absent stages collapse (no p1 match, no hint/
+      suggestion, no ties/exceptions all render nothing rather than empty
+      boxes).
+- [x] Slide-over via `?txn=` query param (not the intercepting-route
+      `@overlay/(.)txn/[txnId]` originally sketched) + a full-page fallback
+      route at `/case/[id]/txn/[txnId]`. Deviation rationale: Phase ③/④
+      already established query-param overlays for Pattern/Tie Detail
+      (deep-linkable, cold-loadable, no shadcn Sheet dependency) and the
+      Journey needs to open **from any tab**, not one route subtree — a
+      param read once in `case/[id]/page.tsx` works uniformly across tabs
+      where a route-scoped intercept would need duplicating per tab.
+      **Every id rendered anywhere becomes a link**: `<TxnLink>` (real, this
+      phase — replaces the phase-③/④ stub tooltips in Pattern Detail's leaf
+      table, Screen 2c's cell inspector, and Tie Detail's value popovers),
+      `<PatternLink>` (p3, unchanged) + `<JourneyPatternLink>`/`<TieLink>`
+      (tab-switching variants for links originating from the Journey
+      overlay, which can be open on top of either tab), `<ExceptionLink>`
+      (wired to `?exception=`, consumed once Phase ⑥'s Exceptions board
+      reads it — not a stub, just pointing at a screen that doesn't render
+      yet).
+- [x] Ship-check: `1d53e6f1` reproduces the shared-spec walkthrough live in
+      browser — extraction → dims → pattern `e04547c2` →
+      `cash_on_hand.receipts` by `agent:C-3` → tie `T-CAS-004` (rhs,
+      confirmed) → exception `x-001` → `agent:R-1` flag → client question,
+      all in one panel (real data is richer than the doc's simplified
+      narrative: this fact is actually proposed against 3 cash_custody
+      ties, not 1 — the journey correctly shows all of them). A boring
+      clean `stats.trans_count` leaf shows a short journey with no
+      ties/exceptions/hint sections. The `?txn=` deep link cold-loads on
+      any tab; the `/txn/[txnId]` full-page fallback route cold-loads
+      standalone. Backend: 70 pytest tests green (7 new). `tsc --noEmit`
+      and `next build` both clean.
 
-## ⑥ p4 exceptions + coverage + cross-tab loop
+## ⑥ p4 exceptions + coverage + cross-tab loop ✅
 
-- [ ] **Exceptions & Client Questions board**: composed plain-language
-      "what" line (never raw dict-repr), detector hits, Sub-R outcome +
-      evidence, session health chip (`force_flagged` warning), pinned
-      client-questions list with `[copy all]`; links to journey / tie /
-      session / bug.
-- [ ] **Coverage Board**: unmatched measures (with the "same measure exists
-      in N files" escalation note), unplaced aggregates per file, unusable
-      facts by reason, out-of-period; **unusable p3_flag rows deep-link to
-      the Categorization tab pre-filtered to that flag_type** — the
-      p4→p3 loop.
-- [ ] Ship-check: chua's 562-conflict row lands on Pattern Board filtered to
-      conflict; x-001's question renders prettified.
+- [x] **Exceptions & Client Questions board**: composed plain-language
+      "what" line (never raw dict-repr — `lib/p4.ts`'s `whatHappened()`
+      composes it from resolved lhs/rhs facts + prettified dims, a genuinely
+      new client-side computation, unlike `flag_description`/
+      `client_question` which stay verbatim per the voice-separation rule),
+      detector hits, Sub-R outcome + evidence, session health chip
+      (`force_flagged` renders with a ⚠), pinned client-questions list with
+      a working `[copy all]` (clipboard, live-tested), links to journey /
+      tie / session (generalized `TranscriptLink` to take a `kind: "session"`
+      variant hitting `/recon/sessions/{r_id}`, same component the planner
+      transcript already used) / bug (disabled stub, phase ⑧). Backend
+      addition: `recon.build_exception_join` now also resolves each
+      exception's `isolated_to` ids into fact records (`lhs_facts`/
+      `rhs_facts` — mirrors Tie Detail's `lhs_ids`/`rhs_ids` resolution) and
+      carries `session_turns`, both needed for the composed line and the
+      Sub-R outcome chip.
+- [x] **Coverage Board**: unmatched measures with the "same measure exists
+      in N files" escalation note (`measureFileCounts()` in `lib/p4.ts`),
+      unplaced aggregates per file, unusable facts by reason, out-of-period
+      + insufficient-ties count linking to the Tie Board filtered to
+      `insufficient`; **unusable p3_flag rows deep-link to the
+      Categorization tab pre-filtered to that flag_type** — added
+      `flag_type` as a (UI-invisible, link-only) filter in
+      `lib/p3.ts`'s `applyPatternFilters`, reachable only via this
+      cross-tab link, not a Pattern Board control of its own.
+- [x] Ship-check: chua's 562-conflict row verified live — clicking
+      "→ Categorization filtered to conflict" lands on Pattern Board
+      showing exactly 16 rows summing to 562 leaves (confirmed against a
+      hand-`jq`-equivalent count); x-001's question renders prettified
+      (`2026-02-01/PAV`, never the `{'period': ...}` dict-repr) in the
+      composed "what" line, while the LLM-authored `client_question` field
+      right below it still shows the dict-repr verbatim on purpose — the
+      two lines sit side by side specifically to make that contrast
+      visible, and the leak in the LLM text is exactly what phase ⑦'s
+      `unpolished_client_question` finding will flag. Backend: 70 pytest
+      tests green (1 new assertion on the resolved-facts addition).
+      `tsc --noEmit` and `next build` both clean.
 
 ## ⑦ Findings generator + Refresh completion (goal 3)
 
-- [ ] Shared schema module (`findings.py`): deterministic
+- [x] Shared schema module (`findings.py`): deterministic
       `finding_id = <phase>:<kind>:<primary ref>`, severity enum, refs,
-      `for_agent.read` paths, template `suggested_action`s; merge + write
+      `for_agent.read` paths (published repo-relative, `cases/<id>/…`, per
+      the shared spec's worked example; `generated_at` derived from the
+      newest source mtime, not wallclock, to keep runs byte-identical),
+      template `suggested_action`s; merge + write
       `client/audit/{findings,p3_findings,p4_findings,summary}.json`.
-- [ ] `findings_p3.py`: the 6 kinds per p3-spec §Findings feed. Test
-      against chua snapshot expectations (61 flagged_pattern, Sales-Summary
-      low_file_assignment, ≥1 vacuous_suggestion, review_incomplete).
-- [ ] `findings_p4.py`: the 13 kinds per p4-spec §Findings feed. Test:
-      3 rejected_tie, 4 empty_derivation_graph, 11 unmatched_measure,
+- [x] `findings_p3.py`: the 6 kinds per p3-spec §Findings feed. Tested
+      against chua: 61 flagged_pattern, Sales-Summary among 3
+      low_file_assignment, 11 vacuous_suggestion (data drifted from the
+      spec's "1 known" snapshot — all 11 verified genuinely 0==0),
+      review_incomplete. `review_incomplete.for_agent.read` points at the
+      file the join actually resolves (`p4/7_` wins over `p3/6_`).
+- [x] `findings_p4.py`: the 13 kinds per p4-spec §Findings feed. Tested:
+      3 rejected_tie, 4 empty_derivation_graph (incl. the completely-empty
+      Sales-Payment-Analysis graph — spec's "4/4 files" column wins over
+      its ">0 unplaced" prose), 11 unmatched_measure,
       1 needs_human_exception, 1 unpolished_client_question,
-      11 stale_run_dirs, low_reconcilable_share fires at 15.8%.
-- [ ] Determinism + lifecycle tests: two runs byte-identical; fixing a
-      source condition makes its finding disappear.
-- [ ] `python -m client_audit cases/<id>` CLI; wire into
-      `POST /cases/{id}/refresh`; `GET /cases/{id}/findings` with
-      auto-regen-on-stale; findings badge/panel in the shell (counts by
-      phase × severity, rows link to the owning screen).
-- [ ] Ship-check: point a Claude Code session at chua's `findings.json`
-      cold — confirm every finding is actionable from `for_agent.read`
-      alone (the goal-3 acceptance test).
+      11 stale_run_dirs, low_reconcilable_share fires at 15.8%,
+      unplaced_aggregates totals 210 across 3 files. Degrades to zero p4
+      findings when p4 never ran.
+- [x] Determinism + lifecycle tests: two runs byte-identical; fixing
+      review_complete in the resolved artifact makes its finding disappear
+      (12 tests in test_findings.py; 84 backend tests total).
+- [x] `python -m client_audit cases/<id>` CLI (root-level shim →
+      `clientapi.findings.main`, same sys.path convention as run.py); wired
+      into `POST /cases/{id}/refresh` (returns `findings_summary`);
+      `GET /cases/{id}/findings` with auto-regen-on-stale; findings badge
+      (total + high count, every tab) + slide-over panel in the shell
+      (counts by phase × severity, rows link to the owning screen and close
+      the panel on follow).
+- [x] Ship-check: pointed a cold read-only agent session at chua's
+      `findings.json` — it verified one finding of each of the 17 kinds
+      against the `for_agent.read` files alone. 15/17 passed on the first
+      run; the two failures were both description gaps, now fixed:
+      `skipped_pattern` (a skip is `measure: null` + `flag_type: null` —
+      no explicit marker exists, so the description now says so) and
+      `low_file_assignment` (assigned% is a record-level count over
+      case_all_transactions, so the read path now points there instead of
+      `4_pattern_decisions.json`, with the definition spelled out). All 157
+      read paths across the 134 findings verified to exist on disk.
+      Findings badge click-through verified live (rejected_tie row → tie
+      link → Reconciliation tab with T-CAS-003 detail open, panel closed).
 
 ## ⑧ Bug Board + export
 
-- [ ] `bugs.py` CRUD: `client/bugs.json`, **`refs` object**
+- [x] `bugs.py` CRUD: `client/bugs.json`, **`refs` object**
       (`pattern_id | tie_id | exception_id`) per the generalization note,
-      server-side snapshot frozen at flag time, closed category enum
-      (p3 set + p4 additions).
-- [ ] `[ 🐛 flag as bug ]` on Pattern Detail, Tie Detail, and exception rows
-      (dialog: category + title + description; snapshot automatic).
-- [ ] Bug Board tab (filter status/category) + export: markdown checklist →
-      response **and** persisted `client/exports/<timestamp>-bugs.md`.
-- [ ] Ship-check: file a bug on T-COM-001 and one on a p3 pattern; rerun-
-      proofing — snapshot still renders after touching pipeline files.
+      server-side snapshot frozen at flag time (the board-row join copy,
+      not the full drill-down), closed category enum — p3 set +
+      `wrong_pairing | catalogue_gap | extraction_gap` (p4's failure
+      taxonomy: CBSB-as-LHS, missing tie_type, empty graphs). Routes:
+      GET/POST `/bugs`, PATCH `/bugs/{id}` (status/title/description/
+      category only — refs and snapshot immutable), POST `/bugs/export`.
+      8 new tests (92 total).
+- [x] `[ 🐛 flag as bug ]` on Pattern Detail, Tie Detail, and exception rows
+      (inline dialog: category + title + description; snapshot automatic;
+      default category context-aware — wrong_pairing on ties,
+      bad_suggestion when a §5 suggestion exists).
+- [x] Bug Board tab (URL-driven status/category filters, checkbox
+      selection) + export: markdown checklist → response **and** persisted
+      `client/exports/<timestamp>-bugs.md`, `exported_at` stamped.
+- [x] Ship-check: filed bug-1 on T-COM-001 (wrong_pairing, snapshot froze
+      status=rejected + the CBSB ⇄ Sales-Summary pairing) and bug-2 on
+      pattern 5b80cc4d (bad_suggestion, snapshot froze `{period}.AIRASIA`,
+      28 leaves) through the real dialogs in Chrome; exported both to
+      `client/exports/20260713-091154-bugs.md` (checklist matches the p3
+      spec's example shape); rerun-proofing — touched
+      `4_tie_results.json` + `4_pattern_decisions.json`, snapshots still
+      render frozen content on reload. The two tickets are kept: both are
+      genuine, spec-cited pipeline bugs.
 
 ## ⑨ Review actions — DEFERRED (do not build until scope unlocks)
 

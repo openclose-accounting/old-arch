@@ -279,6 +279,9 @@ export interface ExceptionRow {
   cluster_signature: string | null;
   session_id: string | null;
   session_status: string | null;
+  session_turns: number | null;
+  lhs_facts: ResolvedFact[];
+  rhs_facts: ResolvedFact[];
 }
 
 export interface ExceptionsResponse {
@@ -323,4 +326,154 @@ export interface SessionDetail {
   report: Record<string, unknown> | null;
   transcript: unknown[] | null;
   dispatch: Record<string, unknown> | null;
+}
+
+// --- Phase ⑤: Transaction Journey (Join 4) ---
+
+export interface P1CellHit {
+  label: string;
+  row_key: string | null;
+  value: number | null;
+  value_formatted: string | null;
+}
+
+export interface P1Stage {
+  ref: string;
+  cell: P1CellHit | null;
+}
+
+export interface P2a2RecordStage {
+  transaction_id: string;
+  source_file_name: string;
+  source_tab: string;
+  source_infile_path: string;
+  dims?: Record<string, string | null>;
+  dim_segment_index?: number;
+  dim_flags?: string[];
+  value?: number;
+  value_formatted?: string | null;
+  source_cell?: string | null;
+}
+
+export interface GraphHit {
+  role: "parent" | "child";
+  source_file_name: string;
+  children?: string[];
+  parent?: string;
+  op: string;
+}
+
+export interface JourneyTieHit {
+  tie_id: string;
+  side: "lhs" | "rhs";
+  tie_type: TieType;
+  status: TieStatus | null;
+  checked: number;
+  matched: number;
+}
+
+export interface JourneyExceptionHit extends ExceptionRow {
+  side: "lhs" | "rhs";
+}
+
+export interface Journey {
+  transaction_id: string;
+  current: TransactionRecord;
+  pattern: PatternRow | null;
+  p1: P1Stage | null;
+  p2a2_identity: P2a2RecordStage | null;
+  p2a2_dims: P2a2RecordStage | null;
+  p2a2_value: P2a2RecordStage | null;
+  graph_hits: GraphHit[];
+  graph_summary: { edge_count: number } | null;
+  ties: JourneyTieHit[];
+  exceptions: JourneyExceptionHit[];
+  token: Token;
+}
+
+// --- Phase ⑦: findings feed (audit-ui-shared.md §Findings Feed) ---
+
+export type FindingSeverity = "high" | "medium" | "info";
+export type FindingPhase = "p3" | "p4";
+
+export interface Finding {
+  finding_id: string;
+  phase: FindingPhase;
+  kind: string;
+  severity: FindingSeverity;
+  title: string;
+  description: string;
+  refs: {
+    files: string[];
+    pattern_ids: string[];
+    tie_ids: string[];
+    transaction_ids: string[];
+  };
+  for_agent: {
+    read: string[];
+    suspect_code: string[];
+  };
+  suggested_action: string;
+}
+
+export interface FindingsSummary {
+  counts: Record<FindingPhase, Record<FindingSeverity, number>>;
+  total: number;
+  generated_at: string | null;
+  source_mtimes: Token;
+}
+
+export interface FindingsResponse {
+  summary: FindingsSummary;
+  p3_findings: Finding[];
+  p4_findings: Finding[];
+  findings: Finding[];
+  token: Token;
+}
+
+// --- Phase ⑧: Bug Board (p3 spec §Bug Board, refs generalized) ---
+
+export type BugCategory =
+  | "wrong_measure"
+  | "missing_registry_measure"
+  | "bad_hint"
+  | "bad_suggestion"
+  | "structural"
+  | "wrong_pairing"
+  | "catalogue_gap"
+  | "extraction_gap"
+  | "other";
+
+export type BugStatus = "open" | "closed";
+
+export interface BugRefs {
+  pattern_id?: string;
+  tie_id?: string;
+  exception_id?: string;
+}
+
+export interface Bug {
+  bug_id: string;
+  refs: BugRefs;
+  category: BugCategory;
+  title: string;
+  description: string;
+  // frozen board-row copies keyed by ref kind, plus taken_at
+  snapshot: Record<string, unknown>;
+  status: BugStatus;
+  created_by: string;
+  created_at: string;
+  exported_at: string | null;
+}
+
+export interface BugsResponse {
+  case_id: string;
+  bugs: Bug[];
+  categories: BugCategory[];
+}
+
+export interface BugExportResponse {
+  markdown: string;
+  path: string;
+  bug_ids: string[];
 }

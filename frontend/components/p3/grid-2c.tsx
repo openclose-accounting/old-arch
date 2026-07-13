@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { TxnLink } from "@/components/journey/txn-link";
 import { apiFetch } from "@/lib/api";
 import type { PatternDetail, PatternRow, TransactionRecord } from "@/lib/types";
 import { hrefClosingGrid, hrefOpeningPattern, type QueryParams } from "@/lib/url";
@@ -207,12 +208,9 @@ export function Grid2c({
             <Link href={hrefOpeningPattern(params, selectedCell.pattern.pattern_id)} className="underline">
               open full pattern detail →
             </Link>
-            <span
-              className="cursor-not-allowed text-muted-foreground"
-              title={`transaction journey — lands in phase ⑤ (${selectedCell.leaf.transaction_id})`}
-            >
+            <TxnLink txnId={selectedCell.leaf.transaction_id} params={params} className="underline">
               transaction journey →
-            </span>
+            </TxnLink>
           </div>
         </div>
       )}

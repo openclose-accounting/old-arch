@@ -1,18 +1,28 @@
+import { BugBoard } from "@/components/bugs/bug-board";
 import { CaseSummary } from "@/components/case-summary";
-import { EmptyState } from "@/components/empty-state";
+import { JourneyPanel } from "@/components/journey/journey-panel";
 import { Grid2c } from "@/components/p3/grid-2c";
 import { MeasureBoard } from "@/components/p3/measure-board";
 import { PatternBoard } from "@/components/p3/pattern-board";
 import { PatternDetail } from "@/components/p3/pattern-detail";
+import { CoverageBoard } from "@/components/p4/coverage-board";
+import { ExceptionsBoard } from "@/components/p4/exceptions-board";
 import { ReconSummary } from "@/components/p4/recon-summary";
 import { TieBoard } from "@/components/p4/tie-board";
 import { TieDetail } from "@/components/p4/tie-detail";
+import { FindingsBadge } from "@/components/shell/findings-badge";
+import { FindingsPanel } from "@/components/shell/findings-panel";
 import { TabNav } from "@/components/shell/tab-nav";
 import { apiFetch } from "@/lib/api";
 import { applyPatternFilters, siblingGroupFor } from "@/lib/p3";
 import { applyTieFilters } from "@/lib/p4";
 import type {
+  BugsResponse,
   CaseSummary as CaseSummaryData,
+  CoverageResponse,
+  ExceptionsResponse,
+  FindingsResponse,
+  Journey,
   MeasuresResponse,
   PatternDetail as PatternDetailData,
   PatternsResponse,
@@ -35,6 +45,21 @@ export default async function CasePage({
   const tab = sp.tab ?? "overview";
 
   const summary = await apiFetch<CaseSummaryData>(`/cases/${id}/case-summary`);
+
+  // cheap when fresh (served straight off disk), and the badge shows on
+  // every tab
+  const findings = await apiFetch<FindingsResponse>(`/cases/${id}/findings`);
+
+  // reachable from any tab, not tab-scoped (audit-ui-shared.md §Transaction
+  // Journey: "not a tab — a slide-over panel reachable from any transaction_id")
+  let journey: Journey | null = null;
+  if (sp.txn) {
+    try {
+      journey = await apiFetch<Journey>(`/cases/${id}/transactions/${sp.txn}`);
+    } catch {
+      journey = null;
+    }
+  }
 
   let reconSummary: ReconSummaryData | null = null;
   if (tab === "overview" || tab === "reconciliation") {
@@ -59,6 +84,9 @@ export default async function CasePage({
       }
     }
 
+    const { exceptions } = await apiFetch<ExceptionsResponse>(`/cases/${id}/recon/exceptions`);
+    const coverage = await apiFetch<CoverageResponse>(`/cases/${id}/recon/coverage`);
+
     reconciliationContent = (
       <>
         <TieBoard
@@ -68,6 +96,8 @@ export default async function CasePage({
           files={files}
           params={sp}
         />
+        <ExceptionsBoard caseId={id} exceptions={exceptions} params={sp} />
+        <CoverageBoard coverage={coverage} params={sp} />
         {tieDetail && <TieDetail caseId={id} detail={tieDetail} params={sp} />}
       </>
     );
@@ -121,14 +151,18 @@ export default async function CasePage({
             params={sp}
           />
         )}
-        {detail && <PatternDetail detail={detail} params={sp} />}
+        {detail && <PatternDetail caseId={id} detail={detail} params={sp} />}
       </>
     );
   }
 
   return (
     <div>
-      <TabNav activeTab={tab} params={sp} />
+      <TabNav
+        activeTab={tab}
+        params={sp}
+        right={<FindingsBadge summary={findings.summary} params={sp} />}
+      />
       <div className="space-y-4 p-4">
         {tab === "overview" && (
           <>
@@ -148,8 +182,16 @@ export default async function CasePage({
             {reconciliationContent}
           </>
         )}
-        {tab === "bugs" && <EmptyState message="No bugs yet — Bug Board lands in Phase ⑧." />}
+        {tab === "bugs" && (
+          <BugBoard
+            caseId={id}
+            bugsResponse={await apiFetch<BugsResponse>(`/cases/${id}/bugs`)}
+            params={sp}
+          />
+        )}
       </div>
+      {journey && <JourneyPanel journey={journey} params={sp} />}
+      {sp.findings && <FindingsPanel findings={findings} params={sp} />}
     </div>
   );
 }

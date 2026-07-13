@@ -27,6 +27,9 @@ _FALLBACKS: dict[str, tuple[str, ...]] = {
     "exceptions": ("p4/5_exceptions.json",),
     "outcome_maps": ("p4/6_outcome_maps.json",),
     "recon_report": ("p4/7_recon_report.json",),
+    "p2a2_identity": ("p2a2/1_records.json",),
+    "p2a2_dims": ("p2a2/2_records_dims.json",),
+    "p2a2_value": ("p2a2/3_records_values.json",),
 }
 
 # Artifacts read by Join 1 (patterns) + Join 2 (record map).
@@ -49,7 +52,17 @@ _JOIN_3_ARTIFACTS = (
     "recon_report",
 )
 
-_FRESHNESS_ARTIFACTS = _JOIN_1_2_ARTIFACTS + _JOIN_3_ARTIFACTS
+# Artifacts Join 4 (the journey's reverse indexes) reads beyond 1-3's own —
+# p2a2's per-record files, used only for the journey's identity/dims/value
+# stage cards (join2 already has final-state dims/value; these are the
+# earlier-stage snapshots the journey shows to prove *when* they landed).
+_JOIN_4_ARTIFACTS = (
+    "p2a2_identity",
+    "p2a2_dims",
+    "p2a2_value",
+)
+
+_FRESHNESS_ARTIFACTS = _JOIN_1_2_ARTIFACTS + _JOIN_3_ARTIFACTS + _JOIN_4_ARTIFACTS
 
 
 def find_cases_root(start: Path | None = None) -> Path:
@@ -87,6 +100,16 @@ def resolve_graphs(case_dir: Path) -> list[Path]:
     if not p4.is_dir():
         return []
     return sorted(p4.glob("2_derivation_graph_*.json"))
+
+
+def resolve_p1_result(case_dir: Path, source_file_name: str) -> Path | None:
+    """`p1/r_<file-stem>/3_result.json` — p1 predates transaction_ids, so the
+    journey looks this up by provenance (source_file_name), not by id, then
+    matches source_tab + source_cell within it (audit-ui-shared.md's source
+    table)."""
+    stem = source_file_name.rsplit(".", 1)[0]
+    path = case_dir / "p1" / f"r_{stem}" / "3_result.json"
+    return path if path.exists() else None
 
 
 def resolve_planner_run(case_dir: Path) -> Path | None:

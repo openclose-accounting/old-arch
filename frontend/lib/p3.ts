@@ -27,6 +27,12 @@ export function applyPatternFilters(patterns: PatternRow[], params: QueryParams)
   const statuses = (params.status ?? "").split(",").filter(Boolean);
   if (statuses.length > 0) rows = rows.filter((r) => statuses.includes(r.bucket));
 
+  // not a Pattern Board UI control — only reachable via the Coverage
+  // Board's p4→p3 cross-tab deep link (p4-spec §Screen R4: "unusable
+  // p3_flag rows deep-link to the Categorization tab pre-filtered to that
+  // flag_type")
+  if (params.flag_type) rows = rows.filter((r) => r.flag_type === params.flag_type);
+
   if (params.hinted === "yes") rows = rows.filter((r) => r.hinted);
   if (params.hinted === "no") rows = rows.filter((r) => !r.hinted);
 

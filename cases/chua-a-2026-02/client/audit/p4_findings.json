@@ -1,0 +1,1049 @@
+[
+  {
+    "finding_id": "p4:empty_derivation_graph:chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+    "phase": "p4",
+    "kind": "empty_derivation_graph",
+    "severity": "high",
+    "title": "Derivation graph has zero edges: chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+    "description": "0 edges, 83 unplaced aggregate candidates.",
+    "refs": {
+      "files": [
+        "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx"
+      ],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/2_derivation_graph_chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx.json",
+        "cases/chua-a-2026-02/p2a2/5_formula_edges.json"
+      ],
+      "suspect_code": [
+        "backend/p2a2-case-prep (\u00a73 formula extraction)",
+        "backend/p4-reconciliation (\u00a72 heuristic pass)"
+      ]
+    },
+    "suggested_action": "Determine whether the source .xlsx genuinely has no formulas or whether p2a2 \u00a73 failed to extract them; if genuine, the \u00a72 heuristic pass needs a label/adjacency rule for this sheet shape."
+  },
+  {
+    "finding_id": "p4:empty_derivation_graph:chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "phase": "p4",
+    "kind": "empty_derivation_graph",
+    "severity": "high",
+    "title": "Derivation graph has zero edges: chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "description": "0 edges, 126 unplaced aggregate candidates.",
+    "refs": {
+      "files": [
+        "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx"
+      ],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/2_derivation_graph_chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx.json",
+        "cases/chua-a-2026-02/p2a2/5_formula_edges.json"
+      ],
+      "suspect_code": [
+        "backend/p2a2-case-prep (\u00a73 formula extraction)",
+        "backend/p4-reconciliation (\u00a72 heuristic pass)"
+      ]
+    },
+    "suggested_action": "Determine whether the source .xlsx genuinely has no formulas or whether p2a2 \u00a73 failed to extract them; if genuine, the \u00a72 heuristic pass needs a label/adjacency rule for this sheet shape."
+  },
+  {
+    "finding_id": "p4:empty_derivation_graph:chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+    "phase": "p4",
+    "kind": "empty_derivation_graph",
+    "severity": "high",
+    "title": "Derivation graph has zero edges: chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+    "description": "0 edges and 0 candidates \u2014 the graph is completely empty; candidate detection itself found nothing in this sheet.",
+    "refs": {
+      "files": [
+        "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
+      ],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/2_derivation_graph_chua-a-Sales-Payment-Analysis-Feb'26.xlsx.json",
+        "cases/chua-a-2026-02/p2a2/5_formula_edges.json"
+      ],
+      "suspect_code": [
+        "backend/p2a2-case-prep (\u00a73 formula extraction)",
+        "backend/p4-reconciliation (\u00a72 heuristic pass)"
+      ]
+    },
+    "suggested_action": "Determine whether the source .xlsx genuinely has no formulas or whether p2a2 \u00a73 failed to extract them; if genuine, the \u00a72 heuristic pass needs a label/adjacency rule for this sheet shape."
+  },
+  {
+    "finding_id": "p4:empty_derivation_graph:chua-a-Sales-Summary-Feb'26.xlsx",
+    "phase": "p4",
+    "kind": "empty_derivation_graph",
+    "severity": "high",
+    "title": "Derivation graph has zero edges: chua-a-Sales-Summary-Feb'26.xlsx",
+    "description": "0 edges, 1 unplaced aggregate candidates.",
+    "refs": {
+      "files": [
+        "chua-a-Sales-Summary-Feb'26.xlsx"
+      ],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/2_derivation_graph_chua-a-Sales-Summary-Feb'26.xlsx.json",
+        "cases/chua-a-2026-02/p2a2/5_formula_edges.json"
+      ],
+      "suspect_code": [
+        "backend/p2a2-case-prep (\u00a73 formula extraction)",
+        "backend/p4-reconciliation (\u00a72 heuristic pass)"
+      ]
+    },
+    "suggested_action": "Determine whether the source .xlsx genuinely has no formulas or whether p2a2 \u00a73 failed to extract them; if genuine, the \u00a72 heuristic pass needs a label/adjacency rule for this sheet shape."
+  },
+  {
+    "finding_id": "p4:low_reconcilable_share:chua-a-2026-02",
+    "phase": "p4",
+    "kind": "low_reconcilable_share",
+    "severity": "high",
+    "title": "Only 15.8% of facts were reconcilable",
+    "description": "783/4961 facts actually reconcilable \u2014 below the 50% floor.",
+    "refs": {
+      "files": [],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/1_fact_table.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Review the Recon Summary funnel \u2014 high unusable/out-of-period counts are the likely driver."
+  },
+  {
+    "finding_id": "p4:needs_human_exception:x-001",
+    "phase": "p4",
+    "kind": "needs_human_exception",
+    "severity": "high",
+    "title": "Exception x-001 needs human review",
+    "description": "flag: requires_more_information. no lhs counterpart at all for tie T-CAS-004 at {'period': '2026-02-01', 'outlet': 'PAV'}",
+    "refs": {
+      "files": [],
+      "pattern_ids": [],
+      "tie_ids": [
+        "T-CAS-004"
+      ],
+      "transaction_ids": [
+        "1d53e6f1"
+      ]
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/5_exceptions.json",
+        "cases/chua-a-2026-02/p4/6_outcome_maps.json"
+      ],
+      "suspect_code": [
+        "backend/p4-reconciliation (recon/operator.py, Sub-R)"
+      ]
+    },
+    "suggested_action": "Read the client question and isolated transaction(s); confirm with the client or resolve manually."
+  },
+  {
+    "finding_id": "p4:rejected_tie:T-CAS-003",
+    "phase": "p4",
+    "kind": "rejected_tie",
+    "severity": "high",
+    "title": "Tie T-CAS-003 rejected (cash_custody)",
+    "description": "score 0/28, retry: re-planned once, rejected again. sample diffs: 1993.70, 1241.00, 988.95.",
+    "refs": {
+      "files": [
+        "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx"
+      ],
+      "pattern_ids": [],
+      "tie_ids": [
+        "T-CAS-003"
+      ],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/3_tie_plan.json",
+        "cases/chua-a-2026-02/p4/4_tie_results.json"
+      ],
+      "suspect_code": [
+        "backend/p4-reconciliation (recon/planner.py, recon/ties.py)"
+      ]
+    },
+    "suggested_action": "Read the planner transcript at p4/3_run/2_transcript.json; decide whether the pairing, the catalogue tie_type, or the client's books are at fault; if pairing, this is a \u00a73 prompt/catalogue fix in backend/p4-reconciliation."
+  },
+  {
+    "finding_id": "p4:rejected_tie:T-COM-001",
+    "phase": "p4",
+    "kind": "rejected_tie",
+    "severity": "high",
+    "title": "Tie T-COM-001 rejected (completeness)",
+    "description": "score 0/28, retry: re-planned once, rejected again. sample diffs: 1943.60, 662.40, 885.88.",
+    "refs": {
+      "files": [
+        "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "chua-a-Sales-Summary-Feb'26.xlsx"
+      ],
+      "pattern_ids": [],
+      "tie_ids": [
+        "T-COM-001"
+      ],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/3_tie_plan.json",
+        "cases/chua-a-2026-02/p4/4_tie_results.json"
+      ],
+      "suspect_code": [
+        "backend/p4-reconciliation (recon/planner.py, recon/ties.py)"
+      ]
+    },
+    "suggested_action": "Read the planner transcript at p4/3_run/2_transcript.json; decide whether the pairing, the catalogue tie_type, or the client's books are at fault; if pairing, this is a \u00a73 prompt/catalogue fix in backend/p4-reconciliation."
+  },
+  {
+    "finding_id": "p4:rejected_tie:T-COM-002",
+    "phase": "p4",
+    "kind": "rejected_tie",
+    "severity": "high",
+    "title": "Tie T-COM-002 rejected (completeness)",
+    "description": "score 0/27, retry: re-planned once, rejected again. sample diffs: -1613.60, -1240.32, -1302.52.",
+    "refs": {
+      "files": [
+        "chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+        "chua-a-Sales-Summary-Feb'26.xlsx"
+      ],
+      "pattern_ids": [],
+      "tie_ids": [
+        "T-COM-002"
+      ],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/3_tie_plan.json",
+        "cases/chua-a-2026-02/p4/4_tie_results.json"
+      ],
+      "suspect_code": [
+        "backend/p4-reconciliation (recon/planner.py, recon/ties.py)"
+      ]
+    },
+    "suggested_action": "Read the planner transcript at p4/3_run/2_transcript.json; decide whether the pairing, the catalogue tie_type, or the client's books are at fault; if pairing, this is a \u00a73 prompt/catalogue fix in backend/p4-reconciliation."
+  },
+  {
+    "finding_id": "p4:insufficient_tie:T-AGG-006",
+    "phase": "p4",
+    "kind": "insufficient_tie",
+    "severity": "medium",
+    "title": "Tie T-AGG-006 insufficient (aggregation)",
+    "description": "checked 1, one_sided 28.",
+    "refs": {
+      "files": [],
+      "pattern_ids": [],
+      "tie_ids": [
+        "T-AGG-006"
+      ],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/3_tie_plan.json",
+        "cases/chua-a-2026-02/p4/4_tie_results.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Check whether the two sides share a common alignment grain; the planner may need an agg hint."
+  },
+  {
+    "finding_id": "p4:insufficient_tie:T-AGG-007",
+    "phase": "p4",
+    "kind": "insufficient_tie",
+    "severity": "medium",
+    "title": "Tie T-AGG-007 insufficient (aggregation)",
+    "description": "checked 1, one_sided 28.",
+    "refs": {
+      "files": [],
+      "pattern_ids": [],
+      "tie_ids": [
+        "T-AGG-007"
+      ],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/3_tie_plan.json",
+        "cases/chua-a-2026-02/p4/4_tie_results.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Check whether the two sides share a common alignment grain; the planner may need an agg hint."
+  },
+  {
+    "finding_id": "p4:insufficient_tie:T-AGG-008",
+    "phase": "p4",
+    "kind": "insufficient_tie",
+    "severity": "medium",
+    "title": "Tie T-AGG-008 insufficient (aggregation)",
+    "description": "checked 1, one_sided 28.",
+    "refs": {
+      "files": [],
+      "pattern_ids": [],
+      "tie_ids": [
+        "T-AGG-008"
+      ],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/3_tie_plan.json",
+        "cases/chua-a-2026-02/p4/4_tie_results.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Check whether the two sides share a common alignment grain; the planner may need an agg hint."
+  },
+  {
+    "finding_id": "p4:insufficient_tie:T-AGG-009",
+    "phase": "p4",
+    "kind": "insufficient_tie",
+    "severity": "medium",
+    "title": "Tie T-AGG-009 insufficient (aggregation)",
+    "description": "checked 0, one_sided 29.",
+    "refs": {
+      "files": [],
+      "pattern_ids": [],
+      "tie_ids": [
+        "T-AGG-009"
+      ],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/3_tie_plan.json",
+        "cases/chua-a-2026-02/p4/4_tie_results.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Check whether the two sides share a common alignment grain; the planner may need an agg hint."
+  },
+  {
+    "finding_id": "p4:insufficient_tie:T-AGG-010",
+    "phase": "p4",
+    "kind": "insufficient_tie",
+    "severity": "medium",
+    "title": "Tie T-AGG-010 insufficient (aggregation)",
+    "description": "checked 1, one_sided 28.",
+    "refs": {
+      "files": [],
+      "pattern_ids": [],
+      "tie_ids": [
+        "T-AGG-010"
+      ],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/3_tie_plan.json",
+        "cases/chua-a-2026-02/p4/4_tie_results.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Check whether the two sides share a common alignment grain; the planner may need an agg hint."
+  },
+  {
+    "finding_id": "p4:out_of_period_facts:chua-a-2026-02",
+    "phase": "p4",
+    "kind": "out_of_period_facts",
+    "severity": "medium",
+    "title": "1909 facts out of period",
+    "description": "1909 facts fall outside the case period and were never reconciled.",
+    "refs": {
+      "files": [],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/1_fact_table.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Confirm the case period bounds are correct, or that these records genuinely belong to a different period."
+  },
+  {
+    "finding_id": "p4:unmatched_measure:chua-a-Sales-Summary-Feb'26.xlsx::clearing.card.amex",
+    "phase": "p4",
+    "kind": "unmatched_measure",
+    "severity": "medium",
+    "title": "Unmatched measure clearing.card.amex in chua-a-Sales-Summary-Feb'26.xlsx",
+    "description": "no counterpart measure found in inventory for any catalogue tie_type",
+    "refs": {
+      "files": [
+        "chua-a-Sales-Summary-Feb'26.xlsx"
+      ],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/3_tie_plan.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Check the tie catalogue for a tie_type covering this measure, or confirm it's genuinely untieable."
+  },
+  {
+    "finding_id": "p4:unmatched_measure:chua-a-Sales-Summary-Feb'26.xlsx::clearing.card.debit",
+    "phase": "p4",
+    "kind": "unmatched_measure",
+    "severity": "medium",
+    "title": "Unmatched measure clearing.card.debit in chua-a-Sales-Summary-Feb'26.xlsx",
+    "description": "no counterpart measure found in inventory for any catalogue tie_type",
+    "refs": {
+      "files": [
+        "chua-a-Sales-Summary-Feb'26.xlsx"
+      ],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/3_tie_plan.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Check the tie catalogue for a tie_type covering this measure, or confirm it's genuinely untieable."
+  },
+  {
+    "finding_id": "p4:unmatched_measure:chua-a-Sales-Summary-Feb'26.xlsx::clearing.card.master",
+    "phase": "p4",
+    "kind": "unmatched_measure",
+    "severity": "medium",
+    "title": "Unmatched measure clearing.card.master in chua-a-Sales-Summary-Feb'26.xlsx",
+    "description": "no counterpart measure found in inventory for any catalogue tie_type",
+    "refs": {
+      "files": [
+        "chua-a-Sales-Summary-Feb'26.xlsx"
+      ],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/3_tie_plan.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Check the tie catalogue for a tie_type covering this measure, or confirm it's genuinely untieable."
+  },
+  {
+    "finding_id": "p4:unmatched_measure:chua-a-Sales-Summary-Feb'26.xlsx::clearing.card.visa",
+    "phase": "p4",
+    "kind": "unmatched_measure",
+    "severity": "medium",
+    "title": "Unmatched measure clearing.card.visa in chua-a-Sales-Summary-Feb'26.xlsx",
+    "description": "no counterpart measure found in inventory for any catalogue tie_type",
+    "refs": {
+      "files": [
+        "chua-a-Sales-Summary-Feb'26.xlsx"
+      ],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/3_tie_plan.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Check the tie catalogue for a tie_type covering this measure, or confirm it's genuinely untieable."
+  },
+  {
+    "finding_id": "p4:unmatched_measure:chua-a-Sales-Summary-Feb'26.xlsx::clearing.ewallet.tng",
+    "phase": "p4",
+    "kind": "unmatched_measure",
+    "severity": "medium",
+    "title": "Unmatched measure clearing.ewallet.tng in chua-a-Sales-Summary-Feb'26.xlsx",
+    "description": "no counterpart measure found in inventory for any catalogue tie_type",
+    "refs": {
+      "files": [
+        "chua-a-Sales-Summary-Feb'26.xlsx"
+      ],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/3_tie_plan.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Check the tie catalogue for a tie_type covering this measure, or confirm it's genuinely untieable."
+  },
+  {
+    "finding_id": "p4:unmatched_measure:chua-a-Sales-Summary-Feb'26.xlsx::clearing.online_transfer",
+    "phase": "p4",
+    "kind": "unmatched_measure",
+    "severity": "medium",
+    "title": "Unmatched measure clearing.online_transfer in chua-a-Sales-Summary-Feb'26.xlsx",
+    "description": "no counterpart measure found in inventory for any catalogue tie_type",
+    "refs": {
+      "files": [
+        "chua-a-Sales-Summary-Feb'26.xlsx"
+      ],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/3_tie_plan.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Check the tie catalogue for a tie_type covering this measure, or confirm it's genuinely untieable."
+  },
+  {
+    "finding_id": "p4:unmatched_measure:chua-a-Sales-Summary-Feb'26.xlsx::clearing.voucher",
+    "phase": "p4",
+    "kind": "unmatched_measure",
+    "severity": "medium",
+    "title": "Unmatched measure clearing.voucher in chua-a-Sales-Summary-Feb'26.xlsx",
+    "description": "no counterpart measure found in inventory for any catalogue tie_type",
+    "refs": {
+      "files": [
+        "chua-a-Sales-Summary-Feb'26.xlsx"
+      ],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/3_tie_plan.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Check the tie catalogue for a tie_type covering this measure, or confirm it's genuinely untieable."
+  },
+  {
+    "finding_id": "p4:unmatched_measure:chua-a-Sales-Summary-Feb'26.xlsx::sales.adjustments",
+    "phase": "p4",
+    "kind": "unmatched_measure",
+    "severity": "medium",
+    "title": "Unmatched measure sales.adjustments in chua-a-Sales-Summary-Feb'26.xlsx",
+    "description": "no counterpart measure found in inventory for any catalogue tie_type",
+    "refs": {
+      "files": [
+        "chua-a-Sales-Summary-Feb'26.xlsx"
+      ],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/3_tie_plan.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Check the tie catalogue for a tie_type covering this measure, or confirm it's genuinely untieable."
+  },
+  {
+    "finding_id": "p4:unmatched_measure:chua-a-Sales-Summary-Feb'26.xlsx::sales.discounts",
+    "phase": "p4",
+    "kind": "unmatched_measure",
+    "severity": "medium",
+    "title": "Unmatched measure sales.discounts in chua-a-Sales-Summary-Feb'26.xlsx",
+    "description": "no counterpart measure found in inventory for any catalogue tie_type",
+    "refs": {
+      "files": [
+        "chua-a-Sales-Summary-Feb'26.xlsx"
+      ],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/3_tie_plan.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Check the tie catalogue for a tie_type covering this measure, or confirm it's genuinely untieable."
+  },
+  {
+    "finding_id": "p4:unmatched_measure:chua-a-Sales-Summary-Feb'26.xlsx::sales.gross",
+    "phase": "p4",
+    "kind": "unmatched_measure",
+    "severity": "medium",
+    "title": "Unmatched measure sales.gross in chua-a-Sales-Summary-Feb'26.xlsx",
+    "description": "no counterpart measure found in inventory for any catalogue tie_type",
+    "refs": {
+      "files": [
+        "chua-a-Sales-Summary-Feb'26.xlsx"
+      ],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/3_tie_plan.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Check the tie catalogue for a tie_type covering this measure, or confirm it's genuinely untieable."
+  },
+  {
+    "finding_id": "p4:unmatched_measure:chua-a-Sales-Summary-Feb'26.xlsx::sales.tax_collected",
+    "phase": "p4",
+    "kind": "unmatched_measure",
+    "severity": "medium",
+    "title": "Unmatched measure sales.tax_collected in chua-a-Sales-Summary-Feb'26.xlsx",
+    "description": "no counterpart measure found in inventory for any catalogue tie_type",
+    "refs": {
+      "files": [
+        "chua-a-Sales-Summary-Feb'26.xlsx"
+      ],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/3_tie_plan.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Check the tie catalogue for a tie_type covering this measure, or confirm it's genuinely untieable."
+  },
+  {
+    "finding_id": "p4:unpolished_client_question:x-001",
+    "phase": "p4",
+    "kind": "unpolished_client_question",
+    "severity": "medium",
+    "title": "Client question for x-001 leaks internal repr",
+    "description": "We could not find a matching figure on the lhs side of tie T-CAS-004 for {'period': '2026-02-01', 'outlet': 'PAV'}. Was this period's source data captured?",
+    "refs": {
+      "files": [],
+      "pattern_ids": [],
+      "tie_ids": [
+        "T-CAS-004"
+      ],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/6_outcome_maps.json"
+      ],
+      "suspect_code": [
+        "backend/p4-reconciliation (Sub-R prompt/template)"
+      ]
+    },
+    "suggested_action": "Fix Sub-R's client-question template to render dims in plain language instead of a Python dict-repr; this is a pipeline prompt fix, not a UI patch."
+  },
+  {
+    "finding_id": "p4:unusable_facts:null_value",
+    "phase": "p4",
+    "kind": "unusable_facts",
+    "severity": "medium",
+    "title": "1100 facts unusable: null_value",
+    "description": "1100 facts carry unusable_reason=null_value.",
+    "refs": {
+      "files": [],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/1_fact_table.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "If the reason starts with p3_flag:, resolve those flags on the Categorization tab; if null_value, check p1/p2a2 extraction for that source."
+  },
+  {
+    "finding_id": "p4:unusable_facts:p3_flag:conflict",
+    "phase": "p4",
+    "kind": "unusable_facts",
+    "severity": "medium",
+    "title": "562 facts unusable: p3_flag:conflict",
+    "description": "562 facts carry unusable_reason=p3_flag:conflict.",
+    "refs": {
+      "files": [],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/1_fact_table.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "If the reason starts with p3_flag:, resolve those flags on the Categorization tab; if null_value, check p1/p2a2 extraction for that source."
+  },
+  {
+    "finding_id": "p4:unusable_facts:p3_flag:other",
+    "phase": "p4",
+    "kind": "unusable_facts",
+    "severity": "medium",
+    "title": "393 facts unusable: p3_flag:other",
+    "description": "393 facts carry unusable_reason=p3_flag:other.",
+    "refs": {
+      "files": [],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/1_fact_table.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "If the reason starts with p3_flag:, resolve those flags on the Categorization tab; if null_value, check p1/p2a2 extraction for that source."
+  },
+  {
+    "finding_id": "p4:unusable_facts:p3_flag:requires_more_information",
+    "phase": "p4",
+    "kind": "unusable_facts",
+    "severity": "medium",
+    "title": "214 facts unusable: p3_flag:requires_more_information",
+    "description": "214 facts carry unusable_reason=p3_flag:requires_more_information.",
+    "refs": {
+      "files": [],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/1_fact_table.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "If the reason starts with p3_flag:, resolve those flags on the Categorization tab; if null_value, check p1/p2a2 extraction for that source."
+  },
+  {
+    "finding_id": "p4:stale_run_dirs:R-10",
+    "phase": "p4",
+    "kind": "stale_run_dirs",
+    "severity": "info",
+    "title": "Stale session dir R-10",
+    "description": "p4/6_runs/R-10 references exception ids absent from the current 5_exceptions.json \u2014 archive only, never joined as current state.",
+    "refs": {
+      "files": [],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/6_runs/R-10/3_report.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Safe to leave (archive) or prune manually; never read as current state by the client-api."
+  },
+  {
+    "finding_id": "p4:stale_run_dirs:R-11",
+    "phase": "p4",
+    "kind": "stale_run_dirs",
+    "severity": "info",
+    "title": "Stale session dir R-11",
+    "description": "p4/6_runs/R-11 references exception ids absent from the current 5_exceptions.json \u2014 archive only, never joined as current state.",
+    "refs": {
+      "files": [],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/6_runs/R-11/3_report.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Safe to leave (archive) or prune manually; never read as current state by the client-api."
+  },
+  {
+    "finding_id": "p4:stale_run_dirs:R-12",
+    "phase": "p4",
+    "kind": "stale_run_dirs",
+    "severity": "info",
+    "title": "Stale session dir R-12",
+    "description": "p4/6_runs/R-12 references exception ids absent from the current 5_exceptions.json \u2014 archive only, never joined as current state.",
+    "refs": {
+      "files": [],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/6_runs/R-12/3_report.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Safe to leave (archive) or prune manually; never read as current state by the client-api."
+  },
+  {
+    "finding_id": "p4:stale_run_dirs:R-2",
+    "phase": "p4",
+    "kind": "stale_run_dirs",
+    "severity": "info",
+    "title": "Stale session dir R-2",
+    "description": "p4/6_runs/R-2 references exception ids absent from the current 5_exceptions.json \u2014 archive only, never joined as current state.",
+    "refs": {
+      "files": [],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/6_runs/R-2/3_report.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Safe to leave (archive) or prune manually; never read as current state by the client-api."
+  },
+  {
+    "finding_id": "p4:stale_run_dirs:R-3",
+    "phase": "p4",
+    "kind": "stale_run_dirs",
+    "severity": "info",
+    "title": "Stale session dir R-3",
+    "description": "p4/6_runs/R-3 references exception ids absent from the current 5_exceptions.json \u2014 archive only, never joined as current state.",
+    "refs": {
+      "files": [],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/6_runs/R-3/3_report.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Safe to leave (archive) or prune manually; never read as current state by the client-api."
+  },
+  {
+    "finding_id": "p4:stale_run_dirs:R-4",
+    "phase": "p4",
+    "kind": "stale_run_dirs",
+    "severity": "info",
+    "title": "Stale session dir R-4",
+    "description": "p4/6_runs/R-4 references exception ids absent from the current 5_exceptions.json \u2014 archive only, never joined as current state.",
+    "refs": {
+      "files": [],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/6_runs/R-4/3_report.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Safe to leave (archive) or prune manually; never read as current state by the client-api."
+  },
+  {
+    "finding_id": "p4:stale_run_dirs:R-5",
+    "phase": "p4",
+    "kind": "stale_run_dirs",
+    "severity": "info",
+    "title": "Stale session dir R-5",
+    "description": "p4/6_runs/R-5 references exception ids absent from the current 5_exceptions.json \u2014 archive only, never joined as current state.",
+    "refs": {
+      "files": [],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/6_runs/R-5/3_report.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Safe to leave (archive) or prune manually; never read as current state by the client-api."
+  },
+  {
+    "finding_id": "p4:stale_run_dirs:R-6",
+    "phase": "p4",
+    "kind": "stale_run_dirs",
+    "severity": "info",
+    "title": "Stale session dir R-6",
+    "description": "p4/6_runs/R-6 references exception ids absent from the current 5_exceptions.json \u2014 archive only, never joined as current state.",
+    "refs": {
+      "files": [],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/6_runs/R-6/3_report.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Safe to leave (archive) or prune manually; never read as current state by the client-api."
+  },
+  {
+    "finding_id": "p4:stale_run_dirs:R-7",
+    "phase": "p4",
+    "kind": "stale_run_dirs",
+    "severity": "info",
+    "title": "Stale session dir R-7",
+    "description": "p4/6_runs/R-7 references exception ids absent from the current 5_exceptions.json \u2014 archive only, never joined as current state.",
+    "refs": {
+      "files": [],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/6_runs/R-7/3_report.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Safe to leave (archive) or prune manually; never read as current state by the client-api."
+  },
+  {
+    "finding_id": "p4:stale_run_dirs:R-8",
+    "phase": "p4",
+    "kind": "stale_run_dirs",
+    "severity": "info",
+    "title": "Stale session dir R-8",
+    "description": "p4/6_runs/R-8 references exception ids absent from the current 5_exceptions.json \u2014 archive only, never joined as current state.",
+    "refs": {
+      "files": [],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/6_runs/R-8/3_report.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Safe to leave (archive) or prune manually; never read as current state by the client-api."
+  },
+  {
+    "finding_id": "p4:stale_run_dirs:R-9",
+    "phase": "p4",
+    "kind": "stale_run_dirs",
+    "severity": "info",
+    "title": "Stale session dir R-9",
+    "description": "p4/6_runs/R-9 references exception ids absent from the current 5_exceptions.json \u2014 archive only, never joined as current state.",
+    "refs": {
+      "files": [],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/6_runs/R-9/3_report.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Safe to leave (archive) or prune manually; never read as current state by the client-api."
+  },
+  {
+    "finding_id": "p4:unplaced_aggregates:chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+    "phase": "p4",
+    "kind": "unplaced_aggregates",
+    "severity": "info",
+    "title": "83 unplaced aggregates in chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+    "description": "83 aggregate candidates the derivation graph never verified.",
+    "refs": {
+      "files": [
+        "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx"
+      ],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/2_derivation_graph_chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Review p2a2's formula-edge extraction for these candidates."
+  },
+  {
+    "finding_id": "p4:unplaced_aggregates:chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "phase": "p4",
+    "kind": "unplaced_aggregates",
+    "severity": "info",
+    "title": "126 unplaced aggregates in chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "description": "126 aggregate candidates the derivation graph never verified.",
+    "refs": {
+      "files": [
+        "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx"
+      ],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/2_derivation_graph_chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Review p2a2's formula-edge extraction for these candidates."
+  },
+  {
+    "finding_id": "p4:unplaced_aggregates:chua-a-Sales-Summary-Feb'26.xlsx",
+    "phase": "p4",
+    "kind": "unplaced_aggregates",
+    "severity": "info",
+    "title": "1 unplaced aggregates in chua-a-Sales-Summary-Feb'26.xlsx",
+    "description": "1 aggregate candidates the derivation graph never verified.",
+    "refs": {
+      "files": [
+        "chua-a-Sales-Summary-Feb'26.xlsx"
+      ],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/2_derivation_graph_chua-a-Sales-Summary-Feb'26.xlsx.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Review p2a2's formula-edge extraction for these candidates."
+  }
+]

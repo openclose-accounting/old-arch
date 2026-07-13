@@ -68,6 +68,10 @@ def test_exception_join_chua_has_one_exception(chua_dir):
     assert exc["tie_id"] == "T-CAS-004"
     assert exc["flag_type"] == "requires_more_information"
     assert exc["client_question"] is not None
+    assert exc["lhs_facts"] == []
+    assert len(exc["rhs_facts"]) == 1
+    assert exc["rhs_facts"][0]["transaction_id"] == "1d53e6f1"
+    assert exc["session_turns"] is not None
 
 
 def test_exception_join_chua_current_session_count(chua_dir):

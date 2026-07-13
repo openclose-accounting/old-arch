@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { FlagBugButton } from "@/components/bugs/flag-bug-button";
+import { TxnLink } from "@/components/journey/txn-link";
 import { PatternLink } from "@/components/p3/pattern-link";
 import type { PatternDetail as PatternDetailData } from "@/lib/types";
 import { hrefClosingPattern, type QueryParams } from "@/lib/url";
@@ -34,9 +36,11 @@ function CodeText({ children }: { children: React.ReactNode }) {
 // Screen 2 — Pattern Detail: source -> result, top to bottom, sections
 // collapse when the underlying artifact has nothing for this pattern.
 export function PatternDetail({
+  caseId,
   detail,
   params,
 }: {
+  caseId: string;
   detail: PatternDetailData;
   params: QueryParams;
 }) {
@@ -178,8 +182,10 @@ export function PatternDetail({
                 <tbody>
                   {detail.member_leaves.map((leaf) => (
                     <tr key={leaf.transaction_id} className="border-t border-border/40">
-                      <td className="py-1 pr-2" title={`transaction journey — lands in phase ⑤ (${leaf.transaction_id})`}>
-                        {leaf.source_infile_path}
+                      <td className="py-1 pr-2">
+                        <TxnLink txnId={leaf.transaction_id} params={params}>
+                          {leaf.source_infile_path}
+                        </TxnLink>
                       </td>
                       <td className="py-1 pr-2">{leaf.source_cell ?? "—"}</td>
                       <td className="py-1 pr-2 text-right tabular-nums">{leaf.value_formatted ?? "—"}</td>
@@ -197,17 +203,22 @@ export function PatternDetail({
         )}
 
         <Section title="Actions">
-          <div className="flex flex-wrap gap-2 text-xs">
-            {["Accept", "Override measure ▾", "Resolve flag", "🐛 Flag as bug"].map((label) => (
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            {["Accept", "Override measure ▾", "Resolve flag"].map((label) => (
               <button
                 key={label}
                 disabled
-                title="deferred — write path unlocks in later phases (⑧ bugs, ⑨ review actions)"
+                title="deferred — review actions unlock in phase ⑨"
                 className="cursor-not-allowed rounded border border-border px-2 py-1 text-muted-foreground opacity-50"
               >
                 {label}
               </button>
             ))}
+            <FlagBugButton
+              caseId={caseId}
+              refs={{ pattern_id: detail.pattern_id }}
+              defaultCategory={detail.suggestion ? "bad_suggestion" : "wrong_measure"}
+            />
           </div>
         </Section>
       </div>

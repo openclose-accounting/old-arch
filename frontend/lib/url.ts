@@ -138,3 +138,29 @@ export function hrefClosingTie(params: QueryParams): string {
   sp.delete("tie");
   return `?${sp.toString()}`;
 }
+
+// --- Phase ⑤: Transaction Journey — the shared drill-down terminus,
+// reachable as an overlay from any tab (not tab-scoped like pattern/tie).
+
+export function hrefOpeningTxn(params: QueryParams, txnId: string): string {
+  const sp = toSearchParams(params);
+  sp.set("txn", txnId);
+  return `?${sp.toString()}`;
+}
+
+export function hrefClosingTxn(params: QueryParams): string {
+  const sp = toSearchParams(params);
+  sp.delete("txn");
+  return `?${sp.toString()}`;
+}
+
+// --- Phase ⑦: findings panel — like the journey overlay, reachable from
+// any tab (the badge lives in the shell's tab row).
+
+export function hrefOpeningFindings(params: QueryParams): string {
+  return hrefSettingParam(params, "findings", "1");
+}
+
+export function hrefClosingFindings(params: QueryParams): string {
+  return hrefSettingParam(params, "findings", undefined);
+}

@@ -9,7 +9,15 @@ const TABS = [
   { key: "bugs", label: "Bugs" },
 ] as const;
 
-export function TabNav({ activeTab, params }: { activeTab: string; params: QueryParams }) {
+export function TabNav({
+  activeTab,
+  params,
+  right,
+}: {
+  activeTab: string;
+  params: QueryParams;
+  right?: React.ReactNode;
+}) {
   return (
     <nav className="flex gap-4 border-b border-border px-4">
       {TABS.map((tab) => {
@@ -29,6 +37,7 @@ export function TabNav({ activeTab, params }: { activeTab: string; params: Query
           </Link>
         );
       })}
+      {right && <div className="ml-auto">{right}</div>}
     </nav>
   );
 }

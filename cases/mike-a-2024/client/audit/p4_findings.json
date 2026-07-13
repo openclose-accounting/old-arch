@@ -1,0 +1,211 @@
+[
+  {
+    "finding_id": "p4:empty_derivation_graph:mike-a.xlsx",
+    "phase": "p4",
+    "kind": "empty_derivation_graph",
+    "severity": "high",
+    "title": "Derivation graph has zero edges: mike-a.xlsx",
+    "description": "0 edges and 0 candidates \u2014 the graph is completely empty; candidate detection itself found nothing in this sheet.",
+    "refs": {
+      "files": [
+        "mike-a.xlsx"
+      ],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/mike-a-2024/p4/2_derivation_graph_mike-a.xlsx.json",
+        "cases/mike-a-2024/p2a2/5_formula_edges.json"
+      ],
+      "suspect_code": [
+        "backend/p2a2-case-prep (\u00a73 formula extraction)",
+        "backend/p4-reconciliation (\u00a72 heuristic pass)"
+      ]
+    },
+    "suggested_action": "Determine whether the source .xlsx genuinely has no formulas or whether p2a2 \u00a73 failed to extract them; if genuine, the \u00a72 heuristic pass needs a label/adjacency rule for this sheet shape."
+  },
+  {
+    "finding_id": "p4:low_reconcilable_share:mike-a-2024",
+    "phase": "p4",
+    "kind": "low_reconcilable_share",
+    "severity": "high",
+    "title": "Only 0.0% of facts were reconcilable",
+    "description": "0/30 facts actually reconcilable \u2014 below the 50% floor.",
+    "refs": {
+      "files": [],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/mike-a-2024/p4/1_fact_table.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Review the Recon Summary funnel \u2014 high unusable/out-of-period counts are the likely driver."
+  },
+  {
+    "finding_id": "p4:unmatched_measure:mike-a.xlsx::schedule_e.expenses.insurance",
+    "phase": "p4",
+    "kind": "unmatched_measure",
+    "severity": "medium",
+    "title": "Unmatched measure schedule_e.expenses.insurance in mike-a.xlsx",
+    "description": "no counterpart measure found in inventory for any catalogue tie_type",
+    "refs": {
+      "files": [
+        "mike-a.xlsx"
+      ],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/mike-a-2024/p4/3_tie_plan.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Check the tie catalogue for a tie_type covering this measure, or confirm it's genuinely untieable."
+  },
+  {
+    "finding_id": "p4:unmatched_measure:mike-a.xlsx::schedule_e.expenses.other",
+    "phase": "p4",
+    "kind": "unmatched_measure",
+    "severity": "medium",
+    "title": "Unmatched measure schedule_e.expenses.other in mike-a.xlsx",
+    "description": "no counterpart measure found in inventory for any catalogue tie_type",
+    "refs": {
+      "files": [
+        "mike-a.xlsx"
+      ],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/mike-a-2024/p4/3_tie_plan.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Check the tie catalogue for a tie_type covering this measure, or confirm it's genuinely untieable."
+  },
+  {
+    "finding_id": "p4:unmatched_measure:mike-a.xlsx::schedule_e.expenses.repairs",
+    "phase": "p4",
+    "kind": "unmatched_measure",
+    "severity": "medium",
+    "title": "Unmatched measure schedule_e.expenses.repairs in mike-a.xlsx",
+    "description": "no counterpart measure found in inventory for any catalogue tie_type",
+    "refs": {
+      "files": [
+        "mike-a.xlsx"
+      ],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/mike-a-2024/p4/3_tie_plan.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Check the tie catalogue for a tie_type covering this measure, or confirm it's genuinely untieable."
+  },
+  {
+    "finding_id": "p4:unmatched_measure:mike-a.xlsx::schedule_e.expenses.supplies",
+    "phase": "p4",
+    "kind": "unmatched_measure",
+    "severity": "medium",
+    "title": "Unmatched measure schedule_e.expenses.supplies in mike-a.xlsx",
+    "description": "no counterpart measure found in inventory for any catalogue tie_type",
+    "refs": {
+      "files": [
+        "mike-a.xlsx"
+      ],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/mike-a-2024/p4/3_tie_plan.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Check the tie catalogue for a tie_type covering this measure, or confirm it's genuinely untieable."
+  },
+  {
+    "finding_id": "p4:unmatched_measure:mike-a.xlsx::schedule_e.expenses.taxes",
+    "phase": "p4",
+    "kind": "unmatched_measure",
+    "severity": "medium",
+    "title": "Unmatched measure schedule_e.expenses.taxes in mike-a.xlsx",
+    "description": "no counterpart measure found in inventory for any catalogue tie_type",
+    "refs": {
+      "files": [
+        "mike-a.xlsx"
+      ],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/mike-a-2024/p4/3_tie_plan.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Check the tie catalogue for a tie_type covering this measure, or confirm it's genuinely untieable."
+  },
+  {
+    "finding_id": "p4:unmatched_measure:mike-a.xlsx::schedule_e.expenses.utilities",
+    "phase": "p4",
+    "kind": "unmatched_measure",
+    "severity": "medium",
+    "title": "Unmatched measure schedule_e.expenses.utilities in mike-a.xlsx",
+    "description": "no counterpart measure found in inventory for any catalogue tie_type",
+    "refs": {
+      "files": [
+        "mike-a.xlsx"
+      ],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/mike-a-2024/p4/3_tie_plan.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Check the tie catalogue for a tie_type covering this measure, or confirm it's genuinely untieable."
+  },
+  {
+    "finding_id": "p4:unmatched_measure:mike-a.xlsx::schedule_e.income.gross_rents",
+    "phase": "p4",
+    "kind": "unmatched_measure",
+    "severity": "medium",
+    "title": "Unmatched measure schedule_e.income.gross_rents in mike-a.xlsx",
+    "description": "no counterpart measure found in inventory for any catalogue tie_type",
+    "refs": {
+      "files": [
+        "mike-a.xlsx"
+      ],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/mike-a-2024/p4/3_tie_plan.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Check the tie catalogue for a tie_type covering this measure, or confirm it's genuinely untieable."
+  }
+]

@@ -1,0 +1,100 @@
+[
+  {
+    "finding_id": "p3:flagged_pattern:5eb0c604",
+    "phase": "p3",
+    "kind": "flagged_pattern",
+    "severity": "high",
+    "title": "Pattern flagged other: RENTAL PROPERTY EXPENSES.col_D",
+    "description": "no registry measure covers 'RENTAL PROPERTY EXPENSES.col_D'",
+    "refs": {
+      "files": [
+        "mike-a.xlsx"
+      ],
+      "pattern_ids": [
+        "5eb0c604"
+      ],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/mike-a-2024/p3/4_pattern_decisions.json"
+      ],
+      "suspect_code": [
+        "backend/p3-categorization"
+      ]
+    },
+    "suggested_action": "Review pattern 5eb0c604 (RENTAL PROPERTY EXPENSES.col_D) in mike-a.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted."
+  },
+  {
+    "finding_id": "p3:flagged_pattern:8e0bb66e",
+    "phase": "p3",
+    "kind": "flagged_pattern",
+    "severity": "high",
+    "title": "Pattern flagged other: RENTAL PROPERTY EXPENSES.Amount",
+    "description": "no registry measure covers 'RENTAL PROPERTY EXPENSES.Amount'",
+    "refs": {
+      "files": [
+        "mike-a.xlsx"
+      ],
+      "pattern_ids": [
+        "8e0bb66e"
+      ],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/mike-a-2024/p3/4_pattern_decisions.json"
+      ],
+      "suspect_code": [
+        "backend/p3-categorization"
+      ]
+    },
+    "suggested_action": "Review pattern 8e0bb66e (RENTAL PROPERTY EXPENSES.Amount) in mike-a.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted."
+  },
+  {
+    "finding_id": "p3:review_incomplete:mike-a-2024",
+    "phase": "p3",
+    "kind": "review_incomplete",
+    "severity": "medium",
+    "title": "Review not complete \u2014 p4 gate is closed",
+    "description": "stats.review_complete is false; p4 reconciliation may be running against an incomplete review.",
+    "refs": {
+      "files": [],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/mike-a-2024/p4/7_case_all_transactions.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Resolve remaining flagged/skipped patterns on the Categorization tab, or confirm the case is intentionally partial before treating p4's output as final."
+  },
+  {
+    "finding_id": "p3:skipped_pattern:mike-a.xlsx",
+    "phase": "p3",
+    "kind": "skipped_pattern",
+    "severity": "info",
+    "title": "4 deliberate skips in mike-a.xlsx",
+    "description": "templates: (uncaptured cells).YEAR.col_B, (uncaptured cells).TOTAL.col_D, TOTAL RENTAL PROPERTY EXPENSES.Amount, TOTAL RENTAL PROPERTY EXPENSES.col_D",
+    "refs": {
+      "files": [
+        "mike-a.xlsx"
+      ],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/mike-a-2024/p3/4_pattern_decisions.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Deliberate \u2014 worth a periodic glance since skips carry no LLM rationale."
+  }
+]
