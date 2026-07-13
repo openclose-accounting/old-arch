@@ -1,0 +1,33 @@
+{
+  "counts": {
+    "assigned": 24,
+    "flagged": 2,
+    "skipped": 4
+  },
+  "source_mtimes": [
+    [
+      "case_all_transactions",
+      1783911270349565390
+    ],
+    [
+      "fact_table",
+      1783911270347083001
+    ],
+    [
+      "folded_shape",
+      1783776579376393637
+    ],
+    [
+      "pattern_decisions",
+      1783778620091732249
+    ],
+    [
+      "repair_hints",
+      1783778620089530776
+    ],
+    [
+      "repair_suggestions",
+      1783778620091849541
+    ]
+  ]
+}

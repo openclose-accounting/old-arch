@@ -1,0 +1,89 @@
+from fastapi.testclient import TestClient
+
+from clientapi import api as api_module
+from clientapi.api import app
+
+client = TestClient(app)
+
+
+def test_get_cases_lists_fixtures():
+    resp = client.get("/cases")
+    assert resp.status_code == 200
+    cases = resp.json()["cases"]
+    assert "chua-a-2026-02" in cases
+    assert "mike-a-2024" in cases
+
+
+def test_freshness_chua():
+    resp = client.get("/cases/chua-a-2026-02/freshness")
+    assert resp.status_code == 200
+    assert "token" in resp.json()
+
+
+def test_patterns_chua_status_filter():
+    resp = client.get("/cases/chua-a-2026-02/patterns", params={"status": "flagged"})
+    assert resp.status_code == 200
+    data = resp.json()["patterns"]
+    assert len(data) > 0
+    assert all(p["bucket"] == "flagged" for p in data)
+
+
+def test_pattern_detail_ok():
+    patterns = client.get("/cases/chua-a-2026-02/patterns").json()["patterns"]
+    pid = patterns[0]["pattern_id"]
+    resp = client.get(f"/cases/chua-a-2026-02/patterns/{pid}")
+    assert resp.status_code == 200
+    assert "member_leaves" in resp.json()
+
+
+def test_pattern_detail_404():
+    resp = client.get("/cases/chua-a-2026-02/patterns/does-not-exist")
+    assert resp.status_code == 404
+
+
+def test_measures_chua_has_monetary_sums():
+    resp = client.get("/cases/chua-a-2026-02/measures")
+    assert resp.status_code == 200
+    data = resp.json()
+    monetary = [m for m in data["measures"] if m.get("value_sum") is not None]
+    assert len(monetary) > 0
+    assert len(data["pinned"]) == 2
+
+
+def test_status_split_chua():
+    resp = client.get("/cases/chua-a-2026-02/status-split")
+    assert resp.status_code == 200
+    counts = resp.json()["summary"]["counts"]
+    assert sum(counts.values()) > 0
+
+
+def test_mike_endpoints_are_sane():
+    for path in (
+        "/cases/mike-a-2024/patterns",
+        "/cases/mike-a-2024/measures",
+        "/cases/mike-a-2024/status-split",
+    ):
+        resp = client.get(path)
+        assert resp.status_code == 200
+
+
+def test_unknown_case_is_404():
+    resp = client.get("/cases/does-not-exist/patterns")
+    assert resp.status_code == 404
+
+
+def test_no_p4_case_serves_all_endpoints(no_p4_dir, monkeypatch):
+    """Proves the endpoint code path against a case that never ran p4 —
+    the fixture isn't reachable via HTTP routing (it lives in a tmp dir,
+    not under the real cases/ root), so we point _case_dir straight at it
+    and call the route functions directly."""
+    monkeypatch.setattr(api_module, "_case_dir", lambda case_id: no_p4_dir)
+
+    patterns = api_module.get_patterns(case_id="no-p4")
+    assert len(patterns["patterns"]) > 0
+
+    measures = api_module.get_measures(case_id="no-p4")
+    assert "measures" in measures
+
+    split = api_module.get_status_split(case_id="no-p4")
+    assert sum(split["summary"]["counts"].values()) > 0

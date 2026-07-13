@@ -1,0 +1,26 @@
+[
+  {
+    "pattern_id": "8e0bb66e",
+    "template": "RENTAL PROPERTY EXPENSES.Amount",
+    "source_file_name": "mike-a.xlsx",
+    "source_tab": "Expenses",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false,
+    "flag_type": "other",
+    "flag_description": "no registry measure covers 'RENTAL PROPERTY EXPENSES.Amount'"
+  },
+  {
+    "pattern_id": "5eb0c604",
+    "template": "RENTAL PROPERTY EXPENSES.col_D",
+    "source_file_name": "mike-a.xlsx",
+    "source_tab": "Expenses",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false,
+    "flag_type": "other",
+    "flag_description": "no registry measure covers 'RENTAL PROPERTY EXPENSES.col_D'"
+  }
+]

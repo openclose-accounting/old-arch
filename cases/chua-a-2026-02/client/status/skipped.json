@@ -1,0 +1,1082 @@
+[
+  {
+    "pattern_id": "deb7d515",
+    "template": "Subtotal.Trans\u2024 Count",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "59026f26",
+    "template": "Subtotal.Guest Count",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "6af7f0e6",
+    "template": "Subtotal.Gross Amount Excl\u2024",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "628b6cd1",
+    "template": "Subtotal.Discount",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "2b4c2a57",
+    "template": "Subtotal.Net Sales",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "58113b48",
+    "template": "Subtotal.Tax",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "8e3785fc",
+    "template": "Subtotal.Inclusive Tax Amount",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "e92a784b",
+    "template": "Subtotal.Exclusive Tax Amount",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "632cbb48",
+    "template": "Subtotal.Charges",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "9ff48a4e",
+    "template": "Subtotal.Charges Amt Incl\u2024",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "5bc8f22e",
+    "template": "Subtotal.Charges Amt Excl\u2024",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "b9f3a6af",
+    "template": "Subtotal.Adj\u2024 Amount",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "0a3892e7",
+    "template": "Subtotal.Net Total",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "5828c540",
+    "template": "Subtotal.AIRASIA",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "e28a6ce0",
+    "template": "Subtotal.ALIPAY",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "0b1cee67",
+    "template": "Subtotal.AMEX",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "8c45c431",
+    "template": "Subtotal.BEEPIT",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "3809d5e2",
+    "template": "Subtotal.CASH",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "c75c2622",
+    "template": "Subtotal.CREDIT",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "a7e46073",
+    "template": "Subtotal.CV50",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "3f94f6f1",
+    "template": "Subtotal.CXMPOINT",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "24d54bc2",
+    "template": "Subtotal.CXMWALLET",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "496d1fa7",
+    "template": "Subtotal.DIANPING",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "6f8c7ae1",
+    "template": "Subtotal.MASTER",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "58e3ffc4",
+    "template": "Subtotal.MYDEBIT",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "c31b2775",
+    "template": "Subtotal.OC",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "6204c5c0",
+    "template": "Subtotal.ONLINETRANSFER",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "9003813b",
+    "template": "Subtotal.TNG",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "8bb14ab7",
+    "template": "Subtotal.VISA",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "63d681b8",
+    "template": "Subtotal.VOUCHER",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "cb6592b1",
+    "template": "Subtotal.WECHATPAY",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "2cd2cc35",
+    "template": "Grand Total.Trans\u2024 Count",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "522cc3c2",
+    "template": "Grand Total.Guest Count",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "2e79035b",
+    "template": "Grand Total.Gross Amount Excl\u2024",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "e6254fcb",
+    "template": "Grand Total.Discount",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "905a514d",
+    "template": "Grand Total.Net Sales",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "dd98bf99",
+    "template": "Grand Total.Tax",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "088cd25c",
+    "template": "Grand Total.Inclusive Tax Amount",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "23cf2ec3",
+    "template": "Grand Total.Exclusive Tax Amount",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "9f636851",
+    "template": "Grand Total.Charges",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "25aa8b4a",
+    "template": "Grand Total.Charges Amt Incl\u2024",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "bd3bed28",
+    "template": "Grand Total.Charges Amt Excl\u2024",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "5785045a",
+    "template": "Grand Total.Adj\u2024 Amount",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "c4bae6f0",
+    "template": "Grand Total.Net Total",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "a905d6e8",
+    "template": "Grand Total.AIRASIA",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "dc13b39e",
+    "template": "Grand Total.ALIPAY",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "afe2cf4a",
+    "template": "Grand Total.AMEX",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "e0ca9334",
+    "template": "Grand Total.BEEPIT",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "9951462a",
+    "template": "Grand Total.CASH",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "b06d96dc",
+    "template": "Grand Total.CREDIT",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "5bd7b35e",
+    "template": "Grand Total.CV50",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "9ddb35de",
+    "template": "Grand Total.CXMPOINT",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "fa1b519b",
+    "template": "Grand Total.CXMWALLET",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "582b62d9",
+    "template": "Grand Total.DIANPING",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "b3230bb1",
+    "template": "Grand Total.MASTER",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "828cea13",
+    "template": "Grand Total.MYDEBIT",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "e77aeedf",
+    "template": "Grand Total.OC",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "fa16d606",
+    "template": "Grand Total.ONLINETRANSFER",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "3bae838c",
+    "template": "Grand Total.TNG",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "b9909c35",
+    "template": "Grand Total.VISA",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "be34a67d",
+    "template": "Grand Total.VOUCHER",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "d4758a95",
+    "template": "Grand Total.WECHATPAY",
+    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "93a8dda3",
+    "template": "{period}.DEBIT.Total(RM)",
+    "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+    "source_tab": "CASH COLLECTION",
+    "leaf_count": 28,
+    "hinted": false,
+    "decided_by": "agent:C-3",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "035778a8",
+    "template": "{period}.CREDIT.Total (RM)",
+    "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+    "source_tab": "CASH COLLECTION",
+    "leaf_count": 28,
+    "hinted": false,
+    "decided_by": "agent:C-3",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "1b7b215f",
+    "template": "{period}.Total",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "SUMMARY",
+    "leaf_count": 3,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "6ffece6b",
+    "template": "{period}.Difference",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "SUMMARY",
+    "leaf_count": 2,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "b06c3d93",
+    "template": "{period}.TOTAL",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "CBSB - CIH",
+    "leaf_count": 62,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "49dd7d91",
+    "template": "{period}.Difference",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "MBB MERCHANT STATEMENT",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "7b937ab6",
+    "template": "{period}.Difference (2)",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "MBB MERCHANT STATEMENT",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "9ec4afde",
+    "template": "{period}.Difference (3)",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "MBB MERCHANT STATEMENT",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "3aeef4a8",
+    "template": "{period}.Difference (4)",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "MBB MERCHANT STATEMENT",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "2edcdc60",
+    "template": "{period}.Difference (5)",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "MBB MERCHANT STATEMENT",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "282b9d50",
+    "template": "{period}.Difference (6)",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "MBB MERCHANT STATEMENT",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "bff8f36e",
+    "template": "{period}.Difference (7)",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "MBB MERCHANT STATEMENT",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "9efa22d9",
+    "template": "{period}.Difference (8)",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "MBB MERCHANT STATEMENT",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "5b6d2ef1",
+    "template": "{period}.Difference (9)",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "MBB MERCHANT STATEMENT",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "bd098a78",
+    "template": "{period}.Difference (10)",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "MBB MERCHANT STATEMENT",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "5fcec30d",
+    "template": "{period}.Difference (11)",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "MBB MERCHANT STATEMENT",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "eafe5081",
+    "template": "{period}.Difference (12)",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "MBB MERCHANT STATEMENT",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "036f43b8",
+    "template": "{period}.Difference (13)",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "MBB MERCHANT STATEMENT",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "85d97411",
+    "template": "{period}.Difference (14)",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "MBB MERCHANT STATEMENT",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "61378c60",
+    "template": "{period}.Difference (15)",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "MBB MERCHANT STATEMENT",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "9a7ec80a",
+    "template": "{period}.Difference (16)",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "MBB MERCHANT STATEMENT",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "c44af695",
+    "template": "{period}.Difference (17)",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "MBB MERCHANT STATEMENT",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "8821a0bd",
+    "template": "{period}.Difference (18)",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "MBB MERCHANT STATEMENT",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "449931ec",
+    "template": "{period}.Difference (19)",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "MBB MERCHANT STATEMENT",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "c271ad89",
+    "template": "{period}.Difference (20)",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "MBB MERCHANT STATEMENT",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "4548cb65",
+    "template": "{period}.Difference (21)",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "MBB MERCHANT STATEMENT",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "b1bcb1a5",
+    "template": "{period}.Difference (22)",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "MBB MERCHANT STATEMENT",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "9eb3dbb6",
+    "template": "{period}.Difference (23)",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "MBB MERCHANT STATEMENT",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "5cbc62e9",
+    "template": "{period}.Difference (24)",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "MBB MERCHANT STATEMENT",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "ee098078",
+    "template": "{period}.Difference (25)",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "MBB MERCHANT STATEMENT",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "a86ee420",
+    "template": "{period}.Difference (26)",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "MBB MERCHANT STATEMENT",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "d0073e2d",
+    "template": "{period}.Difference (27)",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "MBB MERCHANT STATEMENT",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "3e1c0fdb",
+    "template": "{period}.Difference (28)",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "MBB MERCHANT STATEMENT",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "0b9e9b62",
+    "template": "{period}.Difference (29)",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "MBB MERCHANT STATEMENT",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "49998ed3",
+    "template": "{period}.Difference (30)",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "MBB MERCHANT STATEMENT",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "9f2489d8",
+    "template": "{period}.Difference (31)",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "MBB MERCHANT STATEMENT",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "dc4b0eb4",
+    "template": "{period}.Difference (32)",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "MBB MERCHANT STATEMENT",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "99f89bbc",
+    "template": "{period}.Difference (33)",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "MBB MERCHANT STATEMENT",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "3c0eb66d",
+    "template": "{period}.Difference (34)",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "MBB MERCHANT STATEMENT",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "cd2e79ab",
+    "template": "{period}.Difference (35)",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "MBB MERCHANT STATEMENT",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "f9643164",
+    "template": "{period}.Difference (36)",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "MBB MERCHANT STATEMENT",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "5a03fd71",
+    "template": "{period}.Difference (37)",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "MBB MERCHANT STATEMENT",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "af32c620",
+    "template": "{period}.Difference (38)",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "MBB MERCHANT STATEMENT",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "862c077b",
+    "template": "{period}.TOTAL_1",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "CR",
+    "leaf_count": 61,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "c0441933",
+    "template": "{period}.TOTAL_2",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "CR",
+    "leaf_count": 61,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "24cf0635",
+    "template": "{period}.DIFF",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "CR",
+    "leaf_count": 61,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false
+  }
+]

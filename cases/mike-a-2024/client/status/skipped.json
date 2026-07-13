@@ -1,0 +1,42 @@
+[
+  {
+    "pattern_id": "a44298a0",
+    "template": "(uncaptured cells).YEAR.col_B",
+    "source_file_name": "mike-a.xlsx",
+    "source_tab": "Income",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "9f4a6027",
+    "template": "(uncaptured cells).TOTAL.col_D",
+    "source_file_name": "mike-a.xlsx",
+    "source_tab": "Income",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "386036a6",
+    "template": "TOTAL RENTAL PROPERTY EXPENSES.Amount",
+    "source_file_name": "mike-a.xlsx",
+    "source_tab": "Expenses",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "b66c8231",
+    "template": "TOTAL RENTAL PROPERTY EXPENSES.col_D",
+    "source_file_name": "mike-a.xlsx",
+    "source_tab": "Expenses",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-1",
+    "has_suggestion": false
+  }
+]
