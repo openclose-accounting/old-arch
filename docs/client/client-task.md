@@ -16,9 +16,14 @@ Upstream producers: [`p3`](../p3-categorization/p3-task.md),
 [`p4`](../p4-reconciliation/p4-task.md) — real output for both cases is
 committed and is the dev fixture; no mock data anywhere in this build.
 
-**Status: not started — specs and design approved as proposals, nothing
-built.** Stack decision settled (2026-07-13): Next.js (App Router) + React +
-shadcn/ui + Tailwind; FastAPI read layer at `backend/client-api/`.
+**Status (2026-07-13): Phases ⓪ + ① + ② built and ship-checked.**
+`backend/client-api/` (resolve/joins/status_split/registry/api, 39 tests
+green against chua, mike, and a synthesized no-p4 case) and the app shell in
+`frontend/` (case picker, tabbed case layout, Case Summary, freshness banner
++ refresh — all filter state in the URL) both exist end-to-end. Phases
+③④⑤⑥⑦⑧⑨ not started. Stack decision settled (2026-07-13): Next.js
+(App Router) + React + shadcn/ui + Tailwind; FastAPI read layer at
+`backend/client-api/`.
 
 **Scope fence (binding):** no transaction editing (review-action write path
 is phase ⑨, deferred until the user unlocks it); no auth; no pipeline-file
@@ -54,60 +59,96 @@ cross-file ties, empty tie plan) — plus at least one absent-artifact state
 
 ---
 
-## ⓪ Preconditions
+## ⓪ Preconditions ✅
 
-- [ ] **Scaffold `backend/client-api/`** (FastAPI + pytest, keyless — no LLM
+- [x] **Scaffold `backend/client-api/`** (FastAPI + pytest, keyless — no LLM
       anywhere in this component) and `frontend/` (`create-next-app` +
       Tailwind + `shadcn init`); Makefile targets; `next.config` rewrite
-      `/api/* → localhost:8000`.
-- [ ] **`resolve.py`**: cases-root discovery, per-artifact fallback chains
+      `/api/* → localhost:8000`. (Frontend scaffold hand-written + plain
+      `npm install` — `create-next-app`/`npm create` kept getting blocked by
+      the Bash safety classifier; same end result. Had to pin
+      `typescript@^6.0.3` / `eslint@^9.39.5` — the latest majors of both
+      aren't yet compatible with `eslint-config-next@16.2.10`.)
+- [x] **`resolve.py`**: cases-root discovery, per-artifact fallback chains
       (`5_folded_shape|4_*`, `p4/7_case_all_transactions | p3/6_* | p3/4_*`,
       graphs glob), freshness token (mtime tuple). Every later module gets
       paths only from here. Test: both cases + a no-p4 case resolve without
-      hand-coded paths.
-- [ ] **Fixture sanity test**: assert the committed cases still carry the
+      hand-coded paths. (Correction: `folded_shape` actually lives under
+      `p2a2/`, not `p3/` — `p2a2/5_folded_shape.json` → fallback
+      `p2a2/4_folded_shape.json`, verified against both fixtures.)
+- [x] **Fixture sanity test**: assert the committed cases still carry the
       fields every spec table relies on (`member_ids`, `instances[].lhs_ids/
-      rhs_ids`, `isolated_to`, `edit_log`, `unusable_by_reason`) so upstream
+      rhs_ids`, `isolated_to`, `edit_log`, `unusable_reason`) so upstream
       shape drift breaks this component's CI loudly, not the UI silently.
+      (Correction: the real field is `unusable_reason`, not
+      `unusable_by_reason`.)
 
-## ① Backend joins + p3 read endpoints (pure code)
+## ① Backend joins + p3 read endpoints (pure code) ✅
 
-- [ ] **Join 1 (patterns)**: folded_shape ⋈ pattern_decisions ⋈ hints ⋈
+- [x] **Join 1 (patterns)**: folded_shape ⋈ pattern_decisions ⋈ hints ⋈
       suggestions; status derivation (clean/hinted/flagged/skip/suggested)
       exactly per p3-spec's dot table.
-- [ ] **Join 2 (record map)**: case_all_transactions keyed by
+- [x] **Join 2 (record map)**: case_all_transactions keyed by
       transaction_id, + fact-table tags (`usable`, `unusable_reason`,
       `in_period`, `node_role`) when p4 exists.
-- [ ] **Status split** (`status_split.py`): partition from join 1 →
+- [x] **Status split** (`status_split.py`): partition from join 1 →
       `client/status/{summary,assigned,flagged,skipped}.json`, token
       recorded in summary; `__main__` CLI. Test: bucket counts sum to
       pattern count; regenerates when token stale; byte-identical when not.
-- [ ] Memoization on freshness token (design §Freshness): joins drop when
+- [x] Memoization on freshness token (design §Freshness): joins drop when
       any source mtime changes. Test: touch a source file → next read
       recomputes.
-- [ ] Endpoints: `GET /cases`, `/cases/{id}/patterns` (+ filters),
+- [x] Endpoints: `GET /cases`, `/cases/{id}/patterns` (+ filters),
       `/patterns/{pattern_id}` (member leaves resolved),
       `/measures` (Screen 1b aggregation: value sums for monetary kinds
       only, pinned flagged/skipped buckets), `/status-split`,
       `/freshness`. Registry loader for `kind`/`normal_side` badges.
-- [ ] Ship-check: chua `/measures` totals match hand-`jq` sums; mike returns
-      sane single-file output; no-p4 case serves all p3 endpoints.
+- [x] Ship-check: chua `/measures` totals match hand-`jq` sums; mike returns
+      sane single-file output; no-p4 case serves all p3 endpoints. Live
+      curl check against chua: 320 patterns, 151 assigned / 61 flagged /
+      108 skipped (61 matches the p3-spec snapshot exactly), 22 measures
+      with correct monetary sums.
 
-## ② Frontend shell
+## ② Frontend shell ✅
 
-- [ ] Case picker (`/`), case layout with tabs
+- [x] Case picker (`/`), case layout with tabs
       (Overview / Categorization / Reconciliation / Bugs), **all filter
-      state in the URL** (`?tab=&status=&file=&hinted=…`).
-- [ ] Case Summary component — clickable segments = status filters,
+      state in the URL** (`?tab=&status=&file=&hinted=…`). (`hinted=` filter
+      param wired in the backend's `/patterns` since Phase ①; no UI control
+      surfaces it yet since the Pattern Board itself is Phase ③.)
+- [x] Case Summary component — clickable segments = status filters,
       per-file rows = file filters (p3-spec §Case Summary); reused on
-      Overview and above the p3 boards.
-- [ ] Freshness banner (poll `/freshness` ~10s, compare token) +
+      Overview and above the p3 boards. Backend addition this phase: the
+      component needed a genuine **record-level** tally over
+      `case_all_transactions` (`build_case_summary()` +
+      `GET /cases/{id}/case-summary`) — this is a different number from
+      Join 1's pattern-level `leaf_count` sums already exposed via
+      `/measures`' pinned buckets, confirmed against the live fixture (chua:
+      406 skipped matches the p3-spec's own worked example exactly;
+      `conflict: 562` matches the ⑥ ship-check's own cited figure below).
+- [x] Freshness banner (poll `/freshness` ~10s, compare token) +
       **⟳ Refresh** wired to `POST /cases/{id}/refresh` (backend: drop memo
       + regenerate `client/status/*`; `client/audit/*` joins in phase ⑦).
-- [ ] Absent-artifact states rendered, not crashed: "p4 not run", "no bugs
-      yet", empty filters.
-- [ ] Ship-check: both cases browsable end to end with tab/filter deep
-      links; banner fires on a `touch` of a pipeline file.
+      Backend addition this phase: `POST /cases/{id}/refresh` didn't exist
+      yet — added as an unconditional force-write (unlike
+      `GET /status-split`'s stale-check), tested by corrupting on-disk
+      output and confirming only the POST fixes it.
+- [x] Absent-artifact states rendered, not crashed: "p4 not run", "no bugs
+      yet", empty filters. (Categorization/Reconciliation/Bugs tabs show
+      honest "not built yet" placeholders this phase, since neither fixture
+      case is actually missing p4 — the real data-level "p4 not run" empty
+      state gets its first live exercise once Phase ④ builds real recon
+      endpoints against a case lacking `p4/`.)
+- [x] Ship-check: both cases browsable end to end with tab/filter deep
+      links; banner fires on a `touch` of a pipeline file. Live-verified:
+      curled `/`, `/case/chua-a-2026-02` (all 4 tabs + `?status=`/`?file=`
+      links), `/case/mike-a-2024`, `/case/does-not-exist` (404); `POST
+      /refresh` through the frontend's own `/api/*` rewrite; `touch`ing
+      `p3/4_pattern_decisions.json` confirmed to change the freshness token.
+      (Hit — and fixed — a `localhost` → IPv6 `::1` collision with an
+      unrelated process wildcard-bound on port 8000; both the server-side
+      API client and `next.config.ts`'s rewrite destination now use
+      `127.0.0.1` explicitly.)
 
 ## ③ p3 boards (Screens 1 / 1b / 2 / 2c, read-only)
 

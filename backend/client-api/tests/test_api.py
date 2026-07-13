@@ -72,6 +72,40 @@ def test_unknown_case_is_404():
     assert resp.status_code == 404
 
 
+def test_case_summary_chua():
+    resp = client.get("/cases/chua-a-2026-02/case-summary")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["records"] == 4961
+    assert "token" in data
+
+
+def test_case_summary_mike():
+    resp = client.get("/cases/mike-a-2024/case-summary")
+    assert resp.status_code == 200
+
+
+def test_refresh_force_rewrites_even_when_summary_token_unchanged(tmp_path, mike_dir, monkeypatch):
+    """Distinguishes POST /refresh (unconditional) from GET /status-split
+    (conditional on the recorded token) — corrupt the on-disk output after
+    an initial write, confirm GET leaves it alone but POST fixes it."""
+    import shutil
+
+    dest = tmp_path / "mike-refresh-copy"
+    shutil.copytree(mike_dir, dest)
+    monkeypatch.setattr(api_module, "_case_dir", lambda case_id: dest)
+
+    api_module.post_refresh(case_id="mike-refresh")
+    assigned_path = dest / "client" / "status" / "assigned.json"
+    assigned_path.write_text("[]")
+
+    stale_read = api_module.get_status_split(case_id="mike-refresh")
+    assert stale_read["assigned"] == []
+
+    refreshed = api_module.post_refresh(case_id="mike-refresh")
+    assert refreshed["assigned"] != []
+
+
 def test_no_p4_case_serves_all_endpoints(no_p4_dir, monkeypatch):
     """Proves the endpoint code path against a case that never ran p4 —
     the fixture isn't reachable via HTTP routing (it lives in a tmp dir,

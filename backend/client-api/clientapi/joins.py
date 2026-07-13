@@ -113,12 +113,20 @@ def _build_join2(case_dir: Path) -> dict[str, dict]:
     return records
 
 
+def _build_stats(case_dir: Path) -> dict:
+    return _load(resolve_artifact(case_dir, "case_all_transactions")).get("stats", {})
+
+
 def build_join1(case_dir: Path) -> list[dict]:
     return _cached(case_dir, "join1", _build_join1)
 
 
 def build_join2(case_dir: Path) -> dict[str, dict]:
     return _cached(case_dir, "join2", _build_join2)
+
+
+def get_stats(case_dir: Path) -> dict:
+    return _cached(case_dir, "stats", _build_stats)
 
 
 def build_pattern_detail(case_dir: Path, pattern_id: str) -> dict | None:
@@ -173,4 +181,69 @@ def build_measures(case_dir: Path) -> dict:
             {"status": "flagged", "leaf_count": flagged_leaf_count},
             {"status": "skipped", "leaf_count": skipped_leaf_count},
         ],
+    }
+
+
+# matches client-design.md's low_file_assignment finding threshold default
+LOW_FILE_ASSIGNMENT_THRESHOLD = 75.0
+
+
+def build_case_summary(case_dir: Path) -> dict:
+    """Case Summary's tallies are a record-level pass over case_all_
+    transactions (p3-spec §Case Summary) — each record already carries its
+    own measure/flag_type, propagated per-record by p3. This is a different
+    number from Join 1's pattern-level leaf_count sums (build_measures'
+    pinned buckets)."""
+    join2 = build_join2(case_dir)
+    stats = get_stats(case_dir)
+
+    by_file: dict[str, dict] = {}
+    flagged_by_type: dict[str, int] = {}
+    assigned = flagged = skipped = 0
+
+    for record in join2.values():
+        measure = record.get("measure")
+        flag_type = record.get("flag_type")
+        file_name = record.get("source_file_name")
+        file_entry = by_file.setdefault(
+            file_name, {"source_file_name": file_name, "record_count": 0, "assigned_count": 0}
+        )
+        file_entry["record_count"] += 1
+
+        if flag_type:
+            flagged += 1
+            flagged_by_type[flag_type] = flagged_by_type.get(flag_type, 0) + 1
+        elif measure is None:
+            skipped += 1
+        else:
+            assigned += 1
+            file_entry["assigned_count"] += 1
+
+    total = len(join2)
+
+    def pct(count: int) -> float:
+        return (count / total * 100) if total else 0.0
+
+    by_file_rows = []
+    for file_name, entry in sorted(by_file.items()):
+        assigned_pct = (
+            entry["assigned_count"] / entry["record_count"] * 100 if entry["record_count"] else 0.0
+        )
+        by_file_rows.append(
+            {
+                "source_file_name": file_name,
+                "record_count": entry["record_count"],
+                "assigned_pct": assigned_pct,
+                "low_assignment": assigned_pct < LOW_FILE_ASSIGNMENT_THRESHOLD,
+            }
+        )
+
+    return {
+        "records": total,
+        "files": len(by_file_rows),
+        "review_complete": stats.get("review_complete"),
+        "assigned": {"count": assigned, "pct": pct(assigned)},
+        "flagged": {"count": flagged, "pct": pct(flagged), "by_type": flagged_by_type},
+        "skipped": {"count": skipped, "pct": pct(skipped)},
+        "by_file": by_file_rows,
     }

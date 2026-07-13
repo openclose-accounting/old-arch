@@ -2,7 +2,13 @@ import json
 import os
 import shutil
 
-from clientapi.joins import build_join1, build_join2, build_measures, build_pattern_detail
+from clientapi.joins import (
+    build_case_summary,
+    build_join1,
+    build_join2,
+    build_measures,
+    build_pattern_detail,
+)
 
 
 def test_join1_row_count_matches_folded_shape(chua_dir):
@@ -80,3 +86,36 @@ def test_measures_value_sum_matches_hand_sum(chua_dir):
         r["value"] for r in records if r.get("measure") == measure and r.get("value") is not None
     )
     assert monetary_row["value_sum"] == hand_sum
+
+
+def test_case_summary_counts_sum_to_total_records(chua_dir, mike_dir):
+    for case_dir in (chua_dir, mike_dir):
+        summary = build_case_summary(case_dir)
+        total = (
+            summary["assigned"]["count"] + summary["flagged"]["count"] + summary["skipped"]["count"]
+        )
+        assert total == summary["records"]
+        assert sum(f["record_count"] for f in summary["by_file"]) == summary["records"]
+
+
+def test_case_summary_chua_sales_summary_low_assignment(chua_dir):
+    summary = build_case_summary(chua_dir)
+    sales_summary = next(
+        f for f in summary["by_file"] if f["source_file_name"] == "chua-a-Sales-Summary-Feb'26.xlsx"
+    )
+    assert abs(sales_summary["assigned_pct"] - 63.27) < 0.1
+    assert sales_summary["low_assignment"] is True
+    # matches the ⑥ ship-check's own cited figure elsewhere in client-task.md
+    assert summary["flagged"]["by_type"]["conflict"] == 562
+
+
+def test_case_summary_review_complete_from_stats(chua_dir):
+    summary = build_case_summary(chua_dir)
+    assert summary["review_complete"] is False
+
+
+def test_case_summary_no_p4_case_still_summarizes(no_p4_dir):
+    summary = build_case_summary(no_p4_dir)
+    assert summary["records"] > 0
+    total = summary["assigned"]["count"] + summary["flagged"]["count"] + summary["skipped"]["count"]
+    assert total == summary["records"]

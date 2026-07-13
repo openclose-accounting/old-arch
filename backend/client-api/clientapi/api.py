@@ -8,7 +8,7 @@ from fastapi import FastAPI, HTTPException
 
 from . import joins
 from .resolve import find_cases_root, freshness_token, list_cases
-from .status_split import read_or_regenerate_status_split
+from .status_split import read_or_regenerate_status_split, write_status_split
 
 app = FastAPI(title="tax audit client-api")
 
@@ -85,3 +85,20 @@ def get_measures(case_id: str):
 def get_status_split(case_id: str):
     case_dir = _case_dir(case_id)
     return read_or_regenerate_status_split(case_dir)
+
+
+@app.get("/cases/{case_id}/case-summary")
+def get_case_summary(case_id: str):
+    case_dir = _case_dir(case_id)
+    result = joins.build_case_summary(case_dir)
+    return {**result, "token": freshness_token(case_dir)}
+
+
+@app.post("/cases/{case_id}/refresh")
+def post_refresh(case_id: str):
+    """Regenerates client/status/* unconditionally (unlike GET /status-split's
+    stale-check). client/audit/* regeneration lands in Phase ⑦ once
+    findings.py exists."""
+    case_dir = _case_dir(case_id)
+    split = write_status_split(case_dir)
+    return {**split, "token": freshness_token(case_dir)}
