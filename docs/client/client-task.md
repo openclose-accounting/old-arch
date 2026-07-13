@@ -16,14 +16,16 @@ Upstream producers: [`p3`](../p3-categorization/p3-task.md),
 [`p4`](../p4-reconciliation/p4-task.md) — real output for both cases is
 committed and is the dev fixture; no mock data anywhere in this build.
 
-**Status (2026-07-13): Phases ⓪ + ① + ② built and ship-checked.**
+**Status (2026-07-13): Phases ⓪ + ① + ② + ③ built and ship-checked.**
 `backend/client-api/` (resolve/joins/status_split/registry/api, 39 tests
 green against chua, mike, and a synthesized no-p4 case) and the app shell in
 `frontend/` (case picker, tabbed case layout, Case Summary, freshness banner
-+ refresh — all filter state in the URL) both exist end-to-end. Phases
-③④⑤⑥⑦⑧⑨ not started. Stack decision settled (2026-07-13): Next.js
-(App Router) + React + shadcn/ui + Tailwind; FastAPI read layer at
-`backend/client-api/`.
++ refresh — all filter state in the URL) both exist end-to-end. Phase ③ adds
+the Categorization tab's read-only boards (Pattern Board, Measure Board,
+Pattern Detail, Screen 2c grid) as pure frontend work over Phase ①'s
+existing endpoints — no backend changes this phase. Phases ④⑤⑥⑦⑧⑨ not
+started. Stack decision settled (2026-07-13): Next.js (App Router) + React +
+shadcn/ui + Tailwind; FastAPI read layer at `backend/client-api/`.
 
 **Scope fence (binding):** no transaction editing (review-action write path
 is phase ⑨, deferred until the user unlocks it); no auth; no pipeline-file
@@ -150,26 +152,52 @@ cross-file ties, empty tie plan) — plus at least one absent-artifact state
       API client and `next.config.ts`'s rewrite destination now use
       `127.0.0.1` explicitly.)
 
-## ③ p3 boards (Screens 1 / 1b / 2 / 2c, read-only)
+## ③ p3 boards (Screens 1 / 1b / 2 / 2c, read-only) ✅
 
-- [ ] **Pattern Board**: one row per pattern, status dots, filters (file /
+- [x] **Pattern Board**: one row per pattern, status dots, filters (file /
       status / hinted / has-suggestion / measure typeahead / free-text),
-      default sort flagged→hinted→leaf_count desc.
-- [ ] **Measure Board**: group-by toggle on the same data; measure rows with
+      default sort flagged→hinted→leaf_count desc. (Backend already supported
+      all these filters since Phase ①; the board applies them client-side
+      over one unfiltered `/patterns` fetch — shared with the summary bar's
+      case-wide counts — rather than round-tripping the querystring, since
+      320 patterns is trivially small in-memory.)
+- [x] **Measure Board**: group-by toggle on the same data; measure rows with
       kind badge, pattern/leaf counts, value sums; expand → contributing
-      patterns; pinned flagged/skipped buckets.
-- [ ] **Pattern Detail** (Sheet): source→hint→decision→suggestion sections,
-      collapsing when absent; suggestion evidence with **per-member diff
-      rows** (the AIRASIA 0==0 catch); leaf table (hidden when
-      leaf_count==1); voice separation (LLM text vs code-generated hints)
-      visually distinct.
-- [ ] **Screen 2c grid**: sibling-pattern reshape (same file+tab+dims except
+      patterns; pinned flagged/skipped buckets. (Per-pattern value sums in
+      the expanded row are fetched lazily on first expand only — design-risk
+      #1's "measure before optimizing," not resolved eagerly for all 320
+      patterns on page load.)
+- [x] **Pattern Detail** (slide-over): source→hint→decision→suggestion
+      sections, collapsing when absent; suggestion evidence with
+      **per-member diff rows** (the AIRASIA 0==0 catch, verified live —
+      `⚠ inspect — looks vacuous (0 == 0)` fires correctly against the real
+      chua fixture); leaf table (hidden when leaf_count==1); voice separation
+      (LLM `flag_description` in a blue "agent says" box vs code-generated
+      hint hypotheses in a mono box) visually distinct. Hand-rolled overlay
+      (fixed-position panel + backdrop `<Link>`), not shadcn's Sheet — no
+      shadcn primitives beyond Button exist yet in this repo, and the panel
+      needed no client JS beyond what the grid already requires.
+- [x] **Screen 2c grid**: sibling-pattern reshape (same file+tab+dims except
       `period`), column-header click → pattern panel, cell click → cell
       inspector (file/tab/cell/value/outcome/comment) with
       `[ transaction journey → ]` stub (lights up phase ⑤); graceful
-      fallback to plain panel when the shape check fails.
-- [ ] Ship-check: the full p3-spec click chain (flagged → pattern → grid →
-      cell → inspector) works on chua; mike renders (small-N edge).
+      fallback to plain panel when the shape check fails. Client component
+      fetches each sibling's `/patterns/{id}` in parallel (small N per
+      group) to resolve member leaves — no new backend field, per spec.
+- [x] Ship-check: the full p3-spec click chain (flagged → pattern → grid →
+      cell → inspector) verified live in-browser on chua
+      (`chua-a-2026-02?tab=categorization`) — flagged row → grid opens →
+      column panel → cell inspector → "open full pattern detail" → Pattern
+      Detail slide-over, all via real fetches against the running API. mike
+      renders (small-N edge: its degenerate case group-shares dims_coverage
+      across nearly all of one tab's single-leaf patterns, producing a
+      1-period × many-column grid — renders correctly, doesn't crash,
+      matches the spec's acknowledged degenerate-file behavior). A
+      synthesized no-p4 case (mike's `case.json`+p1/p2a2/p3 without p4,
+      mirroring `conftest.py`'s `no_p4_dir` fixture) also browsed cleanly —
+      all p4-derived fields are optional in the TS types and simply absent.
+      Backend's 39 pytest tests still green; `next build` production build
+      succeeds; `tsc --noEmit` clean.
 
 ## ④ p4 recon — summary + ties
 
