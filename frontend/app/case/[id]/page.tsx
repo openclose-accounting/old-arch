@@ -4,14 +4,21 @@ import { Grid2c } from "@/components/p3/grid-2c";
 import { MeasureBoard } from "@/components/p3/measure-board";
 import { PatternBoard } from "@/components/p3/pattern-board";
 import { PatternDetail } from "@/components/p3/pattern-detail";
+import { ReconSummary } from "@/components/p4/recon-summary";
+import { TieBoard } from "@/components/p4/tie-board";
+import { TieDetail } from "@/components/p4/tie-detail";
 import { TabNav } from "@/components/shell/tab-nav";
 import { apiFetch } from "@/lib/api";
 import { applyPatternFilters, siblingGroupFor } from "@/lib/p3";
+import { applyTieFilters } from "@/lib/p4";
 import type {
   CaseSummary as CaseSummaryData,
   MeasuresResponse,
   PatternDetail as PatternDetailData,
   PatternsResponse,
+  ReconSummary as ReconSummaryData,
+  TieDetail as TieDetailData,
+  TiesResponse,
 } from "@/lib/types";
 import type { QueryParams } from "@/lib/url";
 
@@ -28,6 +35,43 @@ export default async function CasePage({
   const tab = sp.tab ?? "overview";
 
   const summary = await apiFetch<CaseSummaryData>(`/cases/${id}/case-summary`);
+
+  let reconSummary: ReconSummaryData | null = null;
+  if (tab === "overview" || tab === "reconciliation") {
+    reconSummary = await apiFetch<ReconSummaryData>(`/cases/${id}/recon/summary`);
+  }
+
+  let reconciliationContent = null;
+  if (tab === "reconciliation" && reconSummary) {
+    const { ties: allTies } = await apiFetch<TiesResponse>(`/cases/${id}/recon/ties`);
+    const filteredTies = applyTieFilters(allTies, sp);
+    const tieTypes = Array.from(new Set(allTies.map((t) => t.tie_type))).sort();
+    const files = Array.from(
+      new Set(allTies.flatMap((t) => [t.lhs.source_file_name, t.rhs.source_file_name])),
+    ).sort();
+
+    let tieDetail: TieDetailData | null = null;
+    if (sp.tie) {
+      try {
+        tieDetail = await apiFetch<TieDetailData>(`/cases/${id}/recon/ties/${sp.tie}`);
+      } catch {
+        tieDetail = null;
+      }
+    }
+
+    reconciliationContent = (
+      <>
+        <TieBoard
+          allTies={allTies}
+          filteredTies={filteredTies}
+          tieTypes={tieTypes}
+          files={files}
+          params={sp}
+        />
+        {tieDetail && <TieDetail caseId={id} detail={tieDetail} params={sp} />}
+      </>
+    );
+  }
 
   let categorizationContent = null;
   if (tab === "categorization") {
@@ -89,7 +133,7 @@ export default async function CasePage({
         {tab === "overview" && (
           <>
             <CaseSummary summary={summary} params={sp} />
-            <EmptyState message="Reconciliation summary — lands in Phase ④." />
+            {reconSummary && <ReconSummary summary={reconSummary} params={sp} />}
           </>
         )}
         {tab === "categorization" && (
@@ -99,7 +143,10 @@ export default async function CasePage({
           </>
         )}
         {tab === "reconciliation" && (
-          <EmptyState message="Reconciliation board — lands in Phase ④." />
+          <>
+            {reconSummary && <ReconSummary summary={reconSummary} params={sp} />}
+            {reconciliationContent}
+          </>
         )}
         {tab === "bugs" && <EmptyState message="No bugs yet — Bug Board lands in Phase ⑧." />}
       </div>

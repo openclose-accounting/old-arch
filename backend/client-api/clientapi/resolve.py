@@ -22,10 +22,14 @@ _FALLBACKS: dict[str, tuple[str, ...]] = {
         "p3/4_case_all_transactions.json",
     ),
     "fact_table": ("p4/1_fact_table.json",),
+    "tie_plan": ("p4/3_tie_plan.json",),
+    "tie_results": ("p4/4_tie_results.json",),
+    "exceptions": ("p4/5_exceptions.json",),
+    "outcome_maps": ("p4/6_outcome_maps.json",),
+    "recon_report": ("p4/7_recon_report.json",),
 }
 
-# Artifacts read by Join 1 (patterns) + Join 2 (record map) — the freshness
-# token covers these. Extend when Join 3/4 land in later phases.
+# Artifacts read by Join 1 (patterns) + Join 2 (record map).
 _JOIN_1_2_ARTIFACTS = (
     "folded_shape",
     "pattern_decisions",
@@ -34,6 +38,18 @@ _JOIN_1_2_ARTIFACTS = (
     "case_all_transactions",
     "fact_table",
 )
+
+# Artifacts read by Join 3 (ties/exceptions) — absent entirely until p4 has
+# run, same "absent is a state, not an error" rule fact_table already uses.
+_JOIN_3_ARTIFACTS = (
+    "tie_plan",
+    "tie_results",
+    "exceptions",
+    "outcome_maps",
+    "recon_report",
+)
+
+_FRESHNESS_ARTIFACTS = _JOIN_1_2_ARTIFACTS + _JOIN_3_ARTIFACTS
 
 
 def find_cases_root(start: Path | None = None) -> Path:
@@ -73,6 +89,31 @@ def resolve_graphs(case_dir: Path) -> list[Path]:
     return sorted(p4.glob("2_derivation_graph_*.json"))
 
 
+def resolve_planner_run(case_dir: Path) -> Path | None:
+    """The tie planner's single dispatch/transcript dir, `p4/3_run/` — one
+    per case, distinct from Sub-R's per-exception-cluster `6_runs/R-n/`."""
+    run_dir = case_dir / "p4" / "3_run"
+    return run_dir if run_dir.is_dir() else None
+
+
+def resolve_run_session(case_dir: Path, r_id: str) -> Path | None:
+    """One Sub-R session dir, `p4/6_runs/<r_id>/`."""
+    run_dir = case_dir / "p4" / "6_runs" / r_id
+    return run_dir if run_dir.is_dir() else None
+
+
+def resolve_run_sessions(case_dir: Path) -> list[Path]:
+    """Every Sub-R session dir under `p4/6_runs/` — includes stale ones from
+    prior reruns; callers decide which are current (design §Freshness's
+    stale-session guard: current state comes from `6_outcome_maps.json` +
+    `5_exceptions.json`, never by enumerating this directory as ground
+    truth)."""
+    runs_dir = case_dir / "p4" / "6_runs"
+    if not runs_dir.is_dir():
+        return []
+    return sorted(p for p in runs_dir.iterdir() if p.is_dir())
+
+
 def resolve_registry(case_dir: Path, root: Path | None = None) -> Path:
     """case.json's registry_version -> input/registry/<version>.json.
 
@@ -91,13 +132,31 @@ def resolve_registry(case_dir: Path, root: Path | None = None) -> Path:
     return registry_path
 
 
+def resolve_tie_catalogue(root: Path | None = None) -> Path:
+    """`input/tie_catalogue/<version>.json` — unlike the measure registry,
+    case.json carries no per-case tie_catalogue_version field (there's only
+    ever been one catalogue version so far), so this takes the
+    highest-numbered file present rather than a case-pinned version."""
+    root = root or find_cases_root()
+    catalogue_dir = root / "input" / "tie_catalogue"
+    candidates = sorted(catalogue_dir.glob("*.json"))
+    if not candidates:
+        raise FileNotFoundError(f"no tie catalogue found under {catalogue_dir}")
+    return candidates[-1]
+
+
 def freshness_token(case_dir: Path) -> tuple:
-    """mtimes of every artifact Join 1 + Join 2 resolved to something,
-    sorted by artifact name for determinism. A changed token means a
-    source file changed; callers (joins.py) drop their memo on this key."""
+    """mtimes of every artifact Join 1 + Join 2 + Join 3 resolved to
+    something, plus every per-file derivation graph, sorted for determinism.
+    A changed token means a source file changed; callers (joins.py/recon.py)
+    drop their memo on this key. Deliberately excludes `6_runs/` (design
+    §Freshness: current state comes from `6_outcome_maps.json` +
+    `5_exceptions.json` only; run dirs are archive, resolved on demand)."""
     stamps = []
-    for name in sorted(_JOIN_1_2_ARTIFACTS):
+    for name in sorted(_FRESHNESS_ARTIFACTS):
         path = resolve_artifact(case_dir, name)
         if path is not None:
             stamps.append((name, path.stat().st_mtime_ns))
+    for graph_path in resolve_graphs(case_dir):
+        stamps.append((graph_path.name, graph_path.stat().st_mtime_ns))
     return tuple(stamps)

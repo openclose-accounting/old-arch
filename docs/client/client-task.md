@@ -16,16 +16,20 @@ Upstream producers: [`p3`](../p3-categorization/p3-task.md),
 [`p4`](../p4-reconciliation/p4-task.md) — real output for both cases is
 committed and is the dev fixture; no mock data anywhere in this build.
 
-**Status (2026-07-13): Phases ⓪ + ① + ② + ③ built and ship-checked.**
-`backend/client-api/` (resolve/joins/status_split/registry/api, 39 tests
-green against chua, mike, and a synthesized no-p4 case) and the app shell in
-`frontend/` (case picker, tabbed case layout, Case Summary, freshness banner
-+ refresh — all filter state in the URL) both exist end-to-end. Phase ③ adds
-the Categorization tab's read-only boards (Pattern Board, Measure Board,
-Pattern Detail, Screen 2c grid) as pure frontend work over Phase ①'s
-existing endpoints — no backend changes this phase. Phases ④⑤⑥⑦⑧⑨ not
-started. Stack decision settled (2026-07-13): Next.js (App Router) + React +
-shadcn/ui + Tailwind; FastAPI read layer at `backend/client-api/`.
+**Status (2026-07-13): Phases ⓪ + ① + ② + ③ + ④ built and ship-checked.**
+`backend/client-api/` (resolve/joins/status_split/recon/registry/api, 63
+tests green against chua, mike, and a synthesized no-p4 case) and the
+`frontend/` app (case picker, tabbed case layout, Case Summary + Recon
+Summary, freshness banner + refresh, full Categorization tab, full
+Reconciliation tab's summary/board/detail — all filter state in the URL)
+exist end-to-end. Phase ④ added Join 3 (`clientapi/recon.py`: tie_plan ⋈
+tie_results, exceptions ⋈ outcome_maps ⋈ clusters ⋈ current `6_runs/`
+sessions) and its 7 endpoints, plus Recon Summary / Tie Board / Tie Detail.
+Exceptions & Client Questions board and Coverage Board (their backend
+endpoints already exist) are Phase ⑥; Transaction Journey (referenced by
+several stubbed links in ③ and ④) is Phase ⑤. Phases ⑤⑥⑦⑧⑨ not started.
+Stack decision settled (2026-07-13): Next.js (App Router) + React + shadcn/ui
++ Tailwind; FastAPI read layer at `backend/client-api/`.
 
 **Scope fence (binding):** no transaction editing (review-action write path
 is phase ⑨, deferred until the user unlocks it); no auth; no pipeline-file
@@ -199,30 +203,65 @@ cross-file ties, empty tie plan) — plus at least one absent-artifact state
       Backend's 39 pytest tests still green; `next build` production build
       succeeds; `tsc --noEmit` clean.
 
-## ④ p4 recon — summary + ties
+## ④ p4 recon — summary + ties ✅
 
-- [ ] **Join 3 (ties/exceptions)**: tie_plan ⋈ tie_results;
+- [x] **Join 3 (ties/exceptions)**: tie_plan ⋈ tie_results;
       exceptions ⋈ outcome_maps ⋈ clusters ⋈ *current* R-n reports —
       **`6_outcome_maps.json` is the source of current truth, `6_runs/` is
-      archive only** (design §Freshness, stale-dir reality). Test: chua's
-      12-dir `6_runs/` yields exactly 1 current session.
-- [ ] Endpoints: `/recon/summary`, `/recon/ties`, `/recon/ties/{tie_id}`,
-      `/recon/exceptions`, `/recon/coverage`, `/recon/sessions/{r_id}`.
-- [ ] **Recon Summary** component: the honest funnel (facts → unusable /
+      archive only** (design §Freshness, stale-dir reality). New module
+      `clientapi/recon.py`, memoized like `joins.py`; `resolve.py` extended
+      with tie_plan/tie_results/exceptions/outcome_maps/recon_report
+      fallbacks, `resolve_planner_run`/`resolve_run_session(s)`,
+      `resolve_tie_catalogue`, and the freshness token now covers Join 3's
+      artifacts + every derivation graph (excluding `6_runs/`, per the
+      stale-dir rule). Test: chua's 12-dir `6_runs/` yields exactly 1
+      current session (R-1) — verified both as a unit test and live via
+      `current_session_ids`.
+- [x] Endpoints: `/recon/summary`, `/recon/ties`, `/recon/ties/{tie_id}`,
+      `/recon/exceptions`, `/recon/coverage`, `/recon/sessions/{r_id}`, plus
+      `/recon/planner-session` (not in the original list — needed for the
+      Tie Detail transcript link since the planner's single `p4/3_run/`
+      session isn't keyed by an r_id the way Sub-R's `6_runs/R-n` are).
+      Tie Detail additionally resolves each instance's `lhs_ids`/`rhs_ids`
+      into fact records (`source_infile_path`, `value`) server-side —
+      mirrors how Phase ③'s pattern-detail endpoint resolves `member_ids`
+      beyond the list endpoint's raw ids.
+- [x] **Recon Summary** component: the honest funnel (facts → unusable /
       out-of-period / reconcilable %), tie funnel, instance line **with the
-      mandatory which-ties footnote**, coverage line; segments filter.
-- [ ] **Tie Board**: 10 plain-language rows (both sides spelled out),
-      score as `matched/checked`, rejected-first sort, retry string
-      verbatim, exception chips.
-- [ ] **Tie Detail**: lhs/rhs spec block, planner rationale verbatim
-      (labeled as model's words), tolerance plain-language dictionary,
-      instance grid with one_sided rows prominent, lhs/rhs value popovers
-      listing backing ids, transcript link (`transcript-viewer` component —
-      works for `3_run` and `6_runs` alike), insufficient-tie explainer
-      banner composed from checked/one_sided/grains.
-- [ ] Ship-check: T-COM-001 renders so the CBSB-as-LHS pairing problem is
-      visible without opening JSON; mike shows empty-plan coverage-only
-      state.
+      mandatory which-ties footnote**, coverage line; tie-status segments
+      filter (toggles `tie_status`, a separate param from p3's `status` so
+      switching tabs never leaves a stale filter silently applied to the
+      wrong value space). Live-verified against chua: 783/4,961 reconcilable
+      (15.8%) and every other figure matches the spec's own worked example
+      exactly.
+- [x] **Tie Board**: 10 plain-language rows (both sides spelled out via a
+      client-side `whatItChecks()` reshape — no new backend field), score
+      as `matched/checked`, rejected-first sort, retry string verbatim,
+      `⚑N` exception chips, one_sided count shown when non-zero. Filters:
+      status/type/file/has-exceptions, all pure href toggles.
+- [x] **Tie Detail**: lhs/rhs spec block (file + measures + agg +
+      period_shift_days when non-zero), planner rationale verbatim in a
+      labeled "planner's rationale" box (voice-separation styling matching
+      p3's `flag_description` treatment), tolerance plain-language label
+      computed from the tie catalogue's actual numeric fields (not
+      hardcoded), instance grid with one_sided rows highlighted, lhs/rhs
+      value popovers listing backing facts (`InstanceValueCell`, resolved
+      server-side), transcript link (`TranscriptLink` — the shared
+      transcript-viewer, wired to the planner's `3_run/` this phase;
+      generalizes to `6_runs/R-n` in phase ⑥ without a new component),
+      insufficient-tie explainer banner from checked/one_sided (grain
+      comparison omitted — that data isn't resolved anywhere in Join 3 yet,
+      so the banner states what's actually known rather than fabricating a
+      per-side grain claim).
+- [x] Ship-check: T-COM-001 verified live in-browser — the CBSB-as-LHS
+      pairing problem is immediately visible in the LHS/RHS block without
+      opening JSON, rationale mismatch included; the lhs Σ popover and
+      planner-transcript link both work against real data (a genuine
+      re-plan/reprompt turn rendered). mike-a-2024 shows the empty-plan
+      coverage-only state (0 ties, 7 unmatched measures, all-zero funnel,
+      no crash). A synthesized no-p4 case also degrades to honest zeros.
+      Backend: 63 pytest tests green (24 new). `tsc --noEmit` and
+      `next build` both clean.
 
 ## ⑤ Transaction Journey (the drill-down terminus)
 

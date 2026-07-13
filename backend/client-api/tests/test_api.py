@@ -106,6 +106,66 @@ def test_refresh_force_rewrites_even_when_summary_token_unchanged(tmp_path, mike
     assert refreshed["assigned"] != []
 
 
+def test_recon_summary_chua():
+    resp = client.get("/cases/chua-a-2026-02/recon/summary")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["ties"]["confirmed"] == 2
+    assert "token" in data
+
+
+def test_recon_ties_chua():
+    resp = client.get("/cases/chua-a-2026-02/recon/ties")
+    assert resp.status_code == 200
+    assert len(resp.json()["ties"]) == 10
+
+
+def test_recon_tie_detail_ok_and_404():
+    resp = client.get("/cases/chua-a-2026-02/recon/ties/T-COM-001")
+    assert resp.status_code == 200
+    assert resp.json()["status"] == "rejected"
+
+    resp_404 = client.get("/cases/chua-a-2026-02/recon/ties/does-not-exist")
+    assert resp_404.status_code == 404
+
+
+def test_recon_exceptions_chua():
+    resp = client.get("/cases/chua-a-2026-02/recon/exceptions")
+    assert resp.status_code == 200
+    assert len(resp.json()["exceptions"]) == 1
+
+
+def test_recon_coverage_chua():
+    resp = client.get("/cases/chua-a-2026-02/recon/coverage")
+    assert resp.status_code == 200
+    assert "unusable_by_reason" in resp.json()
+
+
+def test_recon_session_ok_and_404():
+    resp = client.get("/cases/chua-a-2026-02/recon/sessions/R-1")
+    assert resp.status_code == 200
+    assert resp.json()["session_id"] == "R-1"
+
+    resp_404 = client.get("/cases/chua-a-2026-02/recon/sessions/R-999")
+    assert resp_404.status_code == 404
+
+
+def test_recon_planner_session_chua():
+    resp = client.get("/cases/chua-a-2026-02/recon/planner-session")
+    assert resp.status_code == 200
+
+
+def test_recon_mike_endpoints_are_sane():
+    for path in (
+        "/cases/mike-a-2024/recon/summary",
+        "/cases/mike-a-2024/recon/ties",
+        "/cases/mike-a-2024/recon/exceptions",
+        "/cases/mike-a-2024/recon/coverage",
+    ):
+        resp = client.get(path)
+        assert resp.status_code == 200
+
+
 def test_no_p4_case_serves_all_endpoints(no_p4_dir, monkeypatch):
     """Proves the endpoint code path against a case that never ran p4 —
     the fixture isn't reachable via HTTP routing (it lives in a tmp dir,
@@ -121,3 +181,15 @@ def test_no_p4_case_serves_all_endpoints(no_p4_dir, monkeypatch):
 
     split = api_module.get_status_split(case_id="no-p4")
     assert sum(split["summary"]["counts"].values()) > 0
+
+    recon_summary = api_module.get_recon_summary(case_id="no-p4")
+    assert recon_summary["ties"] == {"confirmed": 0, "rejected": 0, "insufficient": 0}
+
+    recon_ties = api_module.get_recon_ties(case_id="no-p4")
+    assert recon_ties["ties"] == []
+
+    recon_exceptions = api_module.get_recon_exceptions(case_id="no-p4")
+    assert recon_exceptions["exceptions"] == []
+
+    recon_coverage = api_module.get_recon_coverage(case_id="no-p4")
+    assert "unusable_by_reason" in recon_coverage

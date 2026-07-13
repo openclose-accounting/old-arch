@@ -6,7 +6,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 
-from . import joins
+from . import joins, recon
 from .resolve import find_cases_root, freshness_token, list_cases
 from .status_split import read_or_regenerate_status_split, write_status_split
 
@@ -102,3 +102,58 @@ def post_refresh(case_id: str):
     case_dir = _case_dir(case_id)
     split = write_status_split(case_dir)
     return {**split, "token": freshness_token(case_dir)}
+
+
+@app.get("/cases/{case_id}/recon/summary")
+def get_recon_summary(case_id: str):
+    case_dir = _case_dir(case_id)
+    result = recon.build_recon_summary(case_dir)
+    return {**result, "token": freshness_token(case_dir)}
+
+
+@app.get("/cases/{case_id}/recon/ties")
+def get_recon_ties(case_id: str):
+    case_dir = _case_dir(case_id)
+    result = recon.build_tie_join(case_dir)
+    return {**result, "token": freshness_token(case_dir)}
+
+
+@app.get("/cases/{case_id}/recon/ties/{tie_id}")
+def get_recon_tie_detail(case_id: str, tie_id: str):
+    case_dir = _case_dir(case_id)
+    detail = recon.build_tie_detail(case_dir, tie_id)
+    if detail is None:
+        raise HTTPException(status_code=404, detail=f"no such tie: {tie_id!r}")
+    return {**detail, "token": freshness_token(case_dir)}
+
+
+@app.get("/cases/{case_id}/recon/exceptions")
+def get_recon_exceptions(case_id: str):
+    case_dir = _case_dir(case_id)
+    result = recon.build_exception_join(case_dir)
+    return {**result, "token": freshness_token(case_dir)}
+
+
+@app.get("/cases/{case_id}/recon/coverage")
+def get_recon_coverage(case_id: str):
+    case_dir = _case_dir(case_id)
+    result = recon.build_coverage(case_dir)
+    return {**result, "token": freshness_token(case_dir)}
+
+
+@app.get("/cases/{case_id}/recon/sessions/{r_id}")
+def get_recon_session(case_id: str, r_id: str):
+    case_dir = _case_dir(case_id)
+    detail = recon.session_detail(case_dir, r_id)
+    if detail is None:
+        raise HTTPException(status_code=404, detail=f"no such session: {r_id!r}")
+    return detail
+
+
+@app.get("/cases/{case_id}/recon/planner-session")
+def get_recon_planner_session(case_id: str):
+    case_dir = _case_dir(case_id)
+    detail = recon.planner_session(case_dir)
+    if detail is None:
+        raise HTTPException(status_code=404, detail="no planner session recorded for this case")
+    return detail

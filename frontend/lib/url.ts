@@ -102,3 +102,39 @@ export function hrefClosingGrid(params: QueryParams): string {
   sp.delete("column");
   return `?${sp.toString()}`;
 }
+
+// --- Phase ④: p4 recon ---
+// Own param names (tie_status, not status) so switching tabs never leaves
+// the other tab's filter silently applied to a value space it doesn't share.
+
+export function activeTieStatuses(params: QueryParams): Set<string> {
+  return new Set((params.tie_status ?? "").split(",").filter(Boolean));
+}
+
+export function hrefTogglingTieStatus(params: QueryParams, value: string): string {
+  const sp = toSearchParams(params);
+  const current = activeTieStatuses(params);
+  if (current.has(value)) {
+    current.delete(value);
+  } else {
+    current.add(value);
+  }
+  if (current.size > 0) {
+    sp.set("tie_status", Array.from(current).join(","));
+  } else {
+    sp.delete("tie_status");
+  }
+  return `?${sp.toString()}`;
+}
+
+export function hrefOpeningTie(params: QueryParams, tieId: string): string {
+  const sp = toSearchParams(params);
+  sp.set("tie", tieId);
+  return `?${sp.toString()}`;
+}
+
+export function hrefClosingTie(params: QueryParams): string {
+  const sp = toSearchParams(params);
+  sp.delete("tie");
+  return `?${sp.toString()}`;
+}
