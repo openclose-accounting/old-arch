@@ -397,6 +397,75 @@ to reconcile against" — never a fabricated tie.
 
 ---
 
+## Post-implementation audit — real bugs found and fixed
+
+A rigorous pass against the real chua-a-2026-02 output (built to check for
+false positives/negatives, not just "does it run") surfaced five defects in
+the first implementation, all fixed and covered by regression tests:
+
+1. **§4→§3 retry duplicated already-good ties.** A backend that re-proposes
+   its whole plan on retry (the heuristic backend, and potentially a
+   real LLM echoing context) would re-emit ties that were never rejected,
+   and the pipeline accepted them as new — every confirmed cash_custody tie
+   appeared twice in `4_tie_results.json`. Fixed by deduping replacements
+   against already-kept ties by `(lhs, rhs)` signature, not by `tie_id` (a
+   new proposal has a new id).
+2. **§5 generated exceptions from *rejected* ties.** `walk_and_detect`
+   processed every tie's mismatched instances regardless of the tie's own
+   status — on chua this meant 231 of 232 exceptions (99.6%) were noise from
+   three wrong-hypothesis pairings that §4 had already rejected, including
+   one that got spuriously `auto_explained`. p4-spec.md §4 is explicit that
+   a low score means "the pairing was wrong," not "28 genuine findings" —
+   §5 now only descends into **confirmed** ties; rejected/insufficient ties
+   surface once, at the tie level, in §7's coverage section.
+3. **One-sided exceptions coerced `diff` to `0.0`.** A missing counterpart
+   (no diff exists) was defaulted to `0.0` so the heuristic Sub-R backend's
+   `find_amount(0.0)` matched any unrelated near-zero fact and marked the
+   gap "explained." `Exception_.diff` is now `Optional[float]`, `None` flows
+   through untouched, and both the heuristic backend and the detector
+   battery treat `None` as "no diff to search for" — a one-sided exception
+   now correctly reads as a data-completeness question ("was this period's
+   source captured?"), not a spurious match.
+4. **`unmatched_measures` never reached the coverage report.** §7 and §6's
+   orchestrator both read it off `tie_results` (§4's output), but it's a §3
+   (planner) field — `tie_results` never carried it. Both now take `tie_plan`
+   explicitly. This silently dropped mike-a's entire coverage picture (7/7
+   measures unmatched, invisible) and chua's 11.
+5. **Summary `matched`/`instances_checked` mixed confirmed and rejected
+   ties.** A rejected tie's 27 mismatches were counted as "checked" in the
+   headline stats, diluting the true match rate of the ties that actually
+   hold (55/142 ≈ 39% before the fix, vs. the real 55/55 = 100% among
+   confirmed ties). Scoped to confirmed ties only.
+
+Net effect on chua-a-2026-02 (`backend="heuristic"`): `needs_human` went from
+231 (mostly noise) to 1 (a genuine one-sided gap on 2026-02-01 where
+Payment-Analysis has no cash figure at all); `auto_explained` from 1 (a false
+match) to 0; coverage now correctly lists 11 unmatched measures, 210 unplaced
+aggregate candidates, and the three rejected/five insufficient tie_ids by
+name. The two genuinely confirmed ties (`clearing.cash` from both
+Payment-Analysis and Sales-Summary tying to `cash_on_hand.receipts`, 27/27
+and 28/28) were independently verified by hand against the raw values and
+are real — Payment-Analysis and Sales-Summary report *identical* cash
+figures on every overlapping day, so both ties are non-spurious, if
+partially redundant. The three rejected ties are also real findings, not
+engine bugs: Sales-Summary's `clearing.*` measures roughly double-count
+Payment-Analysis's (a p3 categorization artifact, not a p4 defect — Sales-
+Summary's payment-method columns were categorized under the same canonical
+measures as Payment-Analysis's own tender columns), and CBSB's `clearing.cash`
+disagrees with `cash_on_hand.receipts` by a consistent ~$1,000–3,000/day
+(0/28 exact matches) — a genuinely wrong pairing the engine correctly killed
+rather than forcing.
+
+A sixth, non-bug contract clarification: the harness originally required
+`flag_description` to be `null` exactly when `flag_type` is `null` — copied
+from p3's convention — but Sub-R's own heuristic backend legitimately wants
+to explain *why* something resolved (`resolution: "explained"`, `flag_type:
+null`, but a non-null description of the explanation). The rule is now
+one-directional: `flag_description` is *required* when `flag_type` is set,
+never *forbidden* when it's null.
+
+---
+
 ## Edge cases (test fixtures)
 
 To be covered by `backend/p4-reconciliation/tests/test_pipeline.py`

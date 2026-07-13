@@ -1,0 +1,98 @@
+[
+  {
+    "inventory": [
+      {
+        "source_file_name": "mike-a.xlsx",
+        "measure": "schedule_e.expenses.insurance",
+        "dim_coverage": {
+          "period_min": null,
+          "period_max": null,
+          "grains": [],
+          "n_instances": 1
+        },
+        "outlets": [],
+        "outlet_ever_null": true,
+        "count": 1
+      },
+      {
+        "source_file_name": "mike-a.xlsx",
+        "measure": "schedule_e.expenses.other",
+        "dim_coverage": {
+          "period_min": null,
+          "period_max": null,
+          "grains": [],
+          "n_instances": 3
+        },
+        "outlets": [],
+        "outlet_ever_null": true,
+        "count": 3
+      },
+      {
+        "source_file_name": "mike-a.xlsx",
+        "measure": "schedule_e.expenses.repairs",
+        "dim_coverage": {
+          "period_min": null,
+          "period_max": null,
+          "grains": [],
+          "n_instances": 1
+        },
+        "outlets": [],
+        "outlet_ever_null": true,
+        "count": 1
+      },
+      {
+        "source_file_name": "mike-a.xlsx",
+        "measure": "schedule_e.expenses.supplies",
+        "dim_coverage": {
+          "period_min": null,
+          "period_max": null,
+          "grains": [],
+          "n_instances": 1
+        },
+        "outlets": [],
+        "outlet_ever_null": true,
+        "count": 1
+      },
+      {
+        "source_file_name": "mike-a.xlsx",
+        "measure": "schedule_e.expenses.taxes",
+        "dim_coverage": {
+          "period_min": null,
+          "period_max": null,
+          "grains": [],
+          "n_instances": 1
+        },
+        "outlets": [],
+        "outlet_ever_null": true,
+        "count": 1
+      },
+      {
+        "source_file_name": "mike-a.xlsx",
+        "measure": "schedule_e.expenses.utilities",
+        "dim_coverage": {
+          "period_min": null,
+          "period_max": null,
+          "grains": [],
+          "n_instances": 4
+        },
+        "outlets": [],
+        "outlet_ever_null": true,
+        "count": 4
+      },
+      {
+        "source_file_name": "mike-a.xlsx",
+        "measure": "schedule_e.income.gross_rents",
+        "dim_coverage": {
+          "period_min": null,
+          "period_max": null,
+          "grains": [],
+          "n_instances": 2
+        },
+        "outlets": [],
+        "outlet_ever_null": true,
+        "count": 2
+      }
+    ],
+    "catalogue_version": "1.0"
+  }
+]

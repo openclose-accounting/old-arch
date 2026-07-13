@@ -1,0 +1,767 @@
+[
+  {
+    "turn": 1,
+    "input_exception_ids": [
+      "x-089",
+      "x-090",
+      "x-091",
+      "x-092",
+      "x-093",
+      "x-094",
+      "x-095",
+      "x-096",
+      "x-097",
+      "x-098",
+      "x-099",
+      "x-100",
+      "x-101",
+      "x-102",
+      "x-103",
+      "x-104",
+      "x-105",
+      "x-106",
+      "x-107",
+      "x-108",
+      "x-109",
+      "x-110",
+      "x-111",
+      "x-112",
+      "x-113",
+      "x-114",
+      "x-115",
+      "x-116",
+      "x-117"
+    ],
+    "reprompt_reason": null,
+    "tool_calls": [
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-AGG-009"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": 0.0,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-AGG-009"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": 0.0,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-AGG-009"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": 0.0,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-AGG-009"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": 0.0,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-AGG-009"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": 0.0,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-AGG-009"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": 0.0,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-AGG-009"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": 0.0,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-AGG-009"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": 0.0,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-AGG-009"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": 0.0,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-AGG-009"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": 0.0,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-AGG-009"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": 0.0,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-AGG-009"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": 0.0,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-AGG-009"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": 0.0,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-AGG-009"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": 0.0,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-AGG-009"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": 0.0,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-AGG-009"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": 0.0,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-AGG-009"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": 0.0,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-AGG-009"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": 0.0,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-AGG-009"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": 0.0,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-AGG-009"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": 0.0,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-AGG-009"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": 0.0,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-AGG-009"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": 0.0,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-AGG-009"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": 0.0,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-AGG-009"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": 0.0,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-AGG-009"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": 0.0,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-AGG-009"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": 0.0,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-AGG-009"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": 0.0,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-AGG-009"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": 0.0,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-AGG-009"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": 0.0,
+          "tolerance": 0.01
+        },
+        "ok": true
+      }
+    ],
+    "rejected": [],
+    "outcome": {
+      "x-089": {
+        "resolution": "explained",
+        "flag_type": null,
+        "flag_description": "diff 0.00 matches chua-a-Sales-Summary-Feb'26.xlsx::2026-02-01.Tax",
+        "client_question": null,
+        "evidence": [
+          "get_tie_results(T-AGG-009)",
+          "find_amount(0.00)"
+        ]
+      },
+      "x-090": {
+        "resolution": "explained",
+        "flag_type": null,
+        "flag_description": "diff 0.00 matches chua-a-Sales-Summary-Feb'26.xlsx::2026-02-01.Tax",
+        "client_question": null,
+        "evidence": [
+          "get_tie_results(T-AGG-009)",
+          "find_amount(0.00)"
+        ]
+      },
+      "x-091": {
+        "resolution": "explained",
+        "flag_type": null,
+        "flag_description": "diff 0.00 matches chua-a-Sales-Summary-Feb'26.xlsx::2026-02-01.Tax",
+        "client_question": null,
+        "evidence": [
+          "get_tie_results(T-AGG-009)",
+          "find_amount(0.00)"
+        ]
+      },
+      "x-092": {
+        "resolution": "explained",
+        "flag_type": null,
+        "flag_description": "diff 0.00 matches chua-a-Sales-Summary-Feb'26.xlsx::2026-02-01.Tax",
+        "client_question": null,
+        "evidence": [
+          "get_tie_results(T-AGG-009)",
+          "find_amount(0.00)"
+        ]
+      },
+      "x-093": {
+        "resolution": "explained",
+        "flag_type": null,
+        "flag_description": "diff 0.00 matches chua-a-Sales-Summary-Feb'26.xlsx::2026-02-01.Tax",
+        "client_question": null,
+        "evidence": [
+          "get_tie_results(T-AGG-009)",
+          "find_amount(0.00)"
+        ]
+      },
+      "x-094": {
+        "resolution": "explained",
+        "flag_type": null,
+        "flag_description": "diff 0.00 matches chua-a-Sales-Summary-Feb'26.xlsx::2026-02-01.Tax",
+        "client_question": null,
+        "evidence": [
+          "get_tie_results(T-AGG-009)",
+          "find_amount(0.00)"
+        ]
+      },
+      "x-095": {
+        "resolution": "explained",
+        "flag_type": null,
+        "flag_description": "diff 0.00 matches chua-a-Sales-Summary-Feb'26.xlsx::2026-02-01.Tax",
+        "client_question": null,
+        "evidence": [
+          "get_tie_results(T-AGG-009)",
+          "find_amount(0.00)"
+        ]
+      },
+      "x-096": {
+        "resolution": "explained",
+        "flag_type": null,
+        "flag_description": "diff 0.00 matches chua-a-Sales-Summary-Feb'26.xlsx::2026-02-01.Tax",
+        "client_question": null,
+        "evidence": [
+          "get_tie_results(T-AGG-009)",
+          "find_amount(0.00)"
+        ]
+      },
+      "x-097": {
+        "resolution": "explained",
+        "flag_type": null,
+        "flag_description": "diff 0.00 matches chua-a-Sales-Summary-Feb'26.xlsx::2026-02-01.Tax",
+        "client_question": null,
+        "evidence": [
+          "get_tie_results(T-AGG-009)",
+          "find_amount(0.00)"
+        ]
+      },
+      "x-098": {
+        "resolution": "explained",
+        "flag_type": null,
+        "flag_description": "diff 0.00 matches chua-a-Sales-Summary-Feb'26.xlsx::2026-02-01.Tax",
+        "client_question": null,
+        "evidence": [
+          "get_tie_results(T-AGG-009)",
+          "find_amount(0.00)"
+        ]
+      },
+      "x-099": {
+        "resolution": "explained",
+        "flag_type": null,
+        "flag_description": "diff 0.00 matches chua-a-Sales-Summary-Feb'26.xlsx::2026-02-01.Tax",
+        "client_question": null,
+        "evidence": [
+          "get_tie_results(T-AGG-009)",
+          "find_amount(0.00)"
+        ]
+      },
+      "x-100": {
+        "resolution": "explained",
+        "flag_type": null,
+        "flag_description": "diff 0.00 matches chua-a-Sales-Summary-Feb'26.xlsx::2026-02-01.Tax",
+        "client_question": null,
+        "evidence": [
+          "get_tie_results(T-AGG-009)",
+          "find_amount(0.00)"
+        ]
+      },
+      "x-101": {
+        "resolution": "explained",
+        "flag_type": null,
+        "flag_description": "diff 0.00 matches chua-a-Sales-Summary-Feb'26.xlsx::2026-02-01.Tax",
+        "client_question": null,
+        "evidence": [
+          "get_tie_results(T-AGG-009)",
+          "find_amount(0.00)"
+        ]
+      },
+      "x-102": {
+        "resolution": "explained",
+        "flag_type": null,
+        "flag_description": "diff 0.00 matches chua-a-Sales-Summary-Feb'26.xlsx::2026-02-01.Tax",
+        "client_question": null,
+        "evidence": [
+          "get_tie_results(T-AGG-009)",
+          "find_amount(0.00)"
+        ]
+      },
+      "x-103": {
+        "resolution": "explained",
+        "flag_type": null,
+        "flag_description": "diff 0.00 matches chua-a-Sales-Summary-Feb'26.xlsx::2026-02-01.Tax",
+        "client_question": null,
+        "evidence": [
+          "get_tie_results(T-AGG-009)",
+          "find_amount(0.00)"
+        ]
+      },
+      "x-104": {
+        "resolution": "explained",
+        "flag_type": null,
+        "flag_description": "diff 0.00 matches chua-a-Sales-Summary-Feb'26.xlsx::2026-02-01.Tax",
+        "client_question": null,
+        "evidence": [
+          "get_tie_results(T-AGG-009)",
+          "find_amount(0.00)"
+        ]
+      },
+      "x-105": {
+        "resolution": "explained",
+        "flag_type": null,
+        "flag_description": "diff 0.00 matches chua-a-Sales-Summary-Feb'26.xlsx::2026-02-01.Tax",
+        "client_question": null,
+        "evidence": [
+          "get_tie_results(T-AGG-009)",
+          "find_amount(0.00)"
+        ]
+      },
+      "x-106": {
+        "resolution": "explained",
+        "flag_type": null,
+        "flag_description": "diff 0.00 matches chua-a-Sales-Summary-Feb'26.xlsx::2026-02-01.Tax",
+        "client_question": null,
+        "evidence": [
+          "get_tie_results(T-AGG-009)",
+          "find_amount(0.00)"
+        ]
+      },
+      "x-107": {
+        "resolution": "explained",
+        "flag_type": null,
+        "flag_description": "diff 0.00 matches chua-a-Sales-Summary-Feb'26.xlsx::2026-02-01.Tax",
+        "client_question": null,
+        "evidence": [
+          "get_tie_results(T-AGG-009)",
+          "find_amount(0.00)"
+        ]
+      },
+      "x-108": {
+        "resolution": "explained",
+        "flag_type": null,
+        "flag_description": "diff 0.00 matches chua-a-Sales-Summary-Feb'26.xlsx::2026-02-01.Tax",
+        "client_question": null,
+        "evidence": [
+          "get_tie_results(T-AGG-009)",
+          "find_amount(0.00)"
+        ]
+      },
+      "x-109": {
+        "resolution": "explained",
+        "flag_type": null,
+        "flag_description": "diff 0.00 matches chua-a-Sales-Summary-Feb'26.xlsx::2026-02-01.Tax",
+        "client_question": null,
+        "evidence": [
+          "get_tie_results(T-AGG-009)",
+          "find_amount(0.00)"
+        ]
+      },
+      "x-110": {
+        "resolution": "explained",
+        "flag_type": null,
+        "flag_description": "diff 0.00 matches chua-a-Sales-Summary-Feb'26.xlsx::2026-02-01.Tax",
+        "client_question": null,
+        "evidence": [
+          "get_tie_results(T-AGG-009)",
+          "find_amount(0.00)"
+        ]
+      },
+      "x-111": {
+        "resolution": "explained",
+        "flag_type": null,
+        "flag_description": "diff 0.00 matches chua-a-Sales-Summary-Feb'26.xlsx::2026-02-01.Tax",
+        "client_question": null,
+        "evidence": [
+          "get_tie_results(T-AGG-009)",
+          "find_amount(0.00)"
+        ]
+      },
+      "x-112": {
+        "resolution": "explained",
+        "flag_type": null,
+        "flag_description": "diff 0.00 matches chua-a-Sales-Summary-Feb'26.xlsx::2026-02-01.Tax",
+        "client_question": null,
+        "evidence": [
+          "get_tie_results(T-AGG-009)",
+          "find_amount(0.00)"
+        ]
+      },
+      "x-113": {
+        "resolution": "explained",
+        "flag_type": null,
+        "flag_description": "diff 0.00 matches chua-a-Sales-Summary-Feb'26.xlsx::2026-02-01.Tax",
+        "client_question": null,
+        "evidence": [
+          "get_tie_results(T-AGG-009)",
+          "find_amount(0.00)"
+        ]
+      },
+      "x-114": {
+        "resolution": "explained",
+        "flag_type": null,
+        "flag_description": "diff 0.00 matches chua-a-Sales-Summary-Feb'26.xlsx::2026-02-01.Tax",
+        "client_question": null,
+        "evidence": [
+          "get_tie_results(T-AGG-009)",
+          "find_amount(0.00)"
+        ]
+      },
+      "x-115": {
+        "resolution": "explained",
+        "flag_type": null,
+        "flag_description": "diff 0.00 matches chua-a-Sales-Summary-Feb'26.xlsx::2026-02-01.Tax",
+        "client_question": null,
+        "evidence": [
+          "get_tie_results(T-AGG-009)",
+          "find_amount(0.00)"
+        ]
+      },
+      "x-116": {
+        "resolution": "explained",
+        "flag_type": null,
+        "flag_description": "diff 0.00 matches chua-a-Sales-Summary-Feb'26.xlsx::2026-02-01.Tax",
+        "client_question": null,
+        "evidence": [
+          "get_tie_results(T-AGG-009)",
+          "find_amount(0.00)"
+        ]
+      },
+      "x-117": {
+        "resolution": "explained",
+        "flag_type": null,
+        "flag_description": "diff 0.00 matches chua-a-Sales-Summary-Feb'26.xlsx::2026-02-01.Tax",
+        "client_question": null,
+        "evidence": [
+          "get_tie_results(T-AGG-009)",
+          "find_amount(0.00)"
+        ]
+      }
+    }
+  }
+]

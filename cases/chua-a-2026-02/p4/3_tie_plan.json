@@ -1,0 +1,350 @@
+{
+  "tie_instances": [
+    {
+      "tie_id": "T-COM-001",
+      "tie_type": "completeness",
+      "lhs": {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "measures": [
+          "clearing.card.amex",
+          "clearing.card.debit",
+          "clearing.cash",
+          "clearing.ewallet.grab",
+          "clearing.ewallet.tng",
+          "clearing.online_transfer",
+          "clearing.voucher"
+        ],
+        "agg": null,
+        "period_shift_days": 0
+      },
+      "rhs": {
+        "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+        "measures": [
+          "sales.net",
+          "sales.service_charges"
+        ],
+        "agg": null,
+        "period_shift_days": 0
+      },
+      "align_on": [
+        "period"
+      ],
+      "tolerance": {
+        "policy": "cash_rounding"
+      },
+      "rationale": "Every payment tender collected should sum to the reported net sales plus service charges \u2014 nothing tendered should be missing from the top-line sales figure."
+    },
+    {
+      "tie_id": "T-COM-002",
+      "tie_type": "completeness",
+      "lhs": {
+        "source_file_name": "chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+        "measures": [
+          "clearing.card.amex",
+          "clearing.card.debit",
+          "clearing.card.master",
+          "clearing.card.visa",
+          "clearing.cash",
+          "clearing.ewallet.tng",
+          "clearing.online_transfer",
+          "clearing.voucher"
+        ],
+        "agg": null,
+        "period_shift_days": 0
+      },
+      "rhs": {
+        "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+        "measures": [
+          "sales.net",
+          "sales.service_charges"
+        ],
+        "agg": null,
+        "period_shift_days": 0
+      },
+      "align_on": [
+        "period",
+        "outlet"
+      ],
+      "tolerance": {
+        "policy": "cash_rounding"
+      },
+      "rationale": "Every payment tender collected should sum to the reported net sales plus service charges \u2014 nothing tendered should be missing from the top-line sales figure."
+    },
+    {
+      "tie_id": "T-CAS-003",
+      "tie_type": "cash_custody",
+      "lhs": {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "measures": [
+          "clearing.cash"
+        ],
+        "agg": null,
+        "period_shift_days": 0
+      },
+      "rhs": {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "measures": [
+          "cash_on_hand.receipts"
+        ],
+        "agg": null,
+        "period_shift_days": 0
+      },
+      "align_on": [
+        "period"
+      ],
+      "tolerance": {
+        "policy": "exact"
+      },
+      "rationale": "Cash tendered at point of sale should equal cash physically counted into custody the same day."
+    },
+    {
+      "tie_id": "T-CAS-004",
+      "tie_type": "cash_custody",
+      "lhs": {
+        "source_file_name": "chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+        "measures": [
+          "clearing.cash"
+        ],
+        "agg": null,
+        "period_shift_days": 0
+      },
+      "rhs": {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "measures": [
+          "cash_on_hand.receipts"
+        ],
+        "agg": null,
+        "period_shift_days": 0
+      },
+      "align_on": [
+        "period",
+        "outlet"
+      ],
+      "tolerance": {
+        "policy": "exact"
+      },
+      "rationale": "Cash tendered at point of sale should equal cash physically counted into custody the same day."
+    },
+    {
+      "tie_id": "T-CAS-005",
+      "tie_type": "cash_custody",
+      "lhs": {
+        "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+        "measures": [
+          "clearing.cash"
+        ],
+        "agg": null,
+        "period_shift_days": 0
+      },
+      "rhs": {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "measures": [
+          "cash_on_hand.receipts"
+        ],
+        "agg": null,
+        "period_shift_days": 0
+      },
+      "align_on": [
+        "period",
+        "outlet"
+      ],
+      "tolerance": {
+        "policy": "exact"
+      },
+      "rationale": "Cash tendered at point of sale should equal cash physically counted into custody the same day."
+    },
+    {
+      "tie_id": "T-AGG-006",
+      "tie_type": "aggregation",
+      "lhs": {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "measures": [
+          "clearing.card.amex"
+        ],
+        "agg": "sum_over_period",
+        "period_shift_days": 0
+      },
+      "rhs": {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "measures": [
+          "clearing.card.amex"
+        ],
+        "agg": null,
+        "period_shift_days": 0
+      },
+      "align_on": [
+        "period"
+      ],
+      "tolerance": {
+        "policy": "exact"
+      },
+      "rationale": "clearing.card.amex day instances should sum to its own month instance"
+    },
+    {
+      "tie_id": "T-AGG-007",
+      "tie_type": "aggregation",
+      "lhs": {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "measures": [
+          "clearing.card.debit"
+        ],
+        "agg": "sum_over_period",
+        "period_shift_days": 0
+      },
+      "rhs": {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "measures": [
+          "clearing.card.debit"
+        ],
+        "agg": null,
+        "period_shift_days": 0
+      },
+      "align_on": [
+        "period"
+      ],
+      "tolerance": {
+        "policy": "exact"
+      },
+      "rationale": "clearing.card.debit day instances should sum to its own month instance"
+    },
+    {
+      "tie_id": "T-AGG-008",
+      "tie_type": "aggregation",
+      "lhs": {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "measures": [
+          "clearing.cash"
+        ],
+        "agg": "sum_over_period",
+        "period_shift_days": 0
+      },
+      "rhs": {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "measures": [
+          "clearing.cash"
+        ],
+        "agg": null,
+        "period_shift_days": 0
+      },
+      "align_on": [
+        "period"
+      ],
+      "tolerance": {
+        "policy": "exact"
+      },
+      "rationale": "clearing.cash day instances should sum to its own month instance"
+    },
+    {
+      "tie_id": "T-AGG-009",
+      "tie_type": "aggregation",
+      "lhs": {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "measures": [
+          "clearing.ewallet.tng"
+        ],
+        "agg": "sum_over_period",
+        "period_shift_days": 0
+      },
+      "rhs": {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "measures": [
+          "clearing.ewallet.tng"
+        ],
+        "agg": null,
+        "period_shift_days": 0
+      },
+      "align_on": [
+        "period"
+      ],
+      "tolerance": {
+        "policy": "exact"
+      },
+      "rationale": "clearing.ewallet.tng day instances should sum to its own month instance"
+    },
+    {
+      "tie_id": "T-AGG-010",
+      "tie_type": "aggregation",
+      "lhs": {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "measures": [
+          "clearing.online_transfer"
+        ],
+        "agg": "sum_over_period",
+        "period_shift_days": 0
+      },
+      "rhs": {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "measures": [
+          "clearing.online_transfer"
+        ],
+        "agg": null,
+        "period_shift_days": 0
+      },
+      "align_on": [
+        "period"
+      ],
+      "tolerance": {
+        "policy": "exact"
+      },
+      "rationale": "clearing.online_transfer day instances should sum to its own month instance"
+    }
+  ],
+  "unmatched_measures": [
+    {
+      "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+      "measure": "clearing.card.amex",
+      "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+    },
+    {
+      "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+      "measure": "clearing.card.debit",
+      "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+    },
+    {
+      "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+      "measure": "clearing.card.master",
+      "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+    },
+    {
+      "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+      "measure": "clearing.card.visa",
+      "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+    },
+    {
+      "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+      "measure": "clearing.ewallet.tng",
+      "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+    },
+    {
+      "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+      "measure": "clearing.online_transfer",
+      "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+    },
+    {
+      "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+      "measure": "clearing.voucher",
+      "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+    },
+    {
+      "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+      "measure": "sales.adjustments",
+      "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+    },
+    {
+      "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+      "measure": "sales.discounts",
+      "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+    },
+    {
+      "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+      "measure": "sales.gross",
+      "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+    },
+    {
+      "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+      "measure": "sales.tax_collected",
+      "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+    }
+  ],
+  "rejected_at_validation": []
+}

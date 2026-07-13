@@ -1,0 +1,31 @@
+[
+  {
+    "turn": 1,
+    "rejected": [],
+    "accepted_tie_ids": [
+      "T-COM-001",
+      "T-COM-002",
+      "T-CAS-003",
+      "T-CAS-004",
+      "T-CAS-005",
+      "T-AGG-006",
+      "T-AGG-007",
+      "T-AGG-008",
+      "T-AGG-009",
+      "T-AGG-010"
+    ]
+  },
+  {
+    "turn": 2,
+    "reprompt_reason": "\u00a74 rejected ties, one retry",
+    "rejected_tie_types": [
+      "cash_custody",
+      "completeness"
+    ],
+    "accepted_tie_ids": [
+      "T-COM-001",
+      "T-COM-002",
+      "T-CAS-003"
+    ]
+  }
+]

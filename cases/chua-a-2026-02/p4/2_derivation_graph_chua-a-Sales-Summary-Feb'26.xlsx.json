@@ -1,0 +1,24 @@
+{
+  "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+  "edges": [],
+  "roots": [],
+  "unplaced": [
+    {
+      "transaction_id": "28cfc360",
+      "reason": "candidate pattern never verified"
+    }
+  ],
+  "rejected_edges": [
+    {
+      "pattern_id": "chua-a-Sales-Summary-Feb'26.xlsx::Sheet1::PAV::Net Total",
+      "origin": "verified_inference",
+      "op": "sum",
+      "max_residual": 393242.62,
+      "instances_checked": 1,
+      "parent_ids": [
+        "28cfc360"
+      ]
+    }
+  ],
+  "node_roles": {}
+}

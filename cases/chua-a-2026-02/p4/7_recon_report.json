@@ -1,0 +1,1308 @@
+{
+  "case_id": "chua-a-2026-02",
+  "status": "recon_complete",
+  "summary": {
+    "ties_confirmed": 2,
+    "ties_rejected": 3,
+    "ties_insufficient": 5,
+    "instances_checked": 55,
+    "matched": 55,
+    "auto_explained": 0,
+    "needs_human": 1
+  },
+  "ties": [
+    {
+      "tie_id": "T-CAS-004",
+      "tie_type": "cash_custody",
+      "status": "confirmed",
+      "checked": 27,
+      "matched": 27,
+      "within_tolerance": 0,
+      "mismatched": 0,
+      "one_sided": 1,
+      "score": 1.0,
+      "retry": null
+    },
+    {
+      "tie_id": "T-CAS-005",
+      "tie_type": "cash_custody",
+      "status": "confirmed",
+      "checked": 28,
+      "matched": 28,
+      "within_tolerance": 0,
+      "mismatched": 0,
+      "one_sided": 0,
+      "score": 1.0,
+      "retry": null
+    },
+    {
+      "tie_id": "T-AGG-006",
+      "tie_type": "aggregation",
+      "status": "insufficient",
+      "checked": 1,
+      "matched": 0,
+      "within_tolerance": 0,
+      "mismatched": 1,
+      "one_sided": 28,
+      "score": 0.0,
+      "retry": null
+    },
+    {
+      "tie_id": "T-AGG-007",
+      "tie_type": "aggregation",
+      "status": "insufficient",
+      "checked": 1,
+      "matched": 0,
+      "within_tolerance": 0,
+      "mismatched": 1,
+      "one_sided": 28,
+      "score": 0.0,
+      "retry": null
+    },
+    {
+      "tie_id": "T-AGG-008",
+      "tie_type": "aggregation",
+      "status": "insufficient",
+      "checked": 1,
+      "matched": 0,
+      "within_tolerance": 0,
+      "mismatched": 1,
+      "one_sided": 28,
+      "score": 0.0,
+      "retry": null
+    },
+    {
+      "tie_id": "T-AGG-009",
+      "tie_type": "aggregation",
+      "status": "insufficient",
+      "checked": 0,
+      "matched": 0,
+      "within_tolerance": 0,
+      "mismatched": 0,
+      "one_sided": 29,
+      "score": 0.0,
+      "retry": null
+    },
+    {
+      "tie_id": "T-AGG-010",
+      "tie_type": "aggregation",
+      "status": "insufficient",
+      "checked": 1,
+      "matched": 0,
+      "within_tolerance": 0,
+      "mismatched": 1,
+      "one_sided": 28,
+      "score": 0.0,
+      "retry": null
+    },
+    {
+      "tie_id": "T-COM-001",
+      "tie_type": "completeness",
+      "status": "rejected",
+      "checked": 28,
+      "matched": 0,
+      "within_tolerance": 0,
+      "mismatched": 28,
+      "one_sided": 1,
+      "score": 0.0,
+      "retry": "re-planned once, rejected again"
+    },
+    {
+      "tie_id": "T-COM-002",
+      "tie_type": "completeness",
+      "status": "rejected",
+      "checked": 27,
+      "matched": 0,
+      "within_tolerance": 0,
+      "mismatched": 27,
+      "one_sided": 1,
+      "score": 0.0,
+      "retry": "re-planned once, rejected again"
+    },
+    {
+      "tie_id": "T-CAS-003",
+      "tie_type": "cash_custody",
+      "status": "rejected",
+      "checked": 28,
+      "matched": 0,
+      "within_tolerance": 0,
+      "mismatched": 28,
+      "one_sided": 1,
+      "score": 0.0,
+      "retry": "re-planned once, rejected again"
+    }
+  ],
+  "exceptions": [
+    {
+      "exception_id": "x-001",
+      "tie_id": "T-CAS-004",
+      "dims": {
+        "period": "2026-02-01",
+        "outlet": "PAV"
+      },
+      "diff": null,
+      "isolated_to": {
+        "lhs_ids": [],
+        "rhs_ids": [
+          "1d53e6f1"
+        ]
+      },
+      "detector_hits": [],
+      "status": "needs_interpretation",
+      "cluster_id": "c-T-CAS-004-1",
+      "resolution": null,
+      "flag_type": "requires_more_information",
+      "flag_description": "no lhs counterpart at all for tie T-CAS-004 at {'period': '2026-02-01', 'outlet': 'PAV'}",
+      "client_question": "We could not find a matching figure on the lhs side of tie T-CAS-004 for {'period': '2026-02-01', 'outlet': 'PAV'}. Was this period's source data captured?",
+      "evidence": [
+        "get_tie_results(T-CAS-004)"
+      ],
+      "explained_by": null,
+      "by": "agent:R-1"
+    }
+  ],
+  "client_questions": [
+    {
+      "question": "We could not find a matching figure on the lhs side of tie T-CAS-004 for {'period': '2026-02-01', 'outlet': 'PAV'}. Was this period's source data captured?",
+      "from_exceptions": [
+        "x-001"
+      ]
+    }
+  ],
+  "coverage": {
+    "unmatched_measures": [
+      {
+        "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+        "measure": "clearing.card.amex",
+        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+      },
+      {
+        "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+        "measure": "clearing.card.debit",
+        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+      },
+      {
+        "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+        "measure": "clearing.card.master",
+        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+      },
+      {
+        "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+        "measure": "clearing.card.visa",
+        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+      },
+      {
+        "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+        "measure": "clearing.ewallet.tng",
+        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+      },
+      {
+        "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+        "measure": "clearing.online_transfer",
+        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+      },
+      {
+        "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+        "measure": "clearing.voucher",
+        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+      },
+      {
+        "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+        "measure": "sales.adjustments",
+        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+      },
+      {
+        "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+        "measure": "sales.discounts",
+        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+      },
+      {
+        "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+        "measure": "sales.gross",
+        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+      },
+      {
+        "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+        "measure": "sales.tax_collected",
+        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+      }
+    ],
+    "rejected_at_validation": [],
+    "insufficient_ties": [
+      "T-AGG-006",
+      "T-AGG-007",
+      "T-AGG-008",
+      "T-AGG-009",
+      "T-AGG-010"
+    ],
+    "rejected_ties": [
+      "T-COM-001",
+      "T-COM-002",
+      "T-CAS-003"
+    ],
+    "unplaced_aggregates": [
+      {
+        "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+        "transaction_id": "28cfc360",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "00905903",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "01270119",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "08f718c7",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "0a7aed41",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "0b470df1",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "0cad9d65",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "12b1e43d",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "13cf9fe8",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "1b81dc2b",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "1f791709",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "1ff9b611",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "21261f9d",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "22d48409",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "25d4679b",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "27e07244",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "2a161f2b",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "2a2fbca7",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "2e9d6628",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "300ca9e4",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "32af5b1d",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "33daa557",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "35139d51",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "397b63c5",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "3a8180a2",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "3c2190af",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "3c38d7a7",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "3c4884f0",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "3f0ad85a",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "41822e83",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "418639bd",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "42fb6016",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "43569b17",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "44af3882",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "4bff9cbd",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "5260d329",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "53bb8382",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "56a7da28",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "56bba428",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "57bdeda0",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "5e9e2689",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "63b12118",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "64558992",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "694a4483",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "69c6d3c8",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "6e0ccfb4",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "6f5de9b3",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "76604dda",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "7a5a82d0",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "7bc622f7",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "7e771dad",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "824a3908",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "85268e96",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "853a0c80",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "871ca68c",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "8bc1e120",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "8c5eaa70",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "93fe1229",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "96e7e82c",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "998d9952",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "9a3ce278",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "a7be44c8",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "a875e157",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "aa412ee6",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "aff17862",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "b56bc368",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "b610d7cf",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "b69e608b",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "b7133ec5",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "bb3fe367",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "bc611026",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "c179ce80",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "c918526b",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "d0f71477",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "d1ace149",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "df924d59",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "dfe19243",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "e109e014",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "e4800793",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "e7117256",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "e7aad6b9",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "ee67c451",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "f20414ff",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "f45ebbfb",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "00300b94",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "03195b84",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "04dce78d",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "05153f94",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "07d2f6c2",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "0a4d31b5",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "0b0b2452",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "0cc0f8af",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "0eeab8e0",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "0f3560ff",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "1001c24a",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "111023e8",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "150e8182",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "153114b1",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "1578b59f",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "160095b4",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "1a468c4a",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "22b1d8ba",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "2306a271",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "243c7912",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "254d8272",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "32ed7600",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "34cc1e21",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "39bcb452",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "3ca07ad6",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "3cabcda5",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "3d7e635e",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "41e3b162",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "43aa6012",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "4848499a",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "4864aa06",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "4d0b0c18",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "4d3506cc",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "4d4069f0",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "4fa737e9",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "50e1522c",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "516053a8",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "55728b33",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "571c92e5",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "5840364d",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "5b7fd8bf",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "5c295270",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "5d4bfeec",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "5dedf57c",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "665729a6",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "6a533e64",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "6d7c1b5e",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "6ec42c91",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "708bc8cc",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "7193e192",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "75430ec8",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "775882d7",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "77b59cb8",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "7b3e9996",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "7c850296",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "7cc30529",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "7d503ed7",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "7f87202b",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "80451576",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "87575224",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "87d34eab",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "87da46cc",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "899c3f01",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "8b2e650c",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "8cce29de",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "95ec995c",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "96998a38",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "976336dc",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "9806083f",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "98710707",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "98712739",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "9a1b9ce3",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "9a933959",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "9af8855b",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "9b3bd1d4",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "a0d10708",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "a1ca87ed",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "a238a108",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "a426e2de",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "a453cd56",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "a7443f1c",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "aab72119",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "abd05ffa",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "acd3f02b",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "b1aea40f",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "b5bdf523",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "b5c46347",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "b872073c",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "ba3889b8",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "bb446d06",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "bb51ce12",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "bc32a423",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "c2b49d14",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "c7d3c6cd",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "ca4faa29",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "cab60506",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "cfd8b7e6",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "d208ec77",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "d2408f6b",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "d33351de",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "d4630487",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "d7a43dd4",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "d7c3c3b1",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "d8d78f5e",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "d9d64b94",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "da16e630",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "da5f741b",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "db7c6080",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "dd0fa767",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "dd1a2ffa",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "e28a656c",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "e66ff92f",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "e6864de3",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "e7249b57",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "e75720c3",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "e7871d8a",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "e7c85488",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "e9fc6347",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "ef5bbc5a",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "f0d97f92",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "f459724b",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "f53acdfa",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "f930f5fa",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "fc9e13f4",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "fea8b412",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "transaction_id": "ff8da88e",
+        "reason": "candidate pattern never verified"
+      }
+    ],
+    "unusable_facts": {
+      "p3_flag:other": 393,
+      "null_value": 1100,
+      "p3_flag:requires_more_information": 214,
+      "p3_flag:conflict": 562
+    }
+  },
+  "edit_log": [
+    {
+      "by": "operator:p4",
+      "at": "2026-07-13T02:54:30+00:00"
+    }
+  ]
+}

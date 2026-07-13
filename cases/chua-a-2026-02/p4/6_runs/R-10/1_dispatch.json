@@ -1,0 +1,76 @@
+{
+  "sub_agent_id": "R-10",
+  "case": {
+    "case_id": "chua-a-2026-02",
+    "client_id": "chua-a",
+    "entity_type": "sdn_bhd",
+    "country": "Malaysia",
+    "period": {
+      "start": "2026-02-01",
+      "end": "2026-02-28"
+    },
+    "user_notes": []
+  },
+  "outlets": [
+    "PAV"
+  ],
+  "cluster": {
+    "cluster_id": "c-T-COM-002-10",
+    "exceptions": [
+      {
+        "exception_id": "x-194",
+        "tie_id": "T-COM-002",
+        "dims": {
+          "period": "2026-02-20",
+          "outlet": "PAV"
+        },
+        "diff": -2079.0,
+        "isolated_to": {
+          "lhs_ids": [
+            "8d58ff28",
+            "bccf794c",
+            "63648819",
+            "01e5a8e7",
+            "868cc36c",
+            "19c9e06a",
+            "c65a0621",
+            "0ce10576"
+          ],
+          "rhs_ids": [
+            "7476dd49",
+            "9ba0af73",
+            "7637df28",
+            "80030a47",
+            "edb883dd"
+          ]
+        },
+        "detector_hits": [
+          {
+            "detector": "transposition",
+            "confidence": "low",
+            "evidence": "diff -2079.00 divisible by 9 -- possible digit swap"
+          }
+        ],
+        "status": "needs_interpretation",
+        "cluster_id": "c-T-COM-002-10"
+      }
+    ]
+  },
+  "tie_context": {
+    "T-COM-002": {
+      "tie_id": "T-COM-002",
+      "tie_type": "completeness",
+      "status": "rejected",
+      "checked": 27,
+      "matched": 0,
+      "within_tolerance": 0,
+      "mismatched": 27,
+      "one_sided": 1,
+      "score": 0.0,
+      "retry": "re-planned once, rejected again"
+    }
+  },
+  "coverage_context": {
+    "unmatched_measures": []
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "sub_agent_id": "R-8",
+  "case": {
+    "case_id": "chua-a-2026-02",
+    "client_id": "chua-a",
+    "entity_type": "sdn_bhd",
+    "country": "Malaysia",
+    "period": {
+      "start": "2026-02-01",
+      "end": "2026-02-28"
+    },
+    "user_notes": []
+  },
+  "outlets": [
+    "PAV"
+  ],
+  "cluster": {
+    "cluster_id": "c-T-COM-001-8",
+    "exceptions": [
+      {
+        "exception_id": "x-166",
+        "tie_id": "T-COM-001",
+        "dims": {
+          "period": "2026-02-19"
+        },
+        "diff": 254.1,
+        "isolated_to": {
+          "lhs_ids": [
+            "083400ba",
+            "6343ea4c",
+            "77ace2e5",
+            "409d09e4",
+            "2287418b",
+            "594726de",
+            "7e4bee62",
+            "5d3eca4e",
+            "25510abc",
+            "7226e19d",
+            "e514265e",
+            "746f85f7",
+            "d3b54804",
+            "ccca651b",
+            "6a5fc479",
+            "7942054c",
+            "f52b4b6c",
+            "f7c5e0c5",
+            "2c689cb7",
+            "3ed35afa",
+            "8fc3403b",
+            "f9dbfd5a"
+          ],
+          "rhs_ids": [
+            "5e332f78",
+            "0fccf2cb",
+            "f345218f",
+            "174c0c1c",
+            "583c734a"
+          ]
+        },
+        "detector_hits": [
+          {
+            "detector": "fee_fit",
+            "confidence": "medium",
+            "evidence": "implied fee rate 0.0348 within 0-0.035 -- single-instance only, stability across instances not checked here"
+          }
+        ],
+        "status": "needs_interpretation",
+        "cluster_id": "c-T-COM-001-8"
+      }
+    ]
+  },
+  "tie_context": {
+    "T-COM-001": {
+      "tie_id": "T-COM-001",
+      "tie_type": "completeness",
+      "status": "rejected",
+      "checked": 28,
+      "matched": 0,
+      "within_tolerance": 0,
+      "mismatched": 28,
+      "one_sided": 1,
+      "score": 0.0,
+      "retry": "re-planned once, rejected again"
+    }
+  },
+  "coverage_context": {
+    "unmatched_measures": []
+  }
+}

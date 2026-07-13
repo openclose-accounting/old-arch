@@ -1,0 +1,113 @@
+{
+  "sub_agent_id": "R-1",
+  "case": {
+    "case_id": "chua-a-2026-02",
+    "client_id": "chua-a",
+    "entity_type": "sdn_bhd",
+    "country": "Malaysia",
+    "period": {
+      "start": "2026-02-01",
+      "end": "2026-02-28"
+    },
+    "user_notes": []
+  },
+  "outlets": [
+    "PAV"
+  ],
+  "cluster": {
+    "cluster_id": "c-T-CAS-004-1",
+    "exceptions": [
+      {
+        "exception_id": "x-001",
+        "tie_id": "T-CAS-004",
+        "dims": {
+          "period": "2026-02-01",
+          "outlet": "PAV"
+        },
+        "diff": null,
+        "isolated_to": {
+          "lhs_ids": [],
+          "rhs_ids": [
+            "1d53e6f1"
+          ]
+        },
+        "detector_hits": [],
+        "status": "needs_interpretation",
+        "cluster_id": "c-T-CAS-004-1"
+      }
+    ]
+  },
+  "tie_context": {
+    "T-CAS-004": {
+      "tie_id": "T-CAS-004",
+      "tie_type": "cash_custody",
+      "status": "confirmed",
+      "checked": 27,
+      "matched": 27,
+      "within_tolerance": 0,
+      "mismatched": 0,
+      "one_sided": 1,
+      "score": 1.0,
+      "retry": null
+    }
+  },
+  "coverage_context": {
+    "unmatched_measures": [
+      {
+        "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+        "measure": "clearing.card.amex",
+        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+      },
+      {
+        "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+        "measure": "clearing.card.debit",
+        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+      },
+      {
+        "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+        "measure": "clearing.card.master",
+        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+      },
+      {
+        "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+        "measure": "clearing.card.visa",
+        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+      },
+      {
+        "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+        "measure": "clearing.ewallet.tng",
+        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+      },
+      {
+        "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+        "measure": "clearing.online_transfer",
+        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+      },
+      {
+        "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+        "measure": "clearing.voucher",
+        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+      },
+      {
+        "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+        "measure": "sales.adjustments",
+        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+      },
+      {
+        "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+        "measure": "sales.discounts",
+        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+      },
+      {
+        "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+        "measure": "sales.gross",
+        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+      },
+      {
+        "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+        "measure": "sales.tax_collected",
+        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+      }
+    ]
+  }
+}

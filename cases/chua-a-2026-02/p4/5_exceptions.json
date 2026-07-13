@@ -1,0 +1,31 @@
+{
+  "exceptions": [
+    {
+      "exception_id": "x-001",
+      "tie_id": "T-CAS-004",
+      "dims": {
+        "period": "2026-02-01",
+        "outlet": "PAV"
+      },
+      "diff": null,
+      "isolated_to": {
+        "lhs_ids": [],
+        "rhs_ids": [
+          "1d53e6f1"
+        ]
+      },
+      "detector_hits": [],
+      "status": "needs_interpretation",
+      "cluster_id": "c-T-CAS-004-1"
+    }
+  ],
+  "clusters": [
+    {
+      "cluster_id": "c-T-CAS-004-1",
+      "exception_ids": [
+        "x-001"
+      ],
+      "shared_signature": "tie T-CAS-004: no detector hit"
+    }
+  ]
+}

@@ -1,0 +1,1216 @@
+{
+  "sub_agent_id": "R-7",
+  "case": {
+    "case_id": "chua-a-2026-02",
+    "client_id": "chua-a",
+    "entity_type": "sdn_bhd",
+    "country": "Malaysia",
+    "period": {
+      "start": "2026-02-01",
+      "end": "2026-02-28"
+    },
+    "user_notes": []
+  },
+  "outlets": [
+    "PAV"
+  ],
+  "cluster": {
+    "cluster_id": "c-T-COM-001-7",
+    "exceptions": [
+      {
+        "exception_id": "x-147",
+        "tie_id": "T-COM-001",
+        "dims": {
+          "period": "2026-02"
+        },
+        "diff": 0.0,
+        "isolated_to": {
+          "lhs_ids": [
+            "3a9c1c17",
+            "6a7512fa",
+            "cb1299f8",
+            "93f7d18f",
+            "798fade2"
+          ],
+          "rhs_ids": []
+        },
+        "detector_hits": [],
+        "status": "needs_interpretation",
+        "cluster_id": "c-T-COM-001-7"
+      },
+      {
+        "exception_id": "x-148",
+        "tie_id": "T-COM-001",
+        "dims": {
+          "period": "2026-02-01"
+        },
+        "diff": 1943.6,
+        "isolated_to": {
+          "lhs_ids": [
+            "f7ee4dbb",
+            "8cbb5b8a",
+            "f6b6dbff",
+            "a123e9b5",
+            "3df8c66d",
+            "de76be32",
+            "8cfa90bf",
+            "1abe1b5d",
+            "1e519a61",
+            "9f4a1816",
+            "2cc69089",
+            "d6a8f2f1",
+            "07380a65",
+            "d415c194",
+            "956ddba1",
+            "fd635eb2",
+            "25a1bb43",
+            "cdcbbcb2",
+            "149f7619",
+            "bd4965bd",
+            "fa37608f"
+          ],
+          "rhs_ids": [
+            "f472d619",
+            "2196ceb1",
+            "72564e70",
+            "51f0108c",
+            "f60c39d9"
+          ]
+        },
+        "detector_hits": [],
+        "status": "needs_interpretation",
+        "cluster_id": "c-T-COM-001-7"
+      },
+      {
+        "exception_id": "x-149",
+        "tie_id": "T-COM-001",
+        "dims": {
+          "period": "2026-02-02"
+        },
+        "diff": 662.4,
+        "isolated_to": {
+          "lhs_ids": [
+            "050c8d81",
+            "cf56bcd4",
+            "55946d6f",
+            "cc394708",
+            "5a164e96",
+            "4ab99f21",
+            "05e1f977",
+            "10df11c1",
+            "fef58826",
+            "80c9a537",
+            "5f12fb1c",
+            "b99d0b74",
+            "f98363bb",
+            "7f294db1",
+            "145a9244",
+            "c811f254",
+            "86c7d407",
+            "afc2d135",
+            "bfabdc65"
+          ],
+          "rhs_ids": [
+            "9f379116",
+            "0cd2d081",
+            "8697e295",
+            "35e812ba",
+            "3adae8d2"
+          ]
+        },
+        "detector_hits": [],
+        "status": "needs_interpretation",
+        "cluster_id": "c-T-COM-001-7"
+      },
+      {
+        "exception_id": "x-150",
+        "tie_id": "T-COM-001",
+        "dims": {
+          "period": "2026-02-03"
+        },
+        "diff": 885.88,
+        "isolated_to": {
+          "lhs_ids": [
+            "cf0ef2d8",
+            "88f57e5d",
+            "0738d964",
+            "67c9d033",
+            "09f61552",
+            "05647969",
+            "35a58837",
+            "0d3ecd0a",
+            "5b188bc1",
+            "f94caf70",
+            "271d2ac3",
+            "83ddf2e5",
+            "ffe45538",
+            "0aee6caf",
+            "9d5d3bb0",
+            "4a6b8fcb",
+            "9d7c44bd",
+            "7f8bd880",
+            "77015ef4",
+            "94815a41"
+          ],
+          "rhs_ids": [
+            "3ee03713",
+            "4145a417",
+            "cd679748",
+            "09bd4413",
+            "388828c9"
+          ]
+        },
+        "detector_hits": [],
+        "status": "needs_interpretation",
+        "cluster_id": "c-T-COM-001-7"
+      },
+      {
+        "exception_id": "x-151",
+        "tie_id": "T-COM-001",
+        "dims": {
+          "period": "2026-02-04"
+        },
+        "diff": 560.08,
+        "isolated_to": {
+          "lhs_ids": [
+            "786cbce9",
+            "3c29324c",
+            "bcd4feae",
+            "b2dfdd30",
+            "8d7cdca9",
+            "2f67df98",
+            "bdc24466",
+            "5fa791c0",
+            "16c57e65",
+            "b87a4fc4",
+            "0a83433c",
+            "105ae475",
+            "4c62a3f7",
+            "016b41f3",
+            "5e186b46",
+            "b2d53cc2",
+            "2d15468e",
+            "726e741e",
+            "93e490a8"
+          ],
+          "rhs_ids": [
+            "85f8eec7",
+            "9e0dce63",
+            "633f1b8e",
+            "d7338149",
+            "3e09c083"
+          ]
+        },
+        "detector_hits": [],
+        "status": "needs_interpretation",
+        "cluster_id": "c-T-COM-001-7"
+      },
+      {
+        "exception_id": "x-152",
+        "tie_id": "T-COM-001",
+        "dims": {
+          "period": "2026-02-05"
+        },
+        "diff": 8280.95,
+        "isolated_to": {
+          "lhs_ids": [
+            "7657c81c",
+            "351bc65a",
+            "d0210178",
+            "70ff206c",
+            "ddfaaba4",
+            "745d6585",
+            "77312178",
+            "9cc00a45",
+            "a95ff8fc",
+            "5357ea30",
+            "4d5bf560",
+            "f04fe1bf",
+            "d26d61ed",
+            "edc08d09",
+            "8c8ecba9",
+            "74520ec1",
+            "8aeadda7",
+            "0ce18c31",
+            "cdb03582",
+            "22b259c1",
+            "4d8e1176",
+            "1481cbc5"
+          ],
+          "rhs_ids": [
+            "3e83ffc5",
+            "5521a21b",
+            "2e1116dc",
+            "dca07e79",
+            "fd66091f"
+          ]
+        },
+        "detector_hits": [],
+        "status": "needs_interpretation",
+        "cluster_id": "c-T-COM-001-7"
+      },
+      {
+        "exception_id": "x-153",
+        "tie_id": "T-COM-001",
+        "dims": {
+          "period": "2026-02-06"
+        },
+        "diff": 2527.7,
+        "isolated_to": {
+          "lhs_ids": [
+            "d074d438",
+            "d5e1bbe1",
+            "03bafa99",
+            "ce7cbed8",
+            "081483c4",
+            "43cf7bd4",
+            "4d348013",
+            "fbf6e124",
+            "4694de03",
+            "1a07aefa",
+            "b7a23814",
+            "725077d0",
+            "0f9caf4b",
+            "f98f9aaa",
+            "8617180d",
+            "8b32c1ba",
+            "63f2d426",
+            "7651dfa4",
+            "d647040e",
+            "45c6e533",
+            "e7bd2ecc",
+            "45269a46"
+          ],
+          "rhs_ids": [
+            "fdc4f188",
+            "9622b803",
+            "5750be13",
+            "d7981cf9",
+            "4d92ff3c"
+          ]
+        },
+        "detector_hits": [],
+        "status": "needs_interpretation",
+        "cluster_id": "c-T-COM-001-7"
+      },
+      {
+        "exception_id": "x-154",
+        "tie_id": "T-COM-001",
+        "dims": {
+          "period": "2026-02-07"
+        },
+        "diff": 1104.65,
+        "isolated_to": {
+          "lhs_ids": [
+            "e5d20a26",
+            "4549472b",
+            "5139e769",
+            "0159ea7d",
+            "67869e52",
+            "2c5a901b",
+            "3cf1dd39",
+            "8737f74a",
+            "bb13e597",
+            "0d85e4e3",
+            "d21ddce3",
+            "1198177b",
+            "d9f9218d",
+            "97d9773f",
+            "b92f604b",
+            "6fbb990d",
+            "e34033b1",
+            "0d864130",
+            "0596d4c2"
+          ],
+          "rhs_ids": [
+            "c00a172d",
+            "4f2236f1",
+            "517d86ea",
+            "7ea4ce4e",
+            "14b66632"
+          ]
+        },
+        "detector_hits": [],
+        "status": "needs_interpretation",
+        "cluster_id": "c-T-COM-001-7"
+      },
+      {
+        "exception_id": "x-155",
+        "tie_id": "T-COM-001",
+        "dims": {
+          "period": "2026-02-08"
+        },
+        "diff": 1802.34,
+        "isolated_to": {
+          "lhs_ids": [
+            "e2ca38e9",
+            "54278fa9",
+            "18eadd94",
+            "c6e73936",
+            "a1159b64",
+            "d913e504",
+            "31d2533a",
+            "b55cbfc0",
+            "5ba5ec19",
+            "c7a3aa15",
+            "f703413a",
+            "0422eea2",
+            "36214336",
+            "ff68ef3f",
+            "68da8c47",
+            "4f36e898",
+            "13b55438",
+            "72b33ab5",
+            "1fbd2152",
+            "e1c08f64",
+            "8d35d1bc",
+            "c833873a"
+          ],
+          "rhs_ids": [
+            "001c5da0",
+            "dfdfa58a",
+            "8c174fab",
+            "c095ff9a",
+            "ca444e37"
+          ]
+        },
+        "detector_hits": [],
+        "status": "needs_interpretation",
+        "cluster_id": "c-T-COM-001-7"
+      },
+      {
+        "exception_id": "x-156",
+        "tie_id": "T-COM-001",
+        "dims": {
+          "period": "2026-02-09"
+        },
+        "diff": 4915.94,
+        "isolated_to": {
+          "lhs_ids": [
+            "cbb7b257",
+            "6b56756e",
+            "13b27329",
+            "6fb119be",
+            "41f6db00",
+            "5dc9fea2",
+            "db704942",
+            "220ed76b",
+            "94318ba8",
+            "8cda17b9",
+            "03005258",
+            "77c8a648",
+            "efb86d7d",
+            "1f186b9e",
+            "f48fb13e",
+            "96644907",
+            "7ee567af",
+            "f45a4aec",
+            "eb148c17",
+            "a1c6124f",
+            "d7fb89e4",
+            "12d16bdc"
+          ],
+          "rhs_ids": [
+            "a9556f84",
+            "03552a16",
+            "9b70e93c",
+            "79f00dfe",
+            "fbf1f4d7"
+          ]
+        },
+        "detector_hits": [],
+        "status": "needs_interpretation",
+        "cluster_id": "c-T-COM-001-7"
+      },
+      {
+        "exception_id": "x-157",
+        "tie_id": "T-COM-001",
+        "dims": {
+          "period": "2026-02-10"
+        },
+        "diff": 2552.8,
+        "isolated_to": {
+          "lhs_ids": [
+            "bc67c474",
+            "088ad9b3",
+            "f2007235",
+            "4b0e8268",
+            "c04afd2b",
+            "f3f31fa3",
+            "a45a5be9",
+            "d3fc84de",
+            "ad8b32db",
+            "0cbe6646",
+            "36aa1a8e",
+            "709fe6b0",
+            "dce14702",
+            "34b97f0f",
+            "f6756da1",
+            "35e41d6b",
+            "c83787b3",
+            "17df7fe7",
+            "dbcc955d",
+            "d4f921d7"
+          ],
+          "rhs_ids": [
+            "6d73c67e",
+            "d555ec6d",
+            "387feeb2",
+            "40e21f89",
+            "3e5ce73f"
+          ]
+        },
+        "detector_hits": [],
+        "status": "needs_interpretation",
+        "cluster_id": "c-T-COM-001-7"
+      },
+      {
+        "exception_id": "x-158",
+        "tie_id": "T-COM-001",
+        "dims": {
+          "period": "2026-02-11"
+        },
+        "diff": 6686.22,
+        "isolated_to": {
+          "lhs_ids": [
+            "c37f2b53",
+            "fa9e67bf",
+            "2cc63c3c",
+            "34932ba3",
+            "123819ae",
+            "88d5ced4",
+            "4672de9f",
+            "54e57e72",
+            "c848fa2e",
+            "05f8b208",
+            "179e91e8",
+            "0f6dfe6d",
+            "9db1302f",
+            "70a845d0",
+            "64fde849",
+            "2396567a",
+            "82bbbaed",
+            "9a20ebbb",
+            "002a4f9c",
+            "5043c4a3"
+          ],
+          "rhs_ids": [
+            "f9b3f401",
+            "85421c2b",
+            "09190f83",
+            "5a50e7a4",
+            "d3127475"
+          ]
+        },
+        "detector_hits": [],
+        "status": "needs_interpretation",
+        "cluster_id": "c-T-COM-001-7"
+      },
+      {
+        "exception_id": "x-159",
+        "tie_id": "T-COM-001",
+        "dims": {
+          "period": "2026-02-12"
+        },
+        "diff": 3247.9,
+        "isolated_to": {
+          "lhs_ids": [
+            "8444032c",
+            "8662285d",
+            "ed6f9347",
+            "99a59fdf",
+            "f2dd7896",
+            "df2205ab",
+            "4dcaa81d",
+            "97ca2342",
+            "8eb427af",
+            "ed90cea7",
+            "03abac5a",
+            "a288592e",
+            "7af44def",
+            "373e44e1",
+            "e1def8a3",
+            "f7b2ecd4",
+            "ae9064ae",
+            "8c32d0e1",
+            "765f262c",
+            "2d760861"
+          ],
+          "rhs_ids": [
+            "809d705a",
+            "6a534181",
+            "d43d1f34",
+            "d79fbf08",
+            "58847b03"
+          ]
+        },
+        "detector_hits": [],
+        "status": "needs_interpretation",
+        "cluster_id": "c-T-COM-001-7"
+      },
+      {
+        "exception_id": "x-160",
+        "tie_id": "T-COM-001",
+        "dims": {
+          "period": "2026-02-13"
+        },
+        "diff": 3430.06,
+        "isolated_to": {
+          "lhs_ids": [
+            "243cf735",
+            "1585a7cb",
+            "d3811dca",
+            "9c116e24",
+            "77397f4d",
+            "3c1be32e",
+            "a17b2d41",
+            "9cc5b95c",
+            "4b9a4cb3",
+            "c8b12432",
+            "3018a86b",
+            "7c543c3a",
+            "82d13f41",
+            "32453f6d",
+            "5ba09ba8",
+            "d68c4371",
+            "b30655a7",
+            "e7b69782",
+            "85664278",
+            "8a84c04d",
+            "9e6b37ff",
+            "783c82af",
+            "4bed5025"
+          ],
+          "rhs_ids": [
+            "609fd5d0",
+            "db41403f",
+            "dc20bb42",
+            "32fc66f0",
+            "426bb1b4"
+          ]
+        },
+        "detector_hits": [],
+        "status": "needs_interpretation",
+        "cluster_id": "c-T-COM-001-7"
+      },
+      {
+        "exception_id": "x-161",
+        "tie_id": "T-COM-001",
+        "dims": {
+          "period": "2026-02-14"
+        },
+        "diff": 3773.9,
+        "isolated_to": {
+          "lhs_ids": [
+            "e3ce392f",
+            "b2b5d845",
+            "116030c1",
+            "29ab7cca",
+            "3b118161",
+            "41ca180e",
+            "77006540",
+            "e55a9148",
+            "ee8a7abb",
+            "16b9f566",
+            "edc47fec",
+            "6ae6f6ab",
+            "9de16f2f",
+            "35a3e185",
+            "daf7d2bf",
+            "d3914e4d",
+            "41addcac",
+            "02cbe930",
+            "0455140a",
+            "7a9fd159",
+            "4bf4ab15",
+            "83c8f10a",
+            "e9e999cc",
+            "ef9895ca"
+          ],
+          "rhs_ids": [
+            "17ea38ee",
+            "f5a4b424",
+            "ebe2d68e",
+            "2c280c52",
+            "9b6d3bfb"
+          ]
+        },
+        "detector_hits": [],
+        "status": "needs_interpretation",
+        "cluster_id": "c-T-COM-001-7"
+      },
+      {
+        "exception_id": "x-162",
+        "tie_id": "T-COM-001",
+        "dims": {
+          "period": "2026-02-15"
+        },
+        "diff": 1286.3,
+        "isolated_to": {
+          "lhs_ids": [
+            "c5879fbe",
+            "77791565",
+            "a646cd55",
+            "1aa234b1",
+            "5a1c86c1",
+            "ad8a580e",
+            "8525d16d",
+            "034d05c5",
+            "4b3206db",
+            "3a20ec40",
+            "e803bd2c",
+            "a4aa4354",
+            "fa5ad2ff",
+            "01c63809",
+            "84f21299",
+            "205c2df7",
+            "979907f9",
+            "b5ce8a65",
+            "4737205d",
+            "4b1410fa",
+            "7540af12",
+            "63eaea8b",
+            "f80cf18e"
+          ],
+          "rhs_ids": [
+            "702f4e0b",
+            "994382d2",
+            "23896831",
+            "b152a88e",
+            "e1f16d96"
+          ]
+        },
+        "detector_hits": [],
+        "status": "needs_interpretation",
+        "cluster_id": "c-T-COM-001-7"
+      },
+      {
+        "exception_id": "x-163",
+        "tie_id": "T-COM-001",
+        "dims": {
+          "period": "2026-02-16"
+        },
+        "diff": 1597.06,
+        "isolated_to": {
+          "lhs_ids": [
+            "505dfedb",
+            "4ced143d",
+            "737b597a",
+            "9e8832ef",
+            "b8392dcf",
+            "be2fa64d",
+            "88566529",
+            "f3adb496",
+            "04e3da65",
+            "19625ea4",
+            "20b8ff44",
+            "3046acf9",
+            "faa69a0d",
+            "9206eebb",
+            "ee1c450f",
+            "1dac3683",
+            "f18401ab",
+            "d477fe81",
+            "57e65961",
+            "a7d0c7e0",
+            "a8b33297",
+            "a2307e19"
+          ],
+          "rhs_ids": [
+            "a9c05219",
+            "a09b65c8",
+            "675575e0",
+            "d2abfe82",
+            "9c0502d6"
+          ]
+        },
+        "detector_hits": [],
+        "status": "needs_interpretation",
+        "cluster_id": "c-T-COM-001-7"
+      },
+      {
+        "exception_id": "x-164",
+        "tie_id": "T-COM-001",
+        "dims": {
+          "period": "2026-02-17"
+        },
+        "diff": 2095.34,
+        "isolated_to": {
+          "lhs_ids": [
+            "254a1360",
+            "e5081a88",
+            "a3823d9d",
+            "eeeaf37b",
+            "64364cf0",
+            "1180caf0",
+            "d9d55398",
+            "4e6318bb",
+            "3f7150a8",
+            "c5eacad2",
+            "69a7257b",
+            "7e510322",
+            "1cdf9be8",
+            "abbccbc0",
+            "868c459e",
+            "0152cfd5",
+            "ea341fba",
+            "063336dc",
+            "84fdaf85",
+            "e03fdafa",
+            "94dbe159",
+            "b6269bcf",
+            "3fd0d35f",
+            "d99827f9"
+          ],
+          "rhs_ids": [
+            "ef8a4bc3",
+            "4ad1422d",
+            "bb7416b9",
+            "050e905d",
+            "e9fa572a"
+          ]
+        },
+        "detector_hits": [],
+        "status": "needs_interpretation",
+        "cluster_id": "c-T-COM-001-7"
+      },
+      {
+        "exception_id": "x-165",
+        "tie_id": "T-COM-001",
+        "dims": {
+          "period": "2026-02-18"
+        },
+        "diff": 1982.5,
+        "isolated_to": {
+          "lhs_ids": [
+            "cf151ece",
+            "97f43383",
+            "4508664e",
+            "323a5ce4",
+            "945faa82",
+            "ddb60d0b",
+            "2404bf8b",
+            "33a398ad",
+            "fd94c1cd",
+            "c06b1825",
+            "8bd0e5c5",
+            "2efe42d9",
+            "fbabfcaa",
+            "2de661a8",
+            "5a18bc2b",
+            "c6db0c30",
+            "c5c0bcec",
+            "593e8240",
+            "56ee27cb",
+            "d357b170",
+            "92794fc7",
+            "274a836a"
+          ],
+          "rhs_ids": [
+            "85387c2d",
+            "568a4b4d",
+            "3d926cc1",
+            "fd9c1af4",
+            "8b1274f2"
+          ]
+        },
+        "detector_hits": [],
+        "status": "needs_interpretation",
+        "cluster_id": "c-T-COM-001-7"
+      },
+      {
+        "exception_id": "x-167",
+        "tie_id": "T-COM-001",
+        "dims": {
+          "period": "2026-02-20"
+        },
+        "diff": 6146.0,
+        "isolated_to": {
+          "lhs_ids": [
+            "8f43b2e4",
+            "b51bfa32",
+            "f29d3d2d",
+            "3f347de8",
+            "ecb718ba",
+            "3fd418f1",
+            "d9d83b98",
+            "70759433",
+            "d655c599",
+            "45b801bc",
+            "59af34d1",
+            "d2cf0540",
+            "acfdaa14",
+            "57a50aef",
+            "a660efb6",
+            "cb3f67ac",
+            "65ab3a2f",
+            "d0f4121b",
+            "1c6975e2",
+            "d2c00f94",
+            "5bea5296",
+            "0daf9339"
+          ],
+          "rhs_ids": [
+            "7476dd49",
+            "9ba0af73",
+            "7637df28",
+            "80030a47",
+            "edb883dd"
+          ]
+        },
+        "detector_hits": [],
+        "status": "needs_interpretation",
+        "cluster_id": "c-T-COM-001-7"
+      },
+      {
+        "exception_id": "x-168",
+        "tie_id": "T-COM-001",
+        "dims": {
+          "period": "2026-02-21"
+        },
+        "diff": -1781.6,
+        "isolated_to": {
+          "lhs_ids": [
+            "a6a604e0",
+            "fd2a95f5",
+            "6eca3246",
+            "64b526b0",
+            "4f5f1251",
+            "1c4467dd",
+            "82b8b14f",
+            "84d8da06",
+            "c5485242",
+            "3e1a7532",
+            "a0df12e2",
+            "a6ca4c7a",
+            "57ef4cfa",
+            "4d0e7b06",
+            "29a643cb",
+            "24938dc7",
+            "95ddca5a"
+          ],
+          "rhs_ids": [
+            "7eb88a0d",
+            "ba7896c0",
+            "7424db9d",
+            "3b50e50d",
+            "2ca59c89"
+          ]
+        },
+        "detector_hits": [],
+        "status": "needs_interpretation",
+        "cluster_id": "c-T-COM-001-7"
+      },
+      {
+        "exception_id": "x-169",
+        "tie_id": "T-COM-001",
+        "dims": {
+          "period": "2026-02-22"
+        },
+        "diff": 1671.4,
+        "isolated_to": {
+          "lhs_ids": [
+            "73fc5a7e",
+            "69b0e995",
+            "d58858bb",
+            "06e59b4d",
+            "f9f45dfe",
+            "844cdb39",
+            "fc167f2c",
+            "3a4d3a1c",
+            "3fa4dba4",
+            "4b27662d",
+            "6ca98480",
+            "9db7bb59",
+            "dc4d1cfe",
+            "217bab87",
+            "92ef2437",
+            "ee61bea7",
+            "33ccabfe",
+            "31fbd4ea",
+            "4a270b3e",
+            "d7578b71"
+          ],
+          "rhs_ids": [
+            "4d4672fd",
+            "cc1e51e6",
+            "0801f7f1",
+            "e00cecda",
+            "bf89540b"
+          ]
+        },
+        "detector_hits": [],
+        "status": "needs_interpretation",
+        "cluster_id": "c-T-COM-001-7"
+      },
+      {
+        "exception_id": "x-170",
+        "tie_id": "T-COM-001",
+        "dims": {
+          "period": "2026-02-23"
+        },
+        "diff": 710.2,
+        "isolated_to": {
+          "lhs_ids": [
+            "0fda82e4",
+            "6987d50f",
+            "49b02a75",
+            "23735338",
+            "f4acfd5a",
+            "9f8262c4",
+            "a4bbdbf9",
+            "dc8b27a3",
+            "4635ce2c",
+            "611ec685",
+            "1e0d355c",
+            "00ce4b80",
+            "3b2fbe78",
+            "2a1c2bee",
+            "8b04b20d",
+            "d902da9a",
+            "d4190f18",
+            "eecfe3aa",
+            "2670e243",
+            "3e6596dc",
+            "8fe0542f"
+          ],
+          "rhs_ids": [
+            "2db270a3",
+            "916bb58c",
+            "5270d88b",
+            "205c054c",
+            "b3dcebf8"
+          ]
+        },
+        "detector_hits": [],
+        "status": "needs_interpretation",
+        "cluster_id": "c-T-COM-001-7"
+      },
+      {
+        "exception_id": "x-171",
+        "tie_id": "T-COM-001",
+        "dims": {
+          "period": "2026-02-24"
+        },
+        "diff": 2004.3,
+        "isolated_to": {
+          "lhs_ids": [
+            "27529bc1",
+            "789c557a",
+            "aa5d7620",
+            "413d8e2f",
+            "d8b3d55e",
+            "5cc649ec",
+            "096fd322",
+            "11a41551",
+            "003824e4",
+            "8207a8e9",
+            "43f9a9ae",
+            "377ab9b7",
+            "1c96dd38",
+            "56c1eca6",
+            "8034bfaa",
+            "c5e05e3c",
+            "5b0e7cf4",
+            "eb675738",
+            "e205d7b7",
+            "95359b60",
+            "210eaaa7"
+          ],
+          "rhs_ids": [
+            "165c76b4",
+            "cbf82d30",
+            "942469b9",
+            "d118dfa5",
+            "e6a94a7f"
+          ]
+        },
+        "detector_hits": [],
+        "status": "needs_interpretation",
+        "cluster_id": "c-T-COM-001-7"
+      },
+      {
+        "exception_id": "x-172",
+        "tie_id": "T-COM-001",
+        "dims": {
+          "period": "2026-02-25"
+        },
+        "diff": 204.3,
+        "isolated_to": {
+          "lhs_ids": [
+            "43842289",
+            "6142c33b",
+            "5c4ca645",
+            "48bc3846",
+            "d44c8480",
+            "0d0d3637",
+            "e425d79d",
+            "21ee3bdf",
+            "c935e2df",
+            "4ce150ef",
+            "abdd7a0f",
+            "585d3129",
+            "d0881d29",
+            "ed008db6",
+            "7c3ac018",
+            "8e405468",
+            "35ab4624",
+            "a7503aab",
+            "8b615782"
+          ],
+          "rhs_ids": [
+            "604ffdfa",
+            "4827797d",
+            "08e06c0a",
+            "c7048c09",
+            "dd5b1978"
+          ]
+        },
+        "detector_hits": [],
+        "status": "needs_interpretation",
+        "cluster_id": "c-T-COM-001-7"
+      },
+      {
+        "exception_id": "x-173",
+        "tie_id": "T-COM-001",
+        "dims": {
+          "period": "2026-02-26"
+        },
+        "diff": 1076.4,
+        "isolated_to": {
+          "lhs_ids": [
+            "2efeaa3b",
+            "ce025862",
+            "2b1b0489",
+            "9c2a1aa7",
+            "1ed396ad",
+            "c4a8fdf3",
+            "a358b45e",
+            "9d6a4c18",
+            "a8f4bf46",
+            "118cbbb1",
+            "1d9b798a",
+            "8a86de3d",
+            "52df2c6c",
+            "51273856",
+            "c7106173",
+            "4e0d64b4",
+            "99fa916c",
+            "869e717d",
+            "4a24ed1c",
+            "5dccd999",
+            "13fd9641"
+          ],
+          "rhs_ids": [
+            "ce1e03df",
+            "48a16a1e",
+            "771d9632",
+            "f00bebc4",
+            "ca3e1950"
+          ]
+        },
+        "detector_hits": [],
+        "status": "needs_interpretation",
+        "cluster_id": "c-T-COM-001-7"
+      },
+      {
+        "exception_id": "x-174",
+        "tie_id": "T-COM-001",
+        "dims": {
+          "period": "2026-02-27"
+        },
+        "diff": 836.5,
+        "isolated_to": {
+          "lhs_ids": [
+            "bd724ad3",
+            "087f7dbc",
+            "52a021b8",
+            "2ab4b4ca",
+            "ad6d5eb1",
+            "0d9fdec7",
+            "9d37495e",
+            "72073523",
+            "a6d34301",
+            "adc6a85c",
+            "24394ae3",
+            "7a47a002",
+            "7338c126",
+            "3f308eb9",
+            "3ae2b27f",
+            "f9a53d60",
+            "361d8312",
+            "71eca4ff",
+            "a71395d0"
+          ],
+          "rhs_ids": [
+            "ac8aa13c",
+            "d0453d30",
+            "7ecc768a",
+            "037ec3c3",
+            "dd5604bf"
+          ]
+        },
+        "detector_hits": [],
+        "status": "needs_interpretation",
+        "cluster_id": "c-T-COM-001-7"
+      },
+      {
+        "exception_id": "x-175",
+        "tie_id": "T-COM-001",
+        "dims": {
+          "period": "2026-02-28"
+        },
+        "diff": 1087.0,
+        "isolated_to": {
+          "lhs_ids": [
+            "49aef046",
+            "f6be9332",
+            "7a07b2fb",
+            "515be971",
+            "1eee0cf8",
+            "3fff5138",
+            "2935fcf2",
+            "2f9e29bf",
+            "fa0568e2",
+            "08e242a0",
+            "553a71da",
+            "6b16aa04",
+            "205e66ec",
+            "90e9c400",
+            "77986b17",
+            "a70496a2",
+            "54bd0c82",
+            "4a5ba283"
+          ],
+          "rhs_ids": [
+            "1c67b43b",
+            "d14ce5fb",
+            "19612a16",
+            "fc3b3b0d",
+            "2e84eb77"
+          ]
+        },
+        "detector_hits": [],
+        "status": "needs_interpretation",
+        "cluster_id": "c-T-COM-001-7"
+      }
+    ]
+  },
+  "tie_context": {
+    "T-COM-001": {
+      "tie_id": "T-COM-001",
+      "tie_type": "completeness",
+      "status": "rejected",
+      "checked": 28,
+      "matched": 0,
+      "within_tolerance": 0,
+      "mismatched": 28,
+      "one_sided": 1,
+      "score": 0.0,
+      "retry": "re-planned once, rejected again"
+    }
+  },
+  "coverage_context": {
+    "unmatched_measures": []
+  }
+}

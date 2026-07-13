@@ -1,0 +1,64 @@
+{
+  "sub_agent_id": "R-12",
+  "case": {
+    "case_id": "chua-a-2026-02",
+    "client_id": "chua-a",
+    "entity_type": "sdn_bhd",
+    "country": "Malaysia",
+    "period": {
+      "start": "2026-02-01",
+      "end": "2026-02-28"
+    },
+    "user_notes": []
+  },
+  "outlets": [
+    "PAV"
+  ],
+  "cluster": {
+    "cluster_id": "c-T-CAS-003-12",
+    "exceptions": [
+      {
+        "exception_id": "x-223",
+        "tie_id": "T-CAS-003",
+        "dims": {
+          "period": "2026-02-19"
+        },
+        "diff": 2034.0,
+        "isolated_to": {
+          "lhs_ids": [
+            "d3b54804"
+          ],
+          "rhs_ids": [
+            "d922fc1b"
+          ]
+        },
+        "detector_hits": [
+          {
+            "detector": "transposition",
+            "confidence": "low",
+            "evidence": "diff 2034.00 divisible by 9 -- possible digit swap"
+          }
+        ],
+        "status": "needs_interpretation",
+        "cluster_id": "c-T-CAS-003-12"
+      }
+    ]
+  },
+  "tie_context": {
+    "T-CAS-003": {
+      "tie_id": "T-CAS-003",
+      "tie_type": "cash_custody",
+      "status": "rejected",
+      "checked": 28,
+      "matched": 0,
+      "within_tolerance": 0,
+      "mismatched": 28,
+      "one_sided": 1,
+      "score": 0.0,
+      "retry": "re-planned once, rejected again"
+    }
+  },
+  "coverage_context": {
+    "unmatched_measures": []
+  }
+}

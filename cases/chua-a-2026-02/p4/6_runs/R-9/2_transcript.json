@@ -1,0 +1,715 @@
+[
+  {
+    "turn": 1,
+    "input_exception_ids": [
+      "x-176",
+      "x-177",
+      "x-178",
+      "x-179",
+      "x-180",
+      "x-181",
+      "x-182",
+      "x-183",
+      "x-184",
+      "x-185",
+      "x-186",
+      "x-187",
+      "x-188",
+      "x-189",
+      "x-190",
+      "x-191",
+      "x-192",
+      "x-193",
+      "x-195",
+      "x-196",
+      "x-197",
+      "x-198",
+      "x-199",
+      "x-200",
+      "x-201",
+      "x-202",
+      "x-203"
+    ],
+    "reprompt_reason": null,
+    "tool_calls": [
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-COM-002"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": -1613.6,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-COM-002"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": -1240.32,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-COM-002"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": -1302.52,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-COM-002"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": -2686.6,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-COM-002"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": -2293.4,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-COM-002"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": -2231.6,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-COM-002"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": -2484.16,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-COM-002"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": -3379.96,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-COM-002"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": -3027.0,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-COM-002"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": -2291.18,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-COM-002"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": -2400.8,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-COM-002"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": -2855.74,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-COM-002"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": -3543.4,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-COM-002"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": -2882.6,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-COM-002"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": -1744.64,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-COM-002"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": -3503.76,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-COM-002"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": -3000.8,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-COM-002"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": -3586.8,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-COM-002"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": -3118.4,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-COM-002"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": -2499.4,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-COM-002"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": -992.2,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-COM-002"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": -3261.3,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-COM-002"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": -1439.4,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-COM-002"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": -2317.6,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-COM-002"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": -889.6,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-COM-002"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": -1902.0,
+          "tolerance": 0.01
+        },
+        "ok": true
+      },
+      {
+        "tool": "get_tie_results",
+        "args": {
+          "tie_id": "T-COM-002"
+        },
+        "ok": true
+      },
+      {
+        "tool": "find_amount",
+        "args": {
+          "amount": 0.0,
+          "tolerance": 0.01
+        },
+        "ok": true
+      }
+    ],
+    "rejected": [],
+    "outcome": {
+      "x-176": {
+        "resolution": null,
+        "flag_type": "requires_more_information",
+        "flag_description": "no explanation found for diff -1613.60 on tie T-COM-002",
+        "client_question": "There is an unexplained difference of 1613.60 on tie T-COM-002 for {'period': '2026-02-02', 'outlet': 'PAV'}. Can you help confirm the source of this difference?",
+        "evidence": [
+          "get_tie_results(T-COM-002)",
+          "find_amount(-1613.60)"
+        ]
+      },
+      "x-177": {
+        "resolution": null,
+        "flag_type": "requires_more_information",
+        "flag_description": "no explanation found for diff -1240.32 on tie T-COM-002",
+        "client_question": "There is an unexplained difference of 1240.32 on tie T-COM-002 for {'period': '2026-02-03', 'outlet': 'PAV'}. Can you help confirm the source of this difference?",
+        "evidence": [
+          "get_tie_results(T-COM-002)",
+          "find_amount(-1240.32)"
+        ]
+      },
+      "x-178": {
+        "resolution": null,
+        "flag_type": "requires_more_information",
+        "flag_description": "no explanation found for diff -1302.52 on tie T-COM-002",
+        "client_question": "There is an unexplained difference of 1302.52 on tie T-COM-002 for {'period': '2026-02-04', 'outlet': 'PAV'}. Can you help confirm the source of this difference?",
+        "evidence": [
+          "get_tie_results(T-COM-002)",
+          "find_amount(-1302.52)"
+        ]
+      },
+      "x-179": {
+        "resolution": null,
+        "flag_type": "requires_more_information",
+        "flag_description": "no explanation found for diff -2686.60 on tie T-COM-002",
+        "client_question": "There is an unexplained difference of 2686.60 on tie T-COM-002 for {'period': '2026-02-05', 'outlet': 'PAV'}. Can you help confirm the source of this difference?",
+        "evidence": [
+          "get_tie_results(T-COM-002)",
+          "find_amount(-2686.60)"
+        ]
+      },
+      "x-180": {
+        "resolution": null,
+        "flag_type": "requires_more_information",
+        "flag_description": "no explanation found for diff -2293.40 on tie T-COM-002",
+        "client_question": "There is an unexplained difference of 2293.40 on tie T-COM-002 for {'period': '2026-02-06', 'outlet': 'PAV'}. Can you help confirm the source of this difference?",
+        "evidence": [
+          "get_tie_results(T-COM-002)",
+          "find_amount(-2293.40)"
+        ]
+      },
+      "x-181": {
+        "resolution": null,
+        "flag_type": "requires_more_information",
+        "flag_description": "no explanation found for diff -2231.60 on tie T-COM-002",
+        "client_question": "There is an unexplained difference of 2231.60 on tie T-COM-002 for {'period': '2026-02-07', 'outlet': 'PAV'}. Can you help confirm the source of this difference?",
+        "evidence": [
+          "get_tie_results(T-COM-002)",
+          "find_amount(-2231.60)"
+        ]
+      },
+      "x-182": {
+        "resolution": null,
+        "flag_type": "requires_more_information",
+        "flag_description": "no explanation found for diff -2484.16 on tie T-COM-002",
+        "client_question": "There is an unexplained difference of 2484.16 on tie T-COM-002 for {'period': '2026-02-08', 'outlet': 'PAV'}. Can you help confirm the source of this difference?",
+        "evidence": [
+          "get_tie_results(T-COM-002)",
+          "find_amount(-2484.16)"
+        ]
+      },
+      "x-183": {
+        "resolution": null,
+        "flag_type": "requires_more_information",
+        "flag_description": "no explanation found for diff -3379.96 on tie T-COM-002",
+        "client_question": "There is an unexplained difference of 3379.96 on tie T-COM-002 for {'period': '2026-02-09', 'outlet': 'PAV'}. Can you help confirm the source of this difference?",
+        "evidence": [
+          "get_tie_results(T-COM-002)",
+          "find_amount(-3379.96)"
+        ]
+      },
+      "x-184": {
+        "resolution": null,
+        "flag_type": "requires_more_information",
+        "flag_description": "no explanation found for diff -3027.00 on tie T-COM-002",
+        "client_question": "There is an unexplained difference of 3027.00 on tie T-COM-002 for {'period': '2026-02-10', 'outlet': 'PAV'}. Can you help confirm the source of this difference?",
+        "evidence": [
+          "get_tie_results(T-COM-002)",
+          "find_amount(-3027.00)"
+        ]
+      },
+      "x-185": {
+        "resolution": null,
+        "flag_type": "requires_more_information",
+        "flag_description": "no explanation found for diff -2291.18 on tie T-COM-002",
+        "client_question": "There is an unexplained difference of 2291.18 on tie T-COM-002 for {'period': '2026-02-11', 'outlet': 'PAV'}. Can you help confirm the source of this difference?",
+        "evidence": [
+          "get_tie_results(T-COM-002)",
+          "find_amount(-2291.18)"
+        ]
+      },
+      "x-186": {
+        "resolution": null,
+        "flag_type": "requires_more_information",
+        "flag_description": "no explanation found for diff -2400.80 on tie T-COM-002",
+        "client_question": "There is an unexplained difference of 2400.80 on tie T-COM-002 for {'period': '2026-02-12', 'outlet': 'PAV'}. Can you help confirm the source of this difference?",
+        "evidence": [
+          "get_tie_results(T-COM-002)",
+          "find_amount(-2400.80)"
+        ]
+      },
+      "x-187": {
+        "resolution": null,
+        "flag_type": "requires_more_information",
+        "flag_description": "no explanation found for diff -2855.74 on tie T-COM-002",
+        "client_question": "There is an unexplained difference of 2855.74 on tie T-COM-002 for {'period': '2026-02-13', 'outlet': 'PAV'}. Can you help confirm the source of this difference?",
+        "evidence": [
+          "get_tie_results(T-COM-002)",
+          "find_amount(-2855.74)"
+        ]
+      },
+      "x-188": {
+        "resolution": null,
+        "flag_type": "requires_more_information",
+        "flag_description": "no explanation found for diff -3543.40 on tie T-COM-002",
+        "client_question": "There is an unexplained difference of 3543.40 on tie T-COM-002 for {'period': '2026-02-14', 'outlet': 'PAV'}. Can you help confirm the source of this difference?",
+        "evidence": [
+          "get_tie_results(T-COM-002)",
+          "find_amount(-3543.40)"
+        ]
+      },
+      "x-189": {
+        "resolution": null,
+        "flag_type": "requires_more_information",
+        "flag_description": "no explanation found for diff -2882.60 on tie T-COM-002",
+        "client_question": "There is an unexplained difference of 2882.60 on tie T-COM-002 for {'period': '2026-02-15', 'outlet': 'PAV'}. Can you help confirm the source of this difference?",
+        "evidence": [
+          "get_tie_results(T-COM-002)",
+          "find_amount(-2882.60)"
+        ]
+      },
+      "x-190": {
+        "resolution": null,
+        "flag_type": "requires_more_information",
+        "flag_description": "no explanation found for diff -1744.64 on tie T-COM-002",
+        "client_question": "There is an unexplained difference of 1744.64 on tie T-COM-002 for {'period': '2026-02-16', 'outlet': 'PAV'}. Can you help confirm the source of this difference?",
+        "evidence": [
+          "get_tie_results(T-COM-002)",
+          "find_amount(-1744.64)"
+        ]
+      },
+      "x-191": {
+        "resolution": null,
+        "flag_type": "requires_more_information",
+        "flag_description": "no explanation found for diff -3503.76 on tie T-COM-002",
+        "client_question": "There is an unexplained difference of 3503.76 on tie T-COM-002 for {'period': '2026-02-17', 'outlet': 'PAV'}. Can you help confirm the source of this difference?",
+        "evidence": [
+          "get_tie_results(T-COM-002)",
+          "find_amount(-3503.76)"
+        ]
+      },
+      "x-192": {
+        "resolution": null,
+        "flag_type": "requires_more_information",
+        "flag_description": "no explanation found for diff -3000.80 on tie T-COM-002",
+        "client_question": "There is an unexplained difference of 3000.80 on tie T-COM-002 for {'period': '2026-02-18', 'outlet': 'PAV'}. Can you help confirm the source of this difference?",
+        "evidence": [
+          "get_tie_results(T-COM-002)",
+          "find_amount(-3000.80)"
+        ]
+      },
+      "x-193": {
+        "resolution": null,
+        "flag_type": "requires_more_information",
+        "flag_description": "no explanation found for diff -3586.80 on tie T-COM-002",
+        "client_question": "There is an unexplained difference of 3586.80 on tie T-COM-002 for {'period': '2026-02-19', 'outlet': 'PAV'}. Can you help confirm the source of this difference?",
+        "evidence": [
+          "get_tie_results(T-COM-002)",
+          "find_amount(-3586.80)"
+        ]
+      },
+      "x-195": {
+        "resolution": null,
+        "flag_type": "requires_more_information",
+        "flag_description": "no explanation found for diff -3118.40 on tie T-COM-002",
+        "client_question": "There is an unexplained difference of 3118.40 on tie T-COM-002 for {'period': '2026-02-21', 'outlet': 'PAV'}. Can you help confirm the source of this difference?",
+        "evidence": [
+          "get_tie_results(T-COM-002)",
+          "find_amount(-3118.40)"
+        ]
+      },
+      "x-196": {
+        "resolution": null,
+        "flag_type": "requires_more_information",
+        "flag_description": "no explanation found for diff -2499.40 on tie T-COM-002",
+        "client_question": "There is an unexplained difference of 2499.40 on tie T-COM-002 for {'period': '2026-02-22', 'outlet': 'PAV'}. Can you help confirm the source of this difference?",
+        "evidence": [
+          "get_tie_results(T-COM-002)",
+          "find_amount(-2499.40)"
+        ]
+      },
+      "x-197": {
+        "resolution": null,
+        "flag_type": "requires_more_information",
+        "flag_description": "no explanation found for diff -992.20 on tie T-COM-002",
+        "client_question": "There is an unexplained difference of 992.20 on tie T-COM-002 for {'period': '2026-02-23', 'outlet': 'PAV'}. Can you help confirm the source of this difference?",
+        "evidence": [
+          "get_tie_results(T-COM-002)",
+          "find_amount(-992.20)"
+        ]
+      },
+      "x-198": {
+        "resolution": null,
+        "flag_type": "requires_more_information",
+        "flag_description": "no explanation found for diff -3261.30 on tie T-COM-002",
+        "client_question": "There is an unexplained difference of 3261.30 on tie T-COM-002 for {'period': '2026-02-24', 'outlet': 'PAV'}. Can you help confirm the source of this difference?",
+        "evidence": [
+          "get_tie_results(T-COM-002)",
+          "find_amount(-3261.30)"
+        ]
+      },
+      "x-199": {
+        "resolution": null,
+        "flag_type": "requires_more_information",
+        "flag_description": "no explanation found for diff -1439.40 on tie T-COM-002",
+        "client_question": "There is an unexplained difference of 1439.40 on tie T-COM-002 for {'period': '2026-02-25', 'outlet': 'PAV'}. Can you help confirm the source of this difference?",
+        "evidence": [
+          "get_tie_results(T-COM-002)",
+          "find_amount(-1439.40)"
+        ]
+      },
+      "x-200": {
+        "resolution": null,
+        "flag_type": "requires_more_information",
+        "flag_description": "no explanation found for diff -2317.60 on tie T-COM-002",
+        "client_question": "There is an unexplained difference of 2317.60 on tie T-COM-002 for {'period': '2026-02-26', 'outlet': 'PAV'}. Can you help confirm the source of this difference?",
+        "evidence": [
+          "get_tie_results(T-COM-002)",
+          "find_amount(-2317.60)"
+        ]
+      },
+      "x-201": {
+        "resolution": null,
+        "flag_type": "requires_more_information",
+        "flag_description": "no explanation found for diff -889.60 on tie T-COM-002",
+        "client_question": "There is an unexplained difference of 889.60 on tie T-COM-002 for {'period': '2026-02-27', 'outlet': 'PAV'}. Can you help confirm the source of this difference?",
+        "evidence": [
+          "get_tie_results(T-COM-002)",
+          "find_amount(-889.60)"
+        ]
+      },
+      "x-202": {
+        "resolution": null,
+        "flag_type": "requires_more_information",
+        "flag_description": "no explanation found for diff -1902.00 on tie T-COM-002",
+        "client_question": "There is an unexplained difference of 1902.00 on tie T-COM-002 for {'period': '2026-02-28', 'outlet': 'PAV'}. Can you help confirm the source of this difference?",
+        "evidence": [
+          "get_tie_results(T-COM-002)",
+          "find_amount(-1902.00)"
+        ]
+      },
+      "x-203": {
+        "resolution": "explained",
+        "flag_type": null,
+        "flag_description": "diff 0.00 matches chua-a-Sales-Summary-Feb'26.xlsx::2026-02-01.Tax",
+        "client_question": null,
+        "evidence": [
+          "get_tie_results(T-COM-002)",
+          "find_amount(0.00)"
+        ]
+      }
+    }
+  }
+]

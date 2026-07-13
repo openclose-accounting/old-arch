@@ -1,0 +1,69 @@
+{
+  "case_id": "mike-a-2024",
+  "status": "recon_complete",
+  "summary": {
+    "ties_confirmed": 0,
+    "ties_rejected": 0,
+    "ties_insufficient": 0,
+    "instances_checked": 0,
+    "matched": 0,
+    "auto_explained": 0,
+    "needs_human": 0
+  },
+  "ties": [],
+  "exceptions": [],
+  "client_questions": [],
+  "coverage": {
+    "unmatched_measures": [
+      {
+        "source_file_name": "mike-a.xlsx",
+        "measure": "schedule_e.expenses.insurance",
+        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+      },
+      {
+        "source_file_name": "mike-a.xlsx",
+        "measure": "schedule_e.expenses.other",
+        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+      },
+      {
+        "source_file_name": "mike-a.xlsx",
+        "measure": "schedule_e.expenses.repairs",
+        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+      },
+      {
+        "source_file_name": "mike-a.xlsx",
+        "measure": "schedule_e.expenses.supplies",
+        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+      },
+      {
+        "source_file_name": "mike-a.xlsx",
+        "measure": "schedule_e.expenses.taxes",
+        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+      },
+      {
+        "source_file_name": "mike-a.xlsx",
+        "measure": "schedule_e.expenses.utilities",
+        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+      },
+      {
+        "source_file_name": "mike-a.xlsx",
+        "measure": "schedule_e.income.gross_rents",
+        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+      }
+    ],
+    "rejected_at_validation": [],
+    "insufficient_ties": [],
+    "rejected_ties": [],
+    "unplaced_aggregates": [],
+    "unusable_facts": {
+      "p3_flag:other": 2,
+      "null_value": 12
+    }
+  },
+  "edit_log": [
+    {
+      "by": "operator:p4",
+      "at": "2026-07-13T02:54:30+00:00"
+    }
+  ]
+}

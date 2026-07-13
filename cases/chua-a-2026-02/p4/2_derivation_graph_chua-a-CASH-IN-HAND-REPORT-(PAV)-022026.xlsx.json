@@ -1,0 +1,341 @@
+{
+  "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+  "edges": [],
+  "roots": [],
+  "unplaced": [
+    {
+      "transaction_id": "00905903",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "01270119",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "08f718c7",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "0a7aed41",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "0b470df1",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "0cad9d65",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "12b1e43d",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "13cf9fe8",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "1b81dc2b",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "1f791709",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "1ff9b611",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "21261f9d",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "22d48409",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "25d4679b",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "27e07244",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "2a161f2b",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "2a2fbca7",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "2e9d6628",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "300ca9e4",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "32af5b1d",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "33daa557",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "35139d51",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "397b63c5",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "3a8180a2",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "3c2190af",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "3c38d7a7",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "3c4884f0",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "3f0ad85a",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "41822e83",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "418639bd",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "42fb6016",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "43569b17",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "44af3882",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "4bff9cbd",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "5260d329",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "53bb8382",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "56a7da28",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "56bba428",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "57bdeda0",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "5e9e2689",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "63b12118",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "64558992",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "694a4483",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "69c6d3c8",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "6e0ccfb4",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "6f5de9b3",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "76604dda",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "7a5a82d0",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "7bc622f7",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "7e771dad",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "824a3908",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "85268e96",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "853a0c80",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "871ca68c",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "8bc1e120",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "8c5eaa70",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "93fe1229",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "96e7e82c",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "998d9952",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "9a3ce278",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "a7be44c8",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "a875e157",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "aa412ee6",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "aff17862",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "b56bc368",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "b610d7cf",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "b69e608b",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "b7133ec5",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "bb3fe367",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "bc611026",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "c179ce80",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "c918526b",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "d0f71477",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "d1ace149",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "df924d59",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "dfe19243",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "e109e014",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "e4800793",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "e7117256",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "e7aad6b9",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "ee67c451",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "f20414ff",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "f45ebbfb",
+      "reason": "candidate pattern never verified"
+    }
+  ],
+  "rejected_edges": [],
+  "node_roles": {}
+}

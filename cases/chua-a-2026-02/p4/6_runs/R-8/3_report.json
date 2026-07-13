@@ -1,0 +1,12 @@
+{
+  "agent_id": "R-8",
+  "status": "force_flagged",
+  "assigned": 1,
+  "turns": 4,
+  "resolved": [],
+  "flagged": [
+    "x-166"
+  ],
+  "client_questions_raised": [],
+  "unresolved": []
+}

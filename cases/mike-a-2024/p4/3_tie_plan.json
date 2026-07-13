@@ -1,0 +1,41 @@
+{
+  "tie_instances": [],
+  "unmatched_measures": [
+    {
+      "source_file_name": "mike-a.xlsx",
+      "measure": "schedule_e.expenses.insurance",
+      "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+    },
+    {
+      "source_file_name": "mike-a.xlsx",
+      "measure": "schedule_e.expenses.other",
+      "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+    },
+    {
+      "source_file_name": "mike-a.xlsx",
+      "measure": "schedule_e.expenses.repairs",
+      "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+    },
+    {
+      "source_file_name": "mike-a.xlsx",
+      "measure": "schedule_e.expenses.supplies",
+      "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+    },
+    {
+      "source_file_name": "mike-a.xlsx",
+      "measure": "schedule_e.expenses.taxes",
+      "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+    },
+    {
+      "source_file_name": "mike-a.xlsx",
+      "measure": "schedule_e.expenses.utilities",
+      "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+    },
+    {
+      "source_file_name": "mike-a.xlsx",
+      "measure": "schedule_e.income.gross_rents",
+      "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+    }
+  ],
+  "rejected_at_validation": []
+}
