@@ -63,15 +63,31 @@ Sees the whole case at once (all uploaded documents), not just document pairs �
 
 ### 4.4 `verify_tie` (deterministic tool, generalized from existing code)
 
-Generalizes `recon/ties.py` / `recon/planner.py`: given a candidate tie, sums both sides by the proposed dim alignment, compares within tolerance, returns `MATCHED` / `MATCHED_WITH_VARIANCE` / `NO_MATCH` plus the actual numbers. No LLM. The only structural change needed from today's code: decouple from the fixed `tie_catalogue`'s measure-prefix keying so it accepts arbitrary agent-proposed pairs instead of only predefined ones.
+Generalizes `recon/ties.py` / `recon/planner.py`: given a candidate tie, sums both sides by the proposed dim alignment, compares within tolerance. No LLM. The only structural change needed from today's code: decouple from the fixed `tie_catalogue`'s measure-prefix keying so it accepts arbitrary agent-proposed pairs instead of only predefined ones.
+
+Critically, on failure it does not just return `NO_MATCH` — it returns one of four diagnoses (see 4.5.2), because "no match" collapses several very different problems into one useless signal.
 
 ### 4.5 Inner loop — agent self-correction
 
-The agent calls `verify_tie` on its own proposals before surfacing anything to a human. If a proposal fails, it tries again itself — different dim alignment, total row instead of children, date offset — up to some bound, or until it has a defensible candidate (or gives up and flags "needs human judgment" with its best guess and why it's unsure).
+The agent calls `verify_tie` on its own proposals before surfacing anything to a human. This needs to be a real diagnostic loop, not a retry-with-different-parameters loop — see the worked example in section 8, where solving a single reconciliation required dropping to raw formulas, cross-checking a stray number against every other total in the case, and noticing that a row's own label didn't match its content. None of that is "try a different dim_alignment." A design that only lets the agent retry alignment/grouping will escalate everything solvable to the human, defeating the point of the loop.
+
+#### 4.5.1 Diagnostic toolkit the agent needs
+
+- **Raw cell/formula access.** Sheet Profiles (4.2) are enough to *propose* a tie, but not enough to *diagnose* a failed one. The agent needs a tool to drop from the profile down to the underlying raw cells — actual addresses, formulas, and cross-tab references — and to recursively resolve formula chains across tabs (e.g. follow `='MBB MERCHANT STATEMENT'!C703` to the actual value and its own formula, if any).
+- **Reverse lookup: "does this number match anything else in the case?"** Different from `verify_tie`, which checks two *proposed* sides against each other. This takes one stray value and searches every other pattern/total in the case for an exact or near-exact match. This is the move that resolves label/date mismatches — a row stamped with one period can be discovered to actually contain another period's numbers by matching its content, not trusting its label.
+- **Working-hypothesis memory, scoped to one investigation.** Once the agent establishes something like "this bank statement labels rows by posting month, lagging the actual sales month by ~1 month," that inference should be reused automatically against the rest of the pool, not rediscovered from scratch each time it hits the same pattern.
+- **Falsification discipline.** The agent must actively try to disprove its own match, not confirm it. A candidate only counts as matched if it's exact or within an explicit, justified tolerance — near-misses get reported as a `TAXONOMY_GAP` with the actual gap amount, never rounded up into a false positive. A confidently wrong match is worse than an honest escalation, because it produces a wrong journal entry downstream instead of a question.
+
+#### 4.5.2 Diagnosis taxonomy (what `verify_tie` failure actually means)
+
+- **`STRUCTURAL_MISPARSE`** — signal: result is mostly null/text where numbers were expected. Response: re-parse with a different header/row offset using the raw-cell tool; this never needs to reach a human.
+- **`LABEL_MISMATCH`** — signal: content lines up with a *different* period/entity than its stated label. Response: run the reverse-lookup tool against neighboring rows/periods instead of trusting the label; also never needs to reach a human once found.
+- **`TAXONOMY_GAP`** — signal: cells are read correctly, labels are trustworthy, but no combination of known categories reconciles after reasonable attempts. This is the one genuinely irreducible case — escalate to the human, but with a scoped question ("what does DCARD map to?"), not a vague "these don't match."
+- **`GENUINE_VARIANCE`** — signal: everything above checks out, the gap is small and consistent with a plausible, explainable cause (fee %, known lag). Response: accept with the explanation attached, surface for a lightweight human confirm rather than treating it as unresolved.
 
 ### 4.6 Outer loop — human feedback, streamed and continuous
 
-Candidates stream to the human as they're ready, not batched at the end. For each, or unprompted at any time, the human can:
+Only what survives the inner loop reaches the human: `TAXONOMY_GAP` items as scoped questions, and `GENUINE_VARIANCE` items as lightweight confirms. `STRUCTURAL_MISPARSE` and `LABEL_MISMATCH` should already be resolved by 4.5.1's toolkit before anything streams out — if either of those is regularly reaching the human in practice, that's a signal the inner loop's toolkit is under-equipped, not that the case is unusually hard. Candidates stream to the human as they're ready, not batched at the end. For each, or unprompted at any time, the human can:
 
 - **confirm** → moves to `confirmed`
 - **reject** (+ optional reason) → moves to `rejected`
@@ -106,7 +122,18 @@ Confirmed/rejected ties and hints, keyed by a client's structural fingerprint (s
 - **Journal Entry Builder** — deterministic, template-driven, chart-of-accounts-mapped, hard debits=credits check.
 - **Posting/integration layer** — pushing JEs to Xero/QuickBooks/AutoCount, always human-gated, idempotent.
 
-## 7. Open questions
+## 8. Worked example (from `chua-a-2026-02`, grounds sections 4.5.1/4.5.2)
+
+Four real proposals from a dry-run against this case, showing why the diagnosis taxonomy matters:
+
+1. **Sales Summary `CASH` ↔ Cash In Hand `CASHIER (RM)`, matched by date.** Verifies exactly, every day (Feb 1: 280.20 = 280.20; Feb 2: 151.40 = 151.40). Clean `MATCHED`, no diagnostic work needed — the baseline case.
+2. **Sales Summary ↔ Sales Payment Analysis, same-source cross-check.** First attempt fails because the file's real data doesn't start at row 1 — the first rows are `Printed On: 30/3/2026 2:08 PM` and a `Filters: (...)` description, not dates. This is pure `STRUCTURAL_MISPARSE`: once parsed from the correct row, Feb 2's CASH figure (151.40) matches Sales Summary exactly. Never should have reached a human.
+3. **Credit Card Reconciliation, `SUMMARY ` tab, row 703 in `MBB MERCHANT STATEMENT`** (referenced by formula from the sheet's Feb block). Column A labels this row "Mar-26" — but `C703 = 1,478.60` is an exact match to Sales Payment Analysis's whole-month AMEX total for **February** (1,478.60, 20 transactions). The bank statement labels rows by posting/processing month, not sales month, lagging by about one month. Found via the reverse-lookup tool (4.5.1), classified `LABEL_MISMATCH` — resolved without a human, by trusting the content match over the stated label.
+4. **Same row, column `L703 = 29,678.20`**, referenced by the sheet's own `J18` formula. No combination of Sales Summary's per-network February totals reproduces this exactly — Visa+Master (27,993.80) is close but not equal, and no other combination lands on it either. This is a genuine `TAXONOMY_GAP`: the bank statement likely bundles terminals/card types differently than Sales Summary's own columns, and that mapping isn't discoverable from the file alone. This is the one case that should actually reach the accountant, with a scoped question ("does L703 correspond to a specific network, or a bundle — and which ones?") rather than a vague "these don't match."
+
+Net: of four proposals, only #4 warranted human attention under the diagnosis taxonomy. The earlier version of this simulation (before the taxonomy existed) surfaced all of them to the human, which is the flaw this section exists to fix.
+
+## 9. Open questions
 
 - How much of P1's formula-text gap needs fixing before the verifier/agent can lean on `formula_edges.json` for parent/child detection, vs. relying on label heuristics as a stopgap?
 - What's the right confidence threshold (if any) for auto-confirming exact matches without a human click, vs. always requiring a human touch?
