@@ -65,21 +65,28 @@ export function hrefSettingGroup(params: QueryParams, group: "pattern" | "measur
   return hrefSettingParam(params, "group", group === "pattern" ? undefined : group);
 }
 
-// opens Pattern Detail (Screen 2) for a given pattern, closing any open grid
+// opens Transaction Template Information (Screen 2) for a given pattern —
+// independent of Source File Demo (a permanent fixture, see hrefOpeningGrid,
+// with no open/close lifecycle of its own); opening one never touches the
+// other's params. Also sets `column`, the shared "currently selected
+// template" signal Data List and Source File Demo both read to highlight
+// their matching row/column — clicking a template anywhere keeps both in
+// sync without moving Source File Demo's own file+tab selection.
 export function hrefOpeningPattern(params: QueryParams, patternId: string): string {
   const sp = toSearchParams(params);
   sp.set("pattern", patternId);
-  sp.delete("grid");
+  sp.set("column", patternId);
   return `?${sp.toString()}`;
 }
 
-export function hrefClosingPattern(params: QueryParams): string {
-  const sp = toSearchParams(params);
-  sp.delete("pattern");
-  return `?${sp.toString()}`;
-}
-
-// opens Screen 2c's grid, scoped to one file+tab, with a column pre-selected
+// switches Source File Demo (Screen 2c's grid, always on screen — see
+// lib/p3.ts's defaultFileTab) to a different file+tab, with a column
+// pre-selected purely for highlighting — see mainSiblingGroup for why the
+// grid's actual columns are derived from fileName+tab alone, never from this
+// pattern. Also opens Transaction Template Information for that column when
+// one is given, since selecting a template in Data List (this helper's
+// caller) should show its detail sheet the same way selecting one inside
+// Source File Demo does — see hrefSelectingTemplate.
 export function hrefOpeningGrid(
   params: QueryParams,
   gridFile: string,
@@ -89,17 +96,49 @@ export function hrefOpeningGrid(
   const sp = toSearchParams(params);
   sp.set("grid_file", gridFile);
   sp.set("grid_tab", gridTab);
-  if (column) sp.set("column", column);
-  else sp.delete("column");
-  sp.delete("pattern");
+  if (column) {
+    sp.set("column", column);
+    sp.set("pattern", column);
+  } else {
+    sp.delete("column");
+  }
   return `?${sp.toString()}`;
 }
 
-export function hrefClosingGrid(params: QueryParams): string {
+// selects a template from *within* Source File Demo (column header click) —
+// opens Transaction Template Information and updates the shared `column`
+// sync signal (highlight only), but never touches grid_file/grid_tab: this
+// is a highlight/detail action, not a "switch which file+tab is demoed" one
+// (that's hrefOpeningGrid, used only by Data List row links).
+export function hrefSelectingTemplate(params: QueryParams, patternId: string): string {
   const sp = toSearchParams(params);
-  sp.delete("grid_file");
-  sp.delete("grid_tab");
-  sp.delete("column");
+  sp.set("pattern", patternId);
+  sp.set("column", patternId);
+  return `?${sp.toString()}`;
+}
+
+// selects a specific cell within Source File Demo's grid — opens both
+// Transaction Template Information (for the column's pattern) and
+// Transaction Information (for that exact transaction) together in one
+// detail sheet (see components/shell/detail-sheet.tsx), replacing the
+// inline column/cell previews the grid used to render itself. Still never
+// touches grid_file/grid_tab.
+export function hrefSelectingCell(params: QueryParams, patternId: string, txnId: string): string {
+  const sp = toSearchParams(params);
+  sp.set("pattern", patternId);
+  sp.set("column", patternId);
+  sp.set("txn", txnId);
+  return `?${sp.toString()}`;
+}
+
+// closes the whole combined detail sheet (both Transaction Template
+// Information and Transaction Information at once) — used by both the
+// sheet's backdrop click and its sticky [x close] link; neither section has
+// its own close control anymore.
+export function hrefClosingDetailSheet(params: QueryParams): string {
+  const sp = toSearchParams(params);
+  sp.delete("pattern");
+  sp.delete("txn");
   return `?${sp.toString()}`;
 }
 
@@ -145,12 +184,6 @@ export function hrefClosingTie(params: QueryParams): string {
 export function hrefOpeningTxn(params: QueryParams, txnId: string): string {
   const sp = toSearchParams(params);
   sp.set("txn", txnId);
-  return `?${sp.toString()}`;
-}
-
-export function hrefClosingTxn(params: QueryParams): string {
-  const sp = toSearchParams(params);
-  sp.delete("txn");
   return `?${sp.toString()}`;
 }
 

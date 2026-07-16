@@ -1,8 +1,8 @@
 {
   "file": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
   "path": "/Users/shannon.chu/Code/tax/input/chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
-  "backend": "snapshot-openai",
-  "created_at": "2026-07-05T23:54:12",
+  "backend": "openai",
+  "created_at": "2026-07-13T23:28:20",
   "phase": "4_clean",
   "data": {
     "CASH COLLECTION": {
@@ -11,396 +11,446 @@
         "DEBIT": {
           "GENERAL": null,
           "CASHIER (RM)": 280.2,
-          "Total(RM)": null
+          "Total(RM)": 280.2
         },
         "CREDIT": {
-          "BANK IN (P)": null,
+          "BANK IN (P)": 280.2,
           "PETTY CASH": null,
-          "Total (RM)": null
+          "Total (RM)": 280.2
         },
-        "BAL C/F": null
+        "BAL C/F": 0
       },
       "Mon Feb 02 2026 08:00:00 GMT+0800 (Malaysia Time)": {
         "BAL B/F": null,
         "DEBIT": {
           "GENERAL": null,
           "CASHIER (RM)": 151.4,
-          "Total(RM)": null
+          "Total(RM)": 151.4
         },
         "CREDIT": {
-          "BANK IN (P)": null,
+          "BANK IN (P)": 151.4,
           "PETTY CASH": null,
-          "Total (RM)": null
+          "Total (RM)": 151.4
         },
-        "BAL C/F": null
+        "BAL C/F": 0
       },
       "Tue Feb 03 2026 08:00:00 GMT+0800 (Malaysia Time)": {
         "BAL B/F": null,
         "DEBIT": {
           "GENERAL": null,
           "CASHIER (RM)": 83.5,
-          "Total(RM)": null
+          "Total(RM)": 83.5
         },
         "CREDIT": {
-          "BANK IN (P)": null,
+          "BANK IN (P)": 83.5,
           "PETTY CASH": null,
-          "Total (RM)": null
+          "Total (RM)": 83.5
         },
-        "BAL C/F": null
+        "BAL C/F": 0
       },
       "Wed Feb 04 2026 08:00:00 GMT+0800 (Malaysia Time)": {
         "BAL B/F": null,
         "DEBIT": {
           "GENERAL": null,
           "CASHIER (RM)": 134.2,
-          "Total(RM)": null
+          "Total(RM)": 134.2
         },
         "CREDIT": {
-          "BANK IN (P)": null,
+          "BANK IN (P)": 134.2,
           "PETTY CASH": null,
-          "Total (RM)": null
+          "Total (RM)": 134.2
         },
-        "BAL C/F": null
+        "BAL C/F": 0
       },
       "Thu Feb 05 2026 08:00:00 GMT+0800 (Malaysia Time)": {
         "BAL B/F": null,
         "DEBIT": {
           "GENERAL": null,
           "CASHIER (RM)": 313,
-          "Total(RM)": null
+          "Total(RM)": 313
         },
         "CREDIT": {
-          "BANK IN (P)": null,
+          "BANK IN (P)": 313,
           "PETTY CASH": null,
-          "Total (RM)": null
+          "Total (RM)": 313
         },
-        "BAL C/F": null
+        "BAL C/F": 0
       },
       "Fri Feb 06 2026 08:00:00 GMT+0800 (Malaysia Time)": {
         "BAL B/F": null,
         "DEBIT": {
           "GENERAL": null,
           "CASHIER (RM)": 100.1,
-          "Total(RM)": null
+          "Total(RM)": 100.1
         },
         "CREDIT": {
-          "BANK IN (P)": null,
+          "BANK IN (P)": 100.1,
           "PETTY CASH": null,
-          "Total (RM)": null
+          "Total (RM)": 100.1
         },
-        "BAL C/F": null
+        "BAL C/F": 0
       },
       "Sat Feb 07 2026 08:00:00 GMT+0800 (Malaysia Time)": {
         "BAL B/F": null,
         "DEBIT": {
           "GENERAL": null,
           "CASHIER (RM)": 598.25,
-          "Total(RM)": null
+          "Total(RM)": 598.25
         },
         "CREDIT": {
-          "BANK IN (P)": null,
+          "BANK IN (P)": 598.25,
           "PETTY CASH": null,
-          "Total (RM)": null
+          "Total (RM)": 598.25
         },
-        "BAL C/F": null
+        "BAL C/F": 0
       },
       "Sun Feb 08 2026 08:00:00 GMT+0800 (Malaysia Time)": {
         "BAL B/F": null,
         "DEBIT": {
           "GENERAL": null,
           "CASHIER (RM)": 221.1,
-          "Total(RM)": null
+          "Total(RM)": 221.1
         },
         "CREDIT": {
-          "BANK IN (P)": null,
+          "BANK IN (P)": 221.1,
           "PETTY CASH": null,
-          "Total (RM)": null
+          "Total (RM)": 221.1
         },
-        "BAL C/F": null
+        "BAL C/F": 0
       },
       "Mon Feb 09 2026 08:00:00 GMT+0800 (Malaysia Time)": {
         "BAL B/F": null,
         "DEBIT": {
           "GENERAL": null,
           "CASHIER (RM)": 16,
-          "Total(RM)": null
+          "Total(RM)": 16
         },
         "CREDIT": {
-          "BANK IN (P)": null,
+          "BANK IN (P)": 16,
           "PETTY CASH": null,
-          "Total (RM)": null
+          "Total (RM)": 16
         },
-        "BAL C/F": null
+        "BAL C/F": 0
       },
       "Tue Feb 10 2026 08:00:00 GMT+0800 (Malaysia Time)": {
         "BAL B/F": null,
         "DEBIT": {
           "GENERAL": null,
           "CASHIER (RM)": 87.6,
-          "Total(RM)": null
+          "Total(RM)": 87.6
         },
         "CREDIT": {
-          "BANK IN (P)": null,
+          "BANK IN (P)": 87.6,
           "PETTY CASH": null,
-          "Total (RM)": null
+          "Total (RM)": 87.6
         },
-        "BAL C/F": null
+        "BAL C/F": 0
       },
       "Wed Feb 11 2026 08:00:00 GMT+0800 (Malaysia Time)": {
         "BAL B/F": null,
         "DEBIT": {
           "GENERAL": null,
           "CASHIER (RM)": 413,
-          "Total(RM)": null
+          "Total(RM)": 413
         },
         "CREDIT": {
-          "BANK IN (P)": null,
+          "BANK IN (P)": 413,
           "PETTY CASH": null,
-          "Total (RM)": null
+          "Total (RM)": 413
         },
-        "BAL C/F": null
+        "BAL C/F": 0
       },
       "Thu Feb 12 2026 08:00:00 GMT+0800 (Malaysia Time)": {
         "BAL B/F": null,
         "DEBIT": {
           "GENERAL": null,
           "CASHIER (RM)": 0,
-          "Total(RM)": null
+          "Total(RM)": 0
         },
         "CREDIT": {
-          "BANK IN (P)": null,
+          "BANK IN (P)": 0,
           "PETTY CASH": null,
-          "Total (RM)": null
+          "Total (RM)": 0
         },
-        "BAL C/F": null
+        "BAL C/F": 0
       },
       "Fri Feb 13 2026 08:00:00 GMT+0800 (Malaysia Time)": {
         "BAL B/F": null,
         "DEBIT": {
           "GENERAL": null,
           "CASHIER (RM)": 65.8,
-          "Total(RM)": null
+          "Total(RM)": 65.8
         },
         "CREDIT": {
-          "BANK IN (P)": null,
+          "BANK IN (P)": 65.8,
           "PETTY CASH": null,
-          "Total (RM)": null
+          "Total (RM)": 65.8
         },
-        "BAL C/F": null
+        "BAL C/F": 0
       },
       "Sat Feb 14 2026 08:00:00 GMT+0800 (Malaysia Time)": {
         "BAL B/F": null,
         "DEBIT": {
           "GENERAL": null,
           "CASHIER (RM)": 375.9,
-          "Total(RM)": null
+          "Total(RM)": 375.9
         },
         "CREDIT": {
-          "BANK IN (P)": null,
+          "BANK IN (P)": 375.9,
           "PETTY CASH": null,
-          "Total (RM)": null
+          "Total (RM)": 375.9
         },
-        "BAL C/F": null
+        "BAL C/F": 0
       },
       "Sun Feb 15 2026 08:00:00 GMT+0800 (Malaysia Time)": {
         "BAL B/F": null,
         "DEBIT": {
           "GENERAL": null,
           "CASHIER (RM)": 614.3,
-          "Total(RM)": null
+          "Total(RM)": 614.3
         },
         "CREDIT": {
-          "BANK IN (P)": null,
+          "BANK IN (P)": 614.3,
           "PETTY CASH": null,
-          "Total (RM)": null
+          "Total (RM)": 614.3
         },
-        "BAL C/F": null
+        "BAL C/F": 0
       },
       "Mon Feb 16 2026 08:00:00 GMT+0800 (Malaysia Time)": {
         "BAL B/F": null,
         "DEBIT": {
           "GENERAL": null,
           "CASHIER (RM)": 289.3,
-          "Total(RM)": null
+          "Total(RM)": 289.3
         },
         "CREDIT": {
-          "BANK IN (P)": null,
+          "BANK IN (P)": 289.3,
           "PETTY CASH": null,
-          "Total (RM)": null
+          "Total (RM)": 289.3
         },
-        "BAL C/F": null
+        "BAL C/F": 0
       },
       "Tue Feb 17 2026 08:00:00 GMT+0800 (Malaysia Time)": {
         "BAL B/F": null,
         "DEBIT": {
           "GENERAL": null,
           "CASHIER (RM)": 487.4,
-          "Total(RM)": null
+          "Total(RM)": 487.4
         },
         "CREDIT": {
-          "BANK IN (P)": null,
+          "BANK IN (P)": 487.4,
           "PETTY CASH": null,
-          "Total (RM)": null
+          "Total (RM)": 487.4
         },
-        "BAL C/F": null
+        "BAL C/F": 0
       },
       "Wed Feb 18 2026 08:00:00 GMT+0800 (Malaysia Time)": {
         "BAL B/F": null,
         "DEBIT": {
           "GENERAL": null,
           "CASHIER (RM)": 190.3,
-          "Total(RM)": null
+          "Total(RM)": 190.3
         },
         "CREDIT": {
-          "BANK IN (P)": null,
+          "BANK IN (P)": 190.3,
           "PETTY CASH": null,
-          "Total (RM)": null
+          "Total (RM)": 190.3
         },
-        "BAL C/F": null
+        "BAL C/F": 0
       },
       "Thu Feb 19 2026 08:00:00 GMT+0800 (Malaysia Time)": {
         "BAL B/F": null,
         "DEBIT": {
           "GENERAL": null,
           "CASHIER (RM)": 710.7,
-          "Total(RM)": null
+          "Total(RM)": 710.7
         },
         "CREDIT": {
-          "BANK IN (P)": null,
+          "BANK IN (P)": 710.7,
           "PETTY CASH": null,
-          "Total (RM)": null
+          "Total (RM)": 710.7
         },
-        "BAL C/F": null
+        "BAL C/F": 0
       },
       "Fri Feb 20 2026 08:00:00 GMT+0800 (Malaysia Time)": {
         "BAL B/F": null,
         "DEBIT": {
           "GENERAL": null,
           "CASHIER (RM)": 38,
-          "Total(RM)": null
+          "Total(RM)": 38
         },
         "CREDIT": {
-          "BANK IN (P)": null,
+          "BANK IN (P)": 38,
           "PETTY CASH": null,
-          "Total (RM)": null
+          "Total (RM)": 38
         },
-        "BAL C/F": null
+        "BAL C/F": 0
       },
       "Sat Feb 21 2026 08:00:00 GMT+0800 (Malaysia Time)": {
         "BAL B/F": null,
         "DEBIT": {
           "GENERAL": null,
           "CASHIER (RM)": 1234.2,
-          "Total(RM)": null
+          "Total(RM)": 1234.2
         },
         "CREDIT": {
-          "BANK IN (P)": null,
+          "BANK IN (P)": 1234.2,
           "PETTY CASH": null,
-          "Total (RM)": null
+          "Total (RM)": 1234.2
         },
-        "BAL C/F": null
+        "BAL C/F": 0
       },
       "Sun Feb 22 2026 08:00:00 GMT+0800 (Malaysia Time)": {
         "BAL B/F": null,
         "DEBIT": {
           "GENERAL": null,
           "CASHIER (RM)": 248.6,
-          "Total(RM)": null
+          "Total(RM)": 248.6
         },
         "CREDIT": {
-          "BANK IN (P)": null,
+          "BANK IN (P)": 248.6,
           "PETTY CASH": null,
-          "Total (RM)": null
+          "Total (RM)": 248.6
         },
-        "BAL C/F": null
+        "BAL C/F": 0
       },
       "Mon Feb 23 2026 08:00:00 GMT+0800 (Malaysia Time)": {
         "BAL B/F": null,
         "DEBIT": {
           "GENERAL": null,
           "CASHIER (RM)": 176.6,
-          "Total(RM)": null
+          "Total(RM)": 176.6
         },
         "CREDIT": {
-          "BANK IN (P)": null,
+          "BANK IN (P)": 176.6,
           "PETTY CASH": null,
-          "Total (RM)": null
+          "Total (RM)": 176.6
         },
-        "BAL C/F": null
+        "BAL C/F": 0
       },
       "Tue Feb 24 2026 08:00:00 GMT+0800 (Malaysia Time)": {
         "BAL B/F": null,
         "DEBIT": {
           "GENERAL": null,
           "CASHIER (RM)": 497.9,
-          "Total(RM)": null
+          "Total(RM)": 497.9
         },
         "CREDIT": {
-          "BANK IN (P)": null,
+          "BANK IN (P)": 497.9,
           "PETTY CASH": null,
-          "Total (RM)": null
+          "Total (RM)": 497.9
         },
-        "BAL C/F": null
+        "BAL C/F": 0
       },
       "Wed Feb 25 2026 08:00:00 GMT+0800 (Malaysia Time)": {
         "BAL B/F": null,
         "DEBIT": {
           "GENERAL": null,
           "CASHIER (RM)": 588.8,
-          "Total(RM)": null
+          "Total(RM)": 588.8
         },
         "CREDIT": {
-          "BANK IN (P)": null,
+          "BANK IN (P)": 588.8,
           "PETTY CASH": null,
-          "Total (RM)": null
+          "Total (RM)": 588.8
         },
-        "BAL C/F": null
+        "BAL C/F": 0
       },
       "Thu Feb 26 2026 08:00:00 GMT+0800 (Malaysia Time)": {
         "BAL B/F": null,
         "DEBIT": {
           "GENERAL": null,
           "CASHIER (RM)": 344.8,
-          "Total(RM)": null
+          "Total(RM)": 344.8
         },
         "CREDIT": {
-          "BANK IN (P)": null,
+          "BANK IN (P)": 344.8,
           "PETTY CASH": null,
-          "Total (RM)": null
+          "Total (RM)": 344.8
         },
-        "BAL C/F": null
+        "BAL C/F": 0
       },
       "Fri Feb 27 2026 08:00:00 GMT+0800 (Malaysia Time)": {
         "BAL B/F": null,
         "DEBIT": {
           "GENERAL": null,
           "CASHIER (RM)": 109.7,
-          "Total(RM)": null
+          "Total(RM)": 109.7
         },
         "CREDIT": {
-          "BANK IN (P)": null,
+          "BANK IN (P)": 109.7,
           "PETTY CASH": null,
-          "Total (RM)": null
+          "Total (RM)": 109.7
         },
-        "BAL C/F": null
+        "BAL C/F": 0
       },
       "Sat Feb 28 2026 08:00:00 GMT+0800 (Malaysia Time)": {
         "BAL B/F": null,
         "DEBIT": {
           "GENERAL": null,
           "CASHIER (RM)": 266.8,
-          "Total(RM)": null
+          "Total(RM)": 266.8
         },
         "CREDIT": {
-          "BANK IN (P)": null,
+          "BANK IN (P)": 266.8,
           "PETTY CASH": null,
-          "Total (RM)": null
+          "Total (RM)": 266.8
+        },
+        "BAL C/F": 0
+      },
+      "(F36)": {
+        "BAL B/F": null,
+        "DEBIT": {
+          "GENERAL": null,
+          "CASHIER (RM)": null,
+          "Total(RM)": 0
+        },
+        "CREDIT": {
+          "BANK IN (P)": 0,
+          "PETTY CASH": null,
+          "Total (RM)": 0
+        },
+        "BAL C/F": 0
+      },
+      "(F37)": {
+        "BAL B/F": null,
+        "DEBIT": {
+          "GENERAL": null,
+          "CASHIER (RM)": null,
+          "Total(RM)": 0
+        },
+        "CREDIT": {
+          "BANK IN (P)": 0,
+          "PETTY CASH": null,
+          "Total (RM)": 0
+        },
+        "BAL C/F": 0
+      },
+      "(F38)": {
+        "BAL B/F": null,
+        "DEBIT": {
+          "GENERAL": null,
+          "CASHIER (RM)": null,
+          "Total(RM)": 0
+        },
+        "CREDIT": {
+          "BANK IN (P)": 0,
+          "PETTY CASH": null,
+          "Total (RM)": 0
         },
         "BAL C/F": null
       },
       "(uncaptured cells)": {
-        "(I40)": {
-          "col_I": 0.0
+        "#NAME?": {
+          "col_D": 0,
+          "col_E": 8637.45,
+          "col_F": 8357.25,
+          "col_G": 0,
+          "col_H": 8637.45,
+          "col_I": 0.0,
+          "col_J": 8357.25,
+          "col_K": 0,
+          "col_N": 0
         },
         "(M42)": {
           "col_M": 0

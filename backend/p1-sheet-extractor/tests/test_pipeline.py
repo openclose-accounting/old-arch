@@ -21,6 +21,7 @@ from sheet_extractor import part2_snapshot as p2s         # noqa: E402
 from sheet_extractor import part3_execute as p3           # noqa: E402
 from sheet_extractor.models import (                      # noqa: E402
     Axis,
+    Cell,
     RelationshipSchema,
     TableSchema,
 )
@@ -72,6 +73,93 @@ def test_number_stored_as_text_flagged(tmp_path):
     cell = p1.read_sheet(path, "S").get("B1")
     assert cell.type == "text"
     assert cell.is_text_number is True
+
+
+# --- Part 1: recalc-copy formula fill (ADR Topic 14.2) ----------------------
+# openpyxl never evaluates formulas — `_apply_recalced_values` borrows a computed
+# value for a still-null formula cell from a worksheet that already has one (in
+# production, a LibreOffice-recalculated copy; here, built by hand so the test
+# doesn't depend on LibreOffice being installed).
+
+def test_apply_recalced_values_fills_null_formula_cell(tmp_path):
+    path = _book(tmp_path, [["x", 100]])
+    store = p1.read_sheet(path, "S")
+    # Simulate a formula cell (e.g. "=B1") whose cached value never got saved —
+    # same situation `_eval_sum_formulas` can't cover (not a =SUM(...) formula).
+    # `store` is already parsed in memory, so re-using `path` for the "recalced"
+    # file below (it overwrites the .xlsx on disk) doesn't disturb `store`.
+    store.cells["C1"] = Cell(address="C1", value=None, type="empty",
+                             number_format="#,##0.00", formula="=B1")
+    recalced = _book(tmp_path, [["x", 100, 100]])
+    ws = openpyxl.load_workbook(recalced, data_only=True)["S"]
+    p1._apply_recalced_values(store, ws)
+    cell = store.get("C1")
+    assert cell.value == 100
+    assert cell.type == "number"
+    assert cell.value_formatted == "100.00"
+
+
+def test_apply_recalced_values_leaves_non_formula_cells_untouched(tmp_path):
+    path = _book(tmp_path, [["x", 100]])
+    store = p1.read_sheet(path, "S")
+    recalced = _book(tmp_path, [["x", 999]])
+    ws = openpyxl.load_workbook(recalced, data_only=True)["S"]
+    p1._apply_recalced_values(store, ws)
+    # B1 already had a value (100) and no formula — must not be overwritten
+    # by whatever the recalculated copy happens to hold at that address (999).
+    assert store.get("B1").value == 100
+
+
+def test_apply_recalced_values_skips_running_balance_with_unresolved_seed(tmp_path):
+    # L8 = "=L7+F8-J8" is a same-column carry-forward off L7 (the opening balance).
+    # L7 has no value AND no formula anywhere in the store — a real gap in the
+    # source file (see cases/.../CASH-IN-HAND), not something LibreOffice's own
+    # silent blank-is-0 treatment should be allowed to paper over.
+    path = _book(tmp_path, [["x", 100]])
+    store = p1.read_sheet(path, "S")
+    store.cells["F8"] = Cell(address="F8", value=50, type="number")
+    store.cells["J8"] = Cell(address="J8", value=20, type="number")
+    store.cells["L8"] = Cell(address="L8", value=None, type="empty",
+                             number_format="General", formula="=L7+F8-J8")
+    # L7 deliberately absent from store.cells — matches the real file exactly.
+    recalced = _book(tmp_path, [["x", 100]])
+    ws = openpyxl.load_workbook(recalced, data_only=True)["S"]
+    ws["L8"] = 30  # what LibreOffice would compute treating blank L7 as 0
+    p1._apply_recalced_values(store, ws)
+    assert store.get("L8").value is None
+
+
+def test_apply_recalced_values_fills_running_balance_when_seed_resolved(tmp_path):
+    # Same shape as above, but this time L7 (the seed) DOES have a real value —
+    # the guard must not block a legitimately resolvable carry-forward.
+    path = _book(tmp_path, [["x", 100]])
+    store = p1.read_sheet(path, "S")
+    store.cells["L7"] = Cell(address="L7", value=1000, type="number")
+    store.cells["F8"] = Cell(address="F8", value=50, type="number")
+    store.cells["J8"] = Cell(address="J8", value=20, type="number")
+    store.cells["L8"] = Cell(address="L8", value=None, type="empty",
+                             number_format="General", formula="=L7+F8-J8")
+    recalced = _book(tmp_path, [["x", 100]])
+    ws = openpyxl.load_workbook(recalced, data_only=True)["S"]
+    ws["L8"] = 1030
+    p1._apply_recalced_values(store, ws)
+    assert store.get("L8").value == 1030
+
+
+def test_eval_via_recalc_noop_without_libreoffice(tmp_path):
+    # No pytest `monkeypatch` fixture here — this suite also runs standalone via
+    # `python tests/test_pipeline.py`, which only ever passes `tmp_path`.
+    path = _book(tmp_path, [["x", 100]])
+    store = p1.read_sheet(path, "S")
+    store.cells["C1"] = Cell(address="C1", value=None, type="empty",
+                             number_format="General", formula="=B1")
+    original = p1._find_soffice
+    p1._find_soffice = lambda: None
+    try:
+        p1._eval_via_recalc(store, path)
+    finally:
+        p1._find_soffice = original
+    assert store.get("C1").value is None  # left as-is, no crash
 
 
 # --- Part 3: verbatim copy + provenance ------------------------------------

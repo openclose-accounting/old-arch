@@ -1618,122 +1618,6 @@
   ],
   "repair_hints": [
     {
-      "pattern_id": "0a53d823",
-      "template": "{period}.(C4)",
-      "junk_signals": [
-        "paren_wrapped",
-        "short_label",
-        "no_alpha_core"
-      ],
-      "hypotheses": [
-        {
-          "basis": "complementary_coverage",
-          "related_pattern_id": "b280b08c",
-          "evidence": "occupies the AMEX row position; the AMEX series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
-        },
-        {
-          "basis": "complementary_coverage",
-          "related_pattern_id": "9cf67ea3",
-          "evidence": "occupies the DCARD row position; the DCARD series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
-        },
-        {
-          "basis": "complementary_coverage",
-          "related_pattern_id": "11536877",
-          "evidence": "occupies the CCARD row position; the CCARD series covers Jan-26 and is missing exactly this pattern's period (Dec-25)"
-        },
-        {
-          "basis": "complementary_coverage",
-          "related_pattern_id": "5b7676b7",
-          "evidence": "occupies the TNG row position; the TNG series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
-        },
-        {
-          "basis": "complementary_coverage",
-          "related_pattern_id": "6ffece6b",
-          "evidence": "occupies the Difference row position; the Difference series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
-        }
-      ],
-      "confidence": "medium"
-    },
-    {
-      "pattern_id": "2f39c29b",
-      "template": "{period}.(J17)",
-      "junk_signals": [
-        "paren_wrapped",
-        "short_label",
-        "no_alpha_core"
-      ],
-      "hypotheses": [
-        {
-          "basis": "complementary_coverage",
-          "related_pattern_id": "1b7b215f",
-          "evidence": "occupies the Total row position; the Total series covers Feb-25, Dec-25, Jan-26 and is missing exactly this pattern's period (Feb-26)"
-        },
-        {
-          "basis": "complementary_coverage",
-          "related_pattern_id": "b280b08c",
-          "evidence": "occupies the AMEX row position; the AMEX series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Feb-26)"
-        },
-        {
-          "basis": "complementary_coverage",
-          "related_pattern_id": "9cf67ea3",
-          "evidence": "occupies the DCARD row position; the DCARD series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Feb-26)"
-        },
-        {
-          "basis": "complementary_coverage",
-          "related_pattern_id": "11536877",
-          "evidence": "occupies the CCARD row position; the CCARD series covers Jan-26 and is missing exactly this pattern's period (Feb-26)"
-        },
-        {
-          "basis": "complementary_coverage",
-          "related_pattern_id": "5b7676b7",
-          "evidence": "occupies the TNG row position; the TNG series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Feb-26)"
-        },
-        {
-          "basis": "complementary_coverage",
-          "related_pattern_id": "6ffece6b",
-          "evidence": "occupies the Difference row position; the Difference series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Feb-26)"
-        }
-      ],
-      "confidence": "medium"
-    },
-    {
-      "pattern_id": "05af5b31",
-      "template": "{period}.(C3)",
-      "junk_signals": [
-        "paren_wrapped",
-        "short_label",
-        "no_alpha_core"
-      ],
-      "hypotheses": [
-        {
-          "basis": "complementary_coverage",
-          "related_pattern_id": "b280b08c",
-          "evidence": "occupies the AMEX row position; the AMEX series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
-        },
-        {
-          "basis": "complementary_coverage",
-          "related_pattern_id": "9cf67ea3",
-          "evidence": "occupies the DCARD row position; the DCARD series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
-        },
-        {
-          "basis": "complementary_coverage",
-          "related_pattern_id": "11536877",
-          "evidence": "occupies the CCARD row position; the CCARD series covers Jan-26 and is missing exactly this pattern's period (Dec-25)"
-        },
-        {
-          "basis": "complementary_coverage",
-          "related_pattern_id": "5b7676b7",
-          "evidence": "occupies the TNG row position; the TNG series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
-        },
-        {
-          "basis": "complementary_coverage",
-          "related_pattern_id": "6ffece6b",
-          "evidence": "occupies the Difference row position; the Difference series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
-        }
-      ],
-      "confidence": "medium"
-    },
-    {
       "pattern_id": "38b92a62",
       "template": "{period}.(J19)",
       "junk_signals": [
@@ -1776,6 +1660,53 @@
           "basis": "numeric_identity",
           "related_pattern_id": "94949c1e",
           "evidence": "member value equals the Feb-26 sum of the Alipay+ - Wallet (EDC) Amount #1 column (chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB), exact; 1/1 instances, no contradiction"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "pattern_id": "2ed194db",
+      "template": "{period}.(J18)",
+      "junk_signals": [
+        "paren_wrapped",
+        "short_label",
+        "no_alpha_core"
+      ],
+      "hypotheses": [
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "1b7b215f",
+          "evidence": "occupies the Total row position; the Total series covers Feb-25, Dec-25, Jan-26 and is missing exactly this pattern's period (Feb-26)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "b280b08c",
+          "evidence": "occupies the AMEX row position; the AMEX series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Feb-26)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "9cf67ea3",
+          "evidence": "occupies the DCARD row position; the DCARD series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Feb-26)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "11536877",
+          "evidence": "occupies the CCARD row position; the CCARD series covers Jan-26 and is missing exactly this pattern's period (Feb-26)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "5b7676b7",
+          "evidence": "occupies the TNG row position; the TNG series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Feb-26)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "6ffece6b",
+          "evidence": "occupies the Difference row position; the Difference series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Feb-26)"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "19af92d0",
+          "evidence": "member value equals the Feb-26 sum of the DATE CREDIT CARD (CR) GROSS SALES #1 column (chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB), exact; 1/1 instances, no contradiction"
         }
       ],
       "confidence": "high"
@@ -1853,6 +1784,48 @@
       "confidence": "high"
     },
     {
+      "pattern_id": "2f39c29b",
+      "template": "{period}.(J17)",
+      "junk_signals": [
+        "paren_wrapped",
+        "short_label",
+        "no_alpha_core"
+      ],
+      "hypotheses": [
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "1b7b215f",
+          "evidence": "occupies the Total row position; the Total series covers Feb-25, Dec-25, Jan-26 and is missing exactly this pattern's period (Feb-26)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "b280b08c",
+          "evidence": "occupies the AMEX row position; the AMEX series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Feb-26)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "9cf67ea3",
+          "evidence": "occupies the DCARD row position; the DCARD series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Feb-26)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "11536877",
+          "evidence": "occupies the CCARD row position; the CCARD series covers Jan-26 and is missing exactly this pattern's period (Feb-26)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "5b7676b7",
+          "evidence": "occupies the TNG row position; the TNG series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Feb-26)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "6ffece6b",
+          "evidence": "occupies the Difference row position; the Difference series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Feb-26)"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
       "pattern_id": "f98bfc93",
       "template": "{period}.(C2)",
       "junk_signals": [
@@ -1890,8 +1863,8 @@
       "confidence": "medium"
     },
     {
-      "pattern_id": "2ed194db",
-      "template": "{period}.(J18)",
+      "pattern_id": "0a53d823",
+      "template": "{period}.(C4)",
       "junk_signals": [
         "paren_wrapped",
         "short_label",
@@ -1900,41 +1873,68 @@
       "hypotheses": [
         {
           "basis": "complementary_coverage",
-          "related_pattern_id": "1b7b215f",
-          "evidence": "occupies the Total row position; the Total series covers Feb-25, Dec-25, Jan-26 and is missing exactly this pattern's period (Feb-26)"
-        },
-        {
-          "basis": "complementary_coverage",
           "related_pattern_id": "b280b08c",
-          "evidence": "occupies the AMEX row position; the AMEX series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Feb-26)"
+          "evidence": "occupies the AMEX row position; the AMEX series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
         },
         {
           "basis": "complementary_coverage",
           "related_pattern_id": "9cf67ea3",
-          "evidence": "occupies the DCARD row position; the DCARD series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Feb-26)"
+          "evidence": "occupies the DCARD row position; the DCARD series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
         },
         {
           "basis": "complementary_coverage",
           "related_pattern_id": "11536877",
-          "evidence": "occupies the CCARD row position; the CCARD series covers Jan-26 and is missing exactly this pattern's period (Feb-26)"
+          "evidence": "occupies the CCARD row position; the CCARD series covers Jan-26 and is missing exactly this pattern's period (Dec-25)"
         },
         {
           "basis": "complementary_coverage",
           "related_pattern_id": "5b7676b7",
-          "evidence": "occupies the TNG row position; the TNG series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Feb-26)"
+          "evidence": "occupies the TNG row position; the TNG series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
         },
         {
           "basis": "complementary_coverage",
           "related_pattern_id": "6ffece6b",
-          "evidence": "occupies the Difference row position; the Difference series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Feb-26)"
-        },
-        {
-          "basis": "numeric_identity",
-          "related_pattern_id": "19af92d0",
-          "evidence": "member value equals the Feb-26 sum of the DATE CREDIT CARD (CR) GROSS SALES #1 column (chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB), exact; 1/1 instances, no contradiction"
+          "evidence": "occupies the Difference row position; the Difference series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
         }
       ],
-      "confidence": "high"
+      "confidence": "medium"
+    },
+    {
+      "pattern_id": "05af5b31",
+      "template": "{period}.(C3)",
+      "junk_signals": [
+        "paren_wrapped",
+        "short_label",
+        "no_alpha_core"
+      ],
+      "hypotheses": [
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "b280b08c",
+          "evidence": "occupies the AMEX row position; the AMEX series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "9cf67ea3",
+          "evidence": "occupies the DCARD row position; the DCARD series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "11536877",
+          "evidence": "occupies the CCARD row position; the CCARD series covers Jan-26 and is missing exactly this pattern's period (Dec-25)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "5b7676b7",
+          "evidence": "occupies the TNG row position; the TNG series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
+        },
+        {
+          "basis": "complementary_coverage",
+          "related_pattern_id": "6ffece6b",
+          "evidence": "occupies the Difference row position; the Difference series covers Feb-25, Jan-26 and is missing exactly this pattern's period (Dec-25)"
+        }
+      ],
+      "confidence": "medium"
     }
   ],
   "registry_text": "- sales.gross (monetary): Gross sales before discounts\n- sales.discounts (monetary): Discounts given\n- sales.net (monetary): Net sales\n- sales.service_charges (monetary): Service charges collected\n- sales.tax_collected (monetary): SST/GST collected\n- sales.adjustments (monetary): Rounding / manual adjustments\n- clearing.cash (monetary): Cash tender received, awaiting physical custody count\n- clearing.card.amex (monetary): Amex card tender awaiting settlement\n- clearing.card.visa (monetary): Visa card tender awaiting settlement\n- clearing.card.master (monetary): Mastercard tender awaiting settlement\n- clearing.card.debit (monetary): Debit card tender awaiting settlement\n- clearing.ewallet.tng (monetary): Touch 'n Go e-wallet tender awaiting settlement\n- clearing.ewallet.grab (monetary): GrabPay e-wallet tender awaiting settlement\n- clearing.online_transfer (monetary): Direct online transfer tender awaiting settlement\n- clearing.voucher (monetary): Vouchers redeemed, awaiting reconciliation\n- cash_on_hand.balance_bf (monetary): Cash float brought forward\n- cash_on_hand.balance_cf (monetary): Cash float carried forward\n- cash_on_hand.receipts (monetary): Cash physically received by cashier\n- cash_on_hand.deposits_to_bank (monetary): Cash banked in, reducing cash on hand\n- cash_on_hand.petty_cash_out (monetary): Petty cash paid out, reducing cash on hand\n- bank.deposits.cash (monetary): Cash deposits per bank records\n- bank.settlements.card.amex (monetary): Amex card settlements received per bank/CC-recon records\n- bank.settlements.card.visa (monetary): Visa card settlements received per bank/CC-recon records\n- bank.settlements.card.master (monetary): Mastercard settlements received per bank/CC-recon records\n- bank.settlements.ewallet.tng (monetary): Touch 'n Go e-wallet settlements received per bank/CC-recon records\n- expenses.utilities (monetary): Example placeholder \u2014 expenses.<group>.<item> family grows as cases demand\n- expenses.repairs (monetary): Example placeholder \u2014 expenses.<group>.<item> family grows as cases demand\n- expenses.professional_fees (monetary): Example placeholder \u2014 expenses.<group>.<item> family grows as cases demand\n- stats.trans_count (count): Non-monetary transaction count \u2014 never posted, usable by p4\n- stats.guest_count (count): Non-monetary guest count \u2014 never posted, usable by p4",

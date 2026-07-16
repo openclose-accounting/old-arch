@@ -26209,9 +26209,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 280.2,
+      "value_formatted": "280.20",
+      "source_cell": "F8",
       "number_format": null
     },
     {
@@ -26226,9 +26226,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 280.2,
+      "value_formatted": "280.20",
+      "source_cell": "H8",
       "number_format": null
     },
     {
@@ -26260,9 +26260,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 280.2,
+      "value_formatted": "280.20",
+      "source_cell": "J8",
       "number_format": null
     },
     {
@@ -26277,9 +26277,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 0,
+      "value_formatted": "0.00",
+      "source_cell": "L8",
       "number_format": null
     },
     {
@@ -26345,9 +26345,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 151.4,
+      "value_formatted": "151.40",
+      "source_cell": "F9",
       "number_format": null
     },
     {
@@ -26362,9 +26362,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 151.4,
+      "value_formatted": "151.40",
+      "source_cell": "H9",
       "number_format": null
     },
     {
@@ -26396,9 +26396,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 151.4,
+      "value_formatted": "151.40",
+      "source_cell": "J9",
       "number_format": null
     },
     {
@@ -26413,9 +26413,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 0,
+      "value_formatted": "0.00",
+      "source_cell": "L9",
       "number_format": null
     },
     {
@@ -26481,9 +26481,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 83.5,
+      "value_formatted": "83.50",
+      "source_cell": "F10",
       "number_format": null
     },
     {
@@ -26498,9 +26498,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 83.5,
+      "value_formatted": "83.50",
+      "source_cell": "H10",
       "number_format": null
     },
     {
@@ -26532,9 +26532,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 83.5,
+      "value_formatted": "83.50",
+      "source_cell": "J10",
       "number_format": null
     },
     {
@@ -26549,9 +26549,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 0,
+      "value_formatted": "0.00",
+      "source_cell": "L10",
       "number_format": null
     },
     {
@@ -26617,9 +26617,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 134.2,
+      "value_formatted": "134.20",
+      "source_cell": "F11",
       "number_format": null
     },
     {
@@ -26634,9 +26634,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 134.2,
+      "value_formatted": "134.20",
+      "source_cell": "H11",
       "number_format": null
     },
     {
@@ -26668,9 +26668,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 134.2,
+      "value_formatted": "134.20",
+      "source_cell": "J11",
       "number_format": null
     },
     {
@@ -26685,9 +26685,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 0,
+      "value_formatted": "0.00",
+      "source_cell": "L11",
       "number_format": null
     },
     {
@@ -26753,9 +26753,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 313,
+      "value_formatted": "313.00",
+      "source_cell": "F12",
       "number_format": null
     },
     {
@@ -26770,9 +26770,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 313,
+      "value_formatted": "313.00",
+      "source_cell": "H12",
       "number_format": null
     },
     {
@@ -26804,9 +26804,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 313,
+      "value_formatted": "313.00",
+      "source_cell": "J12",
       "number_format": null
     },
     {
@@ -26821,9 +26821,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 0,
+      "value_formatted": "0.00",
+      "source_cell": "L12",
       "number_format": null
     },
     {
@@ -26889,9 +26889,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 100.1,
+      "value_formatted": "100.10",
+      "source_cell": "F13",
       "number_format": null
     },
     {
@@ -26906,9 +26906,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 100.1,
+      "value_formatted": "100.10",
+      "source_cell": "H13",
       "number_format": null
     },
     {
@@ -26940,9 +26940,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 100.1,
+      "value_formatted": "100.10",
+      "source_cell": "J13",
       "number_format": null
     },
     {
@@ -26957,9 +26957,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 0,
+      "value_formatted": "0.00",
+      "source_cell": "L13",
       "number_format": null
     },
     {
@@ -27025,9 +27025,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 598.25,
+      "value_formatted": "598.25",
+      "source_cell": "F14",
       "number_format": null
     },
     {
@@ -27042,9 +27042,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 598.25,
+      "value_formatted": "598.25",
+      "source_cell": "H14",
       "number_format": null
     },
     {
@@ -27076,9 +27076,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 598.25,
+      "value_formatted": "598.25",
+      "source_cell": "J14",
       "number_format": null
     },
     {
@@ -27093,9 +27093,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 0,
+      "value_formatted": "0.00",
+      "source_cell": "L14",
       "number_format": null
     },
     {
@@ -27161,9 +27161,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 221.1,
+      "value_formatted": "221.10",
+      "source_cell": "F15",
       "number_format": null
     },
     {
@@ -27178,9 +27178,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 221.1,
+      "value_formatted": "221.10",
+      "source_cell": "H15",
       "number_format": null
     },
     {
@@ -27212,9 +27212,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 221.1,
+      "value_formatted": "221.10",
+      "source_cell": "J15",
       "number_format": null
     },
     {
@@ -27229,9 +27229,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 0,
+      "value_formatted": "0.00",
+      "source_cell": "L15",
       "number_format": null
     },
     {
@@ -27297,9 +27297,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 16,
+      "value_formatted": "16.00",
+      "source_cell": "F16",
       "number_format": null
     },
     {
@@ -27314,9 +27314,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 16,
+      "value_formatted": "16.00",
+      "source_cell": "H16",
       "number_format": null
     },
     {
@@ -27348,9 +27348,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 16,
+      "value_formatted": "16.00",
+      "source_cell": "J16",
       "number_format": null
     },
     {
@@ -27365,9 +27365,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 0,
+      "value_formatted": "0.00",
+      "source_cell": "L16",
       "number_format": null
     },
     {
@@ -27433,9 +27433,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 87.6,
+      "value_formatted": "87.60",
+      "source_cell": "F17",
       "number_format": null
     },
     {
@@ -27450,9 +27450,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 87.6,
+      "value_formatted": "87.60",
+      "source_cell": "H17",
       "number_format": null
     },
     {
@@ -27484,9 +27484,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 87.6,
+      "value_formatted": "87.60",
+      "source_cell": "J17",
       "number_format": null
     },
     {
@@ -27501,9 +27501,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 0,
+      "value_formatted": "0.00",
+      "source_cell": "L17",
       "number_format": null
     },
     {
@@ -27569,9 +27569,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 413,
+      "value_formatted": "413.00",
+      "source_cell": "F18",
       "number_format": null
     },
     {
@@ -27586,9 +27586,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 413,
+      "value_formatted": "413.00",
+      "source_cell": "H18",
       "number_format": null
     },
     {
@@ -27620,9 +27620,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 413,
+      "value_formatted": "413.00",
+      "source_cell": "J18",
       "number_format": null
     },
     {
@@ -27637,9 +27637,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 0,
+      "value_formatted": "0.00",
+      "source_cell": "L18",
       "number_format": null
     },
     {
@@ -27705,9 +27705,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 0,
+      "value_formatted": "0.00",
+      "source_cell": "F19",
       "number_format": null
     },
     {
@@ -27722,9 +27722,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 0,
+      "value_formatted": "0.00",
+      "source_cell": "H19",
       "number_format": null
     },
     {
@@ -27756,9 +27756,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 0,
+      "value_formatted": "0.00",
+      "source_cell": "J19",
       "number_format": null
     },
     {
@@ -27773,9 +27773,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 0,
+      "value_formatted": "0.00",
+      "source_cell": "L19",
       "number_format": null
     },
     {
@@ -27841,9 +27841,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 65.8,
+      "value_formatted": "65.80",
+      "source_cell": "F20",
       "number_format": null
     },
     {
@@ -27858,9 +27858,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 65.8,
+      "value_formatted": "65.80",
+      "source_cell": "H20",
       "number_format": null
     },
     {
@@ -27892,9 +27892,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 65.8,
+      "value_formatted": "65.80",
+      "source_cell": "J20",
       "number_format": null
     },
     {
@@ -27909,9 +27909,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 0,
+      "value_formatted": "0.00",
+      "source_cell": "L20",
       "number_format": null
     },
     {
@@ -27977,9 +27977,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 375.9,
+      "value_formatted": "375.90",
+      "source_cell": "F21",
       "number_format": null
     },
     {
@@ -27994,9 +27994,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 375.9,
+      "value_formatted": "375.90",
+      "source_cell": "H21",
       "number_format": null
     },
     {
@@ -28028,9 +28028,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 375.9,
+      "value_formatted": "375.90",
+      "source_cell": "J21",
       "number_format": null
     },
     {
@@ -28045,9 +28045,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 0,
+      "value_formatted": "0.00",
+      "source_cell": "L21",
       "number_format": null
     },
     {
@@ -28113,9 +28113,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 614.3,
+      "value_formatted": "614.30",
+      "source_cell": "F22",
       "number_format": null
     },
     {
@@ -28130,9 +28130,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 614.3,
+      "value_formatted": "614.30",
+      "source_cell": "H22",
       "number_format": null
     },
     {
@@ -28164,9 +28164,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 614.3,
+      "value_formatted": "614.30",
+      "source_cell": "J22",
       "number_format": null
     },
     {
@@ -28181,9 +28181,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 0,
+      "value_formatted": "0.00",
+      "source_cell": "L22",
       "number_format": null
     },
     {
@@ -28249,9 +28249,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 289.3,
+      "value_formatted": "289.30",
+      "source_cell": "F23",
       "number_format": null
     },
     {
@@ -28266,9 +28266,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 289.3,
+      "value_formatted": "289.30",
+      "source_cell": "H23",
       "number_format": null
     },
     {
@@ -28300,9 +28300,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 289.3,
+      "value_formatted": "289.30",
+      "source_cell": "J23",
       "number_format": null
     },
     {
@@ -28317,9 +28317,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 0,
+      "value_formatted": "0.00",
+      "source_cell": "L23",
       "number_format": null
     },
     {
@@ -28385,9 +28385,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 487.4,
+      "value_formatted": "487.40",
+      "source_cell": "F24",
       "number_format": null
     },
     {
@@ -28402,9 +28402,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 487.4,
+      "value_formatted": "487.40",
+      "source_cell": "H24",
       "number_format": null
     },
     {
@@ -28436,9 +28436,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 487.4,
+      "value_formatted": "487.40",
+      "source_cell": "J24",
       "number_format": null
     },
     {
@@ -28453,9 +28453,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 0,
+      "value_formatted": "0.00",
+      "source_cell": "L24",
       "number_format": null
     },
     {
@@ -28521,9 +28521,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 190.3,
+      "value_formatted": "190.30",
+      "source_cell": "F25",
       "number_format": null
     },
     {
@@ -28538,9 +28538,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 190.3,
+      "value_formatted": "190.30",
+      "source_cell": "H25",
       "number_format": null
     },
     {
@@ -28572,9 +28572,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 190.3,
+      "value_formatted": "190.30",
+      "source_cell": "J25",
       "number_format": null
     },
     {
@@ -28589,9 +28589,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 0,
+      "value_formatted": "0.00",
+      "source_cell": "L25",
       "number_format": null
     },
     {
@@ -28657,9 +28657,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 710.7,
+      "value_formatted": "710.70",
+      "source_cell": "F26",
       "number_format": null
     },
     {
@@ -28674,9 +28674,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 710.7,
+      "value_formatted": "710.70",
+      "source_cell": "H26",
       "number_format": null
     },
     {
@@ -28708,9 +28708,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 710.7,
+      "value_formatted": "710.70",
+      "source_cell": "J26",
       "number_format": null
     },
     {
@@ -28725,9 +28725,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 0,
+      "value_formatted": "0.00",
+      "source_cell": "L26",
       "number_format": null
     },
     {
@@ -28793,9 +28793,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 38,
+      "value_formatted": "38.00",
+      "source_cell": "F27",
       "number_format": null
     },
     {
@@ -28810,9 +28810,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 38,
+      "value_formatted": "38.00",
+      "source_cell": "H27",
       "number_format": null
     },
     {
@@ -28844,9 +28844,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 38,
+      "value_formatted": "38.00",
+      "source_cell": "J27",
       "number_format": null
     },
     {
@@ -28861,9 +28861,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 0,
+      "value_formatted": "0.00",
+      "source_cell": "L27",
       "number_format": null
     },
     {
@@ -28929,9 +28929,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 1234.2,
+      "value_formatted": "1,234.20",
+      "source_cell": "F28",
       "number_format": null
     },
     {
@@ -28946,9 +28946,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 1234.2,
+      "value_formatted": "1,234.20",
+      "source_cell": "H28",
       "number_format": null
     },
     {
@@ -28980,9 +28980,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 1234.2,
+      "value_formatted": "1,234.20",
+      "source_cell": "J28",
       "number_format": null
     },
     {
@@ -28997,9 +28997,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 0,
+      "value_formatted": "0.00",
+      "source_cell": "L28",
       "number_format": null
     },
     {
@@ -29065,9 +29065,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 248.6,
+      "value_formatted": "248.60",
+      "source_cell": "F29",
       "number_format": null
     },
     {
@@ -29082,9 +29082,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 248.6,
+      "value_formatted": "248.60",
+      "source_cell": "H29",
       "number_format": null
     },
     {
@@ -29116,9 +29116,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 248.6,
+      "value_formatted": "248.60",
+      "source_cell": "J29",
       "number_format": null
     },
     {
@@ -29133,9 +29133,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 0,
+      "value_formatted": "0.00",
+      "source_cell": "L29",
       "number_format": null
     },
     {
@@ -29201,9 +29201,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 176.6,
+      "value_formatted": "176.60",
+      "source_cell": "F30",
       "number_format": null
     },
     {
@@ -29218,9 +29218,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 176.6,
+      "value_formatted": "176.60",
+      "source_cell": "H30",
       "number_format": null
     },
     {
@@ -29252,9 +29252,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 176.6,
+      "value_formatted": "176.60",
+      "source_cell": "J30",
       "number_format": null
     },
     {
@@ -29269,9 +29269,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 0,
+      "value_formatted": "0.00",
+      "source_cell": "L30",
       "number_format": null
     },
     {
@@ -29337,9 +29337,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 497.9,
+      "value_formatted": "497.90",
+      "source_cell": "F31",
       "number_format": null
     },
     {
@@ -29354,9 +29354,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 497.9,
+      "value_formatted": "497.90",
+      "source_cell": "H31",
       "number_format": null
     },
     {
@@ -29388,9 +29388,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 497.9,
+      "value_formatted": "497.90",
+      "source_cell": "J31",
       "number_format": null
     },
     {
@@ -29405,9 +29405,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 0,
+      "value_formatted": "0.00",
+      "source_cell": "L31",
       "number_format": null
     },
     {
@@ -29473,9 +29473,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 588.8,
+      "value_formatted": "588.80",
+      "source_cell": "F32",
       "number_format": null
     },
     {
@@ -29490,9 +29490,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 588.8,
+      "value_formatted": "588.80",
+      "source_cell": "H32",
       "number_format": null
     },
     {
@@ -29524,9 +29524,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 588.8,
+      "value_formatted": "588.80",
+      "source_cell": "J32",
       "number_format": null
     },
     {
@@ -29541,9 +29541,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 0,
+      "value_formatted": "0.00",
+      "source_cell": "L32",
       "number_format": null
     },
     {
@@ -29609,9 +29609,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 344.8,
+      "value_formatted": "344.80",
+      "source_cell": "F33",
       "number_format": null
     },
     {
@@ -29626,9 +29626,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 344.8,
+      "value_formatted": "344.80",
+      "source_cell": "H33",
       "number_format": null
     },
     {
@@ -29660,9 +29660,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 344.8,
+      "value_formatted": "344.80",
+      "source_cell": "J33",
       "number_format": null
     },
     {
@@ -29677,9 +29677,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 0,
+      "value_formatted": "0.00",
+      "source_cell": "L33",
       "number_format": null
     },
     {
@@ -29745,9 +29745,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 109.7,
+      "value_formatted": "109.70",
+      "source_cell": "F34",
       "number_format": null
     },
     {
@@ -29762,9 +29762,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 109.7,
+      "value_formatted": "109.70",
+      "source_cell": "H34",
       "number_format": null
     },
     {
@@ -29796,9 +29796,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 109.7,
+      "value_formatted": "109.70",
+      "source_cell": "J34",
       "number_format": null
     },
     {
@@ -29813,9 +29813,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 0,
+      "value_formatted": "0.00",
+      "source_cell": "L34",
       "number_format": null
     },
     {
@@ -29881,9 +29881,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 266.8,
+      "value_formatted": "266.80",
+      "source_cell": "F35",
       "number_format": null
     },
     {
@@ -29898,9 +29898,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 266.8,
+      "value_formatted": "266.80",
+      "source_cell": "H35",
       "number_format": null
     },
     {
@@ -29932,9 +29932,9 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
-      "value": null,
-      "value_formatted": null,
-      "source_cell": null,
+      "value": 266.8,
+      "value_formatted": "266.80",
+      "source_cell": "J35",
       "number_format": null
     },
     {
@@ -29949,16 +29949,509 @@
       },
       "dim_segment_index": 0,
       "dim_flags": [],
+      "value": 0,
+      "value_formatted": "0.00",
+      "source_cell": "L35",
+      "number_format": null
+    },
+    {
+      "transaction_id": "2bdbbc71",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F36).BAL B/F",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": "PAV"
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
       "value": null,
       "value_formatted": null,
       "source_cell": null,
       "number_format": null
     },
     {
-      "transaction_id": "e08c227e",
+      "transaction_id": "37b30afe",
       "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
       "source_tab": "CASH COLLECTION",
-      "source_infile_path": "(uncaptured cells).(I40).col_I",
+      "source_infile_path": "(F36).DEBIT.GENERAL",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": "PAV"
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": null,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "11f63fe7",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F36).DEBIT.CASHIER (RM)",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": "PAV"
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": null,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "abf0d539",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F36).DEBIT.Total(RM)",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": "PAV"
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": 0,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "df1664ba",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F36).CREDIT.BANK IN (P)",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": "PAV"
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": 0,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "e478def5",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F36).CREDIT.PETTY CASH",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": "PAV"
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": null,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "1076a647",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F36).CREDIT.Total (RM)",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": "PAV"
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": 0,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "cfa48803",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F36).BAL C/F",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": "PAV"
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": 0,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "33b84381",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F37).BAL B/F",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": "PAV"
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": null,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "aa614a6c",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F37).DEBIT.GENERAL",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": "PAV"
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": null,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "ad00fd2c",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F37).DEBIT.CASHIER (RM)",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": "PAV"
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": null,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "3f670579",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F37).DEBIT.Total(RM)",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": "PAV"
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": 0,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "2fe273d1",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F37).CREDIT.BANK IN (P)",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": "PAV"
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": 0,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "336ca197",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F37).CREDIT.PETTY CASH",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": "PAV"
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": null,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "0f2d0fd2",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F37).CREDIT.Total (RM)",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": "PAV"
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": 0,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "75bc8d65",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F37).BAL C/F",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": "PAV"
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": 0,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "6ed4d27f",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F38).BAL B/F",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": "PAV"
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": null,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "8ed0eb89",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F38).DEBIT.GENERAL",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": "PAV"
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": null,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "494ace16",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F38).DEBIT.CASHIER (RM)",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": "PAV"
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": null,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "b3a69e86",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F38).DEBIT.Total(RM)",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": "PAV"
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": 0,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "761feb3b",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F38).CREDIT.BANK IN (P)",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": "PAV"
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": 0,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "01f16f80",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F38).CREDIT.PETTY CASH",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": "PAV"
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": null,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "8192546b",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F38).CREDIT.Total (RM)",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": "PAV"
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": 0,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "766e6e53",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F38).BAL C/F",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": "PAV"
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": null,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "397635db",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(uncaptured cells).#NAME?.col_D",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": "PAV"
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": 0,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "7e2c9c60",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(uncaptured cells).#NAME?.col_E",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": "PAV"
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": 8637.45,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "6b35f84f",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(uncaptured cells).#NAME?.col_F",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": "PAV"
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": 8357.25,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "3f76df5a",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(uncaptured cells).#NAME?.col_G",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": "PAV"
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": 0,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "963ba4fb",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(uncaptured cells).#NAME?.col_H",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": "PAV"
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": 8637.45,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "f4436353",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(uncaptured cells).#NAME?.col_I",
       "dims": {
         "period": null,
         "grain": null,
@@ -29967,6 +30460,57 @@
       "dim_segment_index": null,
       "dim_flags": [],
       "value": 0.0,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "e809f3c7",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(uncaptured cells).#NAME?.col_J",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": "PAV"
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": 8357.25,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "3de3a492",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(uncaptured cells).#NAME?.col_K",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": "PAV"
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": 0,
+      "value_formatted": null,
+      "source_cell": null,
+      "number_format": null
+    },
+    {
+      "transaction_id": "05a0131c",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(uncaptured cells).#NAME?.col_N",
+      "dims": {
+        "period": null,
+        "grain": null,
+        "outlet": "PAV"
+      },
+      "dim_segment_index": null,
+      "dim_flags": [],
+      "value": 0,
       "value_formatted": null,
       "source_cell": null,
       "number_format": null

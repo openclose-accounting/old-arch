@@ -10573,10 +10573,202 @@
       "source_infile_path": "Sat Feb 28 2026 08:00:00 GMT+0800 (Malaysia Time).BAL C/F"
     },
     {
-      "transaction_id": "e08c227e",
+      "transaction_id": "2bdbbc71",
       "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
       "source_tab": "CASH COLLECTION",
-      "source_infile_path": "(uncaptured cells).(I40).col_I"
+      "source_infile_path": "(F36).BAL B/F"
+    },
+    {
+      "transaction_id": "37b30afe",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F36).DEBIT.GENERAL"
+    },
+    {
+      "transaction_id": "11f63fe7",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F36).DEBIT.CASHIER (RM)"
+    },
+    {
+      "transaction_id": "abf0d539",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F36).DEBIT.Total(RM)"
+    },
+    {
+      "transaction_id": "df1664ba",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F36).CREDIT.BANK IN (P)"
+    },
+    {
+      "transaction_id": "e478def5",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F36).CREDIT.PETTY CASH"
+    },
+    {
+      "transaction_id": "1076a647",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F36).CREDIT.Total (RM)"
+    },
+    {
+      "transaction_id": "cfa48803",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F36).BAL C/F"
+    },
+    {
+      "transaction_id": "33b84381",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F37).BAL B/F"
+    },
+    {
+      "transaction_id": "aa614a6c",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F37).DEBIT.GENERAL"
+    },
+    {
+      "transaction_id": "ad00fd2c",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F37).DEBIT.CASHIER (RM)"
+    },
+    {
+      "transaction_id": "3f670579",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F37).DEBIT.Total(RM)"
+    },
+    {
+      "transaction_id": "2fe273d1",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F37).CREDIT.BANK IN (P)"
+    },
+    {
+      "transaction_id": "336ca197",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F37).CREDIT.PETTY CASH"
+    },
+    {
+      "transaction_id": "0f2d0fd2",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F37).CREDIT.Total (RM)"
+    },
+    {
+      "transaction_id": "75bc8d65",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F37).BAL C/F"
+    },
+    {
+      "transaction_id": "6ed4d27f",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F38).BAL B/F"
+    },
+    {
+      "transaction_id": "8ed0eb89",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F38).DEBIT.GENERAL"
+    },
+    {
+      "transaction_id": "494ace16",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F38).DEBIT.CASHIER (RM)"
+    },
+    {
+      "transaction_id": "b3a69e86",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F38).DEBIT.Total(RM)"
+    },
+    {
+      "transaction_id": "761feb3b",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F38).CREDIT.BANK IN (P)"
+    },
+    {
+      "transaction_id": "01f16f80",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F38).CREDIT.PETTY CASH"
+    },
+    {
+      "transaction_id": "8192546b",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F38).CREDIT.Total (RM)"
+    },
+    {
+      "transaction_id": "766e6e53",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(F38).BAL C/F"
+    },
+    {
+      "transaction_id": "397635db",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(uncaptured cells).#NAME?.col_D"
+    },
+    {
+      "transaction_id": "7e2c9c60",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(uncaptured cells).#NAME?.col_E"
+    },
+    {
+      "transaction_id": "6b35f84f",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(uncaptured cells).#NAME?.col_F"
+    },
+    {
+      "transaction_id": "3f76df5a",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(uncaptured cells).#NAME?.col_G"
+    },
+    {
+      "transaction_id": "963ba4fb",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(uncaptured cells).#NAME?.col_H"
+    },
+    {
+      "transaction_id": "f4436353",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(uncaptured cells).#NAME?.col_I"
+    },
+    {
+      "transaction_id": "e809f3c7",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(uncaptured cells).#NAME?.col_J"
+    },
+    {
+      "transaction_id": "3de3a492",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(uncaptured cells).#NAME?.col_K"
+    },
+    {
+      "transaction_id": "05a0131c",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "source_infile_path": "(uncaptured cells).#NAME?.col_N"
     },
     {
       "transaction_id": "7f3044cc",

@@ -2,6 +2,40 @@
   "inventory": [
     {
       "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "measure": "cash_on_hand.balance_cf",
+      "dim_coverage": {
+        "period_min": "2026-02-01",
+        "period_max": "2026-02-28",
+        "grains": [
+          "day"
+        ],
+        "n_instances": 28
+      },
+      "outlets": [
+        "PAV"
+      ],
+      "outlet_ever_null": false,
+      "count": 30
+    },
+    {
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "measure": "cash_on_hand.deposits_to_bank",
+      "dim_coverage": {
+        "period_min": "2026-02-01",
+        "period_max": "2026-02-28",
+        "grains": [
+          "day"
+        ],
+        "n_instances": 28
+      },
+      "outlets": [
+        "PAV"
+      ],
+      "outlet_ever_null": false,
+      "count": 31
+    },
+    {
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
       "measure": "cash_on_hand.receipts",
       "dim_coverage": {
         "period_min": "2026-02-01",
@@ -19,6 +53,38 @@
     },
     {
       "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+      "measure": "bank.settlements.card.master",
+      "dim_coverage": {
+        "period_min": "2026-01",
+        "period_max": "2026-02-28",
+        "grains": [
+          "day",
+          "month"
+        ],
+        "n_instances": 61
+      },
+      "outlets": [],
+      "outlet_ever_null": true,
+      "count": 63
+    },
+    {
+      "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+      "measure": "bank.settlements.ewallet.tng",
+      "dim_coverage": {
+        "period_min": "2026-01",
+        "period_max": "2026-02-28",
+        "grains": [
+          "day",
+          "month"
+        ],
+        "n_instances": 61
+      },
+      "outlets": [],
+      "outlet_ever_null": true,
+      "count": 61
+    },
+    {
+      "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
       "measure": "clearing.card.amex",
       "dim_coverage": {
         "period_min": "2025-02",
@@ -31,23 +97,22 @@
       },
       "outlets": [],
       "outlet_ever_null": true,
-      "count": 170
+      "count": 64
     },
     {
       "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
       "measure": "clearing.card.debit",
       "dim_coverage": {
         "period_min": "2025-02",
-        "period_max": "2026-03-01",
+        "period_max": "2026-02",
         "grains": [
-          "day",
           "month"
         ],
-        "n_instances": 63
+        "n_instances": 4
       },
       "outlets": [],
       "outlet_ever_null": true,
-      "count": 387
+      "count": 5
     },
     {
       "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
@@ -90,27 +155,26 @@
           "day",
           "month"
         ],
-        "n_instances": 63
+        "n_instances": 64
       },
       "outlets": [],
       "outlet_ever_null": true,
-      "count": 326
+      "count": 414
     },
     {
       "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
       "measure": "clearing.online_transfer",
       "dim_coverage": {
-        "period_min": "2026-01",
+        "period_min": "2026-01-01",
         "period_max": "2026-03-02",
         "grains": [
-          "day",
-          "month"
+          "day"
         ],
-        "n_instances": 62
+        "n_instances": 60
       },
       "outlets": [],
       "outlet_ever_null": true,
-      "count": 181
+      "count": 120
     },
     {
       "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
@@ -126,6 +190,21 @@
       "outlets": [],
       "outlet_ever_null": true,
       "count": 60
+    },
+    {
+      "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+      "measure": "sales.gross",
+      "dim_coverage": {
+        "period_min": "2026-01-01",
+        "period_max": "2026-03-02",
+        "grains": [
+          "day"
+        ],
+        "n_instances": 61
+      },
+      "outlets": [],
+      "outlet_ever_null": true,
+      "count": 609
     },
     {
       "source_file_name": "chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
@@ -465,7 +544,7 @@
         "PAV"
       ],
       "outlet_ever_null": false,
-      "count": 56
+      "count": 28
     },
     {
       "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
@@ -482,7 +561,7 @@
         "PAV"
       ],
       "outlet_ever_null": false,
-      "count": 84
+      "count": 28
     },
     {
       "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
@@ -499,7 +578,7 @@
         "PAV"
       ],
       "outlet_ever_null": false,
-      "count": 84
+      "count": 28
     }
   ],
   "catalogue_version": "1.0",

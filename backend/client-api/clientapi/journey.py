@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 
 from . import joins, recon
+from .registry import load_registry
 from .resolve import freshness_token, resolve_artifact, resolve_graphs, resolve_p1_result
 
 _memo: dict[tuple, object] = {}
@@ -74,27 +75,86 @@ def build_reverse_indexes(case_dir: Path) -> dict:
     return _cached(case_dir, "reverse_indexes", _build_reverse_indexes)
 
 
-def _find_p1_cell(case_dir: Path, source_file_name: str, source_tab: str, source_cell: str | None) -> dict | None:
-    if source_cell is None:
-        return None
+def _find_p1_row(
+    case_dir: Path,
+    source_file_name: str,
+    source_tab: str,
+    source_cell: str | None,
+    source_infile_path: str,
+) -> dict | None:
+    """Answers "what did p1 actually extract for this transaction" honestly.
+    An exact `source_cell` match wins outright. Failing that, a transaction's
+    `source_infile_path` is always `<p1 row key>.<column label>` (p2a2 §1's
+    minting convention), so a prefix match against p1's row keys finds the
+    same *row* even when this specific column was never captured as a cell —
+    letting the journey distinguish "p1 saw this row but not this column"
+    from "p1 never saw this row at all" instead of just going blank."""
     path = resolve_p1_result(case_dir, source_file_name)
     if path is None:
         return None
     doc = _load(path)
+    row_hit = None
     for sheet in doc.get("sheets", []):
         if sheet.get("sheet") != source_tab:
             continue
         for table in sheet.get("tables", []):
             for row in table.get("rows", []):
-                for label, cell in row.get("values", {}).items():
-                    if cell.get("source_cell") == source_cell:
-                        return {
-                            "label": label,
-                            "row_key": row.get("key"),
-                            "value": cell.get("value"),
-                            "value_formatted": cell.get("value_formatted"),
-                        }
-    return None
+                values = row.get("values", {})
+                if source_cell is not None:
+                    for label, cell in values.items():
+                        if cell.get("source_cell") == source_cell:
+                            return {
+                                "matched": True,
+                                "table_title": table.get("table_title"),
+                                "row_key": row.get("key"),
+                                "label": label,
+                                "value": cell.get("value"),
+                                "value_formatted": cell.get("value_formatted"),
+                                "source_cell": cell.get("source_cell"),
+                                "captured_labels": sorted(values.keys()),
+                            }
+                key = row.get("key")
+                if row_hit is None and key and source_infile_path.startswith(f"{key}."):
+                    row_hit = {
+                        "matched": False,
+                        "table_title": table.get("table_title"),
+                        "row_key": key,
+                        "label": None,
+                        "value": None,
+                        "value_formatted": None,
+                        "source_cell": None,
+                        "captured_labels": sorted(values.keys()),
+                    }
+    return row_hit
+
+
+def _build_measure_info(case_dir: Path, current: dict, pattern: dict | None) -> dict:
+    """Full measure detail for the Transaction Information panel's Measure
+    sub-component — applies "regardless of status" (client-task.md's phase
+    ⑤ note): an assigned leaf gets the case-wide registry badge + rollup
+    stats from build_measures; a flagged leaf with a §5 suggestion still
+    gets the *suggested* measure's registry badge (clearly marked
+    unaccepted) so a human doesn't have to open Pattern Detail separately
+    just to see what kind/normal_side a candidate measure carries; a leaf
+    with neither is honestly "unassigned", not omitted."""
+    measure_id = current.get("measure")
+    if measure_id:
+        row = next((m for m in joins.build_measures(case_dir)["measures"] if m["measure"] == measure_id), None)
+        if row is not None:
+            return {"status": "assigned", **row}
+        return {"status": "assigned", "measure": measure_id}
+
+    suggested = (pattern or {}).get("suggestion", {}).get("suggested_measure") if pattern else None
+    if suggested:
+        badge = load_registry(case_dir).get(suggested, {})
+        return {
+            "status": "suggested",
+            "measure": suggested,
+            "kind": badge.get("kind"),
+            "normal_side": badge.get("normal_side"),
+        }
+
+    return {"status": "unassigned", "measure": None}
 
 
 def build_journey(case_dir: Path, txn_id: str) -> dict | None:
@@ -111,8 +171,12 @@ def build_journey(case_dir: Path, txn_id: str) -> dict | None:
     if p1_path is not None:
         p1_stage = {
             "ref": str(p1_path.relative_to(case_dir)),
-            "cell": _find_p1_cell(
-                case_dir, current["source_file_name"], current["source_tab"], current.get("source_cell")
+            "row": _find_p1_row(
+                case_dir,
+                current["source_file_name"],
+                current["source_tab"],
+                current.get("source_cell"),
+                current["source_infile_path"],
             ),
         }
 
@@ -151,6 +215,7 @@ def build_journey(case_dir: Path, txn_id: str) -> dict | None:
         "transaction_id": txn_id,
         "current": current,
         "pattern": pattern,
+        "measure": _build_measure_info(case_dir, current, pattern),
         "p1": p1_stage,
         "p2a2_identity": identity,
         "p2a2_dims": dims_record,

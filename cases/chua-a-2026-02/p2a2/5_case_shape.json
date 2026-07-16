@@ -2627,9 +2627,59 @@
           },
           "BAL C/F": null
         },
+        "(F36)": {
+          "BAL B/F": null,
+          "DEBIT": {
+            "GENERAL": null,
+            "CASHIER (RM)": null,
+            "Total(RM)": null
+          },
+          "CREDIT": {
+            "BANK IN (P)": null,
+            "PETTY CASH": null,
+            "Total (RM)": null
+          },
+          "BAL C/F": null
+        },
+        "(F37)": {
+          "BAL B/F": null,
+          "DEBIT": {
+            "GENERAL": null,
+            "CASHIER (RM)": null,
+            "Total(RM)": null
+          },
+          "CREDIT": {
+            "BANK IN (P)": null,
+            "PETTY CASH": null,
+            "Total (RM)": null
+          },
+          "BAL C/F": null
+        },
+        "(F38)": {
+          "BAL B/F": null,
+          "DEBIT": {
+            "GENERAL": null,
+            "CASHIER (RM)": null,
+            "Total(RM)": null
+          },
+          "CREDIT": {
+            "BANK IN (P)": null,
+            "PETTY CASH": null,
+            "Total (RM)": null
+          },
+          "BAL C/F": null
+        },
         "(uncaptured cells)": {
-          "(I40)": {
-            "col_I": null
+          "#NAME?": {
+            "col_D": null,
+            "col_E": null,
+            "col_F": null,
+            "col_G": null,
+            "col_H": null,
+            "col_I": null,
+            "col_J": null,
+            "col_K": null,
+            "col_N": null
           },
           "(M42)": {
             "col_M": null

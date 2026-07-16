@@ -22,10 +22,10 @@
 #             rate-limit errors when running many/large sheets or patterns
 #             back-to-back. Blank or 0 = no delay.
 
-file    =
+file    = chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx
 backend = openai
 sheet   =
-process = p3
+process = p4
 client  =
 year    = 2024
 entity  = individual

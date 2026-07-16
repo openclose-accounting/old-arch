@@ -10,7 +10,39 @@
       "f77e3c82",
       "035778a8",
       "7f0c021d",
-      "1046a8d6",
+      "98b5ebcf",
+      "5f1bc6a0",
+      "c010ac53",
+      "74079442",
+      "05169e5b",
+      "9bad2104",
+      "76d77e83",
+      "af3cb477",
+      "635ecb67",
+      "477061dc",
+      "58808f81",
+      "26914621",
+      "497ff3fa",
+      "ed5a24f8",
+      "7566874f",
+      "b7221de6",
+      "ebee226a",
+      "dd499e34",
+      "1da124a8",
+      "2eb0d783",
+      "10daa276",
+      "6cca0610",
+      "f0395be0",
+      "a3e43c89",
+      "f408afc5",
+      "6acb6e9d",
+      "ae3f591a",
+      "d60af44d",
+      "adf33b30",
+      "256f66ab",
+      "d9549bcb",
+      "f72d42eb",
+      "deba4bd0",
       "d3c061ce"
     ],
     "reprompt_reason": null,
@@ -56,15 +88,175 @@
         "flag_type": null,
         "flag_description": null
       },
-      "1046a8d6": {
+      "98b5ebcf": {
+        "measure": "cash_on_hand.balance_bf",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "5f1bc6a0": {
+        "measure": "cash_on_hand.receipts",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "c010ac53": {
+        "measure": "cash_on_hand.receipts",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "74079442": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "05169e5b": {
+        "measure": "cash_on_hand.deposits_to_bank",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "9bad2104": {
+        "measure": "cash_on_hand.petty_cash_out",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "76d77e83": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "af3cb477": {
+        "measure": "cash_on_hand.balance_cf",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "635ecb67": {
+        "measure": "cash_on_hand.balance_bf",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "477061dc": {
+        "measure": "cash_on_hand.receipts",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "58808f81": {
+        "measure": "cash_on_hand.receipts",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "26914621": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "497ff3fa": {
+        "measure": "cash_on_hand.deposits_to_bank",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "ed5a24f8": {
+        "measure": "cash_on_hand.petty_cash_out",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "7566874f": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "b7221de6": {
+        "measure": "cash_on_hand.balance_cf",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "ebee226a": {
+        "measure": "cash_on_hand.balance_bf",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "dd499e34": {
+        "measure": "cash_on_hand.receipts",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "1da124a8": {
+        "measure": "cash_on_hand.receipts",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "2eb0d783": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "10daa276": {
+        "measure": "cash_on_hand.deposits_to_bank",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "6cca0610": {
+        "measure": "cash_on_hand.petty_cash_out",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "f0395be0": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "a3e43c89": {
+        "measure": "cash_on_hand.balance_cf",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "f408afc5": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "Junk label with only structural anomaly; no convincing evidence for a registry measure."
+      },
+      "6acb6e9d": {
         "measure": null,
         "flag_type": "conflict",
-        "flag_description": "Pattern is a junk/structural anomaly, but its value matches multiple distinct sales summary subtotals and grand totals (tax, inclusive/exclusive, charges, adjustments, and various payment channels) from another file for the same period. No single registry measure is uniquely defensible."
+        "flag_description": "Junk label with numeric identity to multiple plausible registry measures (Subtotal CASH, Grand Total CASH, Business Dates CASH-Cash Local Tender); cannot resolve to one."
+      },
+      "ae3f591a": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "Junk label with only structural anomaly; no convincing evidence for a registry measure."
+      },
+      "d60af44d": {
+        "measure": null,
+        "flag_type": "conflict",
+        "flag_description": "Junk label with numeric identity to multiple plausible registry measures (various tax, charges, and tender subtotals/totals); cannot resolve to one."
+      },
+      "adf33b30": {
+        "measure": null,
+        "flag_type": "conflict",
+        "flag_description": "Junk label with numeric identity to multiple plausible registry measures (Subtotal CASH, Grand Total CASH, Business Dates CASH-Cash Local Tender); cannot resolve to one."
+      },
+      "256f66ab": {
+        "measure": null,
+        "flag_type": "conflict",
+        "flag_description": "Junk label with numeric identity to multiple plausible registry measures (various tax, charges, and tender subtotals/totals); cannot resolve to one."
+      },
+      "d9549bcb": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "Junk label with only structural anomaly; no convincing evidence for a registry measure."
+      },
+      "f72d42eb": {
+        "measure": null,
+        "flag_type": "conflict",
+        "flag_description": "Junk label with numeric identity to multiple plausible registry measures (various tax, charges, and tender subtotals/totals); cannot resolve to one."
+      },
+      "deba4bd0": {
+        "measure": null,
+        "flag_type": "conflict",
+        "flag_description": "Junk label with numeric identity to multiple plausible registry measures (various tax, charges, and tender subtotals/totals); cannot resolve to one."
       },
       "d3c061ce": {
         "measure": null,
         "flag_type": "conflict",
-        "flag_description": "Pattern is a junk/structural anomaly, but its value matches multiple distinct sales summary subtotals and grand totals (tax, inclusive/exclusive, charges, adjustments, and various payment channels) from another file for the same period. No single registry measure is uniquely defensible."
+        "flag_description": "Junk label with numeric identity to multiple plausible registry measures (various tax, charges, and tender subtotals/totals); cannot resolve to one."
       }
     }
   }

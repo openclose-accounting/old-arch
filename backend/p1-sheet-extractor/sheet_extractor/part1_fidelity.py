@@ -11,13 +11,23 @@ from __future__ import annotations
 
 import datetime as _dt
 import re as _re
+import shutil as _shutil
+import subprocess as _subprocess
+import tempfile as _tempfile
+from pathlib import Path as _Path
 
 import openpyxl
 from openpyxl.utils import column_index_from_string, get_column_letter
 
+from .addr import split_addr
 from .models import Cell, CellStore
 
 _SUM_RE = _re.compile(r'^=SUM\(([A-Z]+)(\d+):([A-Z]+)(\d+)\)$', _re.I)
+_ADDR_TOKEN_RE = _re.compile(r'\b([A-Z]{1,3})(\d+)\b')
+
+# macOS cask install doesn't put `soffice` on PATH by default; Linux packages
+# (apt/yum) do. Checked in this order after PATH itself comes up empty.
+_SOFFICE_FALLBACKS = ("/Applications/LibreOffice.app/Contents/MacOS/soffice",)
 
 
 def _cell_type(value) -> str:
@@ -94,6 +104,7 @@ def read_sheet(path: str, sheet: str) -> CellStore:
                 is_text_number=(ctype == "text" and _text_number(value) is not None),
             )
     _eval_sum_formulas(store)
+    _eval_via_recalc(store, path)
     return store
 
 
@@ -123,6 +134,96 @@ def _eval_sum_formulas(store: CellStore) -> None:
         cell.value = rounded2 if abs(rounded2 - total) < 1e-9 else round(total, 10)
         cell.type = "number"
         cell.value_formatted = _format_value(cell.value, cell.number_format)
+
+
+def _find_soffice() -> str | None:
+    found = _shutil.which("soffice") or _shutil.which("libreoffice")
+    if found:
+        return found
+    return next((c for c in _SOFFICE_FALLBACKS if _Path(c).exists()), None)
+
+
+def _recalc_workbook(path: str):
+    """Best-effort: recalculate `path` through a real spreadsheet engine
+    (LibreOffice headless) and return the result as an openpyxl Workbook read
+    data_only=True. Returns None if LibreOffice isn't installed, times out, or
+    fails for any reason — never raises. Used only as a VALUES source (see
+    `_apply_recalced_values`): the original file Part 1 reads from is never
+    touched or replaced, so a LibreOffice round-trip quirk in formatting/merges/
+    fonts can never leak into fidelity elsewhere. See ADR Topic 14.2."""
+    soffice = _find_soffice()
+    if soffice is None:
+        return None
+    with _tempfile.TemporaryDirectory(prefix="p1_recalc_out_") as out_dir, \
+         _tempfile.TemporaryDirectory(prefix="p1_recalc_profile_") as profile_dir:
+        try:
+            _subprocess.run(
+                [soffice, "--headless", "--convert-to", "xlsx", "--outdir", out_dir,
+                 path, f"-env:UserInstallation=file://{profile_dir}"],
+                timeout=60, capture_output=True, check=True,
+            )
+            return openpyxl.load_workbook(
+                _Path(out_dir) / f"{_Path(path).stem}.xlsx", data_only=True)
+        except Exception:
+            return None
+
+
+def _carries_forward_unresolved_seed(cell: Cell, store: CellStore) -> bool:
+    """True if `cell`'s formula is a running-balance carry-forward (references its
+    OWN column, one row up — e.g. `L8 = "=L7+F8-J8"`) whose seed is unresolved: the
+    referenced cell is either entirely absent from the store or still null itself.
+
+    Only this narrow same-column/previous-row shape is checked — a SUBTOTAL range
+    or cross-column diff referencing a blank cell is left alone and trusted, since
+    a genuinely empty DATA column (e.g. an unused "GENERAL" debit column) legitimately
+    sums to 0 and isn't a fabricated number. A running balance is different: LibreOffice
+    (like Excel) silently treats a blank opening-balance seed as 0 and computes a
+    confident-looking chain from it, which is exactly the wrong-value-over-null risk
+    ADR Topic 14 rejects. Cells are patched in row order (`iter_rows()` insertion
+    order), so if row N's seed is unresolved and left null, row N+1's same check
+    against row N also comes back unresolved — the gap propagates down the whole
+    column for free, no dependency graph needed."""
+    own_col, own_row = split_addr(cell.address)
+    for m in _ADDR_TOKEN_RE.finditer(cell.formula):
+        col, row = m.group(1), int(m.group(2))
+        if col == own_col and row == own_row - 1:
+            seed = store.cells.get(f"{col}{row}")
+            return seed is None or seed.value is None
+    return False
+
+
+def _apply_recalced_values(store: CellStore, ws) -> None:
+    """Patch every still-null formula cell in `store` (SUBTOTAL, direct cell refs,
+    running-balance chains — anything `_eval_sum_formulas` doesn't cover) from `ws`,
+    a worksheet already read data_only=True from a recalculated copy of the file.
+    Only `value`/`type`/`value_formatted` are borrowed; `number_format`, `formula`,
+    `merged_span` and everything else stay sourced from the original untouched
+    file. Split out from `_eval_via_recalc` so this patching logic is testable
+    without shelling out to LibreOffice."""
+    for cell in store.cells.values():
+        if cell.value is not None or not cell.formula:
+            continue
+        if _carries_forward_unresolved_seed(cell, store):
+            continue
+        recalced = ws[cell.address].value
+        if recalced is None:
+            continue
+        cell.value = recalced
+        cell.type = _cell_type(recalced)
+        cell.value_formatted = _format_value(recalced, cell.number_format)
+
+
+def _eval_via_recalc(store: CellStore, path: str) -> None:
+    """Post-pass: fill any formula cell still null after `_eval_sum_formulas` by
+    borrowing the cached value a LibreOffice recalculation produces for it. A
+    no-op (no LibreOffice invocation at all) when nothing is left to fill, or
+    when LibreOffice isn't available."""
+    if not any(c.value is None and c.formula for c in store.cells.values()):
+        return
+    wb = _recalc_workbook(path)
+    if wb is None or store.sheet not in wb.sheetnames:
+        return
+    _apply_recalced_values(store, wb[store.sheet])
 
 
 def read_workbook(path: str) -> dict[str, CellStore]:

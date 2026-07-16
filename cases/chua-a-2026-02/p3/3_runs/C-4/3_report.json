@@ -2,38 +2,27 @@
   "agent_id": "C-4",
   "status": "complete",
   "assigned": 103,
-  "turns": 1,
+  "turns": 2,
   "flagged": [
-    "f98bfc93",
-    "05af5b31",
     "0a53d823",
     "11536877",
     "25740124",
-    "2f39c29b",
-    "2ed194db",
-    "38b92a62",
-    "19af92d0",
-    "6ea301e2",
-    "28d75794",
     "16955bd1",
     "94b49d13",
     "0a5ccfac",
-    "861a37df",
-    "94949c1e",
-    "6875b6fb",
-    "ee64044e",
-    "c20a5b71",
-    "cc8629fc",
-    "adf707b7"
+    "861a37df"
   ],
   "measures_used": [
+    "bank.settlements.card.master",
+    "bank.settlements.ewallet.tng",
     "clearing.card.amex",
     "clearing.card.debit",
     "clearing.cash",
     "clearing.ewallet.grab",
     "clearing.ewallet.tng",
     "clearing.online_transfer",
-    "clearing.voucher"
+    "clearing.voucher",
+    "sales.gross"
   ],
   "unresolved": []
 }

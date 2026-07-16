@@ -3,10 +3,13 @@
     "x-001": {
       "resolution": null,
       "flag_type": "requires_more_information",
-      "flag_description": "no lhs counterpart at all for tie T-CAS-004 at {'period': '2026-02-01', 'outlet': 'PAV'}",
-      "client_question": "We could not find a matching figure on the lhs side of tie T-CAS-004 for {'period': '2026-02-01', 'outlet': 'PAV'}. Was this period's source data captured?",
+      "flag_description": "The AMEX settlement amount (1478.60) appears in the bank reconciliation file for February 2026, but there is no corresponding POS-side measure for the full month in the tie. However, the same amount appears as a subtotal and grand total for AMEX in the Sales Summary and as a clearing entry in the Sales Payment Analysis, all for outlet PAV. It is unclear why the tie did not match these, possibly due to period or dimension misalignment.",
+      "client_question": "Can you confirm whether the AMEX settlement amount of 1478.60 for February 2026 in the bank reconciliation should be matched to the AMEX totals in the Sales Summary or Sales Payment Analysis for PAV, or is there a reason this settlement is not represented on the POS side for the full month?",
       "evidence": [
-        "get_tie_results(T-CAS-004)"
+        "get_fact(3a9c1c17)",
+        "get_tie_results(tie15)",
+        "find_amount(1478.60, tolerance=0.01)",
+        "drill(3a9c1c17)"
       ]
     }
   }

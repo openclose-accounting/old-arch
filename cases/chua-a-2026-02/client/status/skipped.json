@@ -620,6 +620,56 @@
     "has_suggestion": false
   },
   {
+    "pattern_id": "e30fc906",
+    "template": "Printed On: 30/3/2026 2:08 PM.{period}",
+    "source_file_name": "chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-2",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "c11e09a7",
+    "template": "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.{period}",
+    "source_file_name": "chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-2",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "375f903c",
+    "template": "(A6).{period}",
+    "source_file_name": "chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-2",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "91e73efe",
+    "template": "{period}.1/2/2026",
+    "source_file_name": "chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 27,
+    "hinted": false,
+    "decided_by": "agent:C-2",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "4e0fc9fc",
+    "template": "Business Dates.{period}",
+    "source_file_name": "chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+    "source_tab": "Sheet1",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-2",
+    "has_suggestion": false
+  },
+  {
     "pattern_id": "93a8dda3",
     "template": "{period}.DEBIT.Total(RM)",
     "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
@@ -635,6 +685,66 @@
     "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
     "source_tab": "CASH COLLECTION",
     "leaf_count": 28,
+    "hinted": false,
+    "decided_by": "agent:C-3",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "74079442",
+    "template": "(F36).DEBIT.Total(RM)",
+    "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+    "source_tab": "CASH COLLECTION",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-3",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "76d77e83",
+    "template": "(F36).CREDIT.Total (RM)",
+    "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+    "source_tab": "CASH COLLECTION",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-3",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "26914621",
+    "template": "(F37).DEBIT.Total(RM)",
+    "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+    "source_tab": "CASH COLLECTION",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-3",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "7566874f",
+    "template": "(F37).CREDIT.Total (RM)",
+    "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+    "source_tab": "CASH COLLECTION",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-3",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "2eb0d783",
+    "template": "(F38).DEBIT.Total(RM)",
+    "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+    "source_tab": "CASH COLLECTION",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-3",
+    "has_suggestion": false
+  },
+  {
+    "pattern_id": "f0395be0",
+    "template": "(F38).CREDIT.Total (RM)",
+    "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+    "source_tab": "CASH COLLECTION",
+    "leaf_count": 1,
     "hinted": false,
     "decided_by": "agent:C-3",
     "has_suggestion": false

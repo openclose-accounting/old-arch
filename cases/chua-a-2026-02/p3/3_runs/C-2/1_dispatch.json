@@ -1886,6 +1886,61 @@
           "basis": "numeric_identity",
           "related_pattern_id": "d4758a95",
           "evidence": "member value equals the this period sum of the Grand Total WECHATPAY column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "74079442",
+          "evidence": "member value equals the this period sum of the (F36) DEBIT Total(RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "05169e5b",
+          "evidence": "member value equals the this period sum of the (F36) CREDIT BANK IN (P) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "76d77e83",
+          "evidence": "member value equals the this period sum of the (F36) CREDIT Total (RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "af3cb477",
+          "evidence": "member value equals the this period sum of the (F36) BAL C/F column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "26914621",
+          "evidence": "member value equals the this period sum of the (F37) DEBIT Total(RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "497ff3fa",
+          "evidence": "member value equals the this period sum of the (F37) CREDIT BANK IN (P) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "7566874f",
+          "evidence": "member value equals the this period sum of the (F37) CREDIT Total (RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "b7221de6",
+          "evidence": "member value equals the this period sum of the (F37) BAL C/F column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "2eb0d783",
+          "evidence": "member value equals the this period sum of the (F38) DEBIT Total(RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "10daa276",
+          "evidence": "member value equals the this period sum of the (F38) CREDIT BANK IN (P) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "f0395be0",
+          "evidence": "member value equals the this period sum of the (F38) CREDIT Total (RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
         }
       ],
       "confidence": "medium"
@@ -2046,6 +2101,61 @@
           "basis": "numeric_identity",
           "related_pattern_id": "d4758a95",
           "evidence": "member value equals the this period sum of the Grand Total WECHATPAY column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "74079442",
+          "evidence": "member value equals the this period sum of the (F36) DEBIT Total(RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "05169e5b",
+          "evidence": "member value equals the this period sum of the (F36) CREDIT BANK IN (P) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "76d77e83",
+          "evidence": "member value equals the this period sum of the (F36) CREDIT Total (RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "af3cb477",
+          "evidence": "member value equals the this period sum of the (F36) BAL C/F column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "26914621",
+          "evidence": "member value equals the this period sum of the (F37) DEBIT Total(RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "497ff3fa",
+          "evidence": "member value equals the this period sum of the (F37) CREDIT BANK IN (P) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "7566874f",
+          "evidence": "member value equals the this period sum of the (F37) CREDIT Total (RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "b7221de6",
+          "evidence": "member value equals the this period sum of the (F37) BAL C/F column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "2eb0d783",
+          "evidence": "member value equals the this period sum of the (F38) DEBIT Total(RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "10daa276",
+          "evidence": "member value equals the this period sum of the (F38) CREDIT BANK IN (P) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "f0395be0",
+          "evidence": "member value equals the this period sum of the (F38) CREDIT Total (RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
         }
       ],
       "confidence": "medium"

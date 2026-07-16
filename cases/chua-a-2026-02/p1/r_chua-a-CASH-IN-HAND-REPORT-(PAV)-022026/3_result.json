@@ -1,20 +1,20 @@
 {
   "file": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
   "path": "/Users/shannon.chu/Code/tax/input/chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
-  "backend": "snapshot-openai",
-  "created_at": "2026-07-05T23:54:12",
+  "backend": "openai",
+  "created_at": "2026-07-13T23:28:20",
   "phase": "3_result",
   "log": [
-    "[23:54:06] (+  0.0s) [start] chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx  (backend=snapshot-openai)",
-    "[23:54:06] (+  0.0s) [Part 1] fidelity read (dual-pass openpyxl)\u2026",
-    "[23:54:06] (+  0.0s) [Part 1] read 1 sheet(s): CASH COLLECTION",
-    "[23:54:06] (+  0.0s) [Part 2] CASH COLLECTION: full-sheet snapshot (211 cells) via 'openai' \u2014 EXPERIMENTAL, see part2_snapshot.py",
-    "[23:54:06] (+  0.0s) [Part 2] CASH COLLECTION: relationship schema via snapshot backend (model='openai')\u2026",
-    "[23:54:12] (+  6.2s) [Part 2] CASH COLLECTION: mapped 1 table(s)",
-    "[23:54:12] (+  6.2s) [Part 3] CASH COLLECTION: executing schema (copy + verify)\u2026",
-    "[23:54:12] (+  6.2s) [Part 3] CASH COLLECTION: done \u2014 30 row(s), 2 warning(s)",
-    "[23:54:12] (+  6.2s) [Part 4] projecting clean output\u2026",
-    "[23:54:12] (+  6.2s) [done] saved tests/output_snapshot/r_chua-a-CASH-IN-HAND-REPORT-(PAV)-022026/ (phase files + llm i/o)"
+    "[23:28:11] (+  0.0s) [start] chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx  (backend=openai)",
+    "[23:28:11] (+  0.0s) [Part 1] fidelity read (dual-pass openpyxl)\u2026",
+    "[23:28:13] (+  2.7s) [Part 1] read 1 sheet(s): CASH COLLECTION",
+    "[23:28:13] (+  2.7s) [Part 2] CASH COLLECTION: full-sheet snapshot (211 cells)",
+    "[23:28:13] (+  2.7s) [Part 2] CASH COLLECTION: relationship schema via 'openai' backend\u2026",
+    "[23:28:20] (+  8.9s) [Part 2] CASH COLLECTION: mapped 1 table(s)",
+    "[23:28:20] (+  8.9s) [Part 3] CASH COLLECTION: executing schema (copy + verify)\u2026",
+    "[23:28:20] (+  8.9s) [Part 3] CASH COLLECTION: done \u2014 33 row(s), 6 warning(s)",
+    "[23:28:20] (+  8.9s) [Part 4] projecting clean output\u2026",
+    "[23:28:20] (+  8.9s) [done] saved cases/chua-a-2026-02/p1/r_chua-a-CASH-IN-HAND-REPORT-(PAV)-022026/ (phase files + llm i/o)"
   ],
   "sheets": [
     {
@@ -32,6 +32,26 @@
                   "value": 280.2,
                   "value_formatted": "280.20",
                   "source_cell": "E8"
+                },
+                "DEBIT > Total(RM)": {
+                  "value": 280.2,
+                  "value_formatted": "280.20",
+                  "source_cell": "F8"
+                },
+                "CREDIT > BANK IN (P)": {
+                  "value": 280.2,
+                  "value_formatted": "280.20",
+                  "source_cell": "H8"
+                },
+                "CREDIT > Total (RM)": {
+                  "value": 280.2,
+                  "value_formatted": "280.20",
+                  "source_cell": "J8"
+                },
+                "BAL C/F": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "L8"
                 }
               },
               "source": {
@@ -46,6 +66,26 @@
                   "value": 151.4,
                   "value_formatted": "151.40",
                   "source_cell": "E9"
+                },
+                "DEBIT > Total(RM)": {
+                  "value": 151.4,
+                  "value_formatted": "151.40",
+                  "source_cell": "F9"
+                },
+                "CREDIT > BANK IN (P)": {
+                  "value": 151.4,
+                  "value_formatted": "151.40",
+                  "source_cell": "H9"
+                },
+                "CREDIT > Total (RM)": {
+                  "value": 151.4,
+                  "value_formatted": "151.40",
+                  "source_cell": "J9"
+                },
+                "BAL C/F": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "L9"
                 }
               },
               "source": {
@@ -60,6 +100,26 @@
                   "value": 83.5,
                   "value_formatted": "83.50",
                   "source_cell": "E10"
+                },
+                "DEBIT > Total(RM)": {
+                  "value": 83.5,
+                  "value_formatted": "83.50",
+                  "source_cell": "F10"
+                },
+                "CREDIT > BANK IN (P)": {
+                  "value": 83.5,
+                  "value_formatted": "83.50",
+                  "source_cell": "H10"
+                },
+                "CREDIT > Total (RM)": {
+                  "value": 83.5,
+                  "value_formatted": "83.50",
+                  "source_cell": "J10"
+                },
+                "BAL C/F": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "L10"
                 }
               },
               "source": {
@@ -74,6 +134,26 @@
                   "value": 134.2,
                   "value_formatted": "134.20",
                   "source_cell": "E11"
+                },
+                "DEBIT > Total(RM)": {
+                  "value": 134.2,
+                  "value_formatted": "134.20",
+                  "source_cell": "F11"
+                },
+                "CREDIT > BANK IN (P)": {
+                  "value": 134.2,
+                  "value_formatted": "134.20",
+                  "source_cell": "H11"
+                },
+                "CREDIT > Total (RM)": {
+                  "value": 134.2,
+                  "value_formatted": "134.20",
+                  "source_cell": "J11"
+                },
+                "BAL C/F": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "L11"
                 }
               },
               "source": {
@@ -88,6 +168,26 @@
                   "value": 313,
                   "value_formatted": "313.00",
                   "source_cell": "E12"
+                },
+                "DEBIT > Total(RM)": {
+                  "value": 313,
+                  "value_formatted": "313.00",
+                  "source_cell": "F12"
+                },
+                "CREDIT > BANK IN (P)": {
+                  "value": 313,
+                  "value_formatted": "313.00",
+                  "source_cell": "H12"
+                },
+                "CREDIT > Total (RM)": {
+                  "value": 313,
+                  "value_formatted": "313.00",
+                  "source_cell": "J12"
+                },
+                "BAL C/F": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "L12"
                 }
               },
               "source": {
@@ -102,6 +202,26 @@
                   "value": 100.1,
                   "value_formatted": "100.10",
                   "source_cell": "E13"
+                },
+                "DEBIT > Total(RM)": {
+                  "value": 100.1,
+                  "value_formatted": "100.10",
+                  "source_cell": "F13"
+                },
+                "CREDIT > BANK IN (P)": {
+                  "value": 100.1,
+                  "value_formatted": "100.10",
+                  "source_cell": "H13"
+                },
+                "CREDIT > Total (RM)": {
+                  "value": 100.1,
+                  "value_formatted": "100.10",
+                  "source_cell": "J13"
+                },
+                "BAL C/F": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "L13"
                 }
               },
               "source": {
@@ -116,6 +236,26 @@
                   "value": 598.25,
                   "value_formatted": "598.25",
                   "source_cell": "E14"
+                },
+                "DEBIT > Total(RM)": {
+                  "value": 598.25,
+                  "value_formatted": "598.25",
+                  "source_cell": "F14"
+                },
+                "CREDIT > BANK IN (P)": {
+                  "value": 598.25,
+                  "value_formatted": "598.25",
+                  "source_cell": "H14"
+                },
+                "CREDIT > Total (RM)": {
+                  "value": 598.25,
+                  "value_formatted": "598.25",
+                  "source_cell": "J14"
+                },
+                "BAL C/F": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "L14"
                 }
               },
               "source": {
@@ -130,6 +270,26 @@
                   "value": 221.1,
                   "value_formatted": "221.10",
                   "source_cell": "E15"
+                },
+                "DEBIT > Total(RM)": {
+                  "value": 221.1,
+                  "value_formatted": "221.10",
+                  "source_cell": "F15"
+                },
+                "CREDIT > BANK IN (P)": {
+                  "value": 221.1,
+                  "value_formatted": "221.10",
+                  "source_cell": "H15"
+                },
+                "CREDIT > Total (RM)": {
+                  "value": 221.1,
+                  "value_formatted": "221.10",
+                  "source_cell": "J15"
+                },
+                "BAL C/F": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "L15"
                 }
               },
               "source": {
@@ -144,6 +304,26 @@
                   "value": 16,
                   "value_formatted": "16.00",
                   "source_cell": "E16"
+                },
+                "DEBIT > Total(RM)": {
+                  "value": 16,
+                  "value_formatted": "16.00",
+                  "source_cell": "F16"
+                },
+                "CREDIT > BANK IN (P)": {
+                  "value": 16,
+                  "value_formatted": "16.00",
+                  "source_cell": "H16"
+                },
+                "CREDIT > Total (RM)": {
+                  "value": 16,
+                  "value_formatted": "16.00",
+                  "source_cell": "J16"
+                },
+                "BAL C/F": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "L16"
                 }
               },
               "source": {
@@ -158,6 +338,26 @@
                   "value": 87.6,
                   "value_formatted": "87.60",
                   "source_cell": "E17"
+                },
+                "DEBIT > Total(RM)": {
+                  "value": 87.6,
+                  "value_formatted": "87.60",
+                  "source_cell": "F17"
+                },
+                "CREDIT > BANK IN (P)": {
+                  "value": 87.6,
+                  "value_formatted": "87.60",
+                  "source_cell": "H17"
+                },
+                "CREDIT > Total (RM)": {
+                  "value": 87.6,
+                  "value_formatted": "87.60",
+                  "source_cell": "J17"
+                },
+                "BAL C/F": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "L17"
                 }
               },
               "source": {
@@ -172,6 +372,26 @@
                   "value": 413,
                   "value_formatted": "413.00",
                   "source_cell": "E18"
+                },
+                "DEBIT > Total(RM)": {
+                  "value": 413,
+                  "value_formatted": "413.00",
+                  "source_cell": "F18"
+                },
+                "CREDIT > BANK IN (P)": {
+                  "value": 413,
+                  "value_formatted": "413.00",
+                  "source_cell": "H18"
+                },
+                "CREDIT > Total (RM)": {
+                  "value": 413,
+                  "value_formatted": "413.00",
+                  "source_cell": "J18"
+                },
+                "BAL C/F": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "L18"
                 }
               },
               "source": {
@@ -186,6 +406,26 @@
                   "value": 0,
                   "value_formatted": "0.00",
                   "source_cell": "E19"
+                },
+                "DEBIT > Total(RM)": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "F19"
+                },
+                "CREDIT > BANK IN (P)": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "H19"
+                },
+                "CREDIT > Total (RM)": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "J19"
+                },
+                "BAL C/F": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "L19"
                 }
               },
               "source": {
@@ -200,6 +440,26 @@
                   "value": 65.8,
                   "value_formatted": "65.80",
                   "source_cell": "E20"
+                },
+                "DEBIT > Total(RM)": {
+                  "value": 65.8,
+                  "value_formatted": "65.80",
+                  "source_cell": "F20"
+                },
+                "CREDIT > BANK IN (P)": {
+                  "value": 65.8,
+                  "value_formatted": "65.80",
+                  "source_cell": "H20"
+                },
+                "CREDIT > Total (RM)": {
+                  "value": 65.8,
+                  "value_formatted": "65.80",
+                  "source_cell": "J20"
+                },
+                "BAL C/F": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "L20"
                 }
               },
               "source": {
@@ -214,6 +474,26 @@
                   "value": 375.9,
                   "value_formatted": "375.90",
                   "source_cell": "E21"
+                },
+                "DEBIT > Total(RM)": {
+                  "value": 375.9,
+                  "value_formatted": "375.90",
+                  "source_cell": "F21"
+                },
+                "CREDIT > BANK IN (P)": {
+                  "value": 375.9,
+                  "value_formatted": "375.90",
+                  "source_cell": "H21"
+                },
+                "CREDIT > Total (RM)": {
+                  "value": 375.9,
+                  "value_formatted": "375.90",
+                  "source_cell": "J21"
+                },
+                "BAL C/F": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "L21"
                 }
               },
               "source": {
@@ -228,6 +508,26 @@
                   "value": 614.3,
                   "value_formatted": "614.30",
                   "source_cell": "E22"
+                },
+                "DEBIT > Total(RM)": {
+                  "value": 614.3,
+                  "value_formatted": "614.30",
+                  "source_cell": "F22"
+                },
+                "CREDIT > BANK IN (P)": {
+                  "value": 614.3,
+                  "value_formatted": "614.30",
+                  "source_cell": "H22"
+                },
+                "CREDIT > Total (RM)": {
+                  "value": 614.3,
+                  "value_formatted": "614.30",
+                  "source_cell": "J22"
+                },
+                "BAL C/F": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "L22"
                 }
               },
               "source": {
@@ -242,6 +542,26 @@
                   "value": 289.3,
                   "value_formatted": "289.30",
                   "source_cell": "E23"
+                },
+                "DEBIT > Total(RM)": {
+                  "value": 289.3,
+                  "value_formatted": "289.30",
+                  "source_cell": "F23"
+                },
+                "CREDIT > BANK IN (P)": {
+                  "value": 289.3,
+                  "value_formatted": "289.30",
+                  "source_cell": "H23"
+                },
+                "CREDIT > Total (RM)": {
+                  "value": 289.3,
+                  "value_formatted": "289.30",
+                  "source_cell": "J23"
+                },
+                "BAL C/F": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "L23"
                 }
               },
               "source": {
@@ -256,6 +576,26 @@
                   "value": 487.4,
                   "value_formatted": "487.40",
                   "source_cell": "E24"
+                },
+                "DEBIT > Total(RM)": {
+                  "value": 487.4,
+                  "value_formatted": "487.40",
+                  "source_cell": "F24"
+                },
+                "CREDIT > BANK IN (P)": {
+                  "value": 487.4,
+                  "value_formatted": "487.40",
+                  "source_cell": "H24"
+                },
+                "CREDIT > Total (RM)": {
+                  "value": 487.4,
+                  "value_formatted": "487.40",
+                  "source_cell": "J24"
+                },
+                "BAL C/F": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "L24"
                 }
               },
               "source": {
@@ -270,6 +610,26 @@
                   "value": 190.3,
                   "value_formatted": "190.30",
                   "source_cell": "E25"
+                },
+                "DEBIT > Total(RM)": {
+                  "value": 190.3,
+                  "value_formatted": "190.30",
+                  "source_cell": "F25"
+                },
+                "CREDIT > BANK IN (P)": {
+                  "value": 190.3,
+                  "value_formatted": "190.30",
+                  "source_cell": "H25"
+                },
+                "CREDIT > Total (RM)": {
+                  "value": 190.3,
+                  "value_formatted": "190.30",
+                  "source_cell": "J25"
+                },
+                "BAL C/F": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "L25"
                 }
               },
               "source": {
@@ -284,6 +644,26 @@
                   "value": 710.7,
                   "value_formatted": "710.70",
                   "source_cell": "E26"
+                },
+                "DEBIT > Total(RM)": {
+                  "value": 710.7,
+                  "value_formatted": "710.70",
+                  "source_cell": "F26"
+                },
+                "CREDIT > BANK IN (P)": {
+                  "value": 710.7,
+                  "value_formatted": "710.70",
+                  "source_cell": "H26"
+                },
+                "CREDIT > Total (RM)": {
+                  "value": 710.7,
+                  "value_formatted": "710.70",
+                  "source_cell": "J26"
+                },
+                "BAL C/F": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "L26"
                 }
               },
               "source": {
@@ -298,6 +678,26 @@
                   "value": 38,
                   "value_formatted": "38.00",
                   "source_cell": "E27"
+                },
+                "DEBIT > Total(RM)": {
+                  "value": 38,
+                  "value_formatted": "38.00",
+                  "source_cell": "F27"
+                },
+                "CREDIT > BANK IN (P)": {
+                  "value": 38,
+                  "value_formatted": "38.00",
+                  "source_cell": "H27"
+                },
+                "CREDIT > Total (RM)": {
+                  "value": 38,
+                  "value_formatted": "38.00",
+                  "source_cell": "J27"
+                },
+                "BAL C/F": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "L27"
                 }
               },
               "source": {
@@ -312,6 +712,26 @@
                   "value": 1234.2,
                   "value_formatted": "1,234.20",
                   "source_cell": "E28"
+                },
+                "DEBIT > Total(RM)": {
+                  "value": 1234.2,
+                  "value_formatted": "1,234.20",
+                  "source_cell": "F28"
+                },
+                "CREDIT > BANK IN (P)": {
+                  "value": 1234.2,
+                  "value_formatted": "1,234.20",
+                  "source_cell": "H28"
+                },
+                "CREDIT > Total (RM)": {
+                  "value": 1234.2,
+                  "value_formatted": "1,234.20",
+                  "source_cell": "J28"
+                },
+                "BAL C/F": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "L28"
                 }
               },
               "source": {
@@ -326,6 +746,26 @@
                   "value": 248.6,
                   "value_formatted": "248.60",
                   "source_cell": "E29"
+                },
+                "DEBIT > Total(RM)": {
+                  "value": 248.6,
+                  "value_formatted": "248.60",
+                  "source_cell": "F29"
+                },
+                "CREDIT > BANK IN (P)": {
+                  "value": 248.6,
+                  "value_formatted": "248.60",
+                  "source_cell": "H29"
+                },
+                "CREDIT > Total (RM)": {
+                  "value": 248.6,
+                  "value_formatted": "248.60",
+                  "source_cell": "J29"
+                },
+                "BAL C/F": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "L29"
                 }
               },
               "source": {
@@ -340,6 +780,26 @@
                   "value": 176.6,
                   "value_formatted": "176.60",
                   "source_cell": "E30"
+                },
+                "DEBIT > Total(RM)": {
+                  "value": 176.6,
+                  "value_formatted": "176.60",
+                  "source_cell": "F30"
+                },
+                "CREDIT > BANK IN (P)": {
+                  "value": 176.6,
+                  "value_formatted": "176.60",
+                  "source_cell": "H30"
+                },
+                "CREDIT > Total (RM)": {
+                  "value": 176.6,
+                  "value_formatted": "176.60",
+                  "source_cell": "J30"
+                },
+                "BAL C/F": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "L30"
                 }
               },
               "source": {
@@ -354,6 +814,26 @@
                   "value": 497.9,
                   "value_formatted": "497.90",
                   "source_cell": "E31"
+                },
+                "DEBIT > Total(RM)": {
+                  "value": 497.9,
+                  "value_formatted": "497.90",
+                  "source_cell": "F31"
+                },
+                "CREDIT > BANK IN (P)": {
+                  "value": 497.9,
+                  "value_formatted": "497.90",
+                  "source_cell": "H31"
+                },
+                "CREDIT > Total (RM)": {
+                  "value": 497.9,
+                  "value_formatted": "497.90",
+                  "source_cell": "J31"
+                },
+                "BAL C/F": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "L31"
                 }
               },
               "source": {
@@ -368,6 +848,26 @@
                   "value": 588.8,
                   "value_formatted": "588.80",
                   "source_cell": "E32"
+                },
+                "DEBIT > Total(RM)": {
+                  "value": 588.8,
+                  "value_formatted": "588.80",
+                  "source_cell": "F32"
+                },
+                "CREDIT > BANK IN (P)": {
+                  "value": 588.8,
+                  "value_formatted": "588.80",
+                  "source_cell": "H32"
+                },
+                "CREDIT > Total (RM)": {
+                  "value": 588.8,
+                  "value_formatted": "588.80",
+                  "source_cell": "J32"
+                },
+                "BAL C/F": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "L32"
                 }
               },
               "source": {
@@ -382,6 +882,26 @@
                   "value": 344.8,
                   "value_formatted": "344.80",
                   "source_cell": "E33"
+                },
+                "DEBIT > Total(RM)": {
+                  "value": 344.8,
+                  "value_formatted": "344.80",
+                  "source_cell": "F33"
+                },
+                "CREDIT > BANK IN (P)": {
+                  "value": 344.8,
+                  "value_formatted": "344.80",
+                  "source_cell": "H33"
+                },
+                "CREDIT > Total (RM)": {
+                  "value": 344.8,
+                  "value_formatted": "344.80",
+                  "source_cell": "J33"
+                },
+                "BAL C/F": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "L33"
                 }
               },
               "source": {
@@ -396,6 +916,26 @@
                   "value": 109.7,
                   "value_formatted": "109.70",
                   "source_cell": "E34"
+                },
+                "DEBIT > Total(RM)": {
+                  "value": 109.7,
+                  "value_formatted": "109.70",
+                  "source_cell": "F34"
+                },
+                "CREDIT > BANK IN (P)": {
+                  "value": 109.7,
+                  "value_formatted": "109.70",
+                  "source_cell": "H34"
+                },
+                "CREDIT > Total (RM)": {
+                  "value": 109.7,
+                  "value_formatted": "109.70",
+                  "source_cell": "J34"
+                },
+                "BAL C/F": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "L34"
                 }
               },
               "source": {
@@ -410,11 +950,113 @@
                   "value": 266.8,
                   "value_formatted": "266.80",
                   "source_cell": "E35"
+                },
+                "DEBIT > Total(RM)": {
+                  "value": 266.8,
+                  "value_formatted": "266.80",
+                  "source_cell": "F35"
+                },
+                "CREDIT > BANK IN (P)": {
+                  "value": 266.8,
+                  "value_formatted": "266.80",
+                  "source_cell": "H35"
+                },
+                "CREDIT > Total (RM)": {
+                  "value": 266.8,
+                  "value_formatted": "266.80",
+                  "source_cell": "J35"
+                },
+                "BAL C/F": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "L35"
                 }
               },
               "source": {
                 "sheet": "CASH COLLECTION",
                 "ind_var_cell": "A35"
+              }
+            },
+            {
+              "key": null,
+              "values": {
+                "DEBIT > Total(RM)": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "F36"
+                },
+                "CREDIT > BANK IN (P)": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "H36"
+                },
+                "CREDIT > Total (RM)": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "J36"
+                },
+                "BAL C/F": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "L36"
+                }
+              },
+              "source": {
+                "sheet": "CASH COLLECTION",
+                "ind_var_cell": "F36"
+              }
+            },
+            {
+              "key": null,
+              "values": {
+                "DEBIT > Total(RM)": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "F37"
+                },
+                "CREDIT > BANK IN (P)": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "H37"
+                },
+                "CREDIT > Total (RM)": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "J37"
+                },
+                "BAL C/F": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "L37"
+                }
+              },
+              "source": {
+                "sheet": "CASH COLLECTION",
+                "ind_var_cell": "F37"
+              }
+            },
+            {
+              "key": null,
+              "values": {
+                "DEBIT > Total(RM)": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "F38"
+                },
+                "CREDIT > BANK IN (P)": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "H38"
+                },
+                "CREDIT > Total (RM)": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "J38"
+                }
+              },
+              "source": {
+                "sheet": "CASH COLLECTION",
+                "ind_var_cell": "F38"
               }
             }
           ],
@@ -423,7 +1065,11 @@
             "title_cell": null
           },
           "warnings": [
-            "row-completion: recovered 26 data row(s) not listed by the schema but carrying values in the table's own columns (A9, A10, A11, A12, A13, A14, A15, A16\u2026)"
+            "row-completion: recovered 29 data row(s) not listed by the schema but carrying values in the table's own columns (A9, A10, A11, A12, A13, A14, A15, A16\u2026)",
+            "missing value cell E36 for key A36",
+            "missing value cell E37 for key A37",
+            "missing value cell E38 for key A38",
+            "missing value cell L38 for key A38"
           ],
           "de_var_order": [
             "BAL B/F",
@@ -441,17 +1087,57 @@
           "ind_var_label": null,
           "rows": [
             {
-              "key": null,
+              "key": "#NAME?",
               "values": {
+                "col_D": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "D40"
+                },
+                "col_E": {
+                  "value": 8637.45,
+                  "value_formatted": "8,637.45",
+                  "source_cell": "E40"
+                },
+                "col_F": {
+                  "value": 8357.25,
+                  "value_formatted": "8,357.25",
+                  "source_cell": "F40"
+                },
+                "col_G": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "G40"
+                },
+                "col_H": {
+                  "value": 8637.45,
+                  "value_formatted": "8,637.45",
+                  "source_cell": "H40"
+                },
                 "col_I": {
                   "value": 0.0,
                   "value_formatted": "0.00",
                   "source_cell": "I40"
+                },
+                "col_J": {
+                  "value": 8357.25,
+                  "value_formatted": "8,357.25",
+                  "source_cell": "J40"
+                },
+                "col_K": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "K40"
+                },
+                "col_N": {
+                  "value": 0,
+                  "value_formatted": "0.00",
+                  "source_cell": "N40"
                 }
               },
               "source": {
                 "sheet": "CASH COLLECTION",
-                "ind_var_cell": "I40"
+                "ind_var_cell": "L40"
               }
             },
             {
@@ -474,7 +1160,7 @@
             "title_cell": null
           },
           "warnings": [
-            "COVERAGE: 2 populated numeric cell(s) were captured by no declared table \u2014 recovered here so no data is lost, but the schema likely mis-scoped a table (merged side-by-side blocks, or treated a data cell as a header). Review. Cells: I40, M42"
+            "COVERAGE: 10 populated numeric cell(s) were captured by no declared table \u2014 recovered here so no data is lost, but the schema likely mis-scoped a table (merged side-by-side blocks, or treated a data cell as a header). Review. Cells: D40, E40, F40, G40, H40, I40, J40, K40, N40, M42"
           ],
           "de_var_order": []
         }

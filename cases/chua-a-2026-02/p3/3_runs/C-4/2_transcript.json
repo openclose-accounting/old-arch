@@ -110,19 +110,19 @@
     "rejected": [],
     "outcome": {
       "f98bfc93": {
-        "measure": null,
-        "flag_type": "other",
-        "flag_description": "Junk label (paren-wrapped, short, no alpha core) with only complementary coverage hints; no convincing evidence for a registry measure."
+        "measure": "clearing.card.amex",
+        "flag_type": null,
+        "flag_description": null
       },
       "05af5b31": {
-        "measure": null,
-        "flag_type": "other",
-        "flag_description": "Junk label (paren-wrapped, short, no alpha core) with only complementary coverage hints; no convincing evidence for a registry measure."
+        "measure": "clearing.card.debit",
+        "flag_type": null,
+        "flag_description": null
       },
       "0a53d823": {
-        "measure": null,
-        "flag_type": "other",
-        "flag_description": "Junk label (paren-wrapped, short, no alpha core) with only complementary coverage hints; no convincing evidence for a registry measure."
+        "measure": "clearing.card.debit",
+        "flag_type": "conflict",
+        "flag_description": "Pattern could represent either debit card or credit card clearing, as both are plausible for this row position and period. Sibling patterns suggest both are present."
       },
       "1b7b215f": {
         "measure": null,
@@ -140,9 +140,9 @@
         "flag_description": null
       },
       "11536877": {
-        "measure": "clearing.card.visa",
+        "measure": "clearing.card.debit",
         "flag_type": "conflict",
-        "flag_description": "Label 'CCARD' could refer to either Visa or Mastercard; registry has both. Cannot determine which card network is meant without more detail."
+        "flag_description": "Pattern could represent either debit card or credit card clearing, as both are plausible for this row position and period. Sibling patterns suggest both are present."
       },
       "5b7676b7": {
         "measure": "clearing.ewallet.tng",
@@ -157,7 +157,7 @@
       "25740124": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk label (paren-wrapped, short, no alpha core) with no hint; no plausible registry measure."
+        "flag_description": "Junk label with no hint and no plausible registry measure."
       },
       "40098169": {
         "measure": "clearing.card.amex",
@@ -165,20 +165,118 @@
         "flag_description": null
       },
       "2f39c29b": {
-        "measure": null,
-        "flag_type": "other",
-        "flag_description": "Junk label (paren-wrapped, short, no alpha core) with only complementary coverage hints; no convincing evidence for a registry measure."
+        "measure": "clearing.card.debit",
+        "flag_type": null,
+        "flag_description": null
       },
       "2ed194db": {
-        "measure": "clearing.card.visa",
-        "flag_type": "conflict",
-        "flag_description": "Junk label (paren-wrapped, short, no alpha core) with numeric identity to 'CREDIT CARD (CR)' gross sales; could be Visa or Mastercard. Registry has both; cannot determine which card network is meant."
+        "measure": "clearing.card.debit",
+        "flag_type": null,
+        "flag_description": null
       },
       "38b92a62": {
         "measure": "clearing.ewallet.tng",
-        "flag_type": "conflict",
-        "flag_description": "Junk label (paren-wrapped, short, no alpha core) with numeric identity to Alipay+ e-wallet; could be TNG or Alipay+ per registry. Cannot determine which e-wallet is meant."
-      },
+        "flag_type": null,
+        "flag_description": null
+      }
+    }
+  },
+  {
+    "turn": 2,
+    "input_pattern_ids": [
+      "236781ee",
+      "d5bcbfe3",
+      "be8568ed",
+      "6c65d47f",
+      "e4077141",
+      "6adb832a",
+      "b06c3d93",
+      "49dd7d91",
+      "7b937ab6",
+      "9ec4afde",
+      "3aeef4a8",
+      "2edcdc60",
+      "282b9d50",
+      "bff8f36e",
+      "9efa22d9",
+      "5b6d2ef1",
+      "bd098a78",
+      "5fcec30d",
+      "eafe5081",
+      "036f43b8",
+      "85d97411",
+      "61378c60",
+      "9a7ec80a",
+      "c44af695",
+      "8821a0bd",
+      "449931ec",
+      "c271ad89",
+      "4548cb65",
+      "b1bcb1a5",
+      "9eb3dbb6",
+      "5cbc62e9",
+      "ee098078",
+      "a86ee420",
+      "d0073e2d",
+      "3e1c0fdb",
+      "0b9e9b62",
+      "49998ed3",
+      "9f2489d8",
+      "dc4b0eb4",
+      "99f89bbc",
+      "3c0eb66d",
+      "cd2e79ab",
+      "f9643164",
+      "5a03fd71",
+      "af32c620",
+      "882c553a",
+      "44fc39bf",
+      "8ead9dc2",
+      "89c78e7f",
+      "ec558784",
+      "ebdb6f21",
+      "ed46e8e6",
+      "29825401",
+      "ff216f1d",
+      "19af92d0",
+      "6ea301e2",
+      "28d75794",
+      "dd6d6144",
+      "862c077b",
+      "16955bd1",
+      "ad27231b",
+      "a021c2fb",
+      "546046b0",
+      "94b49d13",
+      "0a5ccfac",
+      "861a37df",
+      "c0441933",
+      "24cf0635",
+      "374c8bb9",
+      "46fd739a",
+      "4bc0eb42",
+      "03a662a3",
+      "8f56e1e7",
+      "a46cb721",
+      "8a848cc1",
+      "03a533a7",
+      "7851e7d8",
+      "7c36a1ec",
+      "b34678e2",
+      "efa22bea",
+      "f3f726ac",
+      "0457e781",
+      "3a67f9a2",
+      "94949c1e",
+      "6875b6fb",
+      "ee64044e",
+      "c20a5b71",
+      "cc8629fc",
+      "adf707b7"
+    ],
+    "reprompt_reason": "completion check: 89 pattern(s) still pending after turn 1",
+    "rejected": [],
+    "outcome": {
       "236781ee": {
         "measure": "clearing.ewallet.grab",
         "flag_type": null,
@@ -405,64 +503,64 @@
         "flag_description": null
       },
       "882c553a": {
-        "measure": "clearing.card.amex",
+        "measure": "sales.gross",
         "flag_type": null,
         "flag_description": null
       },
       "44fc39bf": {
-        "measure": "clearing.card.amex",
+        "measure": "sales.gross",
         "flag_type": null,
         "flag_description": null
       },
       "8ead9dc2": {
-        "measure": "clearing.card.amex",
+        "measure": "sales.gross",
         "flag_type": null,
         "flag_description": null
       },
       "89c78e7f": {
-        "measure": "clearing.card.debit",
+        "measure": "sales.gross",
         "flag_type": null,
         "flag_description": null
       },
       "ec558784": {
-        "measure": "clearing.card.debit",
+        "measure": "sales.gross",
         "flag_type": null,
         "flag_description": null
       },
       "ebdb6f21": {
-        "measure": "clearing.card.debit",
+        "measure": "sales.gross",
         "flag_type": null,
         "flag_description": null
       },
       "ed46e8e6": {
-        "measure": "clearing.card.debit",
+        "measure": "sales.gross",
         "flag_type": null,
         "flag_description": null
       },
       "29825401": {
-        "measure": "clearing.card.debit",
+        "measure": "sales.gross",
         "flag_type": null,
         "flag_description": null
       },
       "ff216f1d": {
-        "measure": "clearing.card.debit",
+        "measure": "sales.gross",
         "flag_type": null,
         "flag_description": null
       },
       "19af92d0": {
-        "measure": "clearing.card.visa",
-        "flag_type": "conflict",
-        "flag_description": "Label 'CREDIT CARD (CR)' could refer to either Visa or Mastercard; registry has both. Cannot determine which card network is meant without more detail."
+        "measure": "sales.gross",
+        "flag_type": null,
+        "flag_description": null
       },
       "6ea301e2": {
-        "measure": "clearing.card.visa",
-        "flag_type": "conflict",
-        "flag_description": "Label 'CREDIT CARD (CR)' could refer to either Visa or Mastercard; registry has both. Cannot determine which card network is meant without more detail."
+        "measure": "sales.gross",
+        "flag_type": null,
+        "flag_description": null
       },
       "28d75794": {
-        "measure": "clearing.card.visa",
-        "flag_type": "conflict",
-        "flag_description": "Label 'CREDIT CARD (CR)' could refer to either Visa or Mastercard; registry has both. Cannot determine which card network is meant without more detail."
+        "measure": "sales.gross",
+        "flag_type": null,
+        "flag_description": null
       },
       "dd6d6144": {
         "measure": "clearing.cash",
@@ -477,37 +575,37 @@
       "16955bd1": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk label (col_D); no plausible registry measure."
+        "flag_description": "Pattern label 'col_D' is an extraction artifact with no clear mapping to any registry measure."
       },
       "ad27231b": {
-        "measure": "clearing.online_transfer",
+        "measure": "bank.settlements.card.master",
         "flag_type": null,
         "flag_description": null
       },
       "a021c2fb": {
-        "measure": "clearing.card.debit",
+        "measure": "bank.settlements.card.master",
         "flag_type": null,
         "flag_description": null
       },
       "546046b0": {
-        "measure": "clearing.card.debit",
+        "measure": "bank.settlements.ewallet.tng",
         "flag_type": null,
         "flag_description": null
       },
       "94b49d13": {
         "measure": "expenses.professional_fees",
         "flag_type": "requires_more_information",
-        "flag_description": "MBB MERCHANT FEE could be a bank/merchant fee (expense) or a deduction from settlement; need client confirmation on treatment."
+        "flag_description": "Pattern 'MBB MERCHANT FEE' could be mapped to either bank charges or professional fees; client clarification needed."
       },
       "0a5ccfac": {
         "measure": "expenses.professional_fees",
         "flag_type": "requires_more_information",
-        "flag_description": "MERCHANT FEES 2 could be a bank/merchant fee (expense) or a deduction from settlement; need client confirmation on treatment."
+        "flag_description": "Pattern 'MERCHANT FEES 2' could be mapped to either bank charges or professional fees; client clarification needed."
       },
       "861a37df": {
         "measure": "expenses.professional_fees",
         "flag_type": "requires_more_information",
-        "flag_description": "SINOPAY MERCHANT FEE could be a bank/merchant fee (expense) or a deduction from settlement; need client confirmation on treatment."
+        "flag_description": "Pattern 'SINOPAY MERCHANT FEE' could be mapped to either bank charges or professional fees; client clarification needed."
       },
       "c0441933": {
         "measure": null,
@@ -596,33 +694,33 @@
       },
       "94949c1e": {
         "measure": "clearing.ewallet.tng",
-        "flag_type": "conflict",
-        "flag_description": "Alipay+ - Wallet (EDC) could be TNG or Alipay+; registry only has TNG. Cannot determine which e-wallet is meant."
+        "flag_type": null,
+        "flag_description": null
       },
       "6875b6fb": {
         "measure": "clearing.ewallet.tng",
-        "flag_type": "conflict",
-        "flag_description": "Alipay+ - Wallet (EDC) could be TNG or Alipay+; registry only has TNG. Cannot determine which e-wallet is meant."
+        "flag_type": null,
+        "flag_description": null
       },
       "ee64044e": {
         "measure": "clearing.ewallet.tng",
-        "flag_type": "conflict",
-        "flag_description": "Alipay+ - Wallet (EDC) could be TNG or Alipay+; registry only has TNG. Cannot determine which e-wallet is meant."
+        "flag_type": null,
+        "flag_description": null
       },
       "c20a5b71": {
         "measure": "clearing.ewallet.tng",
-        "flag_type": "conflict",
-        "flag_description": "Boost-Wallet (EDC) could be TNG or Boost; registry only has TNG. Cannot determine which e-wallet is meant."
+        "flag_type": null,
+        "flag_description": null
       },
       "cc8629fc": {
         "measure": "clearing.ewallet.tng",
-        "flag_type": "conflict",
-        "flag_description": "Boost-Wallet (EDC) could be TNG or Boost; registry only has TNG. Cannot determine which e-wallet is meant."
+        "flag_type": null,
+        "flag_description": null
       },
       "adf707b7": {
         "measure": "clearing.ewallet.tng",
-        "flag_type": "conflict",
-        "flag_description": "Boost-Wallet (EDC) could be TNG or Boost; registry only has TNG. Cannot determine which e-wallet is meant."
+        "flag_type": null,
+        "flag_description": null
       }
     }
   }

@@ -1,20 +1,21 @@
 import { BugBoard } from "@/components/bugs/bug-board";
 import { CaseSummary } from "@/components/case-summary";
 import { JourneyPanel } from "@/components/journey/journey-panel";
-import { Grid2c } from "@/components/p3/grid-2c";
+import { DataList } from "@/components/p3/data-list";
 import { MeasureBoard } from "@/components/p3/measure-board";
-import { PatternBoard } from "@/components/p3/pattern-board";
 import { PatternDetail } from "@/components/p3/pattern-detail";
+import { SourceFileDemo } from "@/components/p3/source-file-demo";
 import { CoverageBoard } from "@/components/p4/coverage-board";
 import { ExceptionsBoard } from "@/components/p4/exceptions-board";
 import { ReconSummary } from "@/components/p4/recon-summary";
 import { TieBoard } from "@/components/p4/tie-board";
 import { TieDetail } from "@/components/p4/tie-detail";
+import { DetailSheet } from "@/components/shell/detail-sheet";
 import { FindingsBadge } from "@/components/shell/findings-badge";
 import { FindingsPanel } from "@/components/shell/findings-panel";
 import { TabNav } from "@/components/shell/tab-nav";
 import { apiFetch } from "@/lib/api";
-import { applyPatternFilters, siblingGroupFor } from "@/lib/p3";
+import { applyPatternFilters, defaultFileTab, mainSiblingGroup } from "@/lib/p3";
 import { applyTieFilters } from "@/lib/p4";
 import type {
   BugsResponse,
@@ -51,13 +52,25 @@ export default async function CasePage({
   const findings = await apiFetch<FindingsResponse>(`/cases/${id}/findings`);
 
   // reachable from any tab, not tab-scoped (audit-ui-shared.md §Transaction
-  // Journey: "not a tab — a slide-over panel reachable from any transaction_id")
+  // Journey: "not a tab — a slide-over panel reachable from any transaction_id"),
+  // and rendered together with Transaction Template Information below in one
+  // shared DetailSheet — selecting a cell in Source File Demo can open both
+  // at once.
   let journey: Journey | null = null;
   if (sp.txn) {
     try {
       journey = await apiFetch<Journey>(`/cases/${id}/transactions/${sp.txn}`);
     } catch {
       journey = null;
+    }
+  }
+
+  let detail: PatternDetailData | null = null;
+  if (sp.pattern) {
+    try {
+      detail = await apiFetch<PatternDetailData>(`/cases/${id}/patterns/${sp.pattern}`);
+    } catch {
+      detail = null;
     }
   }
 
@@ -109,31 +122,29 @@ export default async function CasePage({
     const filteredPatterns = applyPatternFilters(allPatterns, sp);
     const files = summary.by_file.map((f) => f.source_file_name);
 
-    let detail: PatternDetailData | null = null;
-    if (sp.pattern) {
-      try {
-        detail = await apiFetch<PatternDetailData>(`/cases/${id}/patterns/${sp.pattern}`);
-      } catch {
-        detail = null;
-      }
-    }
-
     let measures: MeasuresResponse | null = null;
     if (sp.group === "measure") {
       measures = await apiFetch<MeasuresResponse>(`/cases/${id}/measures`);
     }
 
-    const grid =
-      sp.grid_file && sp.grid_tab
-        ? { fileName: sp.grid_file, tab: sp.grid_tab, siblings: siblingGroupFor(allPatterns, sp.grid_file, sp.grid_tab) }
-        : null;
+    // Source File Demo is always on screen, like Data List — falls back to
+    // the case's first file+tab when nothing's been explicitly selected yet.
+    const gridSelection =
+      sp.grid_file && sp.grid_tab ? { fileName: sp.grid_file, tab: sp.grid_tab } : defaultFileTab(allPatterns);
+    const grid = gridSelection
+      ? {
+          fileName: gridSelection.fileName,
+          tab: gridSelection.tab,
+          siblings: mainSiblingGroup(allPatterns, gridSelection.fileName, gridSelection.tab),
+        }
+      : null;
 
     categorizationContent = (
       <>
         {measures ? (
-          <MeasureBoard caseId={id} measures={measures} allPatterns={allPatterns} params={sp} />
+          <MeasureBoard caseId={id} measures={measures} allPatterns={allPatterns} files={files} params={sp} />
         ) : (
-          <PatternBoard
+          <DataList
             caseId={id}
             allPatterns={allPatterns}
             filteredPatterns={filteredPatterns}
@@ -142,7 +153,7 @@ export default async function CasePage({
           />
         )}
         {grid && (
-          <Grid2c
+          <SourceFileDemo
             caseId={id}
             fileName={grid.fileName}
             tab={grid.tab}
@@ -151,7 +162,6 @@ export default async function CasePage({
             params={sp}
           />
         )}
-        {detail && <PatternDetail caseId={id} detail={detail} params={sp} />}
       </>
     );
   }
@@ -172,7 +182,7 @@ export default async function CasePage({
         )}
         {tab === "categorization" && (
           <>
-            <CaseSummary summary={summary} params={sp} />
+            <CaseSummary summary={summary} params={sp} title="Categorization Summary" />
             {categorizationContent}
           </>
         )}
@@ -190,7 +200,12 @@ export default async function CasePage({
           />
         )}
       </div>
-      {journey && <JourneyPanel journey={journey} params={sp} />}
+      {(detail || journey) && (
+        <DetailSheet params={sp}>
+          {detail && <PatternDetail caseId={id} detail={detail} params={sp} />}
+          {journey && <JourneyPanel journey={journey} params={sp} />}
+        </DetailSheet>
+      )}
       {sp.findings && <FindingsPanel findings={findings} params={sp} />}
     </div>
   );

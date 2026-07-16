@@ -60,9 +60,14 @@ def find_amount(ctx: ToolContext, amount: float, tolerance: float = 0.01,
     dims_scope = dims_scope or {}
     matches = []
     for f in ctx.facts:
-        if not f.get("usable") or f.get("value") is None:
+        value = f.get("value")
+        # `usable` is meant to already exclude non-numeric values, but the type
+        # check upstream (facts.py's assemble_facts) can't fire in every case
+        # (e.g. measure=null records) — check directly here too, since a bad
+        # upstream fact must never crash every other fact's lookup.
+        if not f.get("usable") or not isinstance(value, (int, float)) or isinstance(value, bool):
             continue
-        if abs(abs(f["value"]) - abs(amount)) > tolerance:
+        if abs(abs(value) - abs(amount)) > tolerance:
             continue
         if any(f["dims"].get(k) != v for k, v in dims_scope.items()):
             continue

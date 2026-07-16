@@ -2,9 +2,9 @@ import Link from "next/link";
 
 import { PatternFilterChips } from "@/components/p3/pattern-filter-chips";
 import { PatternSearch } from "@/components/p3/pattern-search";
-import { caseWideCounts, findSiblingGroup, sortPatterns } from "@/lib/p3";
+import { caseWideCounts, sortPatterns } from "@/lib/p3";
 import type { PatternRow } from "@/lib/types";
-import { hrefOpeningGrid, hrefOpeningPattern, hrefSettingGroup, type QueryParams } from "@/lib/url";
+import { hrefOpeningGrid, hrefSettingGroup, type QueryParams } from "@/lib/url";
 
 function statusDot(row: PatternRow): { symbol: string; label: string; className: string } {
   if (row.status_dots.includes("flagged")) {
@@ -19,7 +19,7 @@ function statusDot(row: PatternRow): { symbol: string; label: string; className:
   return { symbol: "●", label: "clean", className: "text-emerald-600 dark:text-emerald-400" };
 }
 
-export function PatternBoard({
+export function DataList({
   caseId,
   allPatterns,
   filteredPatterns,
@@ -37,6 +37,7 @@ export function PatternBoard({
 
   return (
     <div className="rounded-lg border border-border p-4">
+      <div className="mb-3 text-base font-semibold text-foreground">Data List</div>
       <div className="mb-3 flex items-center justify-between gap-4">
         <div className="text-sm text-muted-foreground">
           {counts.patternCount} patterns · {counts.leafCount.toLocaleString()} leaves ·{" "}
@@ -87,12 +88,21 @@ export function PatternBoard({
           <tbody>
             {rows.map((row) => {
               const dot = statusDot(row);
-              const siblings = findSiblingGroup(allPatterns, row.pattern_id);
-              const href = siblings
-                ? hrefOpeningGrid(params, row.source_file_name, row.source_tab, row.pattern_id)
-                : hrefOpeningPattern(params, row.pattern_id);
+              // Source File Demo is always on screen (see app/case/[id]/page.tsx),
+              // so every row switches it to this row's file+tab — whether or
+              // not that file+tab has a main table to show at all (see
+              // lib/p3.ts's mainSiblingGroup); a singleton file+tab just
+              // shows the demo's own "no siblings" fallback.
+              const href = hrefOpeningGrid(params, row.source_file_name, row.source_tab, row.pattern_id);
+              // synced with Source File Demo via the shared `column` param —
+              // selecting a template in either place highlights it in both,
+              // without opening or closing either component
+              const isSelected = params.column === row.pattern_id;
               return (
-                <tr key={row.pattern_id} className="border-b border-border/60 hover:bg-muted">
+                <tr
+                  key={row.pattern_id}
+                  className={"border-b border-border/60 hover:bg-muted " + (isSelected ? "bg-muted" : "")}
+                >
                   <td className="py-1.5 pr-2">
                     <Link href={href} title={dot.label} className={dot.className}>
                       {dot.symbol}

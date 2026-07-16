@@ -76,26 +76,40 @@ function dimsKeyExceptPeriod(dims: DimsCoverage | null): string {
   return `${dims.grain}|${dims.outlet ?? ""}`;
 }
 
-// Screen 2c's selection rule: patterns sharing source_file_name + source_tab
-// + dims_coverage except the period dim — a structural check over fields
-// p2a2 already emits, not a new concept. Falls back to null (Screen 2's
-// plain panel) when fewer than 2 patterns share the shape.
-export function findSiblingGroup(patterns: PatternRow[], patternId: string): PatternRow[] | null {
-  const target = patterns.find((p) => p.pattern_id === patternId);
-  if (!target) return null;
-  const key = dimsKeyExceptPeriod(target.dims_coverage);
-  const siblings = patterns.filter(
-    (p) =>
-      p.source_file_name === target.source_file_name &&
-      p.source_tab === target.source_tab &&
-      dimsKeyExceptPeriod(p.dims_coverage) === key,
-  );
-  return siblings.length >= 2 ? siblings : null;
+// Screen 2c's grid demos a source_file_name+source_tab, full stop — it is
+// NOT a per-pattern/per-click view, and must return the exact same columns
+// for the same file+tab no matter which pattern was clicked to open or
+// highlight it (Data List selection only ever drives visual highlighting,
+// never which columns the grid shows). A single tab can hold multiple
+// disjoint dims-coverage groups sharing source_file_name+source_tab (e.g. a
+// day-grain report block alongside an unrelated "uncaptured cells"
+// singleton, or a smaller side-table) — anchoring the grid on whichever
+// pattern happened to be clicked last silently reshaped or collapsed it
+// every time a different template was selected. Picking the LARGEST
+// dims-coverage group deterministically avoids that: the grid always shows
+// this file+tab's main table, and a clicked pattern outside it simply gets
+// no highlight rather than swapping out the whole grid.
+export function mainSiblingGroup(patterns: PatternRow[], fileName: string, tab: string): PatternRow[] {
+  const inFileTab = patterns.filter((p) => p.source_file_name === fileName && p.source_tab === tab);
+  const groups = new Map<string, PatternRow[]>();
+  for (const p of inFileTab) {
+    const key = dimsKeyExceptPeriod(p.dims_coverage);
+    const group = groups.get(key);
+    if (group) group.push(p);
+    else groups.set(key, [p]);
+  }
+  let best: PatternRow[] = [];
+  for (const group of groups.values()) {
+    if (group.length > best.length) best = group;
+  }
+  return best;
 }
 
-export function siblingGroupFor(patterns: PatternRow[], fileName: string, tab: string): PatternRow[] {
-  const inFileTab = patterns.filter((p) => p.source_file_name === fileName && p.source_tab === tab);
-  if (inFileTab.length === 0) return [];
-  const key = dimsKeyExceptPeriod(inFileTab[0].dims_coverage);
-  return inFileTab.filter((p) => dimsKeyExceptPeriod(p.dims_coverage) === key);
+// Source File Demo is a permanent fixture next to Data List, not a pop-up
+// you open/close — it always needs a file+tab to show, even before any
+// template has been clicked. Falls back to the first pattern's file+tab
+// (stable given a stable `patterns` order) when nothing's been selected yet.
+export function defaultFileTab(patterns: PatternRow[]): { fileName: string; tab: string } | null {
+  const first = patterns[0];
+  return first ? { fileName: first.source_file_name, tab: first.source_tab } : null;
 }

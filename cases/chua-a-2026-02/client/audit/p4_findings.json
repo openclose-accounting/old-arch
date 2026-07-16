@@ -5,7 +5,7 @@
     "kind": "empty_derivation_graph",
     "severity": "high",
     "title": "Derivation graph has zero edges: chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
-    "description": "0 edges, 83 unplaced aggregate candidates.",
+    "description": "0 edges, 85 unplaced aggregate candidates.",
     "refs": {
       "files": [
         "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx"
@@ -112,8 +112,8 @@
     "phase": "p4",
     "kind": "low_reconcilable_share",
     "severity": "high",
-    "title": "Only 15.8% of facts were reconcilable",
-    "description": "783/4961 facts actually reconcilable \u2014 below the 50% floor.",
+    "title": "Only 20.7% of facts were reconcilable",
+    "description": "1033/4993 facts actually reconcilable \u2014 below the 50% floor.",
     "refs": {
       "files": [],
       "pattern_ids": [],
@@ -134,15 +134,15 @@
     "kind": "needs_human_exception",
     "severity": "high",
     "title": "Exception x-001 needs human review",
-    "description": "flag: requires_more_information. no lhs counterpart at all for tie T-CAS-004 at {'period': '2026-02-01', 'outlet': 'PAV'}",
+    "description": "flag: requires_more_information. The AMEX settlement amount (1478.60) appears in the bank reconciliation file for February 2026, but there is no corresponding POS-side measure for the full month in the tie. However, the same amount appears as a subtotal and grand total for AMEX in the Sales Summary and as a clearing entry in the Sales Payment Analysis, all for outlet PAV. It is unclear why the tie did not match these, possibly due to period or dimension misalignment.",
     "refs": {
       "files": [],
       "pattern_ids": [],
       "tie_ids": [
-        "T-CAS-004"
+        "tie15"
       ],
       "transaction_ids": [
-        "1d53e6f1"
+        "3a9c1c17"
       ]
     },
     "for_agent": {
@@ -157,219 +157,12 @@
     "suggested_action": "Read the client question and isolated transaction(s); confirm with the client or resolve manually."
   },
   {
-    "finding_id": "p4:rejected_tie:T-CAS-003",
-    "phase": "p4",
-    "kind": "rejected_tie",
-    "severity": "high",
-    "title": "Tie T-CAS-003 rejected (cash_custody)",
-    "description": "score 0/28, retry: re-planned once, rejected again. sample diffs: 1993.70, 1241.00, 988.95.",
-    "refs": {
-      "files": [
-        "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
-        "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx"
-      ],
-      "pattern_ids": [],
-      "tie_ids": [
-        "T-CAS-003"
-      ],
-      "transaction_ids": []
-    },
-    "for_agent": {
-      "read": [
-        "cases/chua-a-2026-02/p4/3_tie_plan.json",
-        "cases/chua-a-2026-02/p4/4_tie_results.json"
-      ],
-      "suspect_code": [
-        "backend/p4-reconciliation (recon/planner.py, recon/ties.py)"
-      ]
-    },
-    "suggested_action": "Read the planner transcript at p4/3_run/2_transcript.json; decide whether the pairing, the catalogue tie_type, or the client's books are at fault; if pairing, this is a \u00a73 prompt/catalogue fix in backend/p4-reconciliation."
-  },
-  {
-    "finding_id": "p4:rejected_tie:T-COM-001",
-    "phase": "p4",
-    "kind": "rejected_tie",
-    "severity": "high",
-    "title": "Tie T-COM-001 rejected (completeness)",
-    "description": "score 0/28, retry: re-planned once, rejected again. sample diffs: 1943.60, 662.40, 885.88.",
-    "refs": {
-      "files": [
-        "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
-        "chua-a-Sales-Summary-Feb'26.xlsx"
-      ],
-      "pattern_ids": [],
-      "tie_ids": [
-        "T-COM-001"
-      ],
-      "transaction_ids": []
-    },
-    "for_agent": {
-      "read": [
-        "cases/chua-a-2026-02/p4/3_tie_plan.json",
-        "cases/chua-a-2026-02/p4/4_tie_results.json"
-      ],
-      "suspect_code": [
-        "backend/p4-reconciliation (recon/planner.py, recon/ties.py)"
-      ]
-    },
-    "suggested_action": "Read the planner transcript at p4/3_run/2_transcript.json; decide whether the pairing, the catalogue tie_type, or the client's books are at fault; if pairing, this is a \u00a73 prompt/catalogue fix in backend/p4-reconciliation."
-  },
-  {
-    "finding_id": "p4:rejected_tie:T-COM-002",
-    "phase": "p4",
-    "kind": "rejected_tie",
-    "severity": "high",
-    "title": "Tie T-COM-002 rejected (completeness)",
-    "description": "score 0/27, retry: re-planned once, rejected again. sample diffs: -1613.60, -1240.32, -1302.52.",
-    "refs": {
-      "files": [
-        "chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
-        "chua-a-Sales-Summary-Feb'26.xlsx"
-      ],
-      "pattern_ids": [],
-      "tie_ids": [
-        "T-COM-002"
-      ],
-      "transaction_ids": []
-    },
-    "for_agent": {
-      "read": [
-        "cases/chua-a-2026-02/p4/3_tie_plan.json",
-        "cases/chua-a-2026-02/p4/4_tie_results.json"
-      ],
-      "suspect_code": [
-        "backend/p4-reconciliation (recon/planner.py, recon/ties.py)"
-      ]
-    },
-    "suggested_action": "Read the planner transcript at p4/3_run/2_transcript.json; decide whether the pairing, the catalogue tie_type, or the client's books are at fault; if pairing, this is a \u00a73 prompt/catalogue fix in backend/p4-reconciliation."
-  },
-  {
-    "finding_id": "p4:insufficient_tie:T-AGG-006",
-    "phase": "p4",
-    "kind": "insufficient_tie",
-    "severity": "medium",
-    "title": "Tie T-AGG-006 insufficient (aggregation)",
-    "description": "checked 1, one_sided 28.",
-    "refs": {
-      "files": [],
-      "pattern_ids": [],
-      "tie_ids": [
-        "T-AGG-006"
-      ],
-      "transaction_ids": []
-    },
-    "for_agent": {
-      "read": [
-        "cases/chua-a-2026-02/p4/3_tie_plan.json",
-        "cases/chua-a-2026-02/p4/4_tie_results.json"
-      ],
-      "suspect_code": []
-    },
-    "suggested_action": "Check whether the two sides share a common alignment grain; the planner may need an agg hint."
-  },
-  {
-    "finding_id": "p4:insufficient_tie:T-AGG-007",
-    "phase": "p4",
-    "kind": "insufficient_tie",
-    "severity": "medium",
-    "title": "Tie T-AGG-007 insufficient (aggregation)",
-    "description": "checked 1, one_sided 28.",
-    "refs": {
-      "files": [],
-      "pattern_ids": [],
-      "tie_ids": [
-        "T-AGG-007"
-      ],
-      "transaction_ids": []
-    },
-    "for_agent": {
-      "read": [
-        "cases/chua-a-2026-02/p4/3_tie_plan.json",
-        "cases/chua-a-2026-02/p4/4_tie_results.json"
-      ],
-      "suspect_code": []
-    },
-    "suggested_action": "Check whether the two sides share a common alignment grain; the planner may need an agg hint."
-  },
-  {
-    "finding_id": "p4:insufficient_tie:T-AGG-008",
-    "phase": "p4",
-    "kind": "insufficient_tie",
-    "severity": "medium",
-    "title": "Tie T-AGG-008 insufficient (aggregation)",
-    "description": "checked 1, one_sided 28.",
-    "refs": {
-      "files": [],
-      "pattern_ids": [],
-      "tie_ids": [
-        "T-AGG-008"
-      ],
-      "transaction_ids": []
-    },
-    "for_agent": {
-      "read": [
-        "cases/chua-a-2026-02/p4/3_tie_plan.json",
-        "cases/chua-a-2026-02/p4/4_tie_results.json"
-      ],
-      "suspect_code": []
-    },
-    "suggested_action": "Check whether the two sides share a common alignment grain; the planner may need an agg hint."
-  },
-  {
-    "finding_id": "p4:insufficient_tie:T-AGG-009",
-    "phase": "p4",
-    "kind": "insufficient_tie",
-    "severity": "medium",
-    "title": "Tie T-AGG-009 insufficient (aggregation)",
-    "description": "checked 0, one_sided 29.",
-    "refs": {
-      "files": [],
-      "pattern_ids": [],
-      "tie_ids": [
-        "T-AGG-009"
-      ],
-      "transaction_ids": []
-    },
-    "for_agent": {
-      "read": [
-        "cases/chua-a-2026-02/p4/3_tie_plan.json",
-        "cases/chua-a-2026-02/p4/4_tie_results.json"
-      ],
-      "suspect_code": []
-    },
-    "suggested_action": "Check whether the two sides share a common alignment grain; the planner may need an agg hint."
-  },
-  {
-    "finding_id": "p4:insufficient_tie:T-AGG-010",
-    "phase": "p4",
-    "kind": "insufficient_tie",
-    "severity": "medium",
-    "title": "Tie T-AGG-010 insufficient (aggregation)",
-    "description": "checked 1, one_sided 28.",
-    "refs": {
-      "files": [],
-      "pattern_ids": [],
-      "tie_ids": [
-        "T-AGG-010"
-      ],
-      "transaction_ids": []
-    },
-    "for_agent": {
-      "read": [
-        "cases/chua-a-2026-02/p4/3_tie_plan.json",
-        "cases/chua-a-2026-02/p4/4_tie_results.json"
-      ],
-      "suspect_code": []
-    },
-    "suggested_action": "Check whether the two sides share a common alignment grain; the planner may need an agg hint."
-  },
-  {
     "finding_id": "p4:out_of_period_facts:chua-a-2026-02",
     "phase": "p4",
     "kind": "out_of_period_facts",
     "severity": "medium",
-    "title": "1909 facts out of period",
-    "description": "1909 facts fall outside the case period and were never reconciled.",
+    "title": "1941 facts out of period",
+    "description": "1941 facts fall outside the case period and were never reconciled.",
     "refs": {
       "files": [],
       "pattern_ids": [],
@@ -385,15 +178,15 @@
     "suggested_action": "Confirm the case period bounds are correct, or that these records genuinely belong to a different period."
   },
   {
-    "finding_id": "p4:unmatched_measure:chua-a-Sales-Summary-Feb'26.xlsx::clearing.card.amex",
+    "finding_id": "p4:unmatched_measure:chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx::cash_on_hand.balance_cf",
     "phase": "p4",
     "kind": "unmatched_measure",
     "severity": "medium",
-    "title": "Unmatched measure clearing.card.amex in chua-a-Sales-Summary-Feb'26.xlsx",
-    "description": "no counterpart measure found in inventory for any catalogue tie_type",
+    "title": "Unmatched measure cash_on_hand.balance_cf in chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+    "description": "No corresponding opening balance measure available for balance_roll tie.",
     "refs": {
       "files": [
-        "chua-a-Sales-Summary-Feb'26.xlsx"
+        "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx"
       ],
       "pattern_ids": [],
       "tie_ids": [],
@@ -408,15 +201,15 @@
     "suggested_action": "Check the tie catalogue for a tie_type covering this measure, or confirm it's genuinely untieable."
   },
   {
-    "finding_id": "p4:unmatched_measure:chua-a-Sales-Summary-Feb'26.xlsx::clearing.card.debit",
+    "finding_id": "p4:unmatched_measure:chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx::clearing.ewallet.grab",
     "phase": "p4",
     "kind": "unmatched_measure",
     "severity": "medium",
-    "title": "Unmatched measure clearing.card.debit in chua-a-Sales-Summary-Feb'26.xlsx",
-    "description": "no counterpart measure found in inventory for any catalogue tie_type",
+    "title": "Unmatched measure clearing.ewallet.grab in chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "description": "No corresponding POS-side measure for Grab e-wallet in this period.",
     "refs": {
       "files": [
-        "chua-a-Sales-Summary-Feb'26.xlsx"
+        "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx"
       ],
       "pattern_ids": [],
       "tie_ids": [],
@@ -431,15 +224,15 @@
     "suggested_action": "Check the tie catalogue for a tie_type covering this measure, or confirm it's genuinely untieable."
   },
   {
-    "finding_id": "p4:unmatched_measure:chua-a-Sales-Summary-Feb'26.xlsx::clearing.card.master",
+    "finding_id": "p4:unmatched_measure:chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx::clearing.ewallet.tng",
     "phase": "p4",
     "kind": "unmatched_measure",
     "severity": "medium",
-    "title": "Unmatched measure clearing.card.master in chua-a-Sales-Summary-Feb'26.xlsx",
-    "description": "no counterpart measure found in inventory for any catalogue tie_type",
+    "title": "Unmatched measure clearing.ewallet.tng in chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "description": "Bank-side clearing for TNG is tied via settlement to POS-side; this measure is not directly reconciled. \u2014 same measure exists in 2 files (chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx, chua-a-Sales-Payment-Analysis-Feb'26.xlsx) \u2014 a pairing the planner could have made.",
     "refs": {
       "files": [
-        "chua-a-Sales-Summary-Feb'26.xlsx"
+        "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx"
       ],
       "pattern_ids": [],
       "tie_ids": [],
@@ -454,15 +247,15 @@
     "suggested_action": "Check the tie catalogue for a tie_type covering this measure, or confirm it's genuinely untieable."
   },
   {
-    "finding_id": "p4:unmatched_measure:chua-a-Sales-Summary-Feb'26.xlsx::clearing.card.visa",
+    "finding_id": "p4:unmatched_measure:chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx::sales.gross",
     "phase": "p4",
     "kind": "unmatched_measure",
     "severity": "medium",
-    "title": "Unmatched measure clearing.card.visa in chua-a-Sales-Summary-Feb'26.xlsx",
-    "description": "no counterpart measure found in inventory for any catalogue tie_type",
+    "title": "Unmatched measure sales.gross in chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "description": "Gross sales is not directly reconciled; net sales and service charges are used for completeness. \u2014 same measure exists in 2 files (chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx, chua-a-Sales-Summary-Feb'26.xlsx) \u2014 a pairing the planner could have made.",
     "refs": {
       "files": [
-        "chua-a-Sales-Summary-Feb'26.xlsx"
+        "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx"
       ],
       "pattern_ids": [],
       "tie_ids": [],
@@ -477,15 +270,15 @@
     "suggested_action": "Check the tie catalogue for a tie_type covering this measure, or confirm it's genuinely untieable."
   },
   {
-    "finding_id": "p4:unmatched_measure:chua-a-Sales-Summary-Feb'26.xlsx::clearing.ewallet.tng",
+    "finding_id": "p4:unmatched_measure:chua-a-Sales-Payment-Analysis-Feb'26.xlsx::clearing.card.amex",
     "phase": "p4",
     "kind": "unmatched_measure",
     "severity": "medium",
-    "title": "Unmatched measure clearing.ewallet.tng in chua-a-Sales-Summary-Feb'26.xlsx",
-    "description": "no counterpart measure found in inventory for any catalogue tie_type",
+    "title": "Unmatched measure clearing.card.amex in chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+    "description": "Duplicative with Sales-Summary; used only for internal analysis, not for reconciliation.",
     "refs": {
       "files": [
-        "chua-a-Sales-Summary-Feb'26.xlsx"
+        "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
       ],
       "pattern_ids": [],
       "tie_ids": [],
@@ -500,15 +293,15 @@
     "suggested_action": "Check the tie catalogue for a tie_type covering this measure, or confirm it's genuinely untieable."
   },
   {
-    "finding_id": "p4:unmatched_measure:chua-a-Sales-Summary-Feb'26.xlsx::clearing.online_transfer",
+    "finding_id": "p4:unmatched_measure:chua-a-Sales-Payment-Analysis-Feb'26.xlsx::clearing.card.debit",
     "phase": "p4",
     "kind": "unmatched_measure",
     "severity": "medium",
-    "title": "Unmatched measure clearing.online_transfer in chua-a-Sales-Summary-Feb'26.xlsx",
-    "description": "no counterpart measure found in inventory for any catalogue tie_type",
+    "title": "Unmatched measure clearing.card.debit in chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+    "description": "Duplicative with Sales-Summary; used only for internal analysis, not for reconciliation.",
     "refs": {
       "files": [
-        "chua-a-Sales-Summary-Feb'26.xlsx"
+        "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
       ],
       "pattern_ids": [],
       "tie_ids": [],
@@ -523,15 +316,130 @@
     "suggested_action": "Check the tie catalogue for a tie_type covering this measure, or confirm it's genuinely untieable."
   },
   {
-    "finding_id": "p4:unmatched_measure:chua-a-Sales-Summary-Feb'26.xlsx::clearing.voucher",
+    "finding_id": "p4:unmatched_measure:chua-a-Sales-Payment-Analysis-Feb'26.xlsx::clearing.card.master",
     "phase": "p4",
     "kind": "unmatched_measure",
     "severity": "medium",
-    "title": "Unmatched measure clearing.voucher in chua-a-Sales-Summary-Feb'26.xlsx",
-    "description": "no counterpart measure found in inventory for any catalogue tie_type",
+    "title": "Unmatched measure clearing.card.master in chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+    "description": "Duplicative with Sales-Summary; used only for internal analysis, not for reconciliation.",
     "refs": {
       "files": [
-        "chua-a-Sales-Summary-Feb'26.xlsx"
+        "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
+      ],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/3_tie_plan.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Check the tie catalogue for a tie_type covering this measure, or confirm it's genuinely untieable."
+  },
+  {
+    "finding_id": "p4:unmatched_measure:chua-a-Sales-Payment-Analysis-Feb'26.xlsx::clearing.card.visa",
+    "phase": "p4",
+    "kind": "unmatched_measure",
+    "severity": "medium",
+    "title": "Unmatched measure clearing.card.visa in chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+    "description": "Duplicative with Sales-Summary; used only for internal analysis, not for reconciliation.",
+    "refs": {
+      "files": [
+        "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
+      ],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/3_tie_plan.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Check the tie catalogue for a tie_type covering this measure, or confirm it's genuinely untieable."
+  },
+  {
+    "finding_id": "p4:unmatched_measure:chua-a-Sales-Payment-Analysis-Feb'26.xlsx::clearing.cash",
+    "phase": "p4",
+    "kind": "unmatched_measure",
+    "severity": "medium",
+    "title": "Unmatched measure clearing.cash in chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+    "description": "Duplicative with Sales-Summary; used only for internal analysis, not for reconciliation.",
+    "refs": {
+      "files": [
+        "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
+      ],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/3_tie_plan.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Check the tie catalogue for a tie_type covering this measure, or confirm it's genuinely untieable."
+  },
+  {
+    "finding_id": "p4:unmatched_measure:chua-a-Sales-Payment-Analysis-Feb'26.xlsx::clearing.ewallet.tng",
+    "phase": "p4",
+    "kind": "unmatched_measure",
+    "severity": "medium",
+    "title": "Unmatched measure clearing.ewallet.tng in chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+    "description": "Duplicative with Sales-Summary; used only for internal analysis, not for reconciliation. \u2014 same measure exists in 2 files (chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx, chua-a-Sales-Payment-Analysis-Feb'26.xlsx) \u2014 a pairing the planner could have made.",
+    "refs": {
+      "files": [
+        "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
+      ],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/3_tie_plan.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Check the tie catalogue for a tie_type covering this measure, or confirm it's genuinely untieable."
+  },
+  {
+    "finding_id": "p4:unmatched_measure:chua-a-Sales-Payment-Analysis-Feb'26.xlsx::clearing.online_transfer",
+    "phase": "p4",
+    "kind": "unmatched_measure",
+    "severity": "medium",
+    "title": "Unmatched measure clearing.online_transfer in chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+    "description": "Duplicative with Sales-Summary; used only for internal analysis, not for reconciliation.",
+    "refs": {
+      "files": [
+        "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
+      ],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/3_tie_plan.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Check the tie catalogue for a tie_type covering this measure, or confirm it's genuinely untieable."
+  },
+  {
+    "finding_id": "p4:unmatched_measure:chua-a-Sales-Payment-Analysis-Feb'26.xlsx::clearing.voucher",
+    "phase": "p4",
+    "kind": "unmatched_measure",
+    "severity": "medium",
+    "title": "Unmatched measure clearing.voucher in chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+    "description": "Duplicative with Sales-Summary; used only for internal analysis, not for reconciliation.",
+    "refs": {
+      "files": [
+        "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
       ],
       "pattern_ids": [],
       "tie_ids": [],
@@ -551,7 +459,7 @@
     "kind": "unmatched_measure",
     "severity": "medium",
     "title": "Unmatched measure sales.adjustments in chua-a-Sales-Summary-Feb'26.xlsx",
-    "description": "no counterpart measure found in inventory for any catalogue tie_type",
+    "description": "Adjustments are not directly tied; only net sales and service charges are used for completeness.",
     "refs": {
       "files": [
         "chua-a-Sales-Summary-Feb'26.xlsx"
@@ -574,7 +482,7 @@
     "kind": "unmatched_measure",
     "severity": "medium",
     "title": "Unmatched measure sales.discounts in chua-a-Sales-Summary-Feb'26.xlsx",
-    "description": "no counterpart measure found in inventory for any catalogue tie_type",
+    "description": "Discounts are not directly tied; only net sales and service charges are used for completeness.",
     "refs": {
       "files": [
         "chua-a-Sales-Summary-Feb'26.xlsx"
@@ -597,7 +505,7 @@
     "kind": "unmatched_measure",
     "severity": "medium",
     "title": "Unmatched measure sales.gross in chua-a-Sales-Summary-Feb'26.xlsx",
-    "description": "no counterpart measure found in inventory for any catalogue tie_type",
+    "description": "Gross sales is not directly reconciled; net sales and service charges are used for completeness. \u2014 same measure exists in 2 files (chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx, chua-a-Sales-Summary-Feb'26.xlsx) \u2014 a pairing the planner could have made.",
     "refs": {
       "files": [
         "chua-a-Sales-Summary-Feb'26.xlsx"
@@ -620,7 +528,7 @@
     "kind": "unmatched_measure",
     "severity": "medium",
     "title": "Unmatched measure sales.tax_collected in chua-a-Sales-Summary-Feb'26.xlsx",
-    "description": "no counterpart measure found in inventory for any catalogue tie_type",
+    "description": "Tax collected is not directly tied in this reconciliation.",
     "refs": {
       "files": [
         "chua-a-Sales-Summary-Feb'26.xlsx"
@@ -638,37 +546,12 @@
     "suggested_action": "Check the tie catalogue for a tie_type covering this measure, or confirm it's genuinely untieable."
   },
   {
-    "finding_id": "p4:unpolished_client_question:x-001",
-    "phase": "p4",
-    "kind": "unpolished_client_question",
-    "severity": "medium",
-    "title": "Client question for x-001 leaks internal repr",
-    "description": "We could not find a matching figure on the lhs side of tie T-CAS-004 for {'period': '2026-02-01', 'outlet': 'PAV'}. Was this period's source data captured?",
-    "refs": {
-      "files": [],
-      "pattern_ids": [],
-      "tie_ids": [
-        "T-CAS-004"
-      ],
-      "transaction_ids": []
-    },
-    "for_agent": {
-      "read": [
-        "cases/chua-a-2026-02/p4/6_outcome_maps.json"
-      ],
-      "suspect_code": [
-        "backend/p4-reconciliation (Sub-R prompt/template)"
-      ]
-    },
-    "suggested_action": "Fix Sub-R's client-question template to render dims in plain language instead of a Python dict-repr; this is a pipeline prompt fix, not a UI patch."
-  },
-  {
     "finding_id": "p4:unusable_facts:null_value",
     "phase": "p4",
     "kind": "unusable_facts",
     "severity": "medium",
-    "title": "1100 facts unusable: null_value",
-    "description": "1100 facts carry unusable_reason=null_value.",
+    "title": "1293 facts unusable: null_value",
+    "description": "1293 facts carry unusable_reason=null_value.",
     "refs": {
       "files": [],
       "pattern_ids": [],
@@ -688,8 +571,8 @@
     "phase": "p4",
     "kind": "unusable_facts",
     "severity": "medium",
-    "title": "562 facts unusable: p3_flag:conflict",
-    "description": "562 facts carry unusable_reason=p3_flag:conflict.",
+    "title": "151 facts unusable: p3_flag:conflict",
+    "description": "151 facts carry unusable_reason=p3_flag:conflict.",
     "refs": {
       "files": [],
       "pattern_ids": [],
@@ -709,8 +592,8 @@
     "phase": "p4",
     "kind": "unusable_facts",
     "severity": "medium",
-    "title": "393 facts unusable: p3_flag:other",
-    "description": "393 facts carry unusable_reason=p3_flag:other.",
+    "title": "392 facts unusable: p3_flag:other",
+    "description": "392 facts carry unusable_reason=p3_flag:other.",
     "refs": {
       "files": [],
       "pattern_ids": [],
@@ -730,8 +613,8 @@
     "phase": "p4",
     "kind": "unusable_facts",
     "severity": "medium",
-    "title": "214 facts unusable: p3_flag:requires_more_information",
-    "description": "214 facts carry unusable_reason=p3_flag:requires_more_information.",
+    "title": "183 facts unusable: p3_flag:requires_more_information",
+    "description": "183 facts carry unusable_reason=p3_flag:requires_more_information.",
     "refs": {
       "files": [],
       "pattern_ids": [],
@@ -982,8 +865,8 @@
     "phase": "p4",
     "kind": "unplaced_aggregates",
     "severity": "info",
-    "title": "83 unplaced aggregates in chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
-    "description": "83 aggregate candidates the derivation graph never verified.",
+    "title": "85 unplaced aggregates in chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+    "description": "85 aggregate candidates the derivation graph never verified.",
     "refs": {
       "files": [
         "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx"

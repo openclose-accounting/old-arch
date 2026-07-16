@@ -1,10 +1,8 @@
-import Link from "next/link";
-
 import { FlagBugButton } from "@/components/bugs/flag-bug-button";
 import { TxnLink } from "@/components/journey/txn-link";
 import { PatternLink } from "@/components/p3/pattern-link";
 import type { PatternDetail as PatternDetailData } from "@/lib/types";
-import { hrefClosingPattern, type QueryParams } from "@/lib/url";
+import type { QueryParams } from "@/lib/url";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -51,26 +49,16 @@ export function PatternDetail({
     detail.suggestion.evidence.every((e) => e.value === 0 && e.diff === 0);
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
-      <Link
-        href={hrefClosingPattern(params)}
-        aria-label="close"
-        className="absolute inset-0 bg-black/30"
-      />
-      <div className="relative flex h-full w-full max-w-2xl flex-col overflow-y-auto border-l border-border bg-background p-4 shadow-xl">
-        <div className="mb-1 flex items-start justify-between gap-4">
-          <div>
-            <div className="text-sm text-muted-foreground">Pattern {detail.pattern_id}</div>
-            <div className="text-lg font-semibold">{detail.template}</div>
-          </div>
-          <Link href={hrefClosingPattern(params)} className="text-sm text-muted-foreground hover:text-foreground">
-            [× close]
-          </Link>
-        </div>
-        <div className="mb-2 text-sm text-muted-foreground">
-          {detail.source_file_name} · {detail.source_tab} · {detail.leaf_count}{" "}
-          {detail.leaf_count === 1 ? "leaf" : "leaves"}
-        </div>
+    <div className="p-4">
+      <div className="mb-1">
+        <div className="text-base font-semibold text-foreground">Transaction Template Information</div>
+        <div className="text-sm text-muted-foreground">Pattern {detail.pattern_id}</div>
+        <div className="text-lg font-semibold">{detail.template}</div>
+      </div>
+      <div className="mb-2 text-sm text-muted-foreground">
+        {detail.source_file_name} · {detail.source_tab} · {detail.leaf_count}{" "}
+        {detail.leaf_count === 1 ? "leaf" : "leaves"}
+      </div>
 
         <Section title="Source (what p1/p2a2 extracted)">
           <div className="space-y-1 text-sm">
@@ -84,12 +72,6 @@ export function PatternDetail({
               <div>
                 <span className="text-muted-foreground">samples: </span>
                 {detail.samples.join(", ")}
-              </div>
-            )}
-            {detail.leaf_count === 1 && detail.member_leaves[0] && (
-              <div className="text-muted-foreground">
-                cell {detail.member_leaves[0].source_cell ?? "—"} · value{" "}
-                {detail.member_leaves[0].value_formatted ?? "—"}
               </div>
             )}
           </div>
@@ -167,7 +149,7 @@ export function PatternDetail({
           </Section>
         )}
 
-        {detail.leaf_count > 1 && (
+        {detail.member_leaves.length > 0 && (
           <Section title="Leaf table (member_ids resolved)">
             <div className="max-h-80 overflow-y-auto">
               <table className="w-full text-xs">
@@ -221,7 +203,6 @@ export function PatternDetail({
             />
           </div>
         </Section>
-      </div>
     </div>
   );
 }

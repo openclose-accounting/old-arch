@@ -1,31 +1,54 @@
 [
   {
     "turn": 1,
-    "rejected": [],
+    "rejected": [
+      {
+        "tie_id": "tie10",
+        "error": "rhs measure 'clearing.card.master' @ 'chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx' not in inventory"
+      }
+    ],
     "accepted_tie_ids": [
-      "T-COM-001",
-      "T-COM-002",
-      "T-CAS-003",
-      "T-CAS-004",
-      "T-CAS-005",
-      "T-AGG-006",
-      "T-AGG-007",
-      "T-AGG-008",
-      "T-AGG-009",
-      "T-AGG-010"
+      "tie1",
+      "tie2",
+      "tie3",
+      "tie4",
+      "tie5",
+      "tie6",
+      "tie7",
+      "tie8",
+      "tie9"
     ]
   },
   {
     "turn": 2,
+    "reprompt_reason": "static validation errors",
+    "rejected": [],
+    "accepted_tie_ids": [
+      "tie1",
+      "tie2",
+      "tie3",
+      "tie4",
+      "tie5",
+      "tie6",
+      "tie7",
+      "tie8"
+    ]
+  },
+  {
+    "turn": 3,
     "reprompt_reason": "\u00a74 rejected ties, one retry",
     "rejected_tie_types": [
-      "cash_custody",
-      "completeness"
+      "banking",
+      "completeness",
+      "settlement"
     ],
     "accepted_tie_ids": [
-      "T-COM-001",
-      "T-COM-002",
-      "T-CAS-003"
+      "tie10",
+      "tie12",
+      "tie13",
+      "tie14",
+      "tie15",
+      "tie16"
     ]
   }
 ]

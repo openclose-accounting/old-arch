@@ -66,52 +66,8 @@
     "measure": "sales.tax_collected"
   },
   {
-    "pattern_id": "e59db9d2",
-    "template": "{period}.Inclusive Tax Amount",
-    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
-    "source_tab": "Sheet1",
-    "leaf_count": 28,
-    "hinted": false,
-    "decided_by": "agent:C-1",
-    "has_suggestion": false,
-    "measure": "sales.tax_collected"
-  },
-  {
-    "pattern_id": "e70ace6e",
-    "template": "{period}.Exclusive Tax Amount",
-    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
-    "source_tab": "Sheet1",
-    "leaf_count": 28,
-    "hinted": false,
-    "decided_by": "agent:C-1",
-    "has_suggestion": false,
-    "measure": "sales.tax_collected"
-  },
-  {
     "pattern_id": "3eb09654",
     "template": "{period}.Charges",
-    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
-    "source_tab": "Sheet1",
-    "leaf_count": 28,
-    "hinted": false,
-    "decided_by": "agent:C-1",
-    "has_suggestion": false,
-    "measure": "sales.service_charges"
-  },
-  {
-    "pattern_id": "dc72dc7b",
-    "template": "{period}.Charges Amt Incl\u2024",
-    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
-    "source_tab": "Sheet1",
-    "leaf_count": 28,
-    "hinted": false,
-    "decided_by": "agent:C-1",
-    "has_suggestion": false,
-    "measure": "sales.service_charges"
-  },
-  {
-    "pattern_id": "b8e3b35a",
-    "template": "{period}.Charges Amt Excl\u2024",
     "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
     "source_tab": "Sheet1",
     "leaf_count": 28,
@@ -130,17 +86,6 @@
     "decided_by": "agent:C-1",
     "has_suggestion": false,
     "measure": "sales.adjustments"
-  },
-  {
-    "pattern_id": "1f700163",
-    "template": "{period}.Net Total",
-    "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
-    "source_tab": "Sheet1",
-    "leaf_count": 28,
-    "hinted": false,
-    "decided_by": "agent:C-1",
-    "has_suggestion": false,
-    "measure": "sales.net"
   },
   {
     "pattern_id": "f69c09f1",
@@ -1243,6 +1188,226 @@
     "measure": "cash_on_hand.balance_cf"
   },
   {
+    "pattern_id": "98b5ebcf",
+    "template": "(F36).BAL B/F",
+    "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+    "source_tab": "CASH COLLECTION",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-3",
+    "has_suggestion": false,
+    "measure": "cash_on_hand.balance_bf"
+  },
+  {
+    "pattern_id": "5f1bc6a0",
+    "template": "(F36).DEBIT.GENERAL",
+    "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+    "source_tab": "CASH COLLECTION",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-3",
+    "has_suggestion": false,
+    "measure": "cash_on_hand.receipts"
+  },
+  {
+    "pattern_id": "c010ac53",
+    "template": "(F36).DEBIT.CASHIER (RM)",
+    "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+    "source_tab": "CASH COLLECTION",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-3",
+    "has_suggestion": false,
+    "measure": "cash_on_hand.receipts"
+  },
+  {
+    "pattern_id": "05169e5b",
+    "template": "(F36).CREDIT.BANK IN (P)",
+    "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+    "source_tab": "CASH COLLECTION",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-3",
+    "has_suggestion": false,
+    "measure": "cash_on_hand.deposits_to_bank"
+  },
+  {
+    "pattern_id": "9bad2104",
+    "template": "(F36).CREDIT.PETTY CASH",
+    "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+    "source_tab": "CASH COLLECTION",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-3",
+    "has_suggestion": false,
+    "measure": "cash_on_hand.petty_cash_out"
+  },
+  {
+    "pattern_id": "af3cb477",
+    "template": "(F36).BAL C/F",
+    "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+    "source_tab": "CASH COLLECTION",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-3",
+    "has_suggestion": false,
+    "measure": "cash_on_hand.balance_cf"
+  },
+  {
+    "pattern_id": "635ecb67",
+    "template": "(F37).BAL B/F",
+    "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+    "source_tab": "CASH COLLECTION",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-3",
+    "has_suggestion": false,
+    "measure": "cash_on_hand.balance_bf"
+  },
+  {
+    "pattern_id": "477061dc",
+    "template": "(F37).DEBIT.GENERAL",
+    "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+    "source_tab": "CASH COLLECTION",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-3",
+    "has_suggestion": false,
+    "measure": "cash_on_hand.receipts"
+  },
+  {
+    "pattern_id": "58808f81",
+    "template": "(F37).DEBIT.CASHIER (RM)",
+    "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+    "source_tab": "CASH COLLECTION",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-3",
+    "has_suggestion": false,
+    "measure": "cash_on_hand.receipts"
+  },
+  {
+    "pattern_id": "497ff3fa",
+    "template": "(F37).CREDIT.BANK IN (P)",
+    "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+    "source_tab": "CASH COLLECTION",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-3",
+    "has_suggestion": false,
+    "measure": "cash_on_hand.deposits_to_bank"
+  },
+  {
+    "pattern_id": "ed5a24f8",
+    "template": "(F37).CREDIT.PETTY CASH",
+    "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+    "source_tab": "CASH COLLECTION",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-3",
+    "has_suggestion": false,
+    "measure": "cash_on_hand.petty_cash_out"
+  },
+  {
+    "pattern_id": "b7221de6",
+    "template": "(F37).BAL C/F",
+    "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+    "source_tab": "CASH COLLECTION",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-3",
+    "has_suggestion": false,
+    "measure": "cash_on_hand.balance_cf"
+  },
+  {
+    "pattern_id": "ebee226a",
+    "template": "(F38).BAL B/F",
+    "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+    "source_tab": "CASH COLLECTION",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-3",
+    "has_suggestion": false,
+    "measure": "cash_on_hand.balance_bf"
+  },
+  {
+    "pattern_id": "dd499e34",
+    "template": "(F38).DEBIT.GENERAL",
+    "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+    "source_tab": "CASH COLLECTION",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-3",
+    "has_suggestion": false,
+    "measure": "cash_on_hand.receipts"
+  },
+  {
+    "pattern_id": "1da124a8",
+    "template": "(F38).DEBIT.CASHIER (RM)",
+    "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+    "source_tab": "CASH COLLECTION",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-3",
+    "has_suggestion": false,
+    "measure": "cash_on_hand.receipts"
+  },
+  {
+    "pattern_id": "10daa276",
+    "template": "(F38).CREDIT.BANK IN (P)",
+    "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+    "source_tab": "CASH COLLECTION",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-3",
+    "has_suggestion": false,
+    "measure": "cash_on_hand.deposits_to_bank"
+  },
+  {
+    "pattern_id": "6cca0610",
+    "template": "(F38).CREDIT.PETTY CASH",
+    "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+    "source_tab": "CASH COLLECTION",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-3",
+    "has_suggestion": false,
+    "measure": "cash_on_hand.petty_cash_out"
+  },
+  {
+    "pattern_id": "a3e43c89",
+    "template": "(F38).BAL C/F",
+    "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+    "source_tab": "CASH COLLECTION",
+    "leaf_count": 1,
+    "hinted": false,
+    "decided_by": "agent:C-3",
+    "has_suggestion": false,
+    "measure": "cash_on_hand.balance_cf"
+  },
+  {
+    "pattern_id": "f98bfc93",
+    "template": "{period}.(C2)",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "SUMMARY",
+    "leaf_count": 1,
+    "hinted": true,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false,
+    "measure": "clearing.card.amex"
+  },
+  {
+    "pattern_id": "05af5b31",
+    "template": "{period}.(C3)",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "SUMMARY",
+    "leaf_count": 1,
+    "hinted": true,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false,
+    "measure": "clearing.card.debit"
+  },
+  {
     "pattern_id": "b280b08c",
     "template": "{period}.AMEX",
     "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
@@ -1285,6 +1450,39 @@
     "decided_by": "agent:C-4",
     "has_suggestion": false,
     "measure": "clearing.card.amex"
+  },
+  {
+    "pattern_id": "2f39c29b",
+    "template": "{period}.(J17)",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "SUMMARY",
+    "leaf_count": 1,
+    "hinted": true,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false,
+    "measure": "clearing.card.debit"
+  },
+  {
+    "pattern_id": "2ed194db",
+    "template": "{period}.(J18)",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "SUMMARY",
+    "leaf_count": 1,
+    "hinted": true,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false,
+    "measure": "clearing.card.debit"
+  },
+  {
+    "pattern_id": "38b92a62",
+    "template": "{period}.(J19)",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "SUMMARY",
+    "leaf_count": 1,
+    "hinted": true,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false,
+    "measure": "clearing.ewallet.tng"
   },
   {
     "pattern_id": "236781ee",
@@ -1361,7 +1559,7 @@
     "hinted": false,
     "decided_by": "agent:C-4",
     "has_suggestion": false,
-    "measure": "clearing.card.amex"
+    "measure": "sales.gross"
   },
   {
     "pattern_id": "44fc39bf",
@@ -1372,7 +1570,7 @@
     "hinted": false,
     "decided_by": "agent:C-4",
     "has_suggestion": false,
-    "measure": "clearing.card.amex"
+    "measure": "sales.gross"
   },
   {
     "pattern_id": "8ead9dc2",
@@ -1383,7 +1581,7 @@
     "hinted": false,
     "decided_by": "agent:C-4",
     "has_suggestion": false,
-    "measure": "clearing.card.amex"
+    "measure": "sales.gross"
   },
   {
     "pattern_id": "89c78e7f",
@@ -1394,7 +1592,7 @@
     "hinted": false,
     "decided_by": "agent:C-4",
     "has_suggestion": false,
-    "measure": "clearing.card.debit"
+    "measure": "sales.gross"
   },
   {
     "pattern_id": "ec558784",
@@ -1405,7 +1603,7 @@
     "hinted": false,
     "decided_by": "agent:C-4",
     "has_suggestion": false,
-    "measure": "clearing.card.debit"
+    "measure": "sales.gross"
   },
   {
     "pattern_id": "ebdb6f21",
@@ -1416,7 +1614,7 @@
     "hinted": false,
     "decided_by": "agent:C-4",
     "has_suggestion": false,
-    "measure": "clearing.card.debit"
+    "measure": "sales.gross"
   },
   {
     "pattern_id": "ed46e8e6",
@@ -1427,7 +1625,7 @@
     "hinted": false,
     "decided_by": "agent:C-4",
     "has_suggestion": false,
-    "measure": "clearing.card.debit"
+    "measure": "sales.gross"
   },
   {
     "pattern_id": "29825401",
@@ -1438,7 +1636,7 @@
     "hinted": false,
     "decided_by": "agent:C-4",
     "has_suggestion": false,
-    "measure": "clearing.card.debit"
+    "measure": "sales.gross"
   },
   {
     "pattern_id": "ff216f1d",
@@ -1449,7 +1647,40 @@
     "hinted": false,
     "decided_by": "agent:C-4",
     "has_suggestion": false,
-    "measure": "clearing.card.debit"
+    "measure": "sales.gross"
+  },
+  {
+    "pattern_id": "19af92d0",
+    "template": "DATE.{period}.CREDIT CARD (CR).GROSS SALES #1",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "MBB MERCHANT STATEMENT",
+    "leaf_count": 61,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false,
+    "measure": "sales.gross"
+  },
+  {
+    "pattern_id": "6ea301e2",
+    "template": "DATE.{period}.CREDIT CARD (CR).GROSS SALES #2",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "MBB MERCHANT STATEMENT",
+    "leaf_count": 61,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false,
+    "measure": "sales.gross"
+  },
+  {
+    "pattern_id": "28d75794",
+    "template": "DATE.{period}.CREDIT CARD (CR).GROSS SALES #3",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "MBB MERCHANT STATEMENT",
+    "leaf_count": 61,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false,
+    "measure": "sales.gross"
   },
   {
     "pattern_id": "dd6d6144",
@@ -1471,7 +1702,7 @@
     "hinted": false,
     "decided_by": "agent:C-4",
     "has_suggestion": false,
-    "measure": "clearing.online_transfer"
+    "measure": "bank.settlements.card.master"
   },
   {
     "pattern_id": "a021c2fb",
@@ -1482,7 +1713,7 @@
     "hinted": false,
     "decided_by": "agent:C-4",
     "has_suggestion": false,
-    "measure": "clearing.card.debit"
+    "measure": "bank.settlements.card.master"
   },
   {
     "pattern_id": "546046b0",
@@ -1493,7 +1724,7 @@
     "hinted": false,
     "decided_by": "agent:C-4",
     "has_suggestion": false,
-    "measure": "clearing.card.debit"
+    "measure": "bank.settlements.ewallet.tng"
   },
   {
     "pattern_id": "374c8bb9",
@@ -1659,5 +1890,71 @@
     "decided_by": "agent:C-4",
     "has_suggestion": false,
     "measure": "clearing.ewallet.grab"
+  },
+  {
+    "pattern_id": "94949c1e",
+    "template": "{period}.Alipay+ - Wallet (EDC).Amount #1",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "SINOPAY MERCHANT STATEMENT",
+    "leaf_count": 62,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false,
+    "measure": "clearing.ewallet.tng"
+  },
+  {
+    "pattern_id": "6875b6fb",
+    "template": "{period}.Alipay+ - Wallet (EDC).Amount #2",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "SINOPAY MERCHANT STATEMENT",
+    "leaf_count": 62,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false,
+    "measure": "clearing.ewallet.tng"
+  },
+  {
+    "pattern_id": "ee64044e",
+    "template": "{period}.Alipay+ - Wallet (EDC).Amount #3",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "SINOPAY MERCHANT STATEMENT",
+    "leaf_count": 62,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false,
+    "measure": "clearing.ewallet.tng"
+  },
+  {
+    "pattern_id": "c20a5b71",
+    "template": "{period}.Boost-Wallet (EDC).Amount #1",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "SINOPAY MERCHANT STATEMENT",
+    "leaf_count": 62,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false,
+    "measure": "clearing.ewallet.tng"
+  },
+  {
+    "pattern_id": "cc8629fc",
+    "template": "{period}.Boost-Wallet (EDC).Amount #2",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "SINOPAY MERCHANT STATEMENT",
+    "leaf_count": 62,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false,
+    "measure": "clearing.ewallet.tng"
+  },
+  {
+    "pattern_id": "adf707b7",
+    "template": "{period}.Boost-Wallet (EDC).Amount #3",
+    "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "source_tab": "SINOPAY MERCHANT STATEMENT",
+    "leaf_count": 62,
+    "hinted": false,
+    "decided_by": "agent:C-4",
+    "has_suggestion": false,
+    "measure": "clearing.ewallet.tng"
   }
 ]

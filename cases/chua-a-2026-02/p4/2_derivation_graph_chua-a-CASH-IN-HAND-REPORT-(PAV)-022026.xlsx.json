@@ -192,6 +192,10 @@
       "reason": "candidate pattern never verified"
     },
     {
+      "transaction_id": "766e6e53",
+      "reason": "candidate pattern never verified"
+    },
+    {
       "transaction_id": "7a5a82d0",
       "reason": "candidate pattern never verified"
     },
@@ -253,6 +257,10 @@
     },
     {
       "transaction_id": "aa412ee6",
+      "reason": "candidate pattern never verified"
+    },
+    {
+      "transaction_id": "abf0d539",
       "reason": "candidate pattern never verified"
     },
     {

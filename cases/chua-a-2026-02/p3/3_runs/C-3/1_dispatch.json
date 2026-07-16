@@ -143,9 +143,9 @@
       ]
     },
     {
-      "pattern_id": "1046a8d6",
+      "pattern_id": "98b5ebcf",
       "source_tab": "CASH COLLECTION",
-      "template": "(uncaptured cells).(I40).col_I",
+      "template": "(F36).BAL B/F",
       "leaf_count": 1,
       "dims_coverage": {
         "grain": null,
@@ -154,7 +154,487 @@
         "outlet": "PAV"
       },
       "samples": [
-        "(uncaptured cells).(I40).col_I"
+        "(F36).BAL B/F"
+      ]
+    },
+    {
+      "pattern_id": "5f1bc6a0",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F36).DEBIT.GENERAL",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(F36).DEBIT.GENERAL"
+      ]
+    },
+    {
+      "pattern_id": "c010ac53",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F36).DEBIT.CASHIER (RM)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(F36).DEBIT.CASHIER (RM)"
+      ]
+    },
+    {
+      "pattern_id": "74079442",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F36).DEBIT.Total(RM)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(F36).DEBIT.Total(RM)"
+      ]
+    },
+    {
+      "pattern_id": "05169e5b",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F36).CREDIT.BANK IN (P)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(F36).CREDIT.BANK IN (P)"
+      ]
+    },
+    {
+      "pattern_id": "9bad2104",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F36).CREDIT.PETTY CASH",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(F36).CREDIT.PETTY CASH"
+      ]
+    },
+    {
+      "pattern_id": "76d77e83",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F36).CREDIT.Total (RM)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(F36).CREDIT.Total (RM)"
+      ]
+    },
+    {
+      "pattern_id": "af3cb477",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F36).BAL C/F",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(F36).BAL C/F"
+      ]
+    },
+    {
+      "pattern_id": "635ecb67",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F37).BAL B/F",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(F37).BAL B/F"
+      ]
+    },
+    {
+      "pattern_id": "477061dc",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F37).DEBIT.GENERAL",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(F37).DEBIT.GENERAL"
+      ]
+    },
+    {
+      "pattern_id": "58808f81",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F37).DEBIT.CASHIER (RM)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(F37).DEBIT.CASHIER (RM)"
+      ]
+    },
+    {
+      "pattern_id": "26914621",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F37).DEBIT.Total(RM)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(F37).DEBIT.Total(RM)"
+      ]
+    },
+    {
+      "pattern_id": "497ff3fa",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F37).CREDIT.BANK IN (P)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(F37).CREDIT.BANK IN (P)"
+      ]
+    },
+    {
+      "pattern_id": "ed5a24f8",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F37).CREDIT.PETTY CASH",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(F37).CREDIT.PETTY CASH"
+      ]
+    },
+    {
+      "pattern_id": "7566874f",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F37).CREDIT.Total (RM)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(F37).CREDIT.Total (RM)"
+      ]
+    },
+    {
+      "pattern_id": "b7221de6",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F37).BAL C/F",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(F37).BAL C/F"
+      ]
+    },
+    {
+      "pattern_id": "ebee226a",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F38).BAL B/F",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(F38).BAL B/F"
+      ]
+    },
+    {
+      "pattern_id": "dd499e34",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F38).DEBIT.GENERAL",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(F38).DEBIT.GENERAL"
+      ]
+    },
+    {
+      "pattern_id": "1da124a8",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F38).DEBIT.CASHIER (RM)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(F38).DEBIT.CASHIER (RM)"
+      ]
+    },
+    {
+      "pattern_id": "2eb0d783",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F38).DEBIT.Total(RM)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(F38).DEBIT.Total(RM)"
+      ]
+    },
+    {
+      "pattern_id": "10daa276",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F38).CREDIT.BANK IN (P)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(F38).CREDIT.BANK IN (P)"
+      ]
+    },
+    {
+      "pattern_id": "6cca0610",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F38).CREDIT.PETTY CASH",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(F38).CREDIT.PETTY CASH"
+      ]
+    },
+    {
+      "pattern_id": "f0395be0",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F38).CREDIT.Total (RM)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(F38).CREDIT.Total (RM)"
+      ]
+    },
+    {
+      "pattern_id": "a3e43c89",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F38).BAL C/F",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(F38).BAL C/F"
+      ]
+    },
+    {
+      "pattern_id": "f408afc5",
+      "source_tab": "CASH COLLECTION",
+      "template": "(uncaptured cells).#NAME?.col_D",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(uncaptured cells).#NAME?.col_D"
+      ]
+    },
+    {
+      "pattern_id": "6acb6e9d",
+      "source_tab": "CASH COLLECTION",
+      "template": "(uncaptured cells).#NAME?.col_E",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(uncaptured cells).#NAME?.col_E"
+      ]
+    },
+    {
+      "pattern_id": "ae3f591a",
+      "source_tab": "CASH COLLECTION",
+      "template": "(uncaptured cells).#NAME?.col_F",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(uncaptured cells).#NAME?.col_F"
+      ]
+    },
+    {
+      "pattern_id": "d60af44d",
+      "source_tab": "CASH COLLECTION",
+      "template": "(uncaptured cells).#NAME?.col_G",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(uncaptured cells).#NAME?.col_G"
+      ]
+    },
+    {
+      "pattern_id": "adf33b30",
+      "source_tab": "CASH COLLECTION",
+      "template": "(uncaptured cells).#NAME?.col_H",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(uncaptured cells).#NAME?.col_H"
+      ]
+    },
+    {
+      "pattern_id": "256f66ab",
+      "source_tab": "CASH COLLECTION",
+      "template": "(uncaptured cells).#NAME?.col_I",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(uncaptured cells).#NAME?.col_I"
+      ]
+    },
+    {
+      "pattern_id": "d9549bcb",
+      "source_tab": "CASH COLLECTION",
+      "template": "(uncaptured cells).#NAME?.col_J",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(uncaptured cells).#NAME?.col_J"
+      ]
+    },
+    {
+      "pattern_id": "f72d42eb",
+      "source_tab": "CASH COLLECTION",
+      "template": "(uncaptured cells).#NAME?.col_K",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(uncaptured cells).#NAME?.col_K"
+      ]
+    },
+    {
+      "pattern_id": "deba4bd0",
+      "source_tab": "CASH COLLECTION",
+      "template": "(uncaptured cells).#NAME?.col_N",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "samples": [
+        "(uncaptured cells).#NAME?.col_N"
       ]
     },
     {
@@ -175,8 +655,58 @@
   ],
   "repair_hints": [
     {
-      "pattern_id": "1046a8d6",
-      "template": "(uncaptured cells).(I40).col_I",
+      "pattern_id": "adf33b30",
+      "template": "(uncaptured cells).#NAME?.col_H",
+      "junk_signals": [
+        "structural_anomaly"
+      ],
+      "hypotheses": [
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "3809d5e2",
+          "evidence": "member value equals the this period sum of the Subtotal CASH column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "9951462a",
+          "evidence": "member value equals the this period sum of the Grand Total CASH column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "d5880b74",
+          "evidence": "member value equals the this period sum of the Business Dates CASH-Cash Local Tender column (chua-a-Sales-Payment-Analysis-Feb'26), exact; 1/1 instances, no contradiction"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "pattern_id": "6acb6e9d",
+      "template": "(uncaptured cells).#NAME?.col_E",
+      "junk_signals": [
+        "structural_anomaly"
+      ],
+      "hypotheses": [
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "3809d5e2",
+          "evidence": "member value equals the this period sum of the Subtotal CASH column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "9951462a",
+          "evidence": "member value equals the this period sum of the Grand Total CASH column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "d5880b74",
+          "evidence": "member value equals the this period sum of the Business Dates CASH-Cash Local Tender column (chua-a-Sales-Payment-Analysis-Feb'26), exact; 1/1 instances, no contradiction"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "pattern_id": "deba4bd0",
+      "template": "(uncaptured cells).#NAME?.col_N",
       "junk_signals": [
         "structural_anomaly"
       ],
@@ -330,6 +860,276 @@
           "basis": "numeric_identity",
           "related_pattern_id": "d4758a95",
           "evidence": "member value equals the this period sum of the Grand Total WECHATPAY column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "74079442",
+          "evidence": "member value equals the this period sum of the (F36) DEBIT Total(RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "05169e5b",
+          "evidence": "member value equals the this period sum of the (F36) CREDIT BANK IN (P) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "76d77e83",
+          "evidence": "member value equals the this period sum of the (F36) CREDIT Total (RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "af3cb477",
+          "evidence": "member value equals the this period sum of the (F36) BAL C/F column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "26914621",
+          "evidence": "member value equals the this period sum of the (F37) DEBIT Total(RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "497ff3fa",
+          "evidence": "member value equals the this period sum of the (F37) CREDIT BANK IN (P) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "7566874f",
+          "evidence": "member value equals the this period sum of the (F37) CREDIT Total (RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "b7221de6",
+          "evidence": "member value equals the this period sum of the (F37) BAL C/F column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "2eb0d783",
+          "evidence": "member value equals the this period sum of the (F38) DEBIT Total(RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "10daa276",
+          "evidence": "member value equals the this period sum of the (F38) CREDIT BANK IN (P) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "f0395be0",
+          "evidence": "member value equals the this period sum of the (F38) CREDIT Total (RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "pattern_id": "d60af44d",
+      "template": "(uncaptured cells).#NAME?.col_G",
+      "junk_signals": [
+        "structural_anomaly"
+      ],
+      "hypotheses": [
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "58113b48",
+          "evidence": "member value equals the this period sum of the Subtotal Tax column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "8e3785fc",
+          "evidence": "member value equals the this period sum of the Subtotal Inclusive Tax Amount column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "e92a784b",
+          "evidence": "member value equals the this period sum of the Subtotal Exclusive Tax Amount column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "9ff48a4e",
+          "evidence": "member value equals the this period sum of the Subtotal Charges Amt Incl\u2024 column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "b9f3a6af",
+          "evidence": "member value equals the this period sum of the Subtotal Adj\u2024 Amount column (chua-a-Sales-Summary-Feb'26), cash_rounding; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "5828c540",
+          "evidence": "member value equals the this period sum of the Subtotal AIRASIA column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "e28a6ce0",
+          "evidence": "member value equals the this period sum of the Subtotal ALIPAY column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "8c45c431",
+          "evidence": "member value equals the this period sum of the Subtotal BEEPIT column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "c75c2622",
+          "evidence": "member value equals the this period sum of the Subtotal CREDIT column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "3f94f6f1",
+          "evidence": "member value equals the this period sum of the Subtotal CXMPOINT column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "24d54bc2",
+          "evidence": "member value equals the this period sum of the Subtotal CXMWALLET column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "496d1fa7",
+          "evidence": "member value equals the this period sum of the Subtotal DIANPING column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "c31b2775",
+          "evidence": "member value equals the this period sum of the Subtotal OC column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "63d681b8",
+          "evidence": "member value equals the this period sum of the Subtotal VOUCHER column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "cb6592b1",
+          "evidence": "member value equals the this period sum of the Subtotal WECHATPAY column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "dd98bf99",
+          "evidence": "member value equals the this period sum of the Grand Total Tax column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "088cd25c",
+          "evidence": "member value equals the this period sum of the Grand Total Inclusive Tax Amount column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "23cf2ec3",
+          "evidence": "member value equals the this period sum of the Grand Total Exclusive Tax Amount column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "25aa8b4a",
+          "evidence": "member value equals the this period sum of the Grand Total Charges Amt Incl\u2024 column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "5785045a",
+          "evidence": "member value equals the this period sum of the Grand Total Adj\u2024 Amount column (chua-a-Sales-Summary-Feb'26), cash_rounding; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "a905d6e8",
+          "evidence": "member value equals the this period sum of the Grand Total AIRASIA column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "dc13b39e",
+          "evidence": "member value equals the this period sum of the Grand Total ALIPAY column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "e0ca9334",
+          "evidence": "member value equals the this period sum of the Grand Total BEEPIT column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "b06d96dc",
+          "evidence": "member value equals the this period sum of the Grand Total CREDIT column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "9ddb35de",
+          "evidence": "member value equals the this period sum of the Grand Total CXMPOINT column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "fa1b519b",
+          "evidence": "member value equals the this period sum of the Grand Total CXMWALLET column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "582b62d9",
+          "evidence": "member value equals the this period sum of the Grand Total DIANPING column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "e77aeedf",
+          "evidence": "member value equals the this period sum of the Grand Total OC column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "be34a67d",
+          "evidence": "member value equals the this period sum of the Grand Total VOUCHER column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "d4758a95",
+          "evidence": "member value equals the this period sum of the Grand Total WECHATPAY column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "74079442",
+          "evidence": "member value equals the this period sum of the (F36) DEBIT Total(RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "05169e5b",
+          "evidence": "member value equals the this period sum of the (F36) CREDIT BANK IN (P) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "76d77e83",
+          "evidence": "member value equals the this period sum of the (F36) CREDIT Total (RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "af3cb477",
+          "evidence": "member value equals the this period sum of the (F36) BAL C/F column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "26914621",
+          "evidence": "member value equals the this period sum of the (F37) DEBIT Total(RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "497ff3fa",
+          "evidence": "member value equals the this period sum of the (F37) CREDIT BANK IN (P) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "7566874f",
+          "evidence": "member value equals the this period sum of the (F37) CREDIT Total (RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "b7221de6",
+          "evidence": "member value equals the this period sum of the (F37) BAL C/F column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "2eb0d783",
+          "evidence": "member value equals the this period sum of the (F38) DEBIT Total(RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "10daa276",
+          "evidence": "member value equals the this period sum of the (F38) CREDIT BANK IN (P) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "f0395be0",
+          "evidence": "member value equals the this period sum of the (F38) CREDIT Total (RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
         }
       ],
       "confidence": "medium"
@@ -490,6 +1290,706 @@
           "basis": "numeric_identity",
           "related_pattern_id": "d4758a95",
           "evidence": "member value equals the this period sum of the Grand Total WECHATPAY column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "74079442",
+          "evidence": "member value equals the this period sum of the (F36) DEBIT Total(RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "05169e5b",
+          "evidence": "member value equals the this period sum of the (F36) CREDIT BANK IN (P) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "76d77e83",
+          "evidence": "member value equals the this period sum of the (F36) CREDIT Total (RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "af3cb477",
+          "evidence": "member value equals the this period sum of the (F36) BAL C/F column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "26914621",
+          "evidence": "member value equals the this period sum of the (F37) DEBIT Total(RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "497ff3fa",
+          "evidence": "member value equals the this period sum of the (F37) CREDIT BANK IN (P) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "7566874f",
+          "evidence": "member value equals the this period sum of the (F37) CREDIT Total (RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "b7221de6",
+          "evidence": "member value equals the this period sum of the (F37) BAL C/F column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "2eb0d783",
+          "evidence": "member value equals the this period sum of the (F38) DEBIT Total(RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "10daa276",
+          "evidence": "member value equals the this period sum of the (F38) CREDIT BANK IN (P) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "f0395be0",
+          "evidence": "member value equals the this period sum of the (F38) CREDIT Total (RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "pattern_id": "f72d42eb",
+      "template": "(uncaptured cells).#NAME?.col_K",
+      "junk_signals": [
+        "structural_anomaly"
+      ],
+      "hypotheses": [
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "58113b48",
+          "evidence": "member value equals the this period sum of the Subtotal Tax column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "8e3785fc",
+          "evidence": "member value equals the this period sum of the Subtotal Inclusive Tax Amount column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "e92a784b",
+          "evidence": "member value equals the this period sum of the Subtotal Exclusive Tax Amount column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "9ff48a4e",
+          "evidence": "member value equals the this period sum of the Subtotal Charges Amt Incl\u2024 column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "b9f3a6af",
+          "evidence": "member value equals the this period sum of the Subtotal Adj\u2024 Amount column (chua-a-Sales-Summary-Feb'26), cash_rounding; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "5828c540",
+          "evidence": "member value equals the this period sum of the Subtotal AIRASIA column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "e28a6ce0",
+          "evidence": "member value equals the this period sum of the Subtotal ALIPAY column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "8c45c431",
+          "evidence": "member value equals the this period sum of the Subtotal BEEPIT column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "c75c2622",
+          "evidence": "member value equals the this period sum of the Subtotal CREDIT column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "3f94f6f1",
+          "evidence": "member value equals the this period sum of the Subtotal CXMPOINT column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "24d54bc2",
+          "evidence": "member value equals the this period sum of the Subtotal CXMWALLET column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "496d1fa7",
+          "evidence": "member value equals the this period sum of the Subtotal DIANPING column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "c31b2775",
+          "evidence": "member value equals the this period sum of the Subtotal OC column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "63d681b8",
+          "evidence": "member value equals the this period sum of the Subtotal VOUCHER column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "cb6592b1",
+          "evidence": "member value equals the this period sum of the Subtotal WECHATPAY column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "dd98bf99",
+          "evidence": "member value equals the this period sum of the Grand Total Tax column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "088cd25c",
+          "evidence": "member value equals the this period sum of the Grand Total Inclusive Tax Amount column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "23cf2ec3",
+          "evidence": "member value equals the this period sum of the Grand Total Exclusive Tax Amount column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "25aa8b4a",
+          "evidence": "member value equals the this period sum of the Grand Total Charges Amt Incl\u2024 column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "5785045a",
+          "evidence": "member value equals the this period sum of the Grand Total Adj\u2024 Amount column (chua-a-Sales-Summary-Feb'26), cash_rounding; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "a905d6e8",
+          "evidence": "member value equals the this period sum of the Grand Total AIRASIA column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "dc13b39e",
+          "evidence": "member value equals the this period sum of the Grand Total ALIPAY column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "e0ca9334",
+          "evidence": "member value equals the this period sum of the Grand Total BEEPIT column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "b06d96dc",
+          "evidence": "member value equals the this period sum of the Grand Total CREDIT column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "9ddb35de",
+          "evidence": "member value equals the this period sum of the Grand Total CXMPOINT column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "fa1b519b",
+          "evidence": "member value equals the this period sum of the Grand Total CXMWALLET column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "582b62d9",
+          "evidence": "member value equals the this period sum of the Grand Total DIANPING column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "e77aeedf",
+          "evidence": "member value equals the this period sum of the Grand Total OC column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "be34a67d",
+          "evidence": "member value equals the this period sum of the Grand Total VOUCHER column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "d4758a95",
+          "evidence": "member value equals the this period sum of the Grand Total WECHATPAY column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "74079442",
+          "evidence": "member value equals the this period sum of the (F36) DEBIT Total(RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "05169e5b",
+          "evidence": "member value equals the this period sum of the (F36) CREDIT BANK IN (P) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "76d77e83",
+          "evidence": "member value equals the this period sum of the (F36) CREDIT Total (RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "af3cb477",
+          "evidence": "member value equals the this period sum of the (F36) BAL C/F column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "26914621",
+          "evidence": "member value equals the this period sum of the (F37) DEBIT Total(RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "497ff3fa",
+          "evidence": "member value equals the this period sum of the (F37) CREDIT BANK IN (P) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "7566874f",
+          "evidence": "member value equals the this period sum of the (F37) CREDIT Total (RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "b7221de6",
+          "evidence": "member value equals the this period sum of the (F37) BAL C/F column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "2eb0d783",
+          "evidence": "member value equals the this period sum of the (F38) DEBIT Total(RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "10daa276",
+          "evidence": "member value equals the this period sum of the (F38) CREDIT BANK IN (P) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "f0395be0",
+          "evidence": "member value equals the this period sum of the (F38) CREDIT Total (RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "pattern_id": "256f66ab",
+      "template": "(uncaptured cells).#NAME?.col_I",
+      "junk_signals": [
+        "structural_anomaly"
+      ],
+      "hypotheses": [
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "58113b48",
+          "evidence": "member value equals the this period sum of the Subtotal Tax column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "8e3785fc",
+          "evidence": "member value equals the this period sum of the Subtotal Inclusive Tax Amount column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "e92a784b",
+          "evidence": "member value equals the this period sum of the Subtotal Exclusive Tax Amount column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "9ff48a4e",
+          "evidence": "member value equals the this period sum of the Subtotal Charges Amt Incl\u2024 column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "b9f3a6af",
+          "evidence": "member value equals the this period sum of the Subtotal Adj\u2024 Amount column (chua-a-Sales-Summary-Feb'26), cash_rounding; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "5828c540",
+          "evidence": "member value equals the this period sum of the Subtotal AIRASIA column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "e28a6ce0",
+          "evidence": "member value equals the this period sum of the Subtotal ALIPAY column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "8c45c431",
+          "evidence": "member value equals the this period sum of the Subtotal BEEPIT column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "c75c2622",
+          "evidence": "member value equals the this period sum of the Subtotal CREDIT column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "3f94f6f1",
+          "evidence": "member value equals the this period sum of the Subtotal CXMPOINT column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "24d54bc2",
+          "evidence": "member value equals the this period sum of the Subtotal CXMWALLET column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "496d1fa7",
+          "evidence": "member value equals the this period sum of the Subtotal DIANPING column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "c31b2775",
+          "evidence": "member value equals the this period sum of the Subtotal OC column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "63d681b8",
+          "evidence": "member value equals the this period sum of the Subtotal VOUCHER column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "cb6592b1",
+          "evidence": "member value equals the this period sum of the Subtotal WECHATPAY column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "dd98bf99",
+          "evidence": "member value equals the this period sum of the Grand Total Tax column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "088cd25c",
+          "evidence": "member value equals the this period sum of the Grand Total Inclusive Tax Amount column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "23cf2ec3",
+          "evidence": "member value equals the this period sum of the Grand Total Exclusive Tax Amount column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "25aa8b4a",
+          "evidence": "member value equals the this period sum of the Grand Total Charges Amt Incl\u2024 column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "5785045a",
+          "evidence": "member value equals the this period sum of the Grand Total Adj\u2024 Amount column (chua-a-Sales-Summary-Feb'26), cash_rounding; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "a905d6e8",
+          "evidence": "member value equals the this period sum of the Grand Total AIRASIA column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "dc13b39e",
+          "evidence": "member value equals the this period sum of the Grand Total ALIPAY column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "e0ca9334",
+          "evidence": "member value equals the this period sum of the Grand Total BEEPIT column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "b06d96dc",
+          "evidence": "member value equals the this period sum of the Grand Total CREDIT column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "9ddb35de",
+          "evidence": "member value equals the this period sum of the Grand Total CXMPOINT column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "fa1b519b",
+          "evidence": "member value equals the this period sum of the Grand Total CXMWALLET column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "582b62d9",
+          "evidence": "member value equals the this period sum of the Grand Total DIANPING column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "e77aeedf",
+          "evidence": "member value equals the this period sum of the Grand Total OC column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "be34a67d",
+          "evidence": "member value equals the this period sum of the Grand Total VOUCHER column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "d4758a95",
+          "evidence": "member value equals the this period sum of the Grand Total WECHATPAY column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "74079442",
+          "evidence": "member value equals the this period sum of the (F36) DEBIT Total(RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "05169e5b",
+          "evidence": "member value equals the this period sum of the (F36) CREDIT BANK IN (P) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "76d77e83",
+          "evidence": "member value equals the this period sum of the (F36) CREDIT Total (RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "af3cb477",
+          "evidence": "member value equals the this period sum of the (F36) BAL C/F column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "26914621",
+          "evidence": "member value equals the this period sum of the (F37) DEBIT Total(RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "497ff3fa",
+          "evidence": "member value equals the this period sum of the (F37) CREDIT BANK IN (P) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "7566874f",
+          "evidence": "member value equals the this period sum of the (F37) CREDIT Total (RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "b7221de6",
+          "evidence": "member value equals the this period sum of the (F37) BAL C/F column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "2eb0d783",
+          "evidence": "member value equals the this period sum of the (F38) DEBIT Total(RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "10daa276",
+          "evidence": "member value equals the this period sum of the (F38) CREDIT BANK IN (P) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "f0395be0",
+          "evidence": "member value equals the this period sum of the (F38) CREDIT Total (RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "pattern_id": "f408afc5",
+      "template": "(uncaptured cells).#NAME?.col_D",
+      "junk_signals": [
+        "structural_anomaly"
+      ],
+      "hypotheses": [
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "58113b48",
+          "evidence": "member value equals the this period sum of the Subtotal Tax column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "8e3785fc",
+          "evidence": "member value equals the this period sum of the Subtotal Inclusive Tax Amount column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "e92a784b",
+          "evidence": "member value equals the this period sum of the Subtotal Exclusive Tax Amount column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "9ff48a4e",
+          "evidence": "member value equals the this period sum of the Subtotal Charges Amt Incl\u2024 column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "b9f3a6af",
+          "evidence": "member value equals the this period sum of the Subtotal Adj\u2024 Amount column (chua-a-Sales-Summary-Feb'26), cash_rounding; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "5828c540",
+          "evidence": "member value equals the this period sum of the Subtotal AIRASIA column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "e28a6ce0",
+          "evidence": "member value equals the this period sum of the Subtotal ALIPAY column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "8c45c431",
+          "evidence": "member value equals the this period sum of the Subtotal BEEPIT column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "c75c2622",
+          "evidence": "member value equals the this period sum of the Subtotal CREDIT column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "3f94f6f1",
+          "evidence": "member value equals the this period sum of the Subtotal CXMPOINT column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "24d54bc2",
+          "evidence": "member value equals the this period sum of the Subtotal CXMWALLET column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "496d1fa7",
+          "evidence": "member value equals the this period sum of the Subtotal DIANPING column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "c31b2775",
+          "evidence": "member value equals the this period sum of the Subtotal OC column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "63d681b8",
+          "evidence": "member value equals the this period sum of the Subtotal VOUCHER column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "cb6592b1",
+          "evidence": "member value equals the this period sum of the Subtotal WECHATPAY column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "dd98bf99",
+          "evidence": "member value equals the this period sum of the Grand Total Tax column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "088cd25c",
+          "evidence": "member value equals the this period sum of the Grand Total Inclusive Tax Amount column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "23cf2ec3",
+          "evidence": "member value equals the this period sum of the Grand Total Exclusive Tax Amount column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "25aa8b4a",
+          "evidence": "member value equals the this period sum of the Grand Total Charges Amt Incl\u2024 column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "5785045a",
+          "evidence": "member value equals the this period sum of the Grand Total Adj\u2024 Amount column (chua-a-Sales-Summary-Feb'26), cash_rounding; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "a905d6e8",
+          "evidence": "member value equals the this period sum of the Grand Total AIRASIA column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "dc13b39e",
+          "evidence": "member value equals the this period sum of the Grand Total ALIPAY column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "e0ca9334",
+          "evidence": "member value equals the this period sum of the Grand Total BEEPIT column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "b06d96dc",
+          "evidence": "member value equals the this period sum of the Grand Total CREDIT column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "9ddb35de",
+          "evidence": "member value equals the this period sum of the Grand Total CXMPOINT column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "fa1b519b",
+          "evidence": "member value equals the this period sum of the Grand Total CXMWALLET column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "582b62d9",
+          "evidence": "member value equals the this period sum of the Grand Total DIANPING column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "e77aeedf",
+          "evidence": "member value equals the this period sum of the Grand Total OC column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "be34a67d",
+          "evidence": "member value equals the this period sum of the Grand Total VOUCHER column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "d4758a95",
+          "evidence": "member value equals the this period sum of the Grand Total WECHATPAY column (chua-a-Sales-Summary-Feb'26), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "74079442",
+          "evidence": "member value equals the this period sum of the (F36) DEBIT Total(RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "05169e5b",
+          "evidence": "member value equals the this period sum of the (F36) CREDIT BANK IN (P) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "76d77e83",
+          "evidence": "member value equals the this period sum of the (F36) CREDIT Total (RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "af3cb477",
+          "evidence": "member value equals the this period sum of the (F36) BAL C/F column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "26914621",
+          "evidence": "member value equals the this period sum of the (F37) DEBIT Total(RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "497ff3fa",
+          "evidence": "member value equals the this period sum of the (F37) CREDIT BANK IN (P) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "7566874f",
+          "evidence": "member value equals the this period sum of the (F37) CREDIT Total (RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "b7221de6",
+          "evidence": "member value equals the this period sum of the (F37) BAL C/F column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "2eb0d783",
+          "evidence": "member value equals the this period sum of the (F38) DEBIT Total(RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "10daa276",
+          "evidence": "member value equals the this period sum of the (F38) CREDIT BANK IN (P) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
+        },
+        {
+          "basis": "numeric_identity",
+          "related_pattern_id": "f0395be0",
+          "evidence": "member value equals the this period sum of the (F38) CREDIT Total (RM) column (chua-a-CASH-IN-HAND-REPORT-(PAV)-022026), exact; 1/1 instances, no contradiction"
         }
       ],
       "confidence": "medium"

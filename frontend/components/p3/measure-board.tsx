@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { FileFilterChips } from "@/components/p3/file-filter-chips";
 import { MeasureExpand } from "@/components/p3/measure-expand";
 import type { MeasuresResponse, PatternRow } from "@/lib/types";
 import { hrefSettingGroup, type QueryParams } from "@/lib/url";
@@ -11,11 +12,13 @@ export function MeasureBoard({
   caseId,
   measures,
   allPatterns,
+  files,
   params,
 }: {
   caseId: string;
   measures: MeasuresResponse;
   allPatterns: PatternRow[];
+  files: string[];
   params: QueryParams;
 }) {
   const totalLeaves = allPatterns.reduce((sum, p) => sum + p.leaf_count, 0);
@@ -27,12 +30,23 @@ export function MeasureBoard({
     patternsByMeasure.set(p.measure, list);
   }
 
+  // file filter: a measure stays visible as long as at least one of its
+  // contributing patterns comes from the selected sheet — mirrors Data
+  // List's own file filter (components/p3/pattern-filter-chips.tsx), so
+  // switching "Group by" keeps the same file selection meaningful.
+  const visibleMeasures = params.file
+    ? measures.measures.filter((m) =>
+        (patternsByMeasure.get(m.measure) ?? []).some((p) => p.source_file_name === params.file),
+      )
+    : measures.measures;
+
   function pinnedHref(status: "flagged" | "skipped"): string {
     return hrefSettingGroup(hrefParamsWithStatus(params, status), "pattern");
   }
 
   return (
     <div className="rounded-lg border border-border p-4">
+      <div className="mb-3 text-base font-semibold text-foreground">Data List</div>
       <div className="mb-3 flex items-center justify-between gap-4">
         <div className="text-sm text-muted-foreground">Group by: measure</div>
         <div className="flex gap-1 text-xs">
@@ -49,6 +63,10 @@ export function MeasureBoard({
             Measure
           </Link>
         </div>
+      </div>
+
+      <div className="mb-3 border-b border-border pb-3">
+        <FileFilterChips files={files} params={params} />
       </div>
 
       <div className="mb-4 space-y-1 border-b border-border pb-3">
@@ -80,7 +98,7 @@ export function MeasureBoard({
           </tr>
         </thead>
         <tbody>
-          {measures.measures.map((m) => (
+          {visibleMeasures.map((m) => (
             <tr key={m.measure} className="border-b border-border/60 align-top">
               <td className="py-1.5 pr-2 font-medium">
                 {m.measure}
@@ -101,10 +119,12 @@ export function MeasureBoard({
               </td>
             </tr>
           ))}
-          {measures.measures.length === 0 && (
+          {visibleMeasures.length === 0 && (
             <tr>
               <td colSpan={5} className="py-4 text-center text-sm text-muted-foreground">
-                No assigned measures yet.
+                {measures.measures.length === 0
+                  ? "No assigned measures yet."
+                  : `No measures with a contributing pattern from ${params.file}.`}
               </td>
             </tr>
           )}

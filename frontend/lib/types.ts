@@ -330,16 +330,20 @@ export interface SessionDetail {
 
 // --- Phase ⑤: Transaction Journey (Join 4) ---
 
-export interface P1CellHit {
-  label: string;
+export interface P1RowHit {
+  matched: boolean;
+  table_title: string | null;
   row_key: string | null;
+  label: string | null;
   value: number | null;
   value_formatted: string | null;
+  source_cell: string | null;
+  captured_labels: string[];
 }
 
 export interface P1Stage {
   ref: string;
-  cell: P1CellHit | null;
+  row: P1RowHit | null;
 }
 
 export interface P2a2RecordStage {
@@ -376,10 +380,22 @@ export interface JourneyExceptionHit extends ExceptionRow {
   side: "lhs" | "rhs";
 }
 
+export interface JourneyMeasureInfo {
+  status: "assigned" | "suggested" | "unassigned";
+  measure: string | null;
+  kind?: string | null;
+  normal_side?: string | null;
+  pattern_count?: number;
+  leaf_count?: number;
+  patterns?: string[];
+  value_sum?: number;
+}
+
 export interface Journey {
   transaction_id: string;
   current: TransactionRecord;
   pattern: PatternRow | null;
+  measure: JourneyMeasureInfo;
   p1: P1Stage | null;
   p2a2_identity: P2a2RecordStage | null;
   p2a2_dims: P2a2RecordStage | null;

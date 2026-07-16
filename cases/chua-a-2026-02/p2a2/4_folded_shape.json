@@ -5692,10 +5692,10 @@
       ]
     },
     {
-      "pattern_id": "1046a8d6",
+      "pattern_id": "98b5ebcf",
       "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
       "source_tab": "CASH COLLECTION",
-      "template": "(uncaptured cells).(I40).col_I",
+      "template": "(F36).BAL B/F",
       "leaf_count": 1,
       "dims_coverage": {
         "grain": null,
@@ -5704,10 +5704,618 @@
         "outlet": "PAV"
       },
       "member_ids": [
-        "e08c227e"
+        "2bdbbc71"
       ],
       "samples": [
-        "(uncaptured cells).(I40).col_I"
+        "(F36).BAL B/F"
+      ]
+    },
+    {
+      "pattern_id": "5f1bc6a0",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F36).DEBIT.GENERAL",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "member_ids": [
+        "37b30afe"
+      ],
+      "samples": [
+        "(F36).DEBIT.GENERAL"
+      ]
+    },
+    {
+      "pattern_id": "c010ac53",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F36).DEBIT.CASHIER (RM)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "member_ids": [
+        "11f63fe7"
+      ],
+      "samples": [
+        "(F36).DEBIT.CASHIER (RM)"
+      ]
+    },
+    {
+      "pattern_id": "74079442",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F36).DEBIT.Total(RM)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "member_ids": [
+        "abf0d539"
+      ],
+      "samples": [
+        "(F36).DEBIT.Total(RM)"
+      ]
+    },
+    {
+      "pattern_id": "05169e5b",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F36).CREDIT.BANK IN (P)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "member_ids": [
+        "df1664ba"
+      ],
+      "samples": [
+        "(F36).CREDIT.BANK IN (P)"
+      ]
+    },
+    {
+      "pattern_id": "9bad2104",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F36).CREDIT.PETTY CASH",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "member_ids": [
+        "e478def5"
+      ],
+      "samples": [
+        "(F36).CREDIT.PETTY CASH"
+      ]
+    },
+    {
+      "pattern_id": "76d77e83",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F36).CREDIT.Total (RM)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "member_ids": [
+        "1076a647"
+      ],
+      "samples": [
+        "(F36).CREDIT.Total (RM)"
+      ]
+    },
+    {
+      "pattern_id": "af3cb477",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F36).BAL C/F",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "member_ids": [
+        "cfa48803"
+      ],
+      "samples": [
+        "(F36).BAL C/F"
+      ]
+    },
+    {
+      "pattern_id": "635ecb67",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F37).BAL B/F",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "member_ids": [
+        "33b84381"
+      ],
+      "samples": [
+        "(F37).BAL B/F"
+      ]
+    },
+    {
+      "pattern_id": "477061dc",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F37).DEBIT.GENERAL",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "member_ids": [
+        "aa614a6c"
+      ],
+      "samples": [
+        "(F37).DEBIT.GENERAL"
+      ]
+    },
+    {
+      "pattern_id": "58808f81",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F37).DEBIT.CASHIER (RM)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "member_ids": [
+        "ad00fd2c"
+      ],
+      "samples": [
+        "(F37).DEBIT.CASHIER (RM)"
+      ]
+    },
+    {
+      "pattern_id": "26914621",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F37).DEBIT.Total(RM)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "member_ids": [
+        "3f670579"
+      ],
+      "samples": [
+        "(F37).DEBIT.Total(RM)"
+      ]
+    },
+    {
+      "pattern_id": "497ff3fa",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F37).CREDIT.BANK IN (P)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "member_ids": [
+        "2fe273d1"
+      ],
+      "samples": [
+        "(F37).CREDIT.BANK IN (P)"
+      ]
+    },
+    {
+      "pattern_id": "ed5a24f8",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F37).CREDIT.PETTY CASH",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "member_ids": [
+        "336ca197"
+      ],
+      "samples": [
+        "(F37).CREDIT.PETTY CASH"
+      ]
+    },
+    {
+      "pattern_id": "7566874f",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F37).CREDIT.Total (RM)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "member_ids": [
+        "0f2d0fd2"
+      ],
+      "samples": [
+        "(F37).CREDIT.Total (RM)"
+      ]
+    },
+    {
+      "pattern_id": "b7221de6",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F37).BAL C/F",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "member_ids": [
+        "75bc8d65"
+      ],
+      "samples": [
+        "(F37).BAL C/F"
+      ]
+    },
+    {
+      "pattern_id": "ebee226a",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F38).BAL B/F",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "member_ids": [
+        "6ed4d27f"
+      ],
+      "samples": [
+        "(F38).BAL B/F"
+      ]
+    },
+    {
+      "pattern_id": "dd499e34",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F38).DEBIT.GENERAL",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "member_ids": [
+        "8ed0eb89"
+      ],
+      "samples": [
+        "(F38).DEBIT.GENERAL"
+      ]
+    },
+    {
+      "pattern_id": "1da124a8",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F38).DEBIT.CASHIER (RM)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "member_ids": [
+        "494ace16"
+      ],
+      "samples": [
+        "(F38).DEBIT.CASHIER (RM)"
+      ]
+    },
+    {
+      "pattern_id": "2eb0d783",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F38).DEBIT.Total(RM)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "member_ids": [
+        "b3a69e86"
+      ],
+      "samples": [
+        "(F38).DEBIT.Total(RM)"
+      ]
+    },
+    {
+      "pattern_id": "10daa276",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F38).CREDIT.BANK IN (P)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "member_ids": [
+        "761feb3b"
+      ],
+      "samples": [
+        "(F38).CREDIT.BANK IN (P)"
+      ]
+    },
+    {
+      "pattern_id": "6cca0610",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F38).CREDIT.PETTY CASH",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "member_ids": [
+        "01f16f80"
+      ],
+      "samples": [
+        "(F38).CREDIT.PETTY CASH"
+      ]
+    },
+    {
+      "pattern_id": "f0395be0",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F38).CREDIT.Total (RM)",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "member_ids": [
+        "8192546b"
+      ],
+      "samples": [
+        "(F38).CREDIT.Total (RM)"
+      ]
+    },
+    {
+      "pattern_id": "a3e43c89",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "template": "(F38).BAL C/F",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "member_ids": [
+        "766e6e53"
+      ],
+      "samples": [
+        "(F38).BAL C/F"
+      ]
+    },
+    {
+      "pattern_id": "f408afc5",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "template": "(uncaptured cells).#NAME?.col_D",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "member_ids": [
+        "397635db"
+      ],
+      "samples": [
+        "(uncaptured cells).#NAME?.col_D"
+      ]
+    },
+    {
+      "pattern_id": "6acb6e9d",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "template": "(uncaptured cells).#NAME?.col_E",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "member_ids": [
+        "7e2c9c60"
+      ],
+      "samples": [
+        "(uncaptured cells).#NAME?.col_E"
+      ]
+    },
+    {
+      "pattern_id": "ae3f591a",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "template": "(uncaptured cells).#NAME?.col_F",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "member_ids": [
+        "6b35f84f"
+      ],
+      "samples": [
+        "(uncaptured cells).#NAME?.col_F"
+      ]
+    },
+    {
+      "pattern_id": "d60af44d",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "template": "(uncaptured cells).#NAME?.col_G",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "member_ids": [
+        "3f76df5a"
+      ],
+      "samples": [
+        "(uncaptured cells).#NAME?.col_G"
+      ]
+    },
+    {
+      "pattern_id": "adf33b30",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "template": "(uncaptured cells).#NAME?.col_H",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "member_ids": [
+        "963ba4fb"
+      ],
+      "samples": [
+        "(uncaptured cells).#NAME?.col_H"
+      ]
+    },
+    {
+      "pattern_id": "256f66ab",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "template": "(uncaptured cells).#NAME?.col_I",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "member_ids": [
+        "f4436353"
+      ],
+      "samples": [
+        "(uncaptured cells).#NAME?.col_I"
+      ]
+    },
+    {
+      "pattern_id": "d9549bcb",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "template": "(uncaptured cells).#NAME?.col_J",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "member_ids": [
+        "e809f3c7"
+      ],
+      "samples": [
+        "(uncaptured cells).#NAME?.col_J"
+      ]
+    },
+    {
+      "pattern_id": "f72d42eb",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "template": "(uncaptured cells).#NAME?.col_K",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "member_ids": [
+        "3de3a492"
+      ],
+      "samples": [
+        "(uncaptured cells).#NAME?.col_K"
+      ]
+    },
+    {
+      "pattern_id": "deba4bd0",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "source_tab": "CASH COLLECTION",
+      "template": "(uncaptured cells).#NAME?.col_N",
+      "leaf_count": 1,
+      "dims_coverage": {
+        "grain": null,
+        "period_min": null,
+        "period_max": null,
+        "outlet": "PAV"
+      },
+      "member_ids": [
+        "05a0131c"
+      ],
+      "samples": [
+        "(uncaptured cells).#NAME?.col_N"
       ]
     },
     {
@@ -10838,8 +11446,8 @@
     }
   ],
   "stats": {
-    "patterns": 320,
-    "leaves_covered": 4961,
-    "singletons": 206
+    "patterns": 352,
+    "leaves_covered": 4993,
+    "singletons": 238
   }
 }

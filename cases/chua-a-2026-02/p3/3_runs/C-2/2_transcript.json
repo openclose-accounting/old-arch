@@ -121,8 +121,8 @@
     "outcome": {
       "e30fc906": {
         "measure": null,
-        "flag_type": "other",
-        "flag_description": "Pattern is a print timestamp or metadata, not a financial or statistical measure."
+        "flag_type": null,
+        "flag_description": null
       },
       "9f7ccb7a": {
         "measure": "stats.trans_count",
@@ -211,13 +211,13 @@
       },
       "3eb80205": {
         "measure": null,
-        "flag_type": "requires_more_information",
-        "flag_description": "Ambiguous: 'Tender.Local Tender' could refer to a subtotal of all tenders or a specific tender type. Clarification needed on what 'Tender' aggregates."
+        "flag_type": "other",
+        "flag_description": "Ambiguous: 'Tender.Local Tender' is a generic label and could refer to any tender type; no specific registry mapping."
       },
       "c11e09a7": {
         "measure": null,
-        "flag_type": "other",
-        "flag_description": "Pattern is a filter/metadata row, not a financial or statistical measure."
+        "flag_type": null,
+        "flag_description": null
       },
       "b5061355": {
         "measure": "stats.trans_count",
@@ -306,13 +306,13 @@
       },
       "7b14a0d4": {
         "measure": null,
-        "flag_type": "requires_more_information",
-        "flag_description": "Ambiguous: 'Tender.Local Tender' could refer to a subtotal of all tenders or a specific tender type. Clarification needed on what 'Tender' aggregates."
+        "flag_type": "other",
+        "flag_description": "Ambiguous: 'Tender.Local Tender' is a generic label and could refer to any tender type; no specific registry mapping."
       },
       "375f903c": {
         "measure": null,
-        "flag_type": "other",
-        "flag_description": "Pattern is a code or metadata, not a financial or statistical measure."
+        "flag_type": null,
+        "flag_description": null
       },
       "520088de": {
         "measure": "stats.trans_count",
@@ -401,13 +401,13 @@
       },
       "7a92ca02": {
         "measure": null,
-        "flag_type": "requires_more_information",
-        "flag_description": "Ambiguous: 'Tender.Local Tender' could refer to a subtotal of all tenders or a specific tender type. Clarification needed on what 'Tender' aggregates."
+        "flag_type": "other",
+        "flag_description": "Ambiguous: 'Tender.Local Tender' is a generic label and could refer to any tender type; no specific registry mapping."
       },
       "91e73efe": {
         "measure": null,
-        "flag_type": "other",
-        "flag_description": "Pattern is a date or metadata, not a financial or statistical measure."
+        "flag_type": null,
+        "flag_description": null
       },
       "79a768c7": {
         "measure": "stats.trans_count",
@@ -496,13 +496,13 @@
       },
       "f7f7b2ab": {
         "measure": null,
-        "flag_type": "requires_more_information",
-        "flag_description": "Ambiguous: 'Tender.Local Tender' could refer to a subtotal of all tenders or a specific tender type. Clarification needed on what 'Tender' aggregates."
+        "flag_type": "other",
+        "flag_description": "Ambiguous: 'Tender.Local Tender' is a generic label and could refer to any tender type; no specific registry mapping."
       },
       "4e0fc9fc": {
         "measure": null,
-        "flag_type": "other",
-        "flag_description": "Pattern is a date or metadata, not a financial or statistical measure."
+        "flag_type": null,
+        "flag_description": null
       },
       "fa0e9c10": {
         "measure": "stats.trans_count",
@@ -591,98 +591,98 @@
       },
       "8f654694": {
         "measure": null,
-        "flag_type": "requires_more_information",
-        "flag_description": "Ambiguous: 'Tender.Local Tender' could refer to a subtotal of all tenders or a specific tender type. Clarification needed on what 'Tender' aggregates."
+        "flag_type": "other",
+        "flag_description": "Ambiguous: 'Tender.Local Tender' is a generic label and could refer to any tender type; no specific registry mapping."
       },
       "904c9f4e": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
+        "flag_description": "Junk/structural anomaly: no plausible registry mapping."
       },
       "6b16b31c": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
+        "flag_description": "Junk/structural anomaly: no plausible registry mapping."
       },
       "e615df95": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
+        "flag_description": "Junk/structural anomaly: no plausible registry mapping."
       },
       "385e0295": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
+        "flag_description": "Junk/structural anomaly: no plausible registry mapping."
       },
       "5e683b7b": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
+        "flag_description": "Junk/structural anomaly: no plausible registry mapping."
       },
       "e282a55f": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
+        "flag_description": "Junk/structural anomaly: no plausible registry mapping."
       },
       "a581d88f": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
+        "flag_description": "Junk/structural anomaly: no plausible registry mapping."
       },
       "d08353f3": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
+        "flag_description": "Junk/structural anomaly: no plausible registry mapping."
       },
       "623b8335": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
+        "flag_description": "Junk/structural anomaly: no plausible registry mapping."
       },
       "738cb4d3": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
+        "flag_description": "Junk/structural anomaly: no plausible registry mapping."
       },
       "ab861aad": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
+        "flag_description": "Junk/structural anomaly: no plausible registry mapping."
       },
       "ed63e4c1": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
+        "flag_description": "Junk/structural anomaly: no plausible registry mapping."
       },
       "271a2ba8": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
+        "flag_description": "Junk/structural anomaly: no plausible registry mapping."
       },
       "3848fe09": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
+        "flag_description": "Junk/structural anomaly: no plausible registry mapping."
       },
       "734d489d": {
         "measure": null,
         "flag_type": "conflict",
-        "flag_description": "Junk/structural artifact with multiple plausible matches: value matches many different sales summary subtotals and grand totals. Cannot resolve to a single registry measure."
+        "flag_description": "Junk/structural anomaly with multiple plausible matches: value matches many different sales and clearing registry measures (tax, inclusive/exclusive, charges, vouchers, etc.) in other files for this period. Cannot resolve to a single measure."
       },
       "59dcbec2": {
         "measure": null,
         "flag_type": "conflict",
-        "flag_description": "Junk/structural artifact with multiple plausible matches: value matches many different sales summary subtotals and grand totals. Cannot resolve to a single registry measure."
+        "flag_description": "Junk/structural anomaly with multiple plausible matches: value matches many different sales and clearing registry measures (tax, inclusive/exclusive, charges, vouchers, etc.) in other files for this period. Cannot resolve to a single measure."
       },
       "21091ea7": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
+        "flag_description": "Junk/structural anomaly: no plausible registry mapping."
       },
       "50a63242": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
+        "flag_description": "Junk/structural anomaly: no plausible registry mapping."
       }
     }
   }

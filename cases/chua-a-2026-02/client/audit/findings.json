@@ -5,7 +5,7 @@
     "kind": "flagged_pattern",
     "severity": "high",
     "title": "Pattern flagged other: {period}.CREDIT",
-    "description": "CREDIT is ambiguous; could refer to multiple card types or credit sales, not directly mapped in registry.",
+    "description": "CREDIT is ambiguous; could refer to credit card (but registry requires specific card type) or to credit sales. No direct registry match.",
     "refs": {
       "files": [
         "chua-a-Sales-Summary-Feb'26.xlsx"
@@ -27,39 +27,12 @@
     "suggested_action": "Review pattern 04833698 ({period}.CREDIT) in chua-a-Sales-Summary-Feb'26.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted. A \u00a75 suggestion exists \u2014 verify it isn't vacuous before accepting."
   },
   {
-    "finding_id": "p3:flagged_pattern:05af5b31",
-    "phase": "p3",
-    "kind": "flagged_pattern",
-    "severity": "high",
-    "title": "Pattern flagged other: {period}.(C3)",
-    "description": "Junk label (paren-wrapped, short, no alpha core) with only complementary coverage hints; no convincing evidence for a registry measure.",
-    "refs": {
-      "files": [
-        "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx"
-      ],
-      "pattern_ids": [
-        "05af5b31"
-      ],
-      "tie_ids": [],
-      "transaction_ids": []
-    },
-    "for_agent": {
-      "read": [
-        "cases/chua-a-2026-02/p3/4_pattern_decisions.json"
-      ],
-      "suspect_code": [
-        "backend/p3-categorization"
-      ]
-    },
-    "suggested_action": "Review pattern 05af5b31 ({period}.(C3)) in chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted."
-  },
-  {
     "finding_id": "p3:flagged_pattern:087ec07b",
     "phase": "p3",
     "kind": "flagged_pattern",
     "severity": "high",
     "title": "Pattern flagged other: {period}.BEEPIT",
-    "description": "BEEPIT is not a recognized tender or sales measure in the registry.",
+    "description": "BEEPIT is not present in the registry and does not match any existing leaf. Likely an e-wallet or payment method not covered.",
     "refs": {
       "files": [
         "chua-a-Sales-Summary-Feb'26.xlsx"
@@ -85,8 +58,8 @@
     "phase": "p3",
     "kind": "flagged_pattern",
     "severity": "high",
-    "title": "Pattern flagged other: {period}.(C4)",
-    "description": "Junk label (paren-wrapped, short, no alpha core) with only complementary coverage hints; no convincing evidence for a registry measure.",
+    "title": "Pattern flagged conflict: {period}.(C4)",
+    "description": "Pattern could represent either debit card or credit card clearing, as both are plausible for this row position and period. Sibling patterns suggest both are present.",
     "refs": {
       "files": [
         "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx"
@@ -113,7 +86,7 @@
     "kind": "flagged_pattern",
     "severity": "high",
     "title": "Pattern flagged requires_more_information: {period}.MERCHANT FEES 2",
-    "description": "MERCHANT FEES 2 could be a bank/merchant fee (expense) or a deduction from settlement; need client confirmation on treatment.",
+    "description": "Pattern 'MERCHANT FEES 2' could be mapped to either bank charges or professional fees; client clarification needed.",
     "refs": {
       "files": [
         "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx"
@@ -135,39 +108,12 @@
     "suggested_action": "Review pattern 0a5ccfac ({period}.MERCHANT FEES 2) in chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted. A \u00a75 suggestion exists \u2014 verify it isn't vacuous before accepting."
   },
   {
-    "finding_id": "p3:flagged_pattern:1046a8d6",
-    "phase": "p3",
-    "kind": "flagged_pattern",
-    "severity": "high",
-    "title": "Pattern flagged conflict: (uncaptured cells).(I40).col_I",
-    "description": "Pattern is a junk/structural anomaly, but its value matches multiple distinct sales summary subtotals and grand totals (tax, inclusive/exclusive, charges, adjustments, and various payment channels) from another file for the same period. No single registry measure is uniquely defensible.",
-    "refs": {
-      "files": [
-        "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx"
-      ],
-      "pattern_ids": [
-        "1046a8d6"
-      ],
-      "tie_ids": [],
-      "transaction_ids": []
-    },
-    "for_agent": {
-      "read": [
-        "cases/chua-a-2026-02/p3/4_pattern_decisions.json"
-      ],
-      "suspect_code": [
-        "backend/p3-categorization"
-      ]
-    },
-    "suggested_action": "Review pattern 1046a8d6 ((uncaptured cells).(I40).col_I) in chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted."
-  },
-  {
     "finding_id": "p3:flagged_pattern:11536877",
     "phase": "p3",
     "kind": "flagged_pattern",
     "severity": "high",
     "title": "Pattern flagged conflict: {period}.CCARD",
-    "description": "Label 'CCARD' could refer to either Visa or Mastercard; registry has both. Cannot determine which card network is meant without more detail.",
+    "description": "Pattern could represent either debit card or credit card clearing, as both are plausible for this row position and period. Sibling patterns suggest both are present.",
     "refs": {
       "files": [
         "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx"
@@ -194,7 +140,7 @@
     "kind": "flagged_pattern",
     "severity": "high",
     "title": "Pattern flagged other: {period}.col_D",
-    "description": "Junk label (col_D); no plausible registry measure.",
+    "description": "Pattern label 'col_D' is an extraction artifact with no clear mapping to any registry measure.",
     "refs": {
       "files": [
         "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx"
@@ -216,18 +162,18 @@
     "suggested_action": "Review pattern 16955bd1 ({period}.col_D) in chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted. A \u00a75 suggestion exists \u2014 verify it isn't vacuous before accepting."
   },
   {
-    "finding_id": "p3:flagged_pattern:19af92d0",
+    "finding_id": "p3:flagged_pattern:1f700163",
     "phase": "p3",
     "kind": "flagged_pattern",
     "severity": "high",
-    "title": "Pattern flagged conflict: DATE.{period}.CREDIT CARD (CR).GROSS SALES #1",
-    "description": "Label 'CREDIT CARD (CR)' could refer to either Visa or Mastercard; registry has both. Cannot determine which card network is meant without more detail.",
+    "title": "Pattern flagged conflict: {period}.Net Total",
+    "description": "'Net Total' and 'Net Sales' both appear as columns. Registry only has one sales.net leaf. 'Net Total' may include adjustments or other items, but registry does not distinguish.",
     "refs": {
       "files": [
-        "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx"
+        "chua-a-Sales-Summary-Feb'26.xlsx"
       ],
       "pattern_ids": [
-        "19af92d0"
+        "1f700163"
       ],
       "tie_ids": [],
       "transaction_ids": []
@@ -240,7 +186,7 @@
         "backend/p3-categorization"
       ]
     },
-    "suggested_action": "Review pattern 19af92d0 (DATE.{period}.CREDIT CARD (CR).GROSS SALES #1) in chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted."
+    "suggested_action": "Review pattern 1f700163 ({period}.Net Total) in chua-a-Sales-Summary-Feb'26.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted."
   },
   {
     "finding_id": "p3:flagged_pattern:21091ea7",
@@ -248,7 +194,7 @@
     "kind": "flagged_pattern",
     "severity": "high",
     "title": "Pattern flagged other: (uncaptured cells).Business Dates.col_S",
-    "description": "Junk/structural artifact: column label, not a financial or statistical measure.",
+    "description": "Junk/structural anomaly: no plausible registry mapping.",
     "refs": {
       "files": [
         "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
@@ -270,12 +216,39 @@
     "suggested_action": "Review pattern 21091ea7 ((uncaptured cells).Business Dates.col_S) in chua-a-Sales-Payment-Analysis-Feb'26.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted."
   },
   {
+    "finding_id": "p3:flagged_pattern:256f66ab",
+    "phase": "p3",
+    "kind": "flagged_pattern",
+    "severity": "high",
+    "title": "Pattern flagged conflict: (uncaptured cells).#NAME?.col_I",
+    "description": "Junk label with numeric identity to multiple plausible registry measures (various tax, charges, and tender subtotals/totals); cannot resolve to one.",
+    "refs": {
+      "files": [
+        "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx"
+      ],
+      "pattern_ids": [
+        "256f66ab"
+      ],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p3/4_pattern_decisions.json"
+      ],
+      "suspect_code": [
+        "backend/p3-categorization"
+      ]
+    },
+    "suggested_action": "Review pattern 256f66ab ((uncaptured cells).#NAME?.col_I) in chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted. A \u00a75 suggestion exists \u2014 verify it isn't vacuous before accepting."
+  },
+  {
     "finding_id": "p3:flagged_pattern:25740124",
     "phase": "p3",
     "kind": "flagged_pattern",
     "severity": "high",
     "title": "Pattern flagged other: {period}.(C19)",
-    "description": "Junk label (paren-wrapped, short, no alpha core) with no hint; no plausible registry measure.",
+    "description": "Junk label with no hint and no plausible registry measure.",
     "refs": {
       "files": [
         "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx"
@@ -302,7 +275,7 @@
     "kind": "flagged_pattern",
     "severity": "high",
     "title": "Pattern flagged other: (uncaptured cells).Business Dates.col_O",
-    "description": "Junk/structural artifact: column label, not a financial or statistical measure.",
+    "description": "Junk/structural anomaly: no plausible registry mapping.",
     "refs": {
       "files": [
         "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
@@ -324,120 +297,12 @@
     "suggested_action": "Review pattern 271a2ba8 ((uncaptured cells).Business Dates.col_O) in chua-a-Sales-Payment-Analysis-Feb'26.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted."
   },
   {
-    "finding_id": "p3:flagged_pattern:28d75794",
-    "phase": "p3",
-    "kind": "flagged_pattern",
-    "severity": "high",
-    "title": "Pattern flagged conflict: DATE.{period}.CREDIT CARD (CR).GROSS SALES #3",
-    "description": "Label 'CREDIT CARD (CR)' could refer to either Visa or Mastercard; registry has both. Cannot determine which card network is meant without more detail.",
-    "refs": {
-      "files": [
-        "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx"
-      ],
-      "pattern_ids": [
-        "28d75794"
-      ],
-      "tie_ids": [],
-      "transaction_ids": []
-    },
-    "for_agent": {
-      "read": [
-        "cases/chua-a-2026-02/p3/4_pattern_decisions.json"
-      ],
-      "suspect_code": [
-        "backend/p3-categorization"
-      ]
-    },
-    "suggested_action": "Review pattern 28d75794 (DATE.{period}.CREDIT CARD (CR).GROSS SALES #3) in chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted."
-  },
-  {
-    "finding_id": "p3:flagged_pattern:2ed194db",
-    "phase": "p3",
-    "kind": "flagged_pattern",
-    "severity": "high",
-    "title": "Pattern flagged conflict: {period}.(J18)",
-    "description": "Junk label (paren-wrapped, short, no alpha core) with numeric identity to 'CREDIT CARD (CR)' gross sales; could be Visa or Mastercard. Registry has both; cannot determine which card network is meant.",
-    "refs": {
-      "files": [
-        "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx"
-      ],
-      "pattern_ids": [
-        "2ed194db"
-      ],
-      "tie_ids": [],
-      "transaction_ids": []
-    },
-    "for_agent": {
-      "read": [
-        "cases/chua-a-2026-02/p3/4_pattern_decisions.json"
-      ],
-      "suspect_code": [
-        "backend/p3-categorization"
-      ]
-    },
-    "suggested_action": "Review pattern 2ed194db ({period}.(J18)) in chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted."
-  },
-  {
-    "finding_id": "p3:flagged_pattern:2f39c29b",
-    "phase": "p3",
-    "kind": "flagged_pattern",
-    "severity": "high",
-    "title": "Pattern flagged other: {period}.(J17)",
-    "description": "Junk label (paren-wrapped, short, no alpha core) with only complementary coverage hints; no convincing evidence for a registry measure.",
-    "refs": {
-      "files": [
-        "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx"
-      ],
-      "pattern_ids": [
-        "2f39c29b"
-      ],
-      "tie_ids": [],
-      "transaction_ids": []
-    },
-    "for_agent": {
-      "read": [
-        "cases/chua-a-2026-02/p3/4_pattern_decisions.json"
-      ],
-      "suspect_code": [
-        "backend/p3-categorization"
-      ]
-    },
-    "suggested_action": "Review pattern 2f39c29b ({period}.(J17)) in chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted."
-  },
-  {
-    "finding_id": "p3:flagged_pattern:375f903c",
-    "phase": "p3",
-    "kind": "flagged_pattern",
-    "severity": "high",
-    "title": "Pattern flagged other: (A6).{period}",
-    "description": "Pattern is a code or metadata, not a financial or statistical measure.",
-    "refs": {
-      "files": [
-        "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
-      ],
-      "pattern_ids": [
-        "375f903c"
-      ],
-      "tie_ids": [],
-      "transaction_ids": []
-    },
-    "for_agent": {
-      "read": [
-        "cases/chua-a-2026-02/p3/4_pattern_decisions.json"
-      ],
-      "suspect_code": [
-        "backend/p3-categorization"
-      ]
-    },
-    "suggested_action": "Review pattern 375f903c ((A6).{period}) in chua-a-Sales-Payment-Analysis-Feb'26.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted."
-  },
-  {
     "finding_id": "p3:flagged_pattern:3848fe09",
     "phase": "p3",
     "kind": "flagged_pattern",
     "severity": "high",
     "title": "Pattern flagged other: (uncaptured cells).Business Dates.col_P",
-    "description": "Junk/structural artifact: column label, not a financial or statistical measure.",
+    "description": "Junk/structural anomaly: no plausible registry mapping.",
     "refs": {
       "files": [
         "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
@@ -464,7 +329,7 @@
     "kind": "flagged_pattern",
     "severity": "high",
     "title": "Pattern flagged other: (uncaptured cells).Business Dates.col_F",
-    "description": "Junk/structural artifact: column label, not a financial or statistical measure.",
+    "description": "Junk/structural anomaly: no plausible registry mapping.",
     "refs": {
       "files": [
         "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
@@ -486,39 +351,12 @@
     "suggested_action": "Review pattern 385e0295 ((uncaptured cells).Business Dates.col_F) in chua-a-Sales-Payment-Analysis-Feb'26.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted."
   },
   {
-    "finding_id": "p3:flagged_pattern:38b92a62",
-    "phase": "p3",
-    "kind": "flagged_pattern",
-    "severity": "high",
-    "title": "Pattern flagged conflict: {period}.(J19)",
-    "description": "Junk label (paren-wrapped, short, no alpha core) with numeric identity to Alipay+ e-wallet; could be TNG or Alipay+ per registry. Cannot determine which e-wallet is meant.",
-    "refs": {
-      "files": [
-        "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx"
-      ],
-      "pattern_ids": [
-        "38b92a62"
-      ],
-      "tie_ids": [],
-      "transaction_ids": []
-    },
-    "for_agent": {
-      "read": [
-        "cases/chua-a-2026-02/p3/4_pattern_decisions.json"
-      ],
-      "suspect_code": [
-        "backend/p3-categorization"
-      ]
-    },
-    "suggested_action": "Review pattern 38b92a62 ({period}.(J19)) in chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted."
-  },
-  {
     "finding_id": "p3:flagged_pattern:3eb80205",
     "phase": "p3",
     "kind": "flagged_pattern",
     "severity": "high",
-    "title": "Pattern flagged requires_more_information: Printed On: 30/3/2026 2:08 PM.Tender.Local Tender",
-    "description": "Ambiguous: 'Tender.Local Tender' could refer to a subtotal of all tenders or a specific tender type. Clarification needed on what 'Tender' aggregates.",
+    "title": "Pattern flagged other: Printed On: 30/3/2026 2:08 PM.Tender.Local Tender",
+    "description": "Ambiguous: 'Tender.Local Tender' is a generic label and could refer to any tender type; no specific registry mapping.",
     "refs": {
       "files": [
         "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
@@ -545,7 +383,7 @@
     "kind": "flagged_pattern",
     "severity": "high",
     "title": "Pattern flagged other: {period}.CXMWALLET",
-    "description": "CXMWALLET is not a recognized tender or sales measure in the registry.",
+    "description": "CXMWALLET is not present in the registry and does not match any existing leaf. Likely an e-wallet not covered.",
     "refs": {
       "files": [
         "chua-a-Sales-Summary-Feb'26.xlsx"
@@ -567,39 +405,12 @@
     "suggested_action": "Review pattern 4d2c6d37 ({period}.CXMWALLET) in chua-a-Sales-Summary-Feb'26.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted. A \u00a75 suggestion exists \u2014 verify it isn't vacuous before accepting."
   },
   {
-    "finding_id": "p3:flagged_pattern:4e0fc9fc",
-    "phase": "p3",
-    "kind": "flagged_pattern",
-    "severity": "high",
-    "title": "Pattern flagged other: Business Dates.{period}",
-    "description": "Pattern is a date or metadata, not a financial or statistical measure.",
-    "refs": {
-      "files": [
-        "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
-      ],
-      "pattern_ids": [
-        "4e0fc9fc"
-      ],
-      "tie_ids": [],
-      "transaction_ids": []
-    },
-    "for_agent": {
-      "read": [
-        "cases/chua-a-2026-02/p3/4_pattern_decisions.json"
-      ],
-      "suspect_code": [
-        "backend/p3-categorization"
-      ]
-    },
-    "suggested_action": "Review pattern 4e0fc9fc (Business Dates.{period}) in chua-a-Sales-Payment-Analysis-Feb'26.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted."
-  },
-  {
     "finding_id": "p3:flagged_pattern:50a63242",
     "phase": "p3",
     "kind": "flagged_pattern",
     "severity": "high",
     "title": "Pattern flagged other: (uncaptured cells).Business Dates.col_T",
-    "description": "Junk/structural artifact: column label, not a financial or statistical measure.",
+    "description": "Junk/structural anomaly: no plausible registry mapping.",
     "refs": {
       "files": [
         "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
@@ -626,7 +437,7 @@
     "kind": "flagged_pattern",
     "severity": "high",
     "title": "Pattern flagged conflict: (uncaptured cells).Business Dates.col_R",
-    "description": "Junk/structural artifact with multiple plausible matches: value matches many different sales summary subtotals and grand totals. Cannot resolve to a single registry measure.",
+    "description": "Junk/structural anomaly with multiple plausible matches: value matches many different sales and clearing registry measures (tax, inclusive/exclusive, charges, vouchers, etc.) in other files for this period. Cannot resolve to a single measure.",
     "refs": {
       "files": [
         "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
@@ -645,7 +456,7 @@
         "backend/p3-categorization"
       ]
     },
-    "suggested_action": "Review pattern 59dcbec2 ((uncaptured cells).Business Dates.col_R) in chua-a-Sales-Payment-Analysis-Feb'26.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted."
+    "suggested_action": "Review pattern 59dcbec2 ((uncaptured cells).Business Dates.col_R) in chua-a-Sales-Payment-Analysis-Feb'26.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted. A \u00a75 suggestion exists \u2014 verify it isn't vacuous before accepting."
   },
   {
     "finding_id": "p3:flagged_pattern:5b80cc4d",
@@ -653,7 +464,7 @@
     "kind": "flagged_pattern",
     "severity": "high",
     "title": "Pattern flagged other: {period}.AIRASIA",
-    "description": "AIRASIA is not a recognized tender or sales measure in the registry.",
+    "description": "AIRASIA is not present in the registry and does not match any existing leaf. Likely a payment method or loyalty program not covered.",
     "refs": {
       "files": [
         "chua-a-Sales-Summary-Feb'26.xlsx"
@@ -680,7 +491,7 @@
     "kind": "flagged_pattern",
     "severity": "high",
     "title": "Pattern flagged other: (uncaptured cells).Business Dates.col_G",
-    "description": "Junk/structural artifact: column label, not a financial or statistical measure.",
+    "description": "Junk/structural anomaly: no plausible registry mapping.",
     "refs": {
       "files": [
         "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
@@ -707,7 +518,7 @@
     "kind": "flagged_pattern",
     "severity": "high",
     "title": "Pattern flagged other: (uncaptured cells).Business Dates.col_K",
-    "description": "Junk/structural artifact: column label, not a financial or statistical measure.",
+    "description": "Junk/structural anomaly: no plausible registry mapping.",
     "refs": {
       "files": [
         "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
@@ -734,7 +545,7 @@
     "kind": "flagged_pattern",
     "severity": "high",
     "title": "Pattern flagged other: {period}.DIANPING",
-    "description": "DIANPING is not a recognized tender or sales measure in the registry.",
+    "description": "DIANPING is not present in the registry and does not match any existing leaf. Likely a payment method or platform not covered.",
     "refs": {
       "files": [
         "chua-a-Sales-Summary-Feb'26.xlsx"
@@ -756,18 +567,18 @@
     "suggested_action": "Review pattern 6800b196 ({period}.DIANPING) in chua-a-Sales-Summary-Feb'26.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted. A \u00a75 suggestion exists \u2014 verify it isn't vacuous before accepting."
   },
   {
-    "finding_id": "p3:flagged_pattern:6875b6fb",
+    "finding_id": "p3:flagged_pattern:6acb6e9d",
     "phase": "p3",
     "kind": "flagged_pattern",
     "severity": "high",
-    "title": "Pattern flagged conflict: {period}.Alipay+ - Wallet (EDC).Amount #2",
-    "description": "Alipay+ - Wallet (EDC) could be TNG or Alipay+; registry only has TNG. Cannot determine which e-wallet is meant.",
+    "title": "Pattern flagged conflict: (uncaptured cells).#NAME?.col_E",
+    "description": "Junk label with numeric identity to multiple plausible registry measures (Subtotal CASH, Grand Total CASH, Business Dates CASH-Cash Local Tender); cannot resolve to one.",
     "refs": {
       "files": [
-        "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx"
+        "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx"
       ],
       "pattern_ids": [
-        "6875b6fb"
+        "6acb6e9d"
       ],
       "tie_ids": [],
       "transaction_ids": []
@@ -780,7 +591,7 @@
         "backend/p3-categorization"
       ]
     },
-    "suggested_action": "Review pattern 6875b6fb ({period}.Alipay+ - Wallet (EDC).Amount #2) in chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted."
+    "suggested_action": "Review pattern 6acb6e9d ((uncaptured cells).#NAME?.col_E) in chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted. A \u00a75 suggestion exists \u2014 verify it isn't vacuous before accepting."
   },
   {
     "finding_id": "p3:flagged_pattern:6b16b31c",
@@ -788,7 +599,7 @@
     "kind": "flagged_pattern",
     "severity": "high",
     "title": "Pattern flagged other: (uncaptured cells).Business Dates.col_D",
-    "description": "Junk/structural artifact: column label, not a financial or statistical measure.",
+    "description": "Junk/structural anomaly: no plausible registry mapping.",
     "refs": {
       "files": [
         "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
@@ -810,39 +621,12 @@
     "suggested_action": "Review pattern 6b16b31c ((uncaptured cells).Business Dates.col_D) in chua-a-Sales-Payment-Analysis-Feb'26.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted."
   },
   {
-    "finding_id": "p3:flagged_pattern:6ea301e2",
-    "phase": "p3",
-    "kind": "flagged_pattern",
-    "severity": "high",
-    "title": "Pattern flagged conflict: DATE.{period}.CREDIT CARD (CR).GROSS SALES #2",
-    "description": "Label 'CREDIT CARD (CR)' could refer to either Visa or Mastercard; registry has both. Cannot determine which card network is meant without more detail.",
-    "refs": {
-      "files": [
-        "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx"
-      ],
-      "pattern_ids": [
-        "6ea301e2"
-      ],
-      "tie_ids": [],
-      "transaction_ids": []
-    },
-    "for_agent": {
-      "read": [
-        "cases/chua-a-2026-02/p3/4_pattern_decisions.json"
-      ],
-      "suspect_code": [
-        "backend/p3-categorization"
-      ]
-    },
-    "suggested_action": "Review pattern 6ea301e2 (DATE.{period}.CREDIT CARD (CR).GROSS SALES #2) in chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted."
-  },
-  {
     "finding_id": "p3:flagged_pattern:734d489d",
     "phase": "p3",
     "kind": "flagged_pattern",
     "severity": "high",
     "title": "Pattern flagged conflict: (uncaptured cells).Business Dates.col_Q",
-    "description": "Junk/structural artifact with multiple plausible matches: value matches many different sales summary subtotals and grand totals. Cannot resolve to a single registry measure.",
+    "description": "Junk/structural anomaly with multiple plausible matches: value matches many different sales and clearing registry measures (tax, inclusive/exclusive, charges, vouchers, etc.) in other files for this period. Cannot resolve to a single measure.",
     "refs": {
       "files": [
         "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
@@ -861,7 +645,7 @@
         "backend/p3-categorization"
       ]
     },
-    "suggested_action": "Review pattern 734d489d ((uncaptured cells).Business Dates.col_Q) in chua-a-Sales-Payment-Analysis-Feb'26.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted."
+    "suggested_action": "Review pattern 734d489d ((uncaptured cells).Business Dates.col_Q) in chua-a-Sales-Payment-Analysis-Feb'26.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted. A \u00a75 suggestion exists \u2014 verify it isn't vacuous before accepting."
   },
   {
     "finding_id": "p3:flagged_pattern:738cb4d3",
@@ -869,7 +653,7 @@
     "kind": "flagged_pattern",
     "severity": "high",
     "title": "Pattern flagged other: (uncaptured cells).Business Dates.col_L",
-    "description": "Junk/structural artifact: column label, not a financial or statistical measure.",
+    "description": "Junk/structural anomaly: no plausible registry mapping.",
     "refs": {
       "files": [
         "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
@@ -896,7 +680,7 @@
     "kind": "flagged_pattern",
     "severity": "high",
     "title": "Pattern flagged other: {period}.OC",
-    "description": "OC is not a recognized tender or sales measure in the registry.",
+    "description": "OC is not present in the registry and does not match any existing leaf. Ambiguous code.",
     "refs": {
       "files": [
         "chua-a-Sales-Summary-Feb'26.xlsx"
@@ -922,8 +706,8 @@
     "phase": "p3",
     "kind": "flagged_pattern",
     "severity": "high",
-    "title": "Pattern flagged requires_more_information: (A6).Tender.Local Tender",
-    "description": "Ambiguous: 'Tender.Local Tender' could refer to a subtotal of all tenders or a specific tender type. Clarification needed on what 'Tender' aggregates.",
+    "title": "Pattern flagged other: (A6).Tender.Local Tender",
+    "description": "Ambiguous: 'Tender.Local Tender' is a generic label and could refer to any tender type; no specific registry mapping.",
     "refs": {
       "files": [
         "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
@@ -949,8 +733,8 @@
     "phase": "p3",
     "kind": "flagged_pattern",
     "severity": "high",
-    "title": "Pattern flagged requires_more_information: Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.Tender.Local Tender",
-    "description": "Ambiguous: 'Tender.Local Tender' could refer to a subtotal of all tenders or a specific tender type. Clarification needed on what 'Tender' aggregates.",
+    "title": "Pattern flagged other: Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.Tender.Local Tender",
+    "description": "Ambiguous: 'Tender.Local Tender' is a generic label and could refer to any tender type; no specific registry mapping.",
     "refs": {
       "files": [
         "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
@@ -977,7 +761,7 @@
     "kind": "flagged_pattern",
     "severity": "high",
     "title": "Pattern flagged requires_more_information: {period}.SINOPAY MERCHANT FEE",
-    "description": "SINOPAY MERCHANT FEE could be a bank/merchant fee (expense) or a deduction from settlement; need client confirmation on treatment.",
+    "description": "Pattern 'SINOPAY MERCHANT FEE' could be mapped to either bank charges or professional fees; client clarification needed.",
     "refs": {
       "files": [
         "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx"
@@ -1004,7 +788,7 @@
     "kind": "flagged_pattern",
     "severity": "high",
     "title": "Pattern flagged other: {period}.CXMPOINT",
-    "description": "CXMPOINT is not a recognized tender or sales measure in the registry.",
+    "description": "CXMPOINT is not present in the registry and does not match any existing leaf. Likely a loyalty/reward point system not covered.",
     "refs": {
       "files": [
         "chua-a-Sales-Summary-Feb'26.xlsx"
@@ -1030,8 +814,8 @@
     "phase": "p3",
     "kind": "flagged_pattern",
     "severity": "high",
-    "title": "Pattern flagged requires_more_information: Business Dates.Tender.Local Tender",
-    "description": "Ambiguous: 'Tender.Local Tender' could refer to a subtotal of all tenders or a specific tender type. Clarification needed on what 'Tender' aggregates.",
+    "title": "Pattern flagged other: Business Dates.Tender.Local Tender",
+    "description": "Ambiguous: 'Tender.Local Tender' is a generic label and could refer to any tender type; no specific registry mapping.",
     "refs": {
       "files": [
         "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
@@ -1058,7 +842,7 @@
     "kind": "flagged_pattern",
     "severity": "high",
     "title": "Pattern flagged other: (uncaptured cells).Business Dates.col_C",
-    "description": "Junk/structural artifact: column label, not a financial or statistical measure.",
+    "description": "Junk/structural anomaly: no plausible registry mapping.",
     "refs": {
       "files": [
         "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
@@ -1080,66 +864,12 @@
     "suggested_action": "Review pattern 904c9f4e ((uncaptured cells).Business Dates.col_C) in chua-a-Sales-Payment-Analysis-Feb'26.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted."
   },
   {
-    "finding_id": "p3:flagged_pattern:91e73efe",
-    "phase": "p3",
-    "kind": "flagged_pattern",
-    "severity": "high",
-    "title": "Pattern flagged other: {period}.1/2/2026",
-    "description": "Pattern is a date or metadata, not a financial or statistical measure.",
-    "refs": {
-      "files": [
-        "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
-      ],
-      "pattern_ids": [
-        "91e73efe"
-      ],
-      "tie_ids": [],
-      "transaction_ids": []
-    },
-    "for_agent": {
-      "read": [
-        "cases/chua-a-2026-02/p3/4_pattern_decisions.json"
-      ],
-      "suspect_code": [
-        "backend/p3-categorization"
-      ]
-    },
-    "suggested_action": "Review pattern 91e73efe ({period}.1/2/2026) in chua-a-Sales-Payment-Analysis-Feb'26.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted."
-  },
-  {
-    "finding_id": "p3:flagged_pattern:94949c1e",
-    "phase": "p3",
-    "kind": "flagged_pattern",
-    "severity": "high",
-    "title": "Pattern flagged conflict: {period}.Alipay+ - Wallet (EDC).Amount #1",
-    "description": "Alipay+ - Wallet (EDC) could be TNG or Alipay+; registry only has TNG. Cannot determine which e-wallet is meant.",
-    "refs": {
-      "files": [
-        "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx"
-      ],
-      "pattern_ids": [
-        "94949c1e"
-      ],
-      "tie_ids": [],
-      "transaction_ids": []
-    },
-    "for_agent": {
-      "read": [
-        "cases/chua-a-2026-02/p3/4_pattern_decisions.json"
-      ],
-      "suspect_code": [
-        "backend/p3-categorization"
-      ]
-    },
-    "suggested_action": "Review pattern 94949c1e ({period}.Alipay+ - Wallet (EDC).Amount #1) in chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted."
-  },
-  {
     "finding_id": "p3:flagged_pattern:94b49d13",
     "phase": "p3",
     "kind": "flagged_pattern",
     "severity": "high",
     "title": "Pattern flagged requires_more_information: {period}.MBB MERCHANT FEE",
-    "description": "MBB MERCHANT FEE could be a bank/merchant fee (expense) or a deduction from settlement; need client confirmation on treatment.",
+    "description": "Pattern 'MBB MERCHANT FEE' could be mapped to either bank charges or professional fees; client clarification needed.",
     "refs": {
       "files": [
         "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx"
@@ -1166,7 +896,7 @@
     "kind": "flagged_pattern",
     "severity": "high",
     "title": "Pattern flagged other: (uncaptured cells).Business Dates.col_I",
-    "description": "Junk/structural artifact: column label, not a financial or statistical measure.",
+    "description": "Junk/structural anomaly: no plausible registry mapping.",
     "refs": {
       "files": [
         "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
@@ -1193,7 +923,7 @@
     "kind": "flagged_pattern",
     "severity": "high",
     "title": "Pattern flagged other: {period}.CV50",
-    "description": "CV50 is not a recognized tender or sales measure in the registry.",
+    "description": "CV50 is not present in the registry and does not match any existing leaf. Likely a payment method or code not covered.",
     "refs": {
       "files": [
         "chua-a-Sales-Summary-Feb'26.xlsx"
@@ -1220,7 +950,7 @@
     "kind": "flagged_pattern",
     "severity": "high",
     "title": "Pattern flagged other: (uncaptured cells).Business Dates.col_M",
-    "description": "Junk/structural artifact: column label, not a financial or statistical measure.",
+    "description": "Junk/structural anomaly: no plausible registry mapping.",
     "refs": {
       "files": [
         "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
@@ -1242,18 +972,18 @@
     "suggested_action": "Review pattern ab861aad ((uncaptured cells).Business Dates.col_M) in chua-a-Sales-Payment-Analysis-Feb'26.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted."
   },
   {
-    "finding_id": "p3:flagged_pattern:adf707b7",
+    "finding_id": "p3:flagged_pattern:adf33b30",
     "phase": "p3",
     "kind": "flagged_pattern",
     "severity": "high",
-    "title": "Pattern flagged conflict: {period}.Boost-Wallet (EDC).Amount #3",
-    "description": "Boost-Wallet (EDC) could be TNG or Boost; registry only has TNG. Cannot determine which e-wallet is meant.",
+    "title": "Pattern flagged conflict: (uncaptured cells).#NAME?.col_H",
+    "description": "Junk label with numeric identity to multiple plausible registry measures (Subtotal CASH, Grand Total CASH, Business Dates CASH-Cash Local Tender); cannot resolve to one.",
     "refs": {
       "files": [
-        "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx"
+        "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx"
       ],
       "pattern_ids": [
-        "adf707b7"
+        "adf33b30"
       ],
       "tie_ids": [],
       "transaction_ids": []
@@ -1266,7 +996,34 @@
         "backend/p3-categorization"
       ]
     },
-    "suggested_action": "Review pattern adf707b7 ({period}.Boost-Wallet (EDC).Amount #3) in chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted."
+    "suggested_action": "Review pattern adf33b30 ((uncaptured cells).#NAME?.col_H) in chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted. A \u00a75 suggestion exists \u2014 verify it isn't vacuous before accepting."
+  },
+  {
+    "finding_id": "p3:flagged_pattern:ae3f591a",
+    "phase": "p3",
+    "kind": "flagged_pattern",
+    "severity": "high",
+    "title": "Pattern flagged other: (uncaptured cells).#NAME?.col_F",
+    "description": "Junk label with only structural anomaly; no convincing evidence for a registry measure.",
+    "refs": {
+      "files": [
+        "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx"
+      ],
+      "pattern_ids": [
+        "ae3f591a"
+      ],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p3/4_pattern_decisions.json"
+      ],
+      "suspect_code": [
+        "backend/p3-categorization"
+      ]
+    },
+    "suggested_action": "Review pattern ae3f591a ((uncaptured cells).#NAME?.col_F) in chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted."
   },
   {
     "finding_id": "p3:flagged_pattern:b0c1b5a7",
@@ -1274,7 +1031,7 @@
     "kind": "flagged_pattern",
     "severity": "high",
     "title": "Pattern flagged other: {period}.ALIPAY",
-    "description": "ALIPAY is not a recognized tender or sales measure in the registry.",
+    "description": "ALIPAY is not present in the registry and does not match any existing leaf. Likely an e-wallet payment method not covered.",
     "refs": {
       "files": [
         "chua-a-Sales-Summary-Feb'26.xlsx"
@@ -1296,18 +1053,18 @@
     "suggested_action": "Review pattern b0c1b5a7 ({period}.ALIPAY) in chua-a-Sales-Summary-Feb'26.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted. A \u00a75 suggestion exists \u2014 verify it isn't vacuous before accepting."
   },
   {
-    "finding_id": "p3:flagged_pattern:c11e09a7",
+    "finding_id": "p3:flagged_pattern:b8e3b35a",
     "phase": "p3",
     "kind": "flagged_pattern",
     "severity": "high",
-    "title": "Pattern flagged other: Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.{period}",
-    "description": "Pattern is a filter/metadata row, not a financial or statistical measure.",
+    "title": "Pattern flagged conflict: {period}.Charges Amt Excl\u2024",
+    "description": "Both 'Charges' and 'Charges Amt Excl' appear as separate columns; registry only has one service_charges leaf. 'Charges Amt Excl' may be a duplicate or a different basis (e.g., tax-exclusive), but registry does not distinguish.",
     "refs": {
       "files": [
-        "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
+        "chua-a-Sales-Summary-Feb'26.xlsx"
       ],
       "pattern_ids": [
-        "c11e09a7"
+        "b8e3b35a"
       ],
       "tie_ids": [],
       "transaction_ids": []
@@ -1320,61 +1077,7 @@
         "backend/p3-categorization"
       ]
     },
-    "suggested_action": "Review pattern c11e09a7 (Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.{period}) in chua-a-Sales-Payment-Analysis-Feb'26.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted."
-  },
-  {
-    "finding_id": "p3:flagged_pattern:c20a5b71",
-    "phase": "p3",
-    "kind": "flagged_pattern",
-    "severity": "high",
-    "title": "Pattern flagged conflict: {period}.Boost-Wallet (EDC).Amount #1",
-    "description": "Boost-Wallet (EDC) could be TNG or Boost; registry only has TNG. Cannot determine which e-wallet is meant.",
-    "refs": {
-      "files": [
-        "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx"
-      ],
-      "pattern_ids": [
-        "c20a5b71"
-      ],
-      "tie_ids": [],
-      "transaction_ids": []
-    },
-    "for_agent": {
-      "read": [
-        "cases/chua-a-2026-02/p3/4_pattern_decisions.json"
-      ],
-      "suspect_code": [
-        "backend/p3-categorization"
-      ]
-    },
-    "suggested_action": "Review pattern c20a5b71 ({period}.Boost-Wallet (EDC).Amount #1) in chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted."
-  },
-  {
-    "finding_id": "p3:flagged_pattern:cc8629fc",
-    "phase": "p3",
-    "kind": "flagged_pattern",
-    "severity": "high",
-    "title": "Pattern flagged conflict: {period}.Boost-Wallet (EDC).Amount #2",
-    "description": "Boost-Wallet (EDC) could be TNG or Boost; registry only has TNG. Cannot determine which e-wallet is meant.",
-    "refs": {
-      "files": [
-        "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx"
-      ],
-      "pattern_ids": [
-        "cc8629fc"
-      ],
-      "tie_ids": [],
-      "transaction_ids": []
-    },
-    "for_agent": {
-      "read": [
-        "cases/chua-a-2026-02/p3/4_pattern_decisions.json"
-      ],
-      "suspect_code": [
-        "backend/p3-categorization"
-      ]
-    },
-    "suggested_action": "Review pattern cc8629fc ({period}.Boost-Wallet (EDC).Amount #2) in chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted."
+    "suggested_action": "Review pattern b8e3b35a ({period}.Charges Amt Excl\u2024) in chua-a-Sales-Summary-Feb'26.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted. A \u00a75 suggestion exists \u2014 verify it isn't vacuous before accepting."
   },
   {
     "finding_id": "p3:flagged_pattern:d08353f3",
@@ -1382,7 +1085,7 @@
     "kind": "flagged_pattern",
     "severity": "high",
     "title": "Pattern flagged other: (uncaptured cells).Business Dates.col_J",
-    "description": "Junk/structural artifact: column label, not a financial or statistical measure.",
+    "description": "Junk/structural anomaly: no plausible registry mapping.",
     "refs": {
       "files": [
         "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
@@ -1409,7 +1112,7 @@
     "kind": "flagged_pattern",
     "severity": "high",
     "title": "Pattern flagged conflict: (uncaptured cells).(M42).col_M",
-    "description": "Pattern is a junk/structural anomaly, but its value matches multiple distinct sales summary subtotals and grand totals (tax, inclusive/exclusive, charges, adjustments, and various payment channels) from another file for the same period. No single registry measure is uniquely defensible.",
+    "description": "Junk label with numeric identity to multiple plausible registry measures (various tax, charges, and tender subtotals/totals); cannot resolve to one.",
     "refs": {
       "files": [
         "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx"
@@ -1428,7 +1131,115 @@
         "backend/p3-categorization"
       ]
     },
-    "suggested_action": "Review pattern d3c061ce ((uncaptured cells).(M42).col_M) in chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted."
+    "suggested_action": "Review pattern d3c061ce ((uncaptured cells).(M42).col_M) in chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted. A \u00a75 suggestion exists \u2014 verify it isn't vacuous before accepting."
+  },
+  {
+    "finding_id": "p3:flagged_pattern:d60af44d",
+    "phase": "p3",
+    "kind": "flagged_pattern",
+    "severity": "high",
+    "title": "Pattern flagged conflict: (uncaptured cells).#NAME?.col_G",
+    "description": "Junk label with numeric identity to multiple plausible registry measures (various tax, charges, and tender subtotals/totals); cannot resolve to one.",
+    "refs": {
+      "files": [
+        "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx"
+      ],
+      "pattern_ids": [
+        "d60af44d"
+      ],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p3/4_pattern_decisions.json"
+      ],
+      "suspect_code": [
+        "backend/p3-categorization"
+      ]
+    },
+    "suggested_action": "Review pattern d60af44d ((uncaptured cells).#NAME?.col_G) in chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted. A \u00a75 suggestion exists \u2014 verify it isn't vacuous before accepting."
+  },
+  {
+    "finding_id": "p3:flagged_pattern:d9549bcb",
+    "phase": "p3",
+    "kind": "flagged_pattern",
+    "severity": "high",
+    "title": "Pattern flagged other: (uncaptured cells).#NAME?.col_J",
+    "description": "Junk label with only structural anomaly; no convincing evidence for a registry measure.",
+    "refs": {
+      "files": [
+        "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx"
+      ],
+      "pattern_ids": [
+        "d9549bcb"
+      ],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p3/4_pattern_decisions.json"
+      ],
+      "suspect_code": [
+        "backend/p3-categorization"
+      ]
+    },
+    "suggested_action": "Review pattern d9549bcb ((uncaptured cells).#NAME?.col_J) in chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted."
+  },
+  {
+    "finding_id": "p3:flagged_pattern:dc72dc7b",
+    "phase": "p3",
+    "kind": "flagged_pattern",
+    "severity": "high",
+    "title": "Pattern flagged conflict: {period}.Charges Amt Incl\u2024",
+    "description": "Both 'Charges' and 'Charges Amt Incl' appear as separate columns; registry only has one service_charges leaf. 'Charges Amt Incl' may be a duplicate or a different basis (e.g., tax-included), but registry does not distinguish.",
+    "refs": {
+      "files": [
+        "chua-a-Sales-Summary-Feb'26.xlsx"
+      ],
+      "pattern_ids": [
+        "dc72dc7b"
+      ],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p3/4_pattern_decisions.json"
+      ],
+      "suspect_code": [
+        "backend/p3-categorization"
+      ]
+    },
+    "suggested_action": "Review pattern dc72dc7b ({period}.Charges Amt Incl\u2024) in chua-a-Sales-Summary-Feb'26.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted. A \u00a75 suggestion exists \u2014 verify it isn't vacuous before accepting."
+  },
+  {
+    "finding_id": "p3:flagged_pattern:deba4bd0",
+    "phase": "p3",
+    "kind": "flagged_pattern",
+    "severity": "high",
+    "title": "Pattern flagged conflict: (uncaptured cells).#NAME?.col_N",
+    "description": "Junk label with numeric identity to multiple plausible registry measures (various tax, charges, and tender subtotals/totals); cannot resolve to one.",
+    "refs": {
+      "files": [
+        "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx"
+      ],
+      "pattern_ids": [
+        "deba4bd0"
+      ],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p3/4_pattern_decisions.json"
+      ],
+      "suspect_code": [
+        "backend/p3-categorization"
+      ]
+    },
+    "suggested_action": "Review pattern deba4bd0 ((uncaptured cells).#NAME?.col_N) in chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted. A \u00a75 suggestion exists \u2014 verify it isn't vacuous before accepting."
   },
   {
     "finding_id": "p3:flagged_pattern:e282a55f",
@@ -1436,7 +1247,7 @@
     "kind": "flagged_pattern",
     "severity": "high",
     "title": "Pattern flagged other: (uncaptured cells).Business Dates.col_H",
-    "description": "Junk/structural artifact: column label, not a financial or statistical measure.",
+    "description": "Junk/structural anomaly: no plausible registry mapping.",
     "refs": {
       "files": [
         "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
@@ -1458,18 +1269,18 @@
     "suggested_action": "Review pattern e282a55f ((uncaptured cells).Business Dates.col_H) in chua-a-Sales-Payment-Analysis-Feb'26.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted."
   },
   {
-    "finding_id": "p3:flagged_pattern:e30fc906",
+    "finding_id": "p3:flagged_pattern:e59db9d2",
     "phase": "p3",
     "kind": "flagged_pattern",
     "severity": "high",
-    "title": "Pattern flagged other: Printed On: 30/3/2026 2:08 PM.{period}",
-    "description": "Pattern is a print timestamp or metadata, not a financial or statistical measure.",
+    "title": "Pattern flagged conflict: {period}.Inclusive Tax Amount",
+    "description": "Both 'Tax' and 'Inclusive Tax Amount' appear as separate columns; registry only has one tax_collected leaf. 'Inclusive Tax Amount' may be a duplicate or a different tax basis (e.g., tax-included vs. tax-exclusive), but registry does not distinguish.",
     "refs": {
       "files": [
-        "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
+        "chua-a-Sales-Summary-Feb'26.xlsx"
       ],
       "pattern_ids": [
-        "e30fc906"
+        "e59db9d2"
       ],
       "tie_ids": [],
       "transaction_ids": []
@@ -1482,7 +1293,7 @@
         "backend/p3-categorization"
       ]
     },
-    "suggested_action": "Review pattern e30fc906 (Printed On: 30/3/2026 2:08 PM.{period}) in chua-a-Sales-Payment-Analysis-Feb'26.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted."
+    "suggested_action": "Review pattern e59db9d2 ({period}.Inclusive Tax Amount) in chua-a-Sales-Summary-Feb'26.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted. A \u00a75 suggestion exists \u2014 verify it isn't vacuous before accepting."
   },
   {
     "finding_id": "p3:flagged_pattern:e615df95",
@@ -1490,7 +1301,7 @@
     "kind": "flagged_pattern",
     "severity": "high",
     "title": "Pattern flagged other: (uncaptured cells).Business Dates.col_E",
-    "description": "Junk/structural artifact: column label, not a financial or statistical measure.",
+    "description": "Junk/structural anomaly: no plausible registry mapping.",
     "refs": {
       "files": [
         "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
@@ -1512,12 +1323,39 @@
     "suggested_action": "Review pattern e615df95 ((uncaptured cells).Business Dates.col_E) in chua-a-Sales-Payment-Analysis-Feb'26.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted."
   },
   {
+    "finding_id": "p3:flagged_pattern:e70ace6e",
+    "phase": "p3",
+    "kind": "flagged_pattern",
+    "severity": "high",
+    "title": "Pattern flagged conflict: {period}.Exclusive Tax Amount",
+    "description": "Both 'Tax' and 'Exclusive Tax Amount' appear as separate columns; registry only has one tax_collected leaf. 'Exclusive Tax Amount' may be a duplicate or a different tax basis (e.g., tax-included vs. tax-exclusive), but registry does not distinguish.",
+    "refs": {
+      "files": [
+        "chua-a-Sales-Summary-Feb'26.xlsx"
+      ],
+      "pattern_ids": [
+        "e70ace6e"
+      ],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p3/4_pattern_decisions.json"
+      ],
+      "suspect_code": [
+        "backend/p3-categorization"
+      ]
+    },
+    "suggested_action": "Review pattern e70ace6e ({period}.Exclusive Tax Amount) in chua-a-Sales-Summary-Feb'26.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted. A \u00a75 suggestion exists \u2014 verify it isn't vacuous before accepting."
+  },
+  {
     "finding_id": "p3:flagged_pattern:e7959471",
     "phase": "p3",
     "kind": "flagged_pattern",
     "severity": "high",
     "title": "Pattern flagged other: {period}.WECHATPAY",
-    "description": "WECHATPAY is not a recognized tender or sales measure in the registry.",
+    "description": "WECHATPAY is not present in the registry and does not match any existing leaf. Likely an e-wallet not covered.",
     "refs": {
       "files": [
         "chua-a-Sales-Summary-Feb'26.xlsx"
@@ -1544,7 +1382,7 @@
     "kind": "flagged_pattern",
     "severity": "high",
     "title": "Pattern flagged other: (uncaptured cells).Business Dates.col_N",
-    "description": "Junk/structural artifact: column label, not a financial or statistical measure.",
+    "description": "Junk/structural anomaly: no plausible registry mapping.",
     "refs": {
       "files": [
         "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
@@ -1566,18 +1404,18 @@
     "suggested_action": "Review pattern ed63e4c1 ((uncaptured cells).Business Dates.col_N) in chua-a-Sales-Payment-Analysis-Feb'26.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted."
   },
   {
-    "finding_id": "p3:flagged_pattern:ee64044e",
+    "finding_id": "p3:flagged_pattern:f408afc5",
     "phase": "p3",
     "kind": "flagged_pattern",
     "severity": "high",
-    "title": "Pattern flagged conflict: {period}.Alipay+ - Wallet (EDC).Amount #3",
-    "description": "Alipay+ - Wallet (EDC) could be TNG or Alipay+; registry only has TNG. Cannot determine which e-wallet is meant.",
+    "title": "Pattern flagged other: (uncaptured cells).#NAME?.col_D",
+    "description": "Junk label with only structural anomaly; no convincing evidence for a registry measure.",
     "refs": {
       "files": [
-        "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx"
+        "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx"
       ],
       "pattern_ids": [
-        "ee64044e"
+        "f408afc5"
       ],
       "tie_ids": [],
       "transaction_ids": []
@@ -1590,15 +1428,42 @@
         "backend/p3-categorization"
       ]
     },
-    "suggested_action": "Review pattern ee64044e ({period}.Alipay+ - Wallet (EDC).Amount #3) in chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted."
+    "suggested_action": "Review pattern f408afc5 ((uncaptured cells).#NAME?.col_D) in chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted. A \u00a75 suggestion exists \u2014 verify it isn't vacuous before accepting."
+  },
+  {
+    "finding_id": "p3:flagged_pattern:f72d42eb",
+    "phase": "p3",
+    "kind": "flagged_pattern",
+    "severity": "high",
+    "title": "Pattern flagged conflict: (uncaptured cells).#NAME?.col_K",
+    "description": "Junk label with numeric identity to multiple plausible registry measures (various tax, charges, and tender subtotals/totals); cannot resolve to one.",
+    "refs": {
+      "files": [
+        "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx"
+      ],
+      "pattern_ids": [
+        "f72d42eb"
+      ],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p3/4_pattern_decisions.json"
+      ],
+      "suspect_code": [
+        "backend/p3-categorization"
+      ]
+    },
+    "suggested_action": "Review pattern f72d42eb ((uncaptured cells).#NAME?.col_K) in chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted. A \u00a75 suggestion exists \u2014 verify it isn't vacuous before accepting."
   },
   {
     "finding_id": "p3:flagged_pattern:f7f7b2ab",
     "phase": "p3",
     "kind": "flagged_pattern",
     "severity": "high",
-    "title": "Pattern flagged requires_more_information: {period}.Tender.Local Tender",
-    "description": "Ambiguous: 'Tender.Local Tender' could refer to a subtotal of all tenders or a specific tender type. Clarification needed on what 'Tender' aggregates.",
+    "title": "Pattern flagged other: {period}.Tender.Local Tender",
+    "description": "Ambiguous: 'Tender.Local Tender' is a generic label and could refer to any tender type; no specific registry mapping.",
     "refs": {
       "files": [
         "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
@@ -1617,60 +1482,7 @@
         "backend/p3-categorization"
       ]
     },
-    "suggested_action": "Review pattern f7f7b2ab ({period}.Tender.Local Tender) in chua-a-Sales-Payment-Analysis-Feb'26.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted. A \u00a75 suggestion exists \u2014 verify it isn't vacuous before accepting."
-  },
-  {
-    "finding_id": "p3:flagged_pattern:f98bfc93",
-    "phase": "p3",
-    "kind": "flagged_pattern",
-    "severity": "high",
-    "title": "Pattern flagged other: {period}.(C2)",
-    "description": "Junk label (paren-wrapped, short, no alpha core) with only complementary coverage hints; no convincing evidence for a registry measure.",
-    "refs": {
-      "files": [
-        "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx"
-      ],
-      "pattern_ids": [
-        "f98bfc93"
-      ],
-      "tie_ids": [],
-      "transaction_ids": []
-    },
-    "for_agent": {
-      "read": [
-        "cases/chua-a-2026-02/p3/4_pattern_decisions.json"
-      ],
-      "suspect_code": [
-        "backend/p3-categorization"
-      ]
-    },
-    "suggested_action": "Review pattern f98bfc93 ({period}.(C2)) in chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted."
-  },
-  {
-    "finding_id": "p3:hinted_still_flagged:05af5b31",
-    "phase": "p3",
-    "kind": "hinted_still_flagged",
-    "severity": "high",
-    "title": "Hinted pattern still flagged: {period}.(C3)",
-    "description": "\u00a72 repair hints existed for this pattern but the agent flagged it other anyway.",
-    "refs": {
-      "files": [],
-      "pattern_ids": [
-        "05af5b31"
-      ],
-      "tie_ids": [],
-      "transaction_ids": []
-    },
-    "for_agent": {
-      "read": [
-        "cases/chua-a-2026-02/p3/2_repair_hints.json",
-        "cases/chua-a-2026-02/p3/4_pattern_decisions.json"
-      ],
-      "suspect_code": [
-        "backend/p3-categorization (categorize/agent.py, hint delivery)"
-      ]
-    },
-    "suggested_action": "Check whether the hint evidence reached the categorization prompt clearly; if the hint's hypothesis is correct, the registry may need the corresponding measure."
+    "suggested_action": "Review pattern f7f7b2ab ({period}.Tender.Local Tender) in chua-a-Sales-Payment-Analysis-Feb'26.xlsx \u2014 decide the correct registry measure or confirm the flag is warranted."
   },
   {
     "finding_id": "p3:hinted_still_flagged:0a53d823",
@@ -1678,7 +1490,7 @@
     "kind": "hinted_still_flagged",
     "severity": "high",
     "title": "Hinted pattern still flagged: {period}.(C4)",
-    "description": "\u00a72 repair hints existed for this pattern but the agent flagged it other anyway.",
+    "description": "\u00a72 repair hints existed for this pattern but the agent flagged it conflict anyway.",
     "refs": {
       "files": [],
       "pattern_ids": [
@@ -1699,94 +1511,16 @@
     "suggested_action": "Check whether the hint evidence reached the categorization prompt clearly; if the hint's hypothesis is correct, the registry may need the corresponding measure."
   },
   {
-    "finding_id": "p3:hinted_still_flagged:1046a8d6",
+    "finding_id": "p3:hinted_still_flagged:256f66ab",
     "phase": "p3",
     "kind": "hinted_still_flagged",
     "severity": "high",
-    "title": "Hinted pattern still flagged: (uncaptured cells).(I40).col_I",
+    "title": "Hinted pattern still flagged: (uncaptured cells).#NAME?.col_I",
     "description": "\u00a72 repair hints existed for this pattern but the agent flagged it conflict anyway.",
     "refs": {
       "files": [],
       "pattern_ids": [
-        "1046a8d6"
-      ],
-      "tie_ids": [],
-      "transaction_ids": []
-    },
-    "for_agent": {
-      "read": [
-        "cases/chua-a-2026-02/p3/2_repair_hints.json",
-        "cases/chua-a-2026-02/p3/4_pattern_decisions.json"
-      ],
-      "suspect_code": [
-        "backend/p3-categorization (categorize/agent.py, hint delivery)"
-      ]
-    },
-    "suggested_action": "Check whether the hint evidence reached the categorization prompt clearly; if the hint's hypothesis is correct, the registry may need the corresponding measure."
-  },
-  {
-    "finding_id": "p3:hinted_still_flagged:2ed194db",
-    "phase": "p3",
-    "kind": "hinted_still_flagged",
-    "severity": "high",
-    "title": "Hinted pattern still flagged: {period}.(J18)",
-    "description": "\u00a72 repair hints existed for this pattern but the agent flagged it conflict anyway.",
-    "refs": {
-      "files": [],
-      "pattern_ids": [
-        "2ed194db"
-      ],
-      "tie_ids": [],
-      "transaction_ids": []
-    },
-    "for_agent": {
-      "read": [
-        "cases/chua-a-2026-02/p3/2_repair_hints.json",
-        "cases/chua-a-2026-02/p3/4_pattern_decisions.json"
-      ],
-      "suspect_code": [
-        "backend/p3-categorization (categorize/agent.py, hint delivery)"
-      ]
-    },
-    "suggested_action": "Check whether the hint evidence reached the categorization prompt clearly; if the hint's hypothesis is correct, the registry may need the corresponding measure."
-  },
-  {
-    "finding_id": "p3:hinted_still_flagged:2f39c29b",
-    "phase": "p3",
-    "kind": "hinted_still_flagged",
-    "severity": "high",
-    "title": "Hinted pattern still flagged: {period}.(J17)",
-    "description": "\u00a72 repair hints existed for this pattern but the agent flagged it other anyway.",
-    "refs": {
-      "files": [],
-      "pattern_ids": [
-        "2f39c29b"
-      ],
-      "tie_ids": [],
-      "transaction_ids": []
-    },
-    "for_agent": {
-      "read": [
-        "cases/chua-a-2026-02/p3/2_repair_hints.json",
-        "cases/chua-a-2026-02/p3/4_pattern_decisions.json"
-      ],
-      "suspect_code": [
-        "backend/p3-categorization (categorize/agent.py, hint delivery)"
-      ]
-    },
-    "suggested_action": "Check whether the hint evidence reached the categorization prompt clearly; if the hint's hypothesis is correct, the registry may need the corresponding measure."
-  },
-  {
-    "finding_id": "p3:hinted_still_flagged:38b92a62",
-    "phase": "p3",
-    "kind": "hinted_still_flagged",
-    "severity": "high",
-    "title": "Hinted pattern still flagged: {period}.(J19)",
-    "description": "\u00a72 repair hints existed for this pattern but the agent flagged it conflict anyway.",
-    "refs": {
-      "files": [],
-      "pattern_ids": [
-        "38b92a62"
+        "256f66ab"
       ],
       "tie_ids": [],
       "transaction_ids": []
@@ -1829,6 +1563,32 @@
     "suggested_action": "Check whether the hint evidence reached the categorization prompt clearly; if the hint's hypothesis is correct, the registry may need the corresponding measure."
   },
   {
+    "finding_id": "p3:hinted_still_flagged:6acb6e9d",
+    "phase": "p3",
+    "kind": "hinted_still_flagged",
+    "severity": "high",
+    "title": "Hinted pattern still flagged: (uncaptured cells).#NAME?.col_E",
+    "description": "\u00a72 repair hints existed for this pattern but the agent flagged it conflict anyway.",
+    "refs": {
+      "files": [],
+      "pattern_ids": [
+        "6acb6e9d"
+      ],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p3/2_repair_hints.json",
+        "cases/chua-a-2026-02/p3/4_pattern_decisions.json"
+      ],
+      "suspect_code": [
+        "backend/p3-categorization (categorize/agent.py, hint delivery)"
+      ]
+    },
+    "suggested_action": "Check whether the hint evidence reached the categorization prompt clearly; if the hint's hypothesis is correct, the registry may need the corresponding measure."
+  },
+  {
     "finding_id": "p3:hinted_still_flagged:734d489d",
     "phase": "p3",
     "kind": "hinted_still_flagged",
@@ -1839,6 +1599,32 @@
       "files": [],
       "pattern_ids": [
         "734d489d"
+      ],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p3/2_repair_hints.json",
+        "cases/chua-a-2026-02/p3/4_pattern_decisions.json"
+      ],
+      "suspect_code": [
+        "backend/p3-categorization (categorize/agent.py, hint delivery)"
+      ]
+    },
+    "suggested_action": "Check whether the hint evidence reached the categorization prompt clearly; if the hint's hypothesis is correct, the registry may need the corresponding measure."
+  },
+  {
+    "finding_id": "p3:hinted_still_flagged:adf33b30",
+    "phase": "p3",
+    "kind": "hinted_still_flagged",
+    "severity": "high",
+    "title": "Hinted pattern still flagged: (uncaptured cells).#NAME?.col_H",
+    "description": "\u00a72 repair hints existed for this pattern but the agent flagged it conflict anyway.",
+    "refs": {
+      "files": [],
+      "pattern_ids": [
+        "adf33b30"
       ],
       "tie_ids": [],
       "transaction_ids": []
@@ -1881,16 +1667,94 @@
     "suggested_action": "Check whether the hint evidence reached the categorization prompt clearly; if the hint's hypothesis is correct, the registry may need the corresponding measure."
   },
   {
-    "finding_id": "p3:hinted_still_flagged:f98bfc93",
+    "finding_id": "p3:hinted_still_flagged:d60af44d",
     "phase": "p3",
     "kind": "hinted_still_flagged",
     "severity": "high",
-    "title": "Hinted pattern still flagged: {period}.(C2)",
+    "title": "Hinted pattern still flagged: (uncaptured cells).#NAME?.col_G",
+    "description": "\u00a72 repair hints existed for this pattern but the agent flagged it conflict anyway.",
+    "refs": {
+      "files": [],
+      "pattern_ids": [
+        "d60af44d"
+      ],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p3/2_repair_hints.json",
+        "cases/chua-a-2026-02/p3/4_pattern_decisions.json"
+      ],
+      "suspect_code": [
+        "backend/p3-categorization (categorize/agent.py, hint delivery)"
+      ]
+    },
+    "suggested_action": "Check whether the hint evidence reached the categorization prompt clearly; if the hint's hypothesis is correct, the registry may need the corresponding measure."
+  },
+  {
+    "finding_id": "p3:hinted_still_flagged:deba4bd0",
+    "phase": "p3",
+    "kind": "hinted_still_flagged",
+    "severity": "high",
+    "title": "Hinted pattern still flagged: (uncaptured cells).#NAME?.col_N",
+    "description": "\u00a72 repair hints existed for this pattern but the agent flagged it conflict anyway.",
+    "refs": {
+      "files": [],
+      "pattern_ids": [
+        "deba4bd0"
+      ],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p3/2_repair_hints.json",
+        "cases/chua-a-2026-02/p3/4_pattern_decisions.json"
+      ],
+      "suspect_code": [
+        "backend/p3-categorization (categorize/agent.py, hint delivery)"
+      ]
+    },
+    "suggested_action": "Check whether the hint evidence reached the categorization prompt clearly; if the hint's hypothesis is correct, the registry may need the corresponding measure."
+  },
+  {
+    "finding_id": "p3:hinted_still_flagged:f408afc5",
+    "phase": "p3",
+    "kind": "hinted_still_flagged",
+    "severity": "high",
+    "title": "Hinted pattern still flagged: (uncaptured cells).#NAME?.col_D",
     "description": "\u00a72 repair hints existed for this pattern but the agent flagged it other anyway.",
     "refs": {
       "files": [],
       "pattern_ids": [
-        "f98bfc93"
+        "f408afc5"
+      ],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p3/2_repair_hints.json",
+        "cases/chua-a-2026-02/p3/4_pattern_decisions.json"
+      ],
+      "suspect_code": [
+        "backend/p3-categorization (categorize/agent.py, hint delivery)"
+      ]
+    },
+    "suggested_action": "Check whether the hint evidence reached the categorization prompt clearly; if the hint's hypothesis is correct, the registry may need the corresponding measure."
+  },
+  {
+    "finding_id": "p3:hinted_still_flagged:f72d42eb",
+    "phase": "p3",
+    "kind": "hinted_still_flagged",
+    "severity": "high",
+    "title": "Hinted pattern still flagged: (uncaptured cells).#NAME?.col_K",
+    "description": "\u00a72 repair hints existed for this pattern but the agent flagged it conflict anyway.",
+    "refs": {
+      "files": [],
+      "pattern_ids": [
+        "f72d42eb"
       ],
       "tie_ids": [],
       "transaction_ids": []
@@ -1912,7 +1776,7 @@
     "kind": "vacuous_suggestion",
     "severity": "high",
     "title": "\u00a75 suggestion for {period}.CREDIT is vacuous (0 == 0)",
-    "description": "suggested_measure sales.service_charges at confidence high, but every member value is 0 and the match is 0 == 0 \u2014 not evidence.",
+    "description": "suggested_measure clearing.voucher at confidence high, but every member value is 0 and the match is 0 == 0 \u2014 not evidence.",
     "refs": {
       "files": [],
       "pattern_ids": [
@@ -1937,7 +1801,7 @@
     "kind": "vacuous_suggestion",
     "severity": "high",
     "title": "\u00a75 suggestion for {period}.BEEPIT is vacuous (0 == 0)",
-    "description": "suggested_measure sales.service_charges at confidence high, but every member value is 0 and the match is 0 == 0 \u2014 not evidence.",
+    "description": "suggested_measure clearing.voucher at confidence high, but every member value is 0 and the match is 0 == 0 \u2014 not evidence.",
     "refs": {
       "files": [],
       "pattern_ids": [
@@ -1962,7 +1826,7 @@
     "kind": "vacuous_suggestion",
     "severity": "high",
     "title": "\u00a75 suggestion for {period}.MERCHANT FEES 2 is vacuous (0 == 0)",
-    "description": "suggested_measure clearing.card.debit at confidence high, but every member value is 0 and the match is 0 == 0 \u2014 not evidence.",
+    "description": "suggested_measure bank.settlements.card.master at confidence high, but every member value is 0 and the match is 0 == 0 \u2014 not evidence.",
     "refs": {
       "files": [],
       "pattern_ids": [
@@ -1987,11 +1851,36 @@
     "kind": "vacuous_suggestion",
     "severity": "high",
     "title": "\u00a75 suggestion for {period}.col_D is vacuous (0 == 0)",
-    "description": "suggested_measure clearing.card.debit at confidence high, but every member value is 0 and the match is 0 == 0 \u2014 not evidence.",
+    "description": "suggested_measure bank.settlements.card.master at confidence high, but every member value is 0 and the match is 0 == 0 \u2014 not evidence.",
     "refs": {
       "files": [],
       "pattern_ids": [
         "16955bd1"
+      ],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p3/5_repair_suggestions.json"
+      ],
+      "suspect_code": [
+        "backend/p3-categorization (categorize/residual.py)"
+      ]
+    },
+    "suggested_action": "Discount or reject confidence scoring for suggestion matches where every member value is zero."
+  },
+  {
+    "finding_id": "p3:vacuous_suggestion:256f66ab",
+    "phase": "p3",
+    "kind": "vacuous_suggestion",
+    "severity": "high",
+    "title": "\u00a75 suggestion for (uncaptured cells).#NAME?.col_I is vacuous (0 == 0)",
+    "description": "suggested_measure cash_on_hand.deposits_to_bank at confidence medium, but every member value is 0 and the match is 0 == 0 \u2014 not evidence.",
+    "refs": {
+      "files": [],
+      "pattern_ids": [
+        "256f66ab"
       ],
       "tie_ids": [],
       "transaction_ids": []
@@ -2012,11 +1901,36 @@
     "kind": "vacuous_suggestion",
     "severity": "high",
     "title": "\u00a75 suggestion for {period}.CXMWALLET is vacuous (0 == 0)",
-    "description": "suggested_measure sales.service_charges at confidence high, but every member value is 0 and the match is 0 == 0 \u2014 not evidence.",
+    "description": "suggested_measure clearing.voucher at confidence high, but every member value is 0 and the match is 0 == 0 \u2014 not evidence.",
     "refs": {
       "files": [],
       "pattern_ids": [
         "4d2c6d37"
+      ],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p3/5_repair_suggestions.json"
+      ],
+      "suspect_code": [
+        "backend/p3-categorization (categorize/residual.py)"
+      ]
+    },
+    "suggested_action": "Discount or reject confidence scoring for suggestion matches where every member value is zero."
+  },
+  {
+    "finding_id": "p3:vacuous_suggestion:59dcbec2",
+    "phase": "p3",
+    "kind": "vacuous_suggestion",
+    "severity": "high",
+    "title": "\u00a75 suggestion for (uncaptured cells).Business Dates.col_R is vacuous (0 == 0)",
+    "description": "suggested_measure cash_on_hand.deposits_to_bank at confidence medium, but every member value is 0 and the match is 0 == 0 \u2014 not evidence.",
+    "refs": {
+      "files": [],
+      "pattern_ids": [
+        "59dcbec2"
       ],
       "tie_ids": [],
       "transaction_ids": []
@@ -2037,7 +1951,7 @@
     "kind": "vacuous_suggestion",
     "severity": "high",
     "title": "\u00a75 suggestion for {period}.AIRASIA is vacuous (0 == 0)",
-    "description": "suggested_measure sales.service_charges at confidence high, but every member value is 0 and the match is 0 == 0 \u2014 not evidence.",
+    "description": "suggested_measure clearing.voucher at confidence high, but every member value is 0 and the match is 0 == 0 \u2014 not evidence.",
     "refs": {
       "files": [],
       "pattern_ids": [
@@ -2062,11 +1976,36 @@
     "kind": "vacuous_suggestion",
     "severity": "high",
     "title": "\u00a75 suggestion for {period}.DIANPING is vacuous (0 == 0)",
-    "description": "suggested_measure sales.service_charges at confidence high, but every member value is 0 and the match is 0 == 0 \u2014 not evidence.",
+    "description": "suggested_measure clearing.voucher at confidence high, but every member value is 0 and the match is 0 == 0 \u2014 not evidence.",
     "refs": {
       "files": [],
       "pattern_ids": [
         "6800b196"
+      ],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p3/5_repair_suggestions.json"
+      ],
+      "suspect_code": [
+        "backend/p3-categorization (categorize/residual.py)"
+      ]
+    },
+    "suggested_action": "Discount or reject confidence scoring for suggestion matches where every member value is zero."
+  },
+  {
+    "finding_id": "p3:vacuous_suggestion:734d489d",
+    "phase": "p3",
+    "kind": "vacuous_suggestion",
+    "severity": "high",
+    "title": "\u00a75 suggestion for (uncaptured cells).Business Dates.col_Q is vacuous (0 == 0)",
+    "description": "suggested_measure cash_on_hand.deposits_to_bank at confidence medium, but every member value is 0 and the match is 0 == 0 \u2014 not evidence.",
+    "refs": {
+      "files": [],
+      "pattern_ids": [
+        "734d489d"
       ],
       "tie_ids": [],
       "transaction_ids": []
@@ -2087,7 +2026,7 @@
     "kind": "vacuous_suggestion",
     "severity": "high",
     "title": "\u00a75 suggestion for {period}.OC is vacuous (0 == 0)",
-    "description": "suggested_measure sales.service_charges at confidence high, but every member value is 0 and the match is 0 == 0 \u2014 not evidence.",
+    "description": "suggested_measure clearing.voucher at confidence high, but every member value is 0 and the match is 0 == 0 \u2014 not evidence.",
     "refs": {
       "files": [],
       "pattern_ids": [
@@ -2112,7 +2051,7 @@
     "kind": "vacuous_suggestion",
     "severity": "high",
     "title": "\u00a75 suggestion for {period}.CXMPOINT is vacuous (0 == 0)",
-    "description": "suggested_measure sales.service_charges at confidence high, but every member value is 0 and the match is 0 == 0 \u2014 not evidence.",
+    "description": "suggested_measure clearing.voucher at confidence high, but every member value is 0 and the match is 0 == 0 \u2014 not evidence.",
     "refs": {
       "files": [],
       "pattern_ids": [
@@ -2137,11 +2076,161 @@
     "kind": "vacuous_suggestion",
     "severity": "high",
     "title": "\u00a75 suggestion for {period}.ALIPAY is vacuous (0 == 0)",
-    "description": "suggested_measure sales.service_charges at confidence high, but every member value is 0 and the match is 0 == 0 \u2014 not evidence.",
+    "description": "suggested_measure clearing.voucher at confidence high, but every member value is 0 and the match is 0 == 0 \u2014 not evidence.",
     "refs": {
       "files": [],
       "pattern_ids": [
         "b0c1b5a7"
+      ],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p3/5_repair_suggestions.json"
+      ],
+      "suspect_code": [
+        "backend/p3-categorization (categorize/residual.py)"
+      ]
+    },
+    "suggested_action": "Discount or reject confidence scoring for suggestion matches where every member value is zero."
+  },
+  {
+    "finding_id": "p3:vacuous_suggestion:d3c061ce",
+    "phase": "p3",
+    "kind": "vacuous_suggestion",
+    "severity": "high",
+    "title": "\u00a75 suggestion for (uncaptured cells).(M42).col_M is vacuous (0 == 0)",
+    "description": "suggested_measure cash_on_hand.deposits_to_bank at confidence medium, but every member value is 0 and the match is 0 == 0 \u2014 not evidence.",
+    "refs": {
+      "files": [],
+      "pattern_ids": [
+        "d3c061ce"
+      ],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p3/5_repair_suggestions.json"
+      ],
+      "suspect_code": [
+        "backend/p3-categorization (categorize/residual.py)"
+      ]
+    },
+    "suggested_action": "Discount or reject confidence scoring for suggestion matches where every member value is zero."
+  },
+  {
+    "finding_id": "p3:vacuous_suggestion:d60af44d",
+    "phase": "p3",
+    "kind": "vacuous_suggestion",
+    "severity": "high",
+    "title": "\u00a75 suggestion for (uncaptured cells).#NAME?.col_G is vacuous (0 == 0)",
+    "description": "suggested_measure cash_on_hand.deposits_to_bank at confidence medium, but every member value is 0 and the match is 0 == 0 \u2014 not evidence.",
+    "refs": {
+      "files": [],
+      "pattern_ids": [
+        "d60af44d"
+      ],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p3/5_repair_suggestions.json"
+      ],
+      "suspect_code": [
+        "backend/p3-categorization (categorize/residual.py)"
+      ]
+    },
+    "suggested_action": "Discount or reject confidence scoring for suggestion matches where every member value is zero."
+  },
+  {
+    "finding_id": "p3:vacuous_suggestion:dc72dc7b",
+    "phase": "p3",
+    "kind": "vacuous_suggestion",
+    "severity": "high",
+    "title": "\u00a75 suggestion for {period}.Charges Amt Incl\u2024 is vacuous (0 == 0)",
+    "description": "suggested_measure clearing.voucher at confidence high, but every member value is 0 and the match is 0 == 0 \u2014 not evidence.",
+    "refs": {
+      "files": [],
+      "pattern_ids": [
+        "dc72dc7b"
+      ],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p3/5_repair_suggestions.json"
+      ],
+      "suspect_code": [
+        "backend/p3-categorization (categorize/residual.py)"
+      ]
+    },
+    "suggested_action": "Discount or reject confidence scoring for suggestion matches where every member value is zero."
+  },
+  {
+    "finding_id": "p3:vacuous_suggestion:deba4bd0",
+    "phase": "p3",
+    "kind": "vacuous_suggestion",
+    "severity": "high",
+    "title": "\u00a75 suggestion for (uncaptured cells).#NAME?.col_N is vacuous (0 == 0)",
+    "description": "suggested_measure cash_on_hand.deposits_to_bank at confidence medium, but every member value is 0 and the match is 0 == 0 \u2014 not evidence.",
+    "refs": {
+      "files": [],
+      "pattern_ids": [
+        "deba4bd0"
+      ],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p3/5_repair_suggestions.json"
+      ],
+      "suspect_code": [
+        "backend/p3-categorization (categorize/residual.py)"
+      ]
+    },
+    "suggested_action": "Discount or reject confidence scoring for suggestion matches where every member value is zero."
+  },
+  {
+    "finding_id": "p3:vacuous_suggestion:e59db9d2",
+    "phase": "p3",
+    "kind": "vacuous_suggestion",
+    "severity": "high",
+    "title": "\u00a75 suggestion for {period}.Inclusive Tax Amount is vacuous (0 == 0)",
+    "description": "suggested_measure clearing.voucher at confidence high, but every member value is 0 and the match is 0 == 0 \u2014 not evidence.",
+    "refs": {
+      "files": [],
+      "pattern_ids": [
+        "e59db9d2"
+      ],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p3/5_repair_suggestions.json"
+      ],
+      "suspect_code": [
+        "backend/p3-categorization (categorize/residual.py)"
+      ]
+    },
+    "suggested_action": "Discount or reject confidence scoring for suggestion matches where every member value is zero."
+  },
+  {
+    "finding_id": "p3:vacuous_suggestion:e70ace6e",
+    "phase": "p3",
+    "kind": "vacuous_suggestion",
+    "severity": "high",
+    "title": "\u00a75 suggestion for {period}.Exclusive Tax Amount is vacuous (0 == 0)",
+    "description": "suggested_measure clearing.voucher at confidence high, but every member value is 0 and the match is 0 == 0 \u2014 not evidence.",
+    "refs": {
+      "files": [],
+      "pattern_ids": [
+        "e70ace6e"
       ],
       "tie_ids": [],
       "transaction_ids": []
@@ -2162,11 +2251,61 @@
     "kind": "vacuous_suggestion",
     "severity": "high",
     "title": "\u00a75 suggestion for {period}.WECHATPAY is vacuous (0 == 0)",
-    "description": "suggested_measure sales.service_charges at confidence high, but every member value is 0 and the match is 0 == 0 \u2014 not evidence.",
+    "description": "suggested_measure clearing.voucher at confidence high, but every member value is 0 and the match is 0 == 0 \u2014 not evidence.",
     "refs": {
       "files": [],
       "pattern_ids": [
         "e7959471"
+      ],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p3/5_repair_suggestions.json"
+      ],
+      "suspect_code": [
+        "backend/p3-categorization (categorize/residual.py)"
+      ]
+    },
+    "suggested_action": "Discount or reject confidence scoring for suggestion matches where every member value is zero."
+  },
+  {
+    "finding_id": "p3:vacuous_suggestion:f408afc5",
+    "phase": "p3",
+    "kind": "vacuous_suggestion",
+    "severity": "high",
+    "title": "\u00a75 suggestion for (uncaptured cells).#NAME?.col_D is vacuous (0 == 0)",
+    "description": "suggested_measure cash_on_hand.deposits_to_bank at confidence medium, but every member value is 0 and the match is 0 == 0 \u2014 not evidence.",
+    "refs": {
+      "files": [],
+      "pattern_ids": [
+        "f408afc5"
+      ],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p3/5_repair_suggestions.json"
+      ],
+      "suspect_code": [
+        "backend/p3-categorization (categorize/residual.py)"
+      ]
+    },
+    "suggested_action": "Discount or reject confidence scoring for suggestion matches where every member value is zero."
+  },
+  {
+    "finding_id": "p3:vacuous_suggestion:f72d42eb",
+    "phase": "p3",
+    "kind": "vacuous_suggestion",
+    "severity": "high",
+    "title": "\u00a75 suggestion for (uncaptured cells).#NAME?.col_K is vacuous (0 == 0)",
+    "description": "suggested_measure cash_on_hand.deposits_to_bank at confidence medium, but every member value is 0 and the match is 0 == 0 \u2014 not evidence.",
+    "refs": {
+      "files": [],
+      "pattern_ids": [
+        "f72d42eb"
       ],
       "tie_ids": [],
       "transaction_ids": []
@@ -2187,7 +2326,7 @@
     "kind": "empty_derivation_graph",
     "severity": "high",
     "title": "Derivation graph has zero edges: chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
-    "description": "0 edges, 83 unplaced aggregate candidates.",
+    "description": "0 edges, 85 unplaced aggregate candidates.",
     "refs": {
       "files": [
         "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx"
@@ -2294,8 +2433,8 @@
     "phase": "p4",
     "kind": "low_reconcilable_share",
     "severity": "high",
-    "title": "Only 15.8% of facts were reconcilable",
-    "description": "783/4961 facts actually reconcilable \u2014 below the 50% floor.",
+    "title": "Only 20.7% of facts were reconcilable",
+    "description": "1033/4993 facts actually reconcilable \u2014 below the 50% floor.",
     "refs": {
       "files": [],
       "pattern_ids": [],
@@ -2316,15 +2455,15 @@
     "kind": "needs_human_exception",
     "severity": "high",
     "title": "Exception x-001 needs human review",
-    "description": "flag: requires_more_information. no lhs counterpart at all for tie T-CAS-004 at {'period': '2026-02-01', 'outlet': 'PAV'}",
+    "description": "flag: requires_more_information. The AMEX settlement amount (1478.60) appears in the bank reconciliation file for February 2026, but there is no corresponding POS-side measure for the full month in the tie. However, the same amount appears as a subtotal and grand total for AMEX in the Sales Summary and as a clearing entry in the Sales Payment Analysis, all for outlet PAV. It is unclear why the tie did not match these, possibly due to period or dimension misalignment.",
     "refs": {
       "files": [],
       "pattern_ids": [],
       "tie_ids": [
-        "T-CAS-004"
+        "tie15"
       ],
       "transaction_ids": [
-        "1d53e6f1"
+        "3a9c1c17"
       ]
     },
     "for_agent": {
@@ -2339,99 +2478,12 @@
     "suggested_action": "Read the client question and isolated transaction(s); confirm with the client or resolve manually."
   },
   {
-    "finding_id": "p4:rejected_tie:T-CAS-003",
-    "phase": "p4",
-    "kind": "rejected_tie",
-    "severity": "high",
-    "title": "Tie T-CAS-003 rejected (cash_custody)",
-    "description": "score 0/28, retry: re-planned once, rejected again. sample diffs: 1993.70, 1241.00, 988.95.",
-    "refs": {
-      "files": [
-        "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
-        "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx"
-      ],
-      "pattern_ids": [],
-      "tie_ids": [
-        "T-CAS-003"
-      ],
-      "transaction_ids": []
-    },
-    "for_agent": {
-      "read": [
-        "cases/chua-a-2026-02/p4/3_tie_plan.json",
-        "cases/chua-a-2026-02/p4/4_tie_results.json"
-      ],
-      "suspect_code": [
-        "backend/p4-reconciliation (recon/planner.py, recon/ties.py)"
-      ]
-    },
-    "suggested_action": "Read the planner transcript at p4/3_run/2_transcript.json; decide whether the pairing, the catalogue tie_type, or the client's books are at fault; if pairing, this is a \u00a73 prompt/catalogue fix in backend/p4-reconciliation."
-  },
-  {
-    "finding_id": "p4:rejected_tie:T-COM-001",
-    "phase": "p4",
-    "kind": "rejected_tie",
-    "severity": "high",
-    "title": "Tie T-COM-001 rejected (completeness)",
-    "description": "score 0/28, retry: re-planned once, rejected again. sample diffs: 1943.60, 662.40, 885.88.",
-    "refs": {
-      "files": [
-        "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
-        "chua-a-Sales-Summary-Feb'26.xlsx"
-      ],
-      "pattern_ids": [],
-      "tie_ids": [
-        "T-COM-001"
-      ],
-      "transaction_ids": []
-    },
-    "for_agent": {
-      "read": [
-        "cases/chua-a-2026-02/p4/3_tie_plan.json",
-        "cases/chua-a-2026-02/p4/4_tie_results.json"
-      ],
-      "suspect_code": [
-        "backend/p4-reconciliation (recon/planner.py, recon/ties.py)"
-      ]
-    },
-    "suggested_action": "Read the planner transcript at p4/3_run/2_transcript.json; decide whether the pairing, the catalogue tie_type, or the client's books are at fault; if pairing, this is a \u00a73 prompt/catalogue fix in backend/p4-reconciliation."
-  },
-  {
-    "finding_id": "p4:rejected_tie:T-COM-002",
-    "phase": "p4",
-    "kind": "rejected_tie",
-    "severity": "high",
-    "title": "Tie T-COM-002 rejected (completeness)",
-    "description": "score 0/27, retry: re-planned once, rejected again. sample diffs: -1613.60, -1240.32, -1302.52.",
-    "refs": {
-      "files": [
-        "chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
-        "chua-a-Sales-Summary-Feb'26.xlsx"
-      ],
-      "pattern_ids": [],
-      "tie_ids": [
-        "T-COM-002"
-      ],
-      "transaction_ids": []
-    },
-    "for_agent": {
-      "read": [
-        "cases/chua-a-2026-02/p4/3_tie_plan.json",
-        "cases/chua-a-2026-02/p4/4_tie_results.json"
-      ],
-      "suspect_code": [
-        "backend/p4-reconciliation (recon/planner.py, recon/ties.py)"
-      ]
-    },
-    "suggested_action": "Read the planner transcript at p4/3_run/2_transcript.json; decide whether the pairing, the catalogue tie_type, or the client's books are at fault; if pairing, this is a \u00a73 prompt/catalogue fix in backend/p4-reconciliation."
-  },
-  {
     "finding_id": "p3:low_file_assignment:chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
     "phase": "p3",
     "kind": "low_file_assignment",
     "severity": "medium",
-    "title": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx only 73.9% assigned",
-    "description": "226 records, 73.9% assigned \u2014 below the 75% floor. Assigned% counts records in this file carrying a non-null measure and a null flag_type, out of all the file's records in the case-all-transactions artifact.",
+    "title": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx only 72.1% assigned",
+    "description": "258 records, 72.1% assigned \u2014 below the 75% floor. Assigned% counts records in this file carrying a non-null measure and a null flag_type, out of all the file's records in the case-all-transactions artifact.",
     "refs": {
       "files": [
         "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx"
@@ -2449,35 +2501,12 @@
     "suggested_action": "Review chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx's flagged and skipped patterns on the Categorization tab \u2014 this file is dragging the case-wide assignment rate down."
   },
   {
-    "finding_id": "p3:low_file_assignment:chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
-    "phase": "p3",
-    "kind": "low_file_assignment",
-    "severity": "medium",
-    "title": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx only 65.7% assigned",
-    "description": "3197 records, 65.7% assigned \u2014 below the 75% floor. Assigned% counts records in this file carrying a non-null measure and a null flag_type, out of all the file's records in the case-all-transactions artifact.",
-    "refs": {
-      "files": [
-        "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx"
-      ],
-      "pattern_ids": [],
-      "tie_ids": [],
-      "transaction_ids": []
-    },
-    "for_agent": {
-      "read": [
-        "cases/chua-a-2026-02/p4/7_case_all_transactions.json"
-      ],
-      "suspect_code": []
-    },
-    "suggested_action": "Review chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx's flagged and skipped patterns on the Categorization tab \u2014 this file is dragging the case-wide assignment rate down."
-  },
-  {
     "finding_id": "p3:low_file_assignment:chua-a-Sales-Summary-Feb'26.xlsx",
     "phase": "p3",
     "kind": "low_file_assignment",
     "severity": "medium",
-    "title": "chua-a-Sales-Summary-Feb'26.xlsx only 63.3% assigned",
-    "description": "931 records, 63.3% assigned \u2014 below the 75% floor. Assigned% counts records in this file carrying a non-null measure and a null flag_type, out of all the file's records in the case-all-transactions artifact.",
+    "title": "chua-a-Sales-Summary-Feb'26.xlsx only 48.2% assigned",
+    "description": "931 records, 48.2% assigned \u2014 below the 75% floor. Assigned% counts records in this file carrying a non-null measure and a null flag_type, out of all the file's records in the case-all-transactions artifact.",
     "refs": {
       "files": [
         "chua-a-Sales-Summary-Feb'26.xlsx"
@@ -2516,132 +2545,12 @@
     "suggested_action": "Resolve remaining flagged/skipped patterns on the Categorization tab, or confirm the case is intentionally partial before treating p4's output as final."
   },
   {
-    "finding_id": "p4:insufficient_tie:T-AGG-006",
-    "phase": "p4",
-    "kind": "insufficient_tie",
-    "severity": "medium",
-    "title": "Tie T-AGG-006 insufficient (aggregation)",
-    "description": "checked 1, one_sided 28.",
-    "refs": {
-      "files": [],
-      "pattern_ids": [],
-      "tie_ids": [
-        "T-AGG-006"
-      ],
-      "transaction_ids": []
-    },
-    "for_agent": {
-      "read": [
-        "cases/chua-a-2026-02/p4/3_tie_plan.json",
-        "cases/chua-a-2026-02/p4/4_tie_results.json"
-      ],
-      "suspect_code": []
-    },
-    "suggested_action": "Check whether the two sides share a common alignment grain; the planner may need an agg hint."
-  },
-  {
-    "finding_id": "p4:insufficient_tie:T-AGG-007",
-    "phase": "p4",
-    "kind": "insufficient_tie",
-    "severity": "medium",
-    "title": "Tie T-AGG-007 insufficient (aggregation)",
-    "description": "checked 1, one_sided 28.",
-    "refs": {
-      "files": [],
-      "pattern_ids": [],
-      "tie_ids": [
-        "T-AGG-007"
-      ],
-      "transaction_ids": []
-    },
-    "for_agent": {
-      "read": [
-        "cases/chua-a-2026-02/p4/3_tie_plan.json",
-        "cases/chua-a-2026-02/p4/4_tie_results.json"
-      ],
-      "suspect_code": []
-    },
-    "suggested_action": "Check whether the two sides share a common alignment grain; the planner may need an agg hint."
-  },
-  {
-    "finding_id": "p4:insufficient_tie:T-AGG-008",
-    "phase": "p4",
-    "kind": "insufficient_tie",
-    "severity": "medium",
-    "title": "Tie T-AGG-008 insufficient (aggregation)",
-    "description": "checked 1, one_sided 28.",
-    "refs": {
-      "files": [],
-      "pattern_ids": [],
-      "tie_ids": [
-        "T-AGG-008"
-      ],
-      "transaction_ids": []
-    },
-    "for_agent": {
-      "read": [
-        "cases/chua-a-2026-02/p4/3_tie_plan.json",
-        "cases/chua-a-2026-02/p4/4_tie_results.json"
-      ],
-      "suspect_code": []
-    },
-    "suggested_action": "Check whether the two sides share a common alignment grain; the planner may need an agg hint."
-  },
-  {
-    "finding_id": "p4:insufficient_tie:T-AGG-009",
-    "phase": "p4",
-    "kind": "insufficient_tie",
-    "severity": "medium",
-    "title": "Tie T-AGG-009 insufficient (aggregation)",
-    "description": "checked 0, one_sided 29.",
-    "refs": {
-      "files": [],
-      "pattern_ids": [],
-      "tie_ids": [
-        "T-AGG-009"
-      ],
-      "transaction_ids": []
-    },
-    "for_agent": {
-      "read": [
-        "cases/chua-a-2026-02/p4/3_tie_plan.json",
-        "cases/chua-a-2026-02/p4/4_tie_results.json"
-      ],
-      "suspect_code": []
-    },
-    "suggested_action": "Check whether the two sides share a common alignment grain; the planner may need an agg hint."
-  },
-  {
-    "finding_id": "p4:insufficient_tie:T-AGG-010",
-    "phase": "p4",
-    "kind": "insufficient_tie",
-    "severity": "medium",
-    "title": "Tie T-AGG-010 insufficient (aggregation)",
-    "description": "checked 1, one_sided 28.",
-    "refs": {
-      "files": [],
-      "pattern_ids": [],
-      "tie_ids": [
-        "T-AGG-010"
-      ],
-      "transaction_ids": []
-    },
-    "for_agent": {
-      "read": [
-        "cases/chua-a-2026-02/p4/3_tie_plan.json",
-        "cases/chua-a-2026-02/p4/4_tie_results.json"
-      ],
-      "suspect_code": []
-    },
-    "suggested_action": "Check whether the two sides share a common alignment grain; the planner may need an agg hint."
-  },
-  {
     "finding_id": "p4:out_of_period_facts:chua-a-2026-02",
     "phase": "p4",
     "kind": "out_of_period_facts",
     "severity": "medium",
-    "title": "1909 facts out of period",
-    "description": "1909 facts fall outside the case period and were never reconciled.",
+    "title": "1941 facts out of period",
+    "description": "1941 facts fall outside the case period and were never reconciled.",
     "refs": {
       "files": [],
       "pattern_ids": [],
@@ -2657,15 +2566,15 @@
     "suggested_action": "Confirm the case period bounds are correct, or that these records genuinely belong to a different period."
   },
   {
-    "finding_id": "p4:unmatched_measure:chua-a-Sales-Summary-Feb'26.xlsx::clearing.card.amex",
+    "finding_id": "p4:unmatched_measure:chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx::cash_on_hand.balance_cf",
     "phase": "p4",
     "kind": "unmatched_measure",
     "severity": "medium",
-    "title": "Unmatched measure clearing.card.amex in chua-a-Sales-Summary-Feb'26.xlsx",
-    "description": "no counterpart measure found in inventory for any catalogue tie_type",
+    "title": "Unmatched measure cash_on_hand.balance_cf in chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+    "description": "No corresponding opening balance measure available for balance_roll tie.",
     "refs": {
       "files": [
-        "chua-a-Sales-Summary-Feb'26.xlsx"
+        "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx"
       ],
       "pattern_ids": [],
       "tie_ids": [],
@@ -2680,15 +2589,15 @@
     "suggested_action": "Check the tie catalogue for a tie_type covering this measure, or confirm it's genuinely untieable."
   },
   {
-    "finding_id": "p4:unmatched_measure:chua-a-Sales-Summary-Feb'26.xlsx::clearing.card.debit",
+    "finding_id": "p4:unmatched_measure:chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx::clearing.ewallet.grab",
     "phase": "p4",
     "kind": "unmatched_measure",
     "severity": "medium",
-    "title": "Unmatched measure clearing.card.debit in chua-a-Sales-Summary-Feb'26.xlsx",
-    "description": "no counterpart measure found in inventory for any catalogue tie_type",
+    "title": "Unmatched measure clearing.ewallet.grab in chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "description": "No corresponding POS-side measure for Grab e-wallet in this period.",
     "refs": {
       "files": [
-        "chua-a-Sales-Summary-Feb'26.xlsx"
+        "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx"
       ],
       "pattern_ids": [],
       "tie_ids": [],
@@ -2703,15 +2612,15 @@
     "suggested_action": "Check the tie catalogue for a tie_type covering this measure, or confirm it's genuinely untieable."
   },
   {
-    "finding_id": "p4:unmatched_measure:chua-a-Sales-Summary-Feb'26.xlsx::clearing.card.master",
+    "finding_id": "p4:unmatched_measure:chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx::clearing.ewallet.tng",
     "phase": "p4",
     "kind": "unmatched_measure",
     "severity": "medium",
-    "title": "Unmatched measure clearing.card.master in chua-a-Sales-Summary-Feb'26.xlsx",
-    "description": "no counterpart measure found in inventory for any catalogue tie_type",
+    "title": "Unmatched measure clearing.ewallet.tng in chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "description": "Bank-side clearing for TNG is tied via settlement to POS-side; this measure is not directly reconciled. \u2014 same measure exists in 2 files (chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx, chua-a-Sales-Payment-Analysis-Feb'26.xlsx) \u2014 a pairing the planner could have made.",
     "refs": {
       "files": [
-        "chua-a-Sales-Summary-Feb'26.xlsx"
+        "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx"
       ],
       "pattern_ids": [],
       "tie_ids": [],
@@ -2726,15 +2635,15 @@
     "suggested_action": "Check the tie catalogue for a tie_type covering this measure, or confirm it's genuinely untieable."
   },
   {
-    "finding_id": "p4:unmatched_measure:chua-a-Sales-Summary-Feb'26.xlsx::clearing.card.visa",
+    "finding_id": "p4:unmatched_measure:chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx::sales.gross",
     "phase": "p4",
     "kind": "unmatched_measure",
     "severity": "medium",
-    "title": "Unmatched measure clearing.card.visa in chua-a-Sales-Summary-Feb'26.xlsx",
-    "description": "no counterpart measure found in inventory for any catalogue tie_type",
+    "title": "Unmatched measure sales.gross in chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+    "description": "Gross sales is not directly reconciled; net sales and service charges are used for completeness. \u2014 same measure exists in 2 files (chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx, chua-a-Sales-Summary-Feb'26.xlsx) \u2014 a pairing the planner could have made.",
     "refs": {
       "files": [
-        "chua-a-Sales-Summary-Feb'26.xlsx"
+        "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx"
       ],
       "pattern_ids": [],
       "tie_ids": [],
@@ -2749,15 +2658,15 @@
     "suggested_action": "Check the tie catalogue for a tie_type covering this measure, or confirm it's genuinely untieable."
   },
   {
-    "finding_id": "p4:unmatched_measure:chua-a-Sales-Summary-Feb'26.xlsx::clearing.ewallet.tng",
+    "finding_id": "p4:unmatched_measure:chua-a-Sales-Payment-Analysis-Feb'26.xlsx::clearing.card.amex",
     "phase": "p4",
     "kind": "unmatched_measure",
     "severity": "medium",
-    "title": "Unmatched measure clearing.ewallet.tng in chua-a-Sales-Summary-Feb'26.xlsx",
-    "description": "no counterpart measure found in inventory for any catalogue tie_type",
+    "title": "Unmatched measure clearing.card.amex in chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+    "description": "Duplicative with Sales-Summary; used only for internal analysis, not for reconciliation.",
     "refs": {
       "files": [
-        "chua-a-Sales-Summary-Feb'26.xlsx"
+        "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
       ],
       "pattern_ids": [],
       "tie_ids": [],
@@ -2772,15 +2681,15 @@
     "suggested_action": "Check the tie catalogue for a tie_type covering this measure, or confirm it's genuinely untieable."
   },
   {
-    "finding_id": "p4:unmatched_measure:chua-a-Sales-Summary-Feb'26.xlsx::clearing.online_transfer",
+    "finding_id": "p4:unmatched_measure:chua-a-Sales-Payment-Analysis-Feb'26.xlsx::clearing.card.debit",
     "phase": "p4",
     "kind": "unmatched_measure",
     "severity": "medium",
-    "title": "Unmatched measure clearing.online_transfer in chua-a-Sales-Summary-Feb'26.xlsx",
-    "description": "no counterpart measure found in inventory for any catalogue tie_type",
+    "title": "Unmatched measure clearing.card.debit in chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+    "description": "Duplicative with Sales-Summary; used only for internal analysis, not for reconciliation.",
     "refs": {
       "files": [
-        "chua-a-Sales-Summary-Feb'26.xlsx"
+        "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
       ],
       "pattern_ids": [],
       "tie_ids": [],
@@ -2795,15 +2704,130 @@
     "suggested_action": "Check the tie catalogue for a tie_type covering this measure, or confirm it's genuinely untieable."
   },
   {
-    "finding_id": "p4:unmatched_measure:chua-a-Sales-Summary-Feb'26.xlsx::clearing.voucher",
+    "finding_id": "p4:unmatched_measure:chua-a-Sales-Payment-Analysis-Feb'26.xlsx::clearing.card.master",
     "phase": "p4",
     "kind": "unmatched_measure",
     "severity": "medium",
-    "title": "Unmatched measure clearing.voucher in chua-a-Sales-Summary-Feb'26.xlsx",
-    "description": "no counterpart measure found in inventory for any catalogue tie_type",
+    "title": "Unmatched measure clearing.card.master in chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+    "description": "Duplicative with Sales-Summary; used only for internal analysis, not for reconciliation.",
     "refs": {
       "files": [
-        "chua-a-Sales-Summary-Feb'26.xlsx"
+        "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
+      ],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/3_tie_plan.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Check the tie catalogue for a tie_type covering this measure, or confirm it's genuinely untieable."
+  },
+  {
+    "finding_id": "p4:unmatched_measure:chua-a-Sales-Payment-Analysis-Feb'26.xlsx::clearing.card.visa",
+    "phase": "p4",
+    "kind": "unmatched_measure",
+    "severity": "medium",
+    "title": "Unmatched measure clearing.card.visa in chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+    "description": "Duplicative with Sales-Summary; used only for internal analysis, not for reconciliation.",
+    "refs": {
+      "files": [
+        "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
+      ],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/3_tie_plan.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Check the tie catalogue for a tie_type covering this measure, or confirm it's genuinely untieable."
+  },
+  {
+    "finding_id": "p4:unmatched_measure:chua-a-Sales-Payment-Analysis-Feb'26.xlsx::clearing.cash",
+    "phase": "p4",
+    "kind": "unmatched_measure",
+    "severity": "medium",
+    "title": "Unmatched measure clearing.cash in chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+    "description": "Duplicative with Sales-Summary; used only for internal analysis, not for reconciliation.",
+    "refs": {
+      "files": [
+        "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
+      ],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/3_tie_plan.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Check the tie catalogue for a tie_type covering this measure, or confirm it's genuinely untieable."
+  },
+  {
+    "finding_id": "p4:unmatched_measure:chua-a-Sales-Payment-Analysis-Feb'26.xlsx::clearing.ewallet.tng",
+    "phase": "p4",
+    "kind": "unmatched_measure",
+    "severity": "medium",
+    "title": "Unmatched measure clearing.ewallet.tng in chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+    "description": "Duplicative with Sales-Summary; used only for internal analysis, not for reconciliation. \u2014 same measure exists in 2 files (chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx, chua-a-Sales-Payment-Analysis-Feb'26.xlsx) \u2014 a pairing the planner could have made.",
+    "refs": {
+      "files": [
+        "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
+      ],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/3_tie_plan.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Check the tie catalogue for a tie_type covering this measure, or confirm it's genuinely untieable."
+  },
+  {
+    "finding_id": "p4:unmatched_measure:chua-a-Sales-Payment-Analysis-Feb'26.xlsx::clearing.online_transfer",
+    "phase": "p4",
+    "kind": "unmatched_measure",
+    "severity": "medium",
+    "title": "Unmatched measure clearing.online_transfer in chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+    "description": "Duplicative with Sales-Summary; used only for internal analysis, not for reconciliation.",
+    "refs": {
+      "files": [
+        "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
+      ],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p4/3_tie_plan.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Check the tie catalogue for a tie_type covering this measure, or confirm it's genuinely untieable."
+  },
+  {
+    "finding_id": "p4:unmatched_measure:chua-a-Sales-Payment-Analysis-Feb'26.xlsx::clearing.voucher",
+    "phase": "p4",
+    "kind": "unmatched_measure",
+    "severity": "medium",
+    "title": "Unmatched measure clearing.voucher in chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+    "description": "Duplicative with Sales-Summary; used only for internal analysis, not for reconciliation.",
+    "refs": {
+      "files": [
+        "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
       ],
       "pattern_ids": [],
       "tie_ids": [],
@@ -2823,7 +2847,7 @@
     "kind": "unmatched_measure",
     "severity": "medium",
     "title": "Unmatched measure sales.adjustments in chua-a-Sales-Summary-Feb'26.xlsx",
-    "description": "no counterpart measure found in inventory for any catalogue tie_type",
+    "description": "Adjustments are not directly tied; only net sales and service charges are used for completeness.",
     "refs": {
       "files": [
         "chua-a-Sales-Summary-Feb'26.xlsx"
@@ -2846,7 +2870,7 @@
     "kind": "unmatched_measure",
     "severity": "medium",
     "title": "Unmatched measure sales.discounts in chua-a-Sales-Summary-Feb'26.xlsx",
-    "description": "no counterpart measure found in inventory for any catalogue tie_type",
+    "description": "Discounts are not directly tied; only net sales and service charges are used for completeness.",
     "refs": {
       "files": [
         "chua-a-Sales-Summary-Feb'26.xlsx"
@@ -2869,7 +2893,7 @@
     "kind": "unmatched_measure",
     "severity": "medium",
     "title": "Unmatched measure sales.gross in chua-a-Sales-Summary-Feb'26.xlsx",
-    "description": "no counterpart measure found in inventory for any catalogue tie_type",
+    "description": "Gross sales is not directly reconciled; net sales and service charges are used for completeness. \u2014 same measure exists in 2 files (chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx, chua-a-Sales-Summary-Feb'26.xlsx) \u2014 a pairing the planner could have made.",
     "refs": {
       "files": [
         "chua-a-Sales-Summary-Feb'26.xlsx"
@@ -2892,7 +2916,7 @@
     "kind": "unmatched_measure",
     "severity": "medium",
     "title": "Unmatched measure sales.tax_collected in chua-a-Sales-Summary-Feb'26.xlsx",
-    "description": "no counterpart measure found in inventory for any catalogue tie_type",
+    "description": "Tax collected is not directly tied in this reconciliation.",
     "refs": {
       "files": [
         "chua-a-Sales-Summary-Feb'26.xlsx"
@@ -2910,37 +2934,12 @@
     "suggested_action": "Check the tie catalogue for a tie_type covering this measure, or confirm it's genuinely untieable."
   },
   {
-    "finding_id": "p4:unpolished_client_question:x-001",
-    "phase": "p4",
-    "kind": "unpolished_client_question",
-    "severity": "medium",
-    "title": "Client question for x-001 leaks internal repr",
-    "description": "We could not find a matching figure on the lhs side of tie T-CAS-004 for {'period': '2026-02-01', 'outlet': 'PAV'}. Was this period's source data captured?",
-    "refs": {
-      "files": [],
-      "pattern_ids": [],
-      "tie_ids": [
-        "T-CAS-004"
-      ],
-      "transaction_ids": []
-    },
-    "for_agent": {
-      "read": [
-        "cases/chua-a-2026-02/p4/6_outcome_maps.json"
-      ],
-      "suspect_code": [
-        "backend/p4-reconciliation (Sub-R prompt/template)"
-      ]
-    },
-    "suggested_action": "Fix Sub-R's client-question template to render dims in plain language instead of a Python dict-repr; this is a pipeline prompt fix, not a UI patch."
-  },
-  {
     "finding_id": "p4:unusable_facts:null_value",
     "phase": "p4",
     "kind": "unusable_facts",
     "severity": "medium",
-    "title": "1100 facts unusable: null_value",
-    "description": "1100 facts carry unusable_reason=null_value.",
+    "title": "1293 facts unusable: null_value",
+    "description": "1293 facts carry unusable_reason=null_value.",
     "refs": {
       "files": [],
       "pattern_ids": [],
@@ -2960,8 +2959,8 @@
     "phase": "p4",
     "kind": "unusable_facts",
     "severity": "medium",
-    "title": "562 facts unusable: p3_flag:conflict",
-    "description": "562 facts carry unusable_reason=p3_flag:conflict.",
+    "title": "151 facts unusable: p3_flag:conflict",
+    "description": "151 facts carry unusable_reason=p3_flag:conflict.",
     "refs": {
       "files": [],
       "pattern_ids": [],
@@ -2981,8 +2980,8 @@
     "phase": "p4",
     "kind": "unusable_facts",
     "severity": "medium",
-    "title": "393 facts unusable: p3_flag:other",
-    "description": "393 facts carry unusable_reason=p3_flag:other.",
+    "title": "392 facts unusable: p3_flag:other",
+    "description": "392 facts carry unusable_reason=p3_flag:other.",
     "refs": {
       "files": [],
       "pattern_ids": [],
@@ -3002,8 +3001,8 @@
     "phase": "p4",
     "kind": "unusable_facts",
     "severity": "medium",
-    "title": "214 facts unusable: p3_flag:requires_more_information",
-    "description": "214 facts carry unusable_reason=p3_flag:requires_more_information.",
+    "title": "183 facts unusable: p3_flag:requires_more_information",
+    "description": "183 facts carry unusable_reason=p3_flag:requires_more_information.",
     "refs": {
       "files": [],
       "pattern_ids": [],
@@ -3023,8 +3022,8 @@
     "phase": "p3",
     "kind": "skipped_pattern",
     "severity": "info",
-    "title": "2 deliberate skips in chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
-    "description": "templates: {period}.DEBIT.Total(RM), {period}.CREDIT.Total (RM). A skip is encoded as measure: null AND flag_type: null on the pattern's decision row \u2014 there is no explicit skip marker in the file.",
+    "title": "8 deliberate skips in chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+    "description": "templates: {period}.DEBIT.Total(RM), {period}.CREDIT.Total (RM), (F36).DEBIT.Total(RM), (F36).CREDIT.Total (RM), (F37).DEBIT.Total(RM), (F37).CREDIT.Total (RM), (F38).DEBIT.Total(RM), (F38).CREDIT.Total (RM). A skip is encoded as measure: null AND flag_type: null on the pattern's decision row \u2014 there is no explicit skip marker in the file.",
     "refs": {
       "files": [
         "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx"
@@ -3051,6 +3050,29 @@
     "refs": {
       "files": [
         "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx"
+      ],
+      "pattern_ids": [],
+      "tie_ids": [],
+      "transaction_ids": []
+    },
+    "for_agent": {
+      "read": [
+        "cases/chua-a-2026-02/p3/4_pattern_decisions.json"
+      ],
+      "suspect_code": []
+    },
+    "suggested_action": "Deliberate, so no action required \u2014 but scan the listed templates for anything that looks like real money (skips carry no LLM rationale, so a wrongly-skipped monetary column would be silent)."
+  },
+  {
+    "finding_id": "p3:skipped_pattern:chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+    "phase": "p3",
+    "kind": "skipped_pattern",
+    "severity": "info",
+    "title": "5 deliberate skips in chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+    "description": "templates: Printed On: 30/3/2026 2:08 PM.{period}, Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active.{period}, (A6).{period}, {period}.1/2/2026, Business Dates.{period}. A skip is encoded as measure: null AND flag_type: null on the pattern's decision row \u2014 there is no explicit skip marker in the file.",
+    "refs": {
+      "files": [
+        "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
       ],
       "pattern_ids": [],
       "tie_ids": [],
@@ -3323,8 +3345,8 @@
     "phase": "p4",
     "kind": "unplaced_aggregates",
     "severity": "info",
-    "title": "83 unplaced aggregates in chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
-    "description": "83 aggregate candidates the derivation graph never verified.",
+    "title": "85 unplaced aggregates in chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+    "description": "85 aggregate candidates the derivation graph never verified.",
     "refs": {
       "files": [
         "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx"

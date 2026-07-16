@@ -955,6 +955,99 @@ is better than a wrong computed value.
 
 ---
 
+### 14.2 Part 1 falls back to a LibreOffice recalculation for non-`=SUM` uncached formulas
+
+**Status:** accepted
+
+**Context:**
+14.1's gap turned out to matter in practice: `chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx`
+had uncached `SUBTOTAL(9,...)`, direct cell refs (`=E8`), and running-balance chains
+(`=L7+F8-J8`) — none matched `_SUM_RE`, so `DEBIT > Total(RM)`, `CREDIT > BANK IN (P)`,
+and `CREDIT > Total (RM)` all came out `null` in `4_clean.json` even though they were
+fully derivable from cells already in the store (columns `D`/`I` are empty, so `F`/`H`/`J`
+only ever depend on `E`, which Part 1 already had).
+
+**Decision:**
+A second post-pass, `_eval_via_recalc`, runs after `_eval_sum_formulas`. If any formula
+cell is still `null`, it shells out to `soffice --headless --convert-to xlsx` to produce
+a recalculated **copy** of the file in a temp dir, loads that copy `data_only=True`, and
+borrows `value`/`type`/`value_formatted` — nothing else — for any cell still null in the
+original store. The original file Part 1 reads from is never touched or overwritten; the
+recalculated copy is discarded after use. No-ops silently (no subprocess call at all) if
+nothing is left to fill, or if LibreOffice isn't installed on the host — this is strictly
+additive enrichment on top of 14.1, never a hard dependency.
+
+Cells with no upstream seed value at all (e.g. `BAL B/F`/`BAL C/F` on this same file —
+opening balance row 7 was never filled in the source, so the `=L7+F8-J8` chain has
+nothing to start from) must stay `null` even after a full recalculation — LibreOffice
+itself treats the missing seed as `0` and silently produces a wrong-looking "correct"
+running balance (confirmed: it computed `L8 = 0` on the real file). `_apply_recalced_values`
+guards against this explicitly via `_carries_forward_unresolved_seed`: before trusting a
+recalculated value, it checks whether the cell's formula is a same-column,
+previous-row carry-forward (`L8` referencing `L7`) and, if so, whether that seed cell
+is present in the store with a real value. If the seed is missing, the cell is left
+`null` — and because cells are patched in row order and the check reads the *current*
+store state, an unresolved seed at row 7 propagates down the entire column for free
+(row 8 stays null, so row 9's same check against row 8 also fails, and so on) with no
+dependency graph needed. This check is deliberately narrow: a `SUBTOTAL` range or
+cross-column diff referencing a blank cell is trusted as-is, since a genuinely empty
+*data* column (e.g. an unused `GENERAL` debit column) legitimately sums to `0` and
+isn't a fabricated number — only the same-column/previous-row carry-forward shape is
+suspect. That gap is a source-data problem, not something any formula engine (ours or
+LibreOffice's) can close — it needs a human to go back to the client for the real
+opening balance.
+
+**Rationale:**
+A real spreadsheet engine's recalculation is deterministic and no more of a
+hallucination risk than 14.1's hand-rolled `=SUM` evaluator — it's arguably *more*
+faithful to actual Excel semantics than a partial Python reimplementation would be,
+since it's the same class of engine the file's author used to produce it. Restricting
+what's borrowed to `value`/`type`/`value_formatted` (never `number_format`, `formula`,
+`merged_span`, hidden rows/cols — all still read from the original, untouched file)
+means a LibreOffice round-trip quirk (font substitution, format-string drift, merge
+edge cases on re-save) can never leak into anything Part 1 guarantees elsewhere; the
+recalculated copy is a values-only oracle, never a replacement source of record.
+
+**Ruled out:**
+- A general Python formula-evaluation library (`formulas`, `pycel`, `xlcalculator`) —
+  this is exactly what 14.1 already rejected, for the same reason: incomplete,
+  independent reimplementations of Excel semantics, not worth the dependency.
+  LibreOffice is different in kind, not degree — it's a real spreadsheet engine, not
+  a partial parser, so it doesn't reopen 14.1's objection.
+- Overwriting/replacing the original file with the recalculated copy — rejected;
+  would risk exactly the format/merge/font drift a round-trip through a different
+  application can introduce, contaminating everything downstream, not just the
+  handful of cells actually missing a cached value.
+- Silently computing `BAL B/F`/`BAL C/F` from a `0` opening balance — rejected; a
+  confidently-wrong number is worse than an explicit `null` in an audit context,
+  same principle as 14.1's original rationale. (This was almost shipped by mistake:
+  the first version of `_apply_recalced_values` had no seed check and did fill `L8`
+  with LibreOffice's `0` on the real file — caught by manually inspecting the recalced
+  output before relying on it, not by the test suite, since the original tests never
+  exercised a carry-forward formula. `_carries_forward_unresolved_seed` was added in
+  response, plus two tests that pin both sides of it — see Log.)
+- Hard-requiring LibreOffice (failing the run if it's missing) — rejected; this file
+  format's `=SUM` cases (the majority, per 14.1) already work without it, and the tool
+  is meant to run with a plain `pip install`, no system dependency, on any machine.
+
+**Log:**
+- 2026-07-13 — `_recalc_workbook` / `_apply_recalced_values` / `_eval_via_recalc` added
+  to `part1_fidelity.py`, called from `read_sheet` after `_eval_sum_formulas`. Covers
+  `SUBTOTAL`, direct cell refs, and arithmetic chains that 14.1 didn't.
+- 2026-07-13 — `_carries_forward_unresolved_seed` added after the gap above was caught.
+  Verified end-to-end with LibreOffice actually installed, on the real file:
+  `F8`/`H8`/`J8` now read `280.2` (correctly derived from `E8`, since `D8`/`I8` are
+  empty), while `L7` through `L35` (`BAL C/F`, and `BAL B/F`/`C6:C35` likewise) all
+  stay `null` — no fabricated opening balance anywhere in the chain. Tests:
+  `test_apply_recalced_values_fills_null_formula_cell`,
+  `test_apply_recalced_values_leaves_non_formula_cells_untouched`,
+  `test_apply_recalced_values_skips_running_balance_with_unresolved_seed`,
+  `test_apply_recalced_values_fills_running_balance_when_seed_resolved`,
+  `test_eval_via_recalc_noop_without_libreoffice` in `tests/test_pipeline.py` (37/37
+  passing, both the plain-Python runner and `pytest`).
+
+---
+
 ## Topic 15 — Pre-Pass Signals
 
 ### 15.1 Dimension labels detected in the pre-pass and excluded from title candidates

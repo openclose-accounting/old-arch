@@ -15,98 +15,122 @@
     "PAV"
   ],
   "cluster": {
-    "cluster_id": "c-T-CAS-004-1",
+    "cluster_id": "c-tie15-1",
     "exceptions": [
       {
         "exception_id": "x-001",
-        "tie_id": "T-CAS-004",
+        "tie_id": "tie15",
         "dims": {
-          "period": "2026-02-01",
-          "outlet": "PAV"
+          "period": "2026-02"
         },
         "diff": null,
         "isolated_to": {
           "lhs_ids": [],
           "rhs_ids": [
-            "1d53e6f1"
+            "3a9c1c17"
           ]
         },
         "detector_hits": [],
         "status": "needs_interpretation",
-        "cluster_id": "c-T-CAS-004-1"
+        "cluster_id": "c-tie15-1"
       }
     ]
   },
   "tie_context": {
-    "T-CAS-004": {
-      "tie_id": "T-CAS-004",
-      "tie_type": "cash_custody",
+    "tie15": {
+      "tie_id": "tie15",
+      "tie_type": "settlement",
       "status": "confirmed",
-      "checked": 27,
-      "matched": 27,
+      "checked": 28,
+      "matched": 28,
       "within_tolerance": 0,
       "mismatched": 0,
       "one_sided": 1,
       "score": 1.0,
-      "retry": null
+      "retry": "re-planned once"
     }
   },
   "coverage_context": {
     "unmatched_measures": [
       {
-        "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "measure": "cash_on_hand.balance_cf",
+        "reason": "No corresponding opening balance measure available for balance_roll tie."
+      },
+      {
+        "source_file_name": "chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
         "measure": "clearing.card.amex",
-        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+        "reason": "Duplicative with Sales-Summary; used only for internal analysis, not for reconciliation."
       },
       {
-        "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+        "source_file_name": "chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
         "measure": "clearing.card.debit",
-        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+        "reason": "Duplicative with Sales-Summary; used only for internal analysis, not for reconciliation."
       },
       {
-        "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+        "source_file_name": "chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
         "measure": "clearing.card.master",
-        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+        "reason": "Duplicative with Sales-Summary; used only for internal analysis, not for reconciliation."
       },
       {
-        "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+        "source_file_name": "chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
         "measure": "clearing.card.visa",
-        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+        "reason": "Duplicative with Sales-Summary; used only for internal analysis, not for reconciliation."
       },
       {
-        "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+        "source_file_name": "chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+        "measure": "clearing.cash",
+        "reason": "Duplicative with Sales-Summary; used only for internal analysis, not for reconciliation."
+      },
+      {
+        "source_file_name": "chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
         "measure": "clearing.ewallet.tng",
-        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+        "reason": "Duplicative with Sales-Summary; used only for internal analysis, not for reconciliation."
       },
       {
-        "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+        "source_file_name": "chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
         "measure": "clearing.online_transfer",
-        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+        "reason": "Duplicative with Sales-Summary; used only for internal analysis, not for reconciliation."
       },
       {
-        "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+        "source_file_name": "chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
         "measure": "clearing.voucher",
-        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+        "reason": "Duplicative with Sales-Summary; used only for internal analysis, not for reconciliation."
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "measure": "clearing.ewallet.grab",
+        "reason": "No corresponding POS-side measure for Grab e-wallet in this period."
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "measure": "clearing.ewallet.tng",
+        "reason": "Bank-side clearing for TNG is tied via settlement to POS-side; this measure is not directly reconciled."
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "measure": "sales.gross",
+        "reason": "Gross sales is not directly reconciled; net sales and service charges are used for completeness."
       },
       {
         "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
         "measure": "sales.adjustments",
-        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+        "reason": "Adjustments are not directly tied; only net sales and service charges are used for completeness."
       },
       {
         "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
         "measure": "sales.discounts",
-        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+        "reason": "Discounts are not directly tied; only net sales and service charges are used for completeness."
       },
       {
         "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
         "measure": "sales.gross",
-        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+        "reason": "Gross sales is not directly reconciled; net sales and service charges are used for completeness."
       },
       {
         "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
         "measure": "sales.tax_collected",
-        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+        "reason": "Tax collected is not directly tied in this reconciliation."
       }
     ]
   }

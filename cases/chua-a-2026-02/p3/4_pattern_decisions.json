@@ -110,8 +110,8 @@
       "leaf_count": 28,
       "outcome": {
         "measure": "sales.tax_collected",
-        "flag_type": null,
-        "flag_description": null
+        "flag_type": "conflict",
+        "flag_description": "Both 'Tax' and 'Inclusive Tax Amount' appear as separate columns; registry only has one tax_collected leaf. 'Inclusive Tax Amount' may be a duplicate or a different tax basis (e.g., tax-included vs. tax-exclusive), but registry does not distinguish."
       },
       "decided_by": "agent:C-1",
       "hinted": false,
@@ -127,8 +127,8 @@
       "leaf_count": 28,
       "outcome": {
         "measure": "sales.tax_collected",
-        "flag_type": null,
-        "flag_description": null
+        "flag_type": "conflict",
+        "flag_description": "Both 'Tax' and 'Exclusive Tax Amount' appear as separate columns; registry only has one tax_collected leaf. 'Exclusive Tax Amount' may be a duplicate or a different tax basis (e.g., tax-included vs. tax-exclusive), but registry does not distinguish."
       },
       "decided_by": "agent:C-1",
       "hinted": false,
@@ -161,8 +161,8 @@
       "leaf_count": 28,
       "outcome": {
         "measure": "sales.service_charges",
-        "flag_type": null,
-        "flag_description": null
+        "flag_type": "conflict",
+        "flag_description": "Both 'Charges' and 'Charges Amt Incl' appear as separate columns; registry only has one service_charges leaf. 'Charges Amt Incl' may be a duplicate or a different basis (e.g., tax-included), but registry does not distinguish."
       },
       "decided_by": "agent:C-1",
       "hinted": false,
@@ -178,8 +178,8 @@
       "leaf_count": 28,
       "outcome": {
         "measure": "sales.service_charges",
-        "flag_type": null,
-        "flag_description": null
+        "flag_type": "conflict",
+        "flag_description": "Both 'Charges' and 'Charges Amt Excl' appear as separate columns; registry only has one service_charges leaf. 'Charges Amt Excl' may be a duplicate or a different basis (e.g., tax-exclusive), but registry does not distinguish."
       },
       "decided_by": "agent:C-1",
       "hinted": false,
@@ -212,8 +212,8 @@
       "leaf_count": 28,
       "outcome": {
         "measure": "sales.net",
-        "flag_type": null,
-        "flag_description": null
+        "flag_type": "conflict",
+        "flag_description": "'Net Total' and 'Net Sales' both appear as columns. Registry only has one sales.net leaf. 'Net Total' may include adjustments or other items, but registry does not distinguish."
       },
       "decided_by": "agent:C-1",
       "hinted": false,
@@ -230,7 +230,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "AIRASIA is not a recognized tender or sales measure in the registry."
+        "flag_description": "AIRASIA is not present in the registry and does not match any existing leaf. Likely a payment method or loyalty program not covered."
       },
       "decided_by": "agent:C-1",
       "hinted": false,
@@ -247,7 +247,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "ALIPAY is not a recognized tender or sales measure in the registry."
+        "flag_description": "ALIPAY is not present in the registry and does not match any existing leaf. Likely an e-wallet payment method not covered."
       },
       "decided_by": "agent:C-1",
       "hinted": false,
@@ -281,7 +281,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "BEEPIT is not a recognized tender or sales measure in the registry."
+        "flag_description": "BEEPIT is not present in the registry and does not match any existing leaf. Likely an e-wallet or payment method not covered."
       },
       "decided_by": "agent:C-1",
       "hinted": false,
@@ -315,7 +315,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "CREDIT is ambiguous; could refer to multiple card types or credit sales, not directly mapped in registry."
+        "flag_description": "CREDIT is ambiguous; could refer to credit card (but registry requires specific card type) or to credit sales. No direct registry match."
       },
       "decided_by": "agent:C-1",
       "hinted": false,
@@ -332,7 +332,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "CV50 is not a recognized tender or sales measure in the registry."
+        "flag_description": "CV50 is not present in the registry and does not match any existing leaf. Likely a payment method or code not covered."
       },
       "decided_by": "agent:C-1",
       "hinted": false,
@@ -349,7 +349,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "CXMPOINT is not a recognized tender or sales measure in the registry."
+        "flag_description": "CXMPOINT is not present in the registry and does not match any existing leaf. Likely a loyalty/reward point system not covered."
       },
       "decided_by": "agent:C-1",
       "hinted": false,
@@ -366,7 +366,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "CXMWALLET is not a recognized tender or sales measure in the registry."
+        "flag_description": "CXMWALLET is not present in the registry and does not match any existing leaf. Likely an e-wallet not covered."
       },
       "decided_by": "agent:C-1",
       "hinted": false,
@@ -383,7 +383,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "DIANPING is not a recognized tender or sales measure in the registry."
+        "flag_description": "DIANPING is not present in the registry and does not match any existing leaf. Likely a payment method or platform not covered."
       },
       "decided_by": "agent:C-1",
       "hinted": false,
@@ -434,7 +434,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "OC is not a recognized tender or sales measure in the registry."
+        "flag_description": "OC is not present in the registry and does not match any existing leaf. Ambiguous code."
       },
       "decided_by": "agent:C-1",
       "hinted": false,
@@ -519,7 +519,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "WECHATPAY is not a recognized tender or sales measure in the registry."
+        "flag_description": "WECHATPAY is not present in the registry and does not match any existing leaf. Likely an e-wallet not covered."
       },
       "decided_by": "agent:C-1",
       "hinted": false,
@@ -1543,8 +1543,8 @@
       "leaf_count": 1,
       "outcome": {
         "measure": null,
-        "flag_type": "other",
-        "flag_description": "Pattern is a print timestamp or metadata, not a financial or statistical measure."
+        "flag_type": null,
+        "flag_description": null
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -1831,8 +1831,8 @@
       "leaf_count": 1,
       "outcome": {
         "measure": null,
-        "flag_type": "requires_more_information",
-        "flag_description": "Ambiguous: 'Tender.Local Tender' could refer to a subtotal of all tenders or a specific tender type. Clarification needed on what 'Tender' aggregates."
+        "flag_type": "other",
+        "flag_description": "Ambiguous: 'Tender.Local Tender' is a generic label and could refer to any tender type; no specific registry mapping."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -1847,8 +1847,8 @@
       "leaf_count": 1,
       "outcome": {
         "measure": null,
-        "flag_type": "other",
-        "flag_description": "Pattern is a filter/metadata row, not a financial or statistical measure."
+        "flag_type": null,
+        "flag_description": null
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -2135,8 +2135,8 @@
       "leaf_count": 1,
       "outcome": {
         "measure": null,
-        "flag_type": "requires_more_information",
-        "flag_description": "Ambiguous: 'Tender.Local Tender' could refer to a subtotal of all tenders or a specific tender type. Clarification needed on what 'Tender' aggregates."
+        "flag_type": "other",
+        "flag_description": "Ambiguous: 'Tender.Local Tender' is a generic label and could refer to any tender type; no specific registry mapping."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -2151,8 +2151,8 @@
       "leaf_count": 1,
       "outcome": {
         "measure": null,
-        "flag_type": "other",
-        "flag_description": "Pattern is a code or metadata, not a financial or statistical measure."
+        "flag_type": null,
+        "flag_description": null
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -2439,8 +2439,8 @@
       "leaf_count": 1,
       "outcome": {
         "measure": null,
-        "flag_type": "requires_more_information",
-        "flag_description": "Ambiguous: 'Tender.Local Tender' could refer to a subtotal of all tenders or a specific tender type. Clarification needed on what 'Tender' aggregates."
+        "flag_type": "other",
+        "flag_description": "Ambiguous: 'Tender.Local Tender' is a generic label and could refer to any tender type; no specific registry mapping."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -2455,8 +2455,8 @@
       "leaf_count": 27,
       "outcome": {
         "measure": null,
-        "flag_type": "other",
-        "flag_description": "Pattern is a date or metadata, not a financial or statistical measure."
+        "flag_type": null,
+        "flag_description": null
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -2761,8 +2761,8 @@
       "leaf_count": 27,
       "outcome": {
         "measure": null,
-        "flag_type": "requires_more_information",
-        "flag_description": "Ambiguous: 'Tender.Local Tender' could refer to a subtotal of all tenders or a specific tender type. Clarification needed on what 'Tender' aggregates."
+        "flag_type": "other",
+        "flag_description": "Ambiguous: 'Tender.Local Tender' is a generic label and could refer to any tender type; no specific registry mapping."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -2778,8 +2778,8 @@
       "leaf_count": 1,
       "outcome": {
         "measure": null,
-        "flag_type": "other",
-        "flag_description": "Pattern is a date or metadata, not a financial or statistical measure."
+        "flag_type": null,
+        "flag_description": null
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -3066,8 +3066,8 @@
       "leaf_count": 1,
       "outcome": {
         "measure": null,
-        "flag_type": "requires_more_information",
-        "flag_description": "Ambiguous: 'Tender.Local Tender' could refer to a subtotal of all tenders or a specific tender type. Clarification needed on what 'Tender' aggregates."
+        "flag_type": "other",
+        "flag_description": "Ambiguous: 'Tender.Local Tender' is a generic label and could refer to any tender type; no specific registry mapping."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -3083,7 +3083,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
+        "flag_description": "Junk/structural anomaly: no plausible registry mapping."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -3099,7 +3099,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
+        "flag_description": "Junk/structural anomaly: no plausible registry mapping."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -3115,7 +3115,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
+        "flag_description": "Junk/structural anomaly: no plausible registry mapping."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -3131,7 +3131,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
+        "flag_description": "Junk/structural anomaly: no plausible registry mapping."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -3147,7 +3147,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
+        "flag_description": "Junk/structural anomaly: no plausible registry mapping."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -3163,7 +3163,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
+        "flag_description": "Junk/structural anomaly: no plausible registry mapping."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -3179,7 +3179,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
+        "flag_description": "Junk/structural anomaly: no plausible registry mapping."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -3195,7 +3195,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
+        "flag_description": "Junk/structural anomaly: no plausible registry mapping."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -3211,7 +3211,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
+        "flag_description": "Junk/structural anomaly: no plausible registry mapping."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -3227,7 +3227,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
+        "flag_description": "Junk/structural anomaly: no plausible registry mapping."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -3243,7 +3243,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
+        "flag_description": "Junk/structural anomaly: no plausible registry mapping."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -3259,7 +3259,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
+        "flag_description": "Junk/structural anomaly: no plausible registry mapping."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -3275,7 +3275,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
+        "flag_description": "Junk/structural anomaly: no plausible registry mapping."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -3291,7 +3291,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
+        "flag_description": "Junk/structural anomaly: no plausible registry mapping."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -3307,7 +3307,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "conflict",
-        "flag_description": "Junk/structural artifact with multiple plausible matches: value matches many different sales summary subtotals and grand totals. Cannot resolve to a single registry measure."
+        "flag_description": "Junk/structural anomaly with multiple plausible matches: value matches many different sales and clearing registry measures (tax, inclusive/exclusive, charges, vouchers, etc.) in other files for this period. Cannot resolve to a single measure."
       },
       "decided_by": "agent:C-2",
       "hinted": true,
@@ -3323,7 +3323,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "conflict",
-        "flag_description": "Junk/structural artifact with multiple plausible matches: value matches many different sales summary subtotals and grand totals. Cannot resolve to a single registry measure."
+        "flag_description": "Junk/structural anomaly with multiple plausible matches: value matches many different sales and clearing registry measures (tax, inclusive/exclusive, charges, vouchers, etc.) in other files for this period. Cannot resolve to a single measure."
       },
       "decided_by": "agent:C-2",
       "hinted": true,
@@ -3339,7 +3339,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
+        "flag_description": "Junk/structural anomaly: no plausible registry mapping."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -3355,7 +3355,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk/structural artifact: column label, not a financial or statistical measure."
+        "flag_description": "Junk/structural anomaly: no plausible registry mapping."
       },
       "decided_by": "agent:C-2",
       "hinted": false,
@@ -3500,19 +3500,531 @@
       ]
     },
     {
-      "pattern_id": "1046a8d6",
+      "pattern_id": "98b5ebcf",
       "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
-      "template": "(uncaptured cells).(I40).col_I",
+      "template": "(F36).BAL B/F",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": "cash_on_hand.balance_bf",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-3",
+      "hinted": false,
+      "samples": [
+        "(F36).BAL B/F"
+      ]
+    },
+    {
+      "pattern_id": "5f1bc6a0",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "template": "(F36).DEBIT.GENERAL",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": "cash_on_hand.receipts",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-3",
+      "hinted": false,
+      "samples": [
+        "(F36).DEBIT.GENERAL"
+      ]
+    },
+    {
+      "pattern_id": "c010ac53",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "template": "(F36).DEBIT.CASHIER (RM)",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": "cash_on_hand.receipts",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-3",
+      "hinted": false,
+      "samples": [
+        "(F36).DEBIT.CASHIER (RM)"
+      ]
+    },
+    {
+      "pattern_id": "74079442",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "template": "(F36).DEBIT.Total(RM)",
       "leaf_count": 1,
       "outcome": {
         "measure": null,
-        "flag_type": "conflict",
-        "flag_description": "Pattern is a junk/structural anomaly, but its value matches multiple distinct sales summary subtotals and grand totals (tax, inclusive/exclusive, charges, adjustments, and various payment channels) from another file for the same period. No single registry measure is uniquely defensible."
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-3",
+      "hinted": false,
+      "samples": [
+        "(F36).DEBIT.Total(RM)"
+      ]
+    },
+    {
+      "pattern_id": "05169e5b",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "template": "(F36).CREDIT.BANK IN (P)",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": "cash_on_hand.deposits_to_bank",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-3",
+      "hinted": false,
+      "samples": [
+        "(F36).CREDIT.BANK IN (P)"
+      ]
+    },
+    {
+      "pattern_id": "9bad2104",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "template": "(F36).CREDIT.PETTY CASH",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": "cash_on_hand.petty_cash_out",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-3",
+      "hinted": false,
+      "samples": [
+        "(F36).CREDIT.PETTY CASH"
+      ]
+    },
+    {
+      "pattern_id": "76d77e83",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "template": "(F36).CREDIT.Total (RM)",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-3",
+      "hinted": false,
+      "samples": [
+        "(F36).CREDIT.Total (RM)"
+      ]
+    },
+    {
+      "pattern_id": "af3cb477",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "template": "(F36).BAL C/F",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": "cash_on_hand.balance_cf",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-3",
+      "hinted": false,
+      "samples": [
+        "(F36).BAL C/F"
+      ]
+    },
+    {
+      "pattern_id": "635ecb67",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "template": "(F37).BAL B/F",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": "cash_on_hand.balance_bf",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-3",
+      "hinted": false,
+      "samples": [
+        "(F37).BAL B/F"
+      ]
+    },
+    {
+      "pattern_id": "477061dc",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "template": "(F37).DEBIT.GENERAL",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": "cash_on_hand.receipts",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-3",
+      "hinted": false,
+      "samples": [
+        "(F37).DEBIT.GENERAL"
+      ]
+    },
+    {
+      "pattern_id": "58808f81",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "template": "(F37).DEBIT.CASHIER (RM)",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": "cash_on_hand.receipts",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-3",
+      "hinted": false,
+      "samples": [
+        "(F37).DEBIT.CASHIER (RM)"
+      ]
+    },
+    {
+      "pattern_id": "26914621",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "template": "(F37).DEBIT.Total(RM)",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-3",
+      "hinted": false,
+      "samples": [
+        "(F37).DEBIT.Total(RM)"
+      ]
+    },
+    {
+      "pattern_id": "497ff3fa",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "template": "(F37).CREDIT.BANK IN (P)",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": "cash_on_hand.deposits_to_bank",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-3",
+      "hinted": false,
+      "samples": [
+        "(F37).CREDIT.BANK IN (P)"
+      ]
+    },
+    {
+      "pattern_id": "ed5a24f8",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "template": "(F37).CREDIT.PETTY CASH",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": "cash_on_hand.petty_cash_out",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-3",
+      "hinted": false,
+      "samples": [
+        "(F37).CREDIT.PETTY CASH"
+      ]
+    },
+    {
+      "pattern_id": "7566874f",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "template": "(F37).CREDIT.Total (RM)",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-3",
+      "hinted": false,
+      "samples": [
+        "(F37).CREDIT.Total (RM)"
+      ]
+    },
+    {
+      "pattern_id": "b7221de6",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "template": "(F37).BAL C/F",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": "cash_on_hand.balance_cf",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-3",
+      "hinted": false,
+      "samples": [
+        "(F37).BAL C/F"
+      ]
+    },
+    {
+      "pattern_id": "ebee226a",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "template": "(F38).BAL B/F",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": "cash_on_hand.balance_bf",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-3",
+      "hinted": false,
+      "samples": [
+        "(F38).BAL B/F"
+      ]
+    },
+    {
+      "pattern_id": "dd499e34",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "template": "(F38).DEBIT.GENERAL",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": "cash_on_hand.receipts",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-3",
+      "hinted": false,
+      "samples": [
+        "(F38).DEBIT.GENERAL"
+      ]
+    },
+    {
+      "pattern_id": "1da124a8",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "template": "(F38).DEBIT.CASHIER (RM)",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": "cash_on_hand.receipts",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-3",
+      "hinted": false,
+      "samples": [
+        "(F38).DEBIT.CASHIER (RM)"
+      ]
+    },
+    {
+      "pattern_id": "2eb0d783",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "template": "(F38).DEBIT.Total(RM)",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-3",
+      "hinted": false,
+      "samples": [
+        "(F38).DEBIT.Total(RM)"
+      ]
+    },
+    {
+      "pattern_id": "10daa276",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "template": "(F38).CREDIT.BANK IN (P)",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": "cash_on_hand.deposits_to_bank",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-3",
+      "hinted": false,
+      "samples": [
+        "(F38).CREDIT.BANK IN (P)"
+      ]
+    },
+    {
+      "pattern_id": "6cca0610",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "template": "(F38).CREDIT.PETTY CASH",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": "cash_on_hand.petty_cash_out",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-3",
+      "hinted": false,
+      "samples": [
+        "(F38).CREDIT.PETTY CASH"
+      ]
+    },
+    {
+      "pattern_id": "f0395be0",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "template": "(F38).CREDIT.Total (RM)",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": null,
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-3",
+      "hinted": false,
+      "samples": [
+        "(F38).CREDIT.Total (RM)"
+      ]
+    },
+    {
+      "pattern_id": "a3e43c89",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "template": "(F38).BAL C/F",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": "cash_on_hand.balance_cf",
+        "flag_type": null,
+        "flag_description": null
+      },
+      "decided_by": "agent:C-3",
+      "hinted": false,
+      "samples": [
+        "(F38).BAL C/F"
+      ]
+    },
+    {
+      "pattern_id": "f408afc5",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "template": "(uncaptured cells).#NAME?.col_D",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "Junk label with only structural anomaly; no convincing evidence for a registry measure."
       },
       "decided_by": "agent:C-3",
       "hinted": true,
       "samples": [
-        "(uncaptured cells).(I40).col_I"
+        "(uncaptured cells).#NAME?.col_D"
+      ]
+    },
+    {
+      "pattern_id": "6acb6e9d",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "template": "(uncaptured cells).#NAME?.col_E",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": null,
+        "flag_type": "conflict",
+        "flag_description": "Junk label with numeric identity to multiple plausible registry measures (Subtotal CASH, Grand Total CASH, Business Dates CASH-Cash Local Tender); cannot resolve to one."
+      },
+      "decided_by": "agent:C-3",
+      "hinted": true,
+      "samples": [
+        "(uncaptured cells).#NAME?.col_E"
+      ]
+    },
+    {
+      "pattern_id": "ae3f591a",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "template": "(uncaptured cells).#NAME?.col_F",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "Junk label with only structural anomaly; no convincing evidence for a registry measure."
+      },
+      "decided_by": "agent:C-3",
+      "hinted": false,
+      "samples": [
+        "(uncaptured cells).#NAME?.col_F"
+      ]
+    },
+    {
+      "pattern_id": "d60af44d",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "template": "(uncaptured cells).#NAME?.col_G",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": null,
+        "flag_type": "conflict",
+        "flag_description": "Junk label with numeric identity to multiple plausible registry measures (various tax, charges, and tender subtotals/totals); cannot resolve to one."
+      },
+      "decided_by": "agent:C-3",
+      "hinted": true,
+      "samples": [
+        "(uncaptured cells).#NAME?.col_G"
+      ]
+    },
+    {
+      "pattern_id": "adf33b30",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "template": "(uncaptured cells).#NAME?.col_H",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": null,
+        "flag_type": "conflict",
+        "flag_description": "Junk label with numeric identity to multiple plausible registry measures (Subtotal CASH, Grand Total CASH, Business Dates CASH-Cash Local Tender); cannot resolve to one."
+      },
+      "decided_by": "agent:C-3",
+      "hinted": true,
+      "samples": [
+        "(uncaptured cells).#NAME?.col_H"
+      ]
+    },
+    {
+      "pattern_id": "256f66ab",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "template": "(uncaptured cells).#NAME?.col_I",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": null,
+        "flag_type": "conflict",
+        "flag_description": "Junk label with numeric identity to multiple plausible registry measures (various tax, charges, and tender subtotals/totals); cannot resolve to one."
+      },
+      "decided_by": "agent:C-3",
+      "hinted": true,
+      "samples": [
+        "(uncaptured cells).#NAME?.col_I"
+      ]
+    },
+    {
+      "pattern_id": "d9549bcb",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "template": "(uncaptured cells).#NAME?.col_J",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": null,
+        "flag_type": "other",
+        "flag_description": "Junk label with only structural anomaly; no convincing evidence for a registry measure."
+      },
+      "decided_by": "agent:C-3",
+      "hinted": false,
+      "samples": [
+        "(uncaptured cells).#NAME?.col_J"
+      ]
+    },
+    {
+      "pattern_id": "f72d42eb",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "template": "(uncaptured cells).#NAME?.col_K",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": null,
+        "flag_type": "conflict",
+        "flag_description": "Junk label with numeric identity to multiple plausible registry measures (various tax, charges, and tender subtotals/totals); cannot resolve to one."
+      },
+      "decided_by": "agent:C-3",
+      "hinted": true,
+      "samples": [
+        "(uncaptured cells).#NAME?.col_K"
+      ]
+    },
+    {
+      "pattern_id": "deba4bd0",
+      "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+      "template": "(uncaptured cells).#NAME?.col_N",
+      "leaf_count": 1,
+      "outcome": {
+        "measure": null,
+        "flag_type": "conflict",
+        "flag_description": "Junk label with numeric identity to multiple plausible registry measures (various tax, charges, and tender subtotals/totals); cannot resolve to one."
+      },
+      "decided_by": "agent:C-3",
+      "hinted": true,
+      "samples": [
+        "(uncaptured cells).#NAME?.col_N"
       ]
     },
     {
@@ -3523,7 +4035,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "conflict",
-        "flag_description": "Pattern is a junk/structural anomaly, but its value matches multiple distinct sales summary subtotals and grand totals (tax, inclusive/exclusive, charges, adjustments, and various payment channels) from another file for the same period. No single registry measure is uniquely defensible."
+        "flag_description": "Junk label with numeric identity to multiple plausible registry measures (various tax, charges, and tender subtotals/totals); cannot resolve to one."
       },
       "decided_by": "agent:C-3",
       "hinted": true,
@@ -3537,9 +4049,9 @@
       "template": "{period}.(C2)",
       "leaf_count": 1,
       "outcome": {
-        "measure": null,
-        "flag_type": "other",
-        "flag_description": "Junk label (paren-wrapped, short, no alpha core) with only complementary coverage hints; no convincing evidence for a registry measure."
+        "measure": "clearing.card.amex",
+        "flag_type": null,
+        "flag_description": null
       },
       "decided_by": "agent:C-4",
       "hinted": true,
@@ -3553,9 +4065,9 @@
       "template": "{period}.(C3)",
       "leaf_count": 1,
       "outcome": {
-        "measure": null,
-        "flag_type": "other",
-        "flag_description": "Junk label (paren-wrapped, short, no alpha core) with only complementary coverage hints; no convincing evidence for a registry measure."
+        "measure": "clearing.card.debit",
+        "flag_type": null,
+        "flag_description": null
       },
       "decided_by": "agent:C-4",
       "hinted": true,
@@ -3569,9 +4081,9 @@
       "template": "{period}.(C4)",
       "leaf_count": 1,
       "outcome": {
-        "measure": null,
-        "flag_type": "other",
-        "flag_description": "Junk label (paren-wrapped, short, no alpha core) with only complementary coverage hints; no convincing evidence for a registry measure."
+        "measure": "clearing.card.debit",
+        "flag_type": "conflict",
+        "flag_description": "Pattern could represent either debit card or credit card clearing, as both are plausible for this row position and period. Sibling patterns suggest both are present."
       },
       "decided_by": "agent:C-4",
       "hinted": true,
@@ -3636,9 +4148,9 @@
       "template": "{period}.CCARD",
       "leaf_count": 1,
       "outcome": {
-        "measure": "clearing.card.visa",
+        "measure": "clearing.card.debit",
         "flag_type": "conflict",
-        "flag_description": "Label 'CCARD' could refer to either Visa or Mastercard; registry has both. Cannot determine which card network is meant without more detail."
+        "flag_description": "Pattern could represent either debit card or credit card clearing, as both are plausible for this row position and period. Sibling patterns suggest both are present."
       },
       "decided_by": "agent:C-4",
       "hinted": false,
@@ -3688,7 +4200,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk label (paren-wrapped, short, no alpha core) with no hint; no plausible registry measure."
+        "flag_description": "Junk label with no hint and no plausible registry measure."
       },
       "decided_by": "agent:C-4",
       "hinted": false,
@@ -3718,9 +4230,9 @@
       "template": "{period}.(J17)",
       "leaf_count": 1,
       "outcome": {
-        "measure": null,
-        "flag_type": "other",
-        "flag_description": "Junk label (paren-wrapped, short, no alpha core) with only complementary coverage hints; no convincing evidence for a registry measure."
+        "measure": "clearing.card.debit",
+        "flag_type": null,
+        "flag_description": null
       },
       "decided_by": "agent:C-4",
       "hinted": true,
@@ -3734,9 +4246,9 @@
       "template": "{period}.(J18)",
       "leaf_count": 1,
       "outcome": {
-        "measure": "clearing.card.visa",
-        "flag_type": "conflict",
-        "flag_description": "Junk label (paren-wrapped, short, no alpha core) with numeric identity to 'CREDIT CARD (CR)' gross sales; could be Visa or Mastercard. Registry has both; cannot determine which card network is meant."
+        "measure": "clearing.card.debit",
+        "flag_type": null,
+        "flag_description": null
       },
       "decided_by": "agent:C-4",
       "hinted": true,
@@ -3751,8 +4263,8 @@
       "leaf_count": 1,
       "outcome": {
         "measure": "clearing.ewallet.tng",
-        "flag_type": "conflict",
-        "flag_description": "Junk label (paren-wrapped, short, no alpha core) with numeric identity to Alipay+ e-wallet; could be TNG or Alipay+ per registry. Cannot determine which e-wallet is meant."
+        "flag_type": null,
+        "flag_description": null
       },
       "decided_by": "agent:C-4",
       "hinted": true,
@@ -4493,7 +5005,7 @@
       "template": "DATE.{period}.AMEX (AX).GROSS SALES #1",
       "leaf_count": 61,
       "outcome": {
-        "measure": "clearing.card.amex",
+        "measure": "sales.gross",
         "flag_type": null,
         "flag_description": null
       },
@@ -4510,7 +5022,7 @@
       "template": "DATE.{period}.AMEX (AX).GROSS SALES #2",
       "leaf_count": 61,
       "outcome": {
-        "measure": "clearing.card.amex",
+        "measure": "sales.gross",
         "flag_type": null,
         "flag_description": null
       },
@@ -4527,7 +5039,7 @@
       "template": "DATE.{period}.AMEX (AX).GROSS SALES #3",
       "leaf_count": 61,
       "outcome": {
-        "measure": "clearing.card.amex",
+        "measure": "sales.gross",
         "flag_type": null,
         "flag_description": null
       },
@@ -4544,7 +5056,7 @@
       "template": "DATE.{period}.DEBIT CARD (DR).GROSS SALES #1",
       "leaf_count": 61,
       "outcome": {
-        "measure": "clearing.card.debit",
+        "measure": "sales.gross",
         "flag_type": null,
         "flag_description": null
       },
@@ -4561,7 +5073,7 @@
       "template": "DATE.{period}.DEBIT CARD (DR).GROSS SALES #2",
       "leaf_count": 61,
       "outcome": {
-        "measure": "clearing.card.debit",
+        "measure": "sales.gross",
         "flag_type": null,
         "flag_description": null
       },
@@ -4578,7 +5090,7 @@
       "template": "DATE.{period}.DEBIT CARD (DR).GROSS SALES #3",
       "leaf_count": 61,
       "outcome": {
-        "measure": "clearing.card.debit",
+        "measure": "sales.gross",
         "flag_type": null,
         "flag_description": null
       },
@@ -4595,7 +5107,7 @@
       "template": "DATE.{period}.DEBIT CARD (DR).GROSS SALES #4",
       "leaf_count": 61,
       "outcome": {
-        "measure": "clearing.card.debit",
+        "measure": "sales.gross",
         "flag_type": null,
         "flag_description": null
       },
@@ -4612,7 +5124,7 @@
       "template": "DATE.{period}.DEBIT CARD (DR).GROSS SALES #5",
       "leaf_count": 61,
       "outcome": {
-        "measure": "clearing.card.debit",
+        "measure": "sales.gross",
         "flag_type": null,
         "flag_description": null
       },
@@ -4629,7 +5141,7 @@
       "template": "DATE.{period}.DEBIT CARD (DR).GROSS SALES #6",
       "leaf_count": 61,
       "outcome": {
-        "measure": "clearing.card.debit",
+        "measure": "sales.gross",
         "flag_type": null,
         "flag_description": null
       },
@@ -4646,9 +5158,9 @@
       "template": "DATE.{period}.CREDIT CARD (CR).GROSS SALES #1",
       "leaf_count": 61,
       "outcome": {
-        "measure": "clearing.card.visa",
-        "flag_type": "conflict",
-        "flag_description": "Label 'CREDIT CARD (CR)' could refer to either Visa or Mastercard; registry has both. Cannot determine which card network is meant without more detail."
+        "measure": "sales.gross",
+        "flag_type": null,
+        "flag_description": null
       },
       "decided_by": "agent:C-4",
       "hinted": false,
@@ -4663,9 +5175,9 @@
       "template": "DATE.{period}.CREDIT CARD (CR).GROSS SALES #2",
       "leaf_count": 61,
       "outcome": {
-        "measure": "clearing.card.visa",
-        "flag_type": "conflict",
-        "flag_description": "Label 'CREDIT CARD (CR)' could refer to either Visa or Mastercard; registry has both. Cannot determine which card network is meant without more detail."
+        "measure": "sales.gross",
+        "flag_type": null,
+        "flag_description": null
       },
       "decided_by": "agent:C-4",
       "hinted": false,
@@ -4680,9 +5192,9 @@
       "template": "DATE.{period}.CREDIT CARD (CR).GROSS SALES #3",
       "leaf_count": 61,
       "outcome": {
-        "measure": "clearing.card.visa",
-        "flag_type": "conflict",
-        "flag_description": "Label 'CREDIT CARD (CR)' could refer to either Visa or Mastercard; registry has both. Cannot determine which card network is meant without more detail."
+        "measure": "sales.gross",
+        "flag_type": null,
+        "flag_description": null
       },
       "decided_by": "agent:C-4",
       "hinted": false,
@@ -4733,7 +5245,7 @@
       "outcome": {
         "measure": null,
         "flag_type": "other",
-        "flag_description": "Junk label (col_D); no plausible registry measure."
+        "flag_description": "Pattern label 'col_D' is an extraction artifact with no clear mapping to any registry measure."
       },
       "decided_by": "agent:C-4",
       "hinted": false,
@@ -4748,7 +5260,7 @@
       "template": "{period}.TRXN AMT (MBB)",
       "leaf_count": 61,
       "outcome": {
-        "measure": "clearing.online_transfer",
+        "measure": "bank.settlements.card.master",
         "flag_type": null,
         "flag_description": null
       },
@@ -4765,7 +5277,7 @@
       "template": "{period}.TRXN AMT (GHL)",
       "leaf_count": 61,
       "outcome": {
-        "measure": "clearing.card.debit",
+        "measure": "bank.settlements.card.master",
         "flag_type": null,
         "flag_description": null
       },
@@ -4782,7 +5294,7 @@
       "template": "{period}.TRXN AMT (SINOPAY)",
       "leaf_count": 61,
       "outcome": {
-        "measure": "clearing.card.debit",
+        "measure": "bank.settlements.ewallet.tng",
         "flag_type": null,
         "flag_description": null
       },
@@ -4801,7 +5313,7 @@
       "outcome": {
         "measure": "expenses.professional_fees",
         "flag_type": "requires_more_information",
-        "flag_description": "MBB MERCHANT FEE could be a bank/merchant fee (expense) or a deduction from settlement; need client confirmation on treatment."
+        "flag_description": "Pattern 'MBB MERCHANT FEE' could be mapped to either bank charges or professional fees; client clarification needed."
       },
       "decided_by": "agent:C-4",
       "hinted": false,
@@ -4818,7 +5330,7 @@
       "outcome": {
         "measure": "expenses.professional_fees",
         "flag_type": "requires_more_information",
-        "flag_description": "MERCHANT FEES 2 could be a bank/merchant fee (expense) or a deduction from settlement; need client confirmation on treatment."
+        "flag_description": "Pattern 'MERCHANT FEES 2' could be mapped to either bank charges or professional fees; client clarification needed."
       },
       "decided_by": "agent:C-4",
       "hinted": false,
@@ -4835,7 +5347,7 @@
       "outcome": {
         "measure": "expenses.professional_fees",
         "flag_type": "requires_more_information",
-        "flag_description": "SINOPAY MERCHANT FEE could be a bank/merchant fee (expense) or a deduction from settlement; need client confirmation on treatment."
+        "flag_description": "Pattern 'SINOPAY MERCHANT FEE' could be mapped to either bank charges or professional fees; client clarification needed."
       },
       "decided_by": "agent:C-4",
       "hinted": false,
@@ -5140,8 +5652,8 @@
       "leaf_count": 62,
       "outcome": {
         "measure": "clearing.ewallet.tng",
-        "flag_type": "conflict",
-        "flag_description": "Alipay+ - Wallet (EDC) could be TNG or Alipay+; registry only has TNG. Cannot determine which e-wallet is meant."
+        "flag_type": null,
+        "flag_description": null
       },
       "decided_by": "agent:C-4",
       "hinted": false,
@@ -5157,8 +5669,8 @@
       "leaf_count": 62,
       "outcome": {
         "measure": "clearing.ewallet.tng",
-        "flag_type": "conflict",
-        "flag_description": "Alipay+ - Wallet (EDC) could be TNG or Alipay+; registry only has TNG. Cannot determine which e-wallet is meant."
+        "flag_type": null,
+        "flag_description": null
       },
       "decided_by": "agent:C-4",
       "hinted": false,
@@ -5174,8 +5686,8 @@
       "leaf_count": 62,
       "outcome": {
         "measure": "clearing.ewallet.tng",
-        "flag_type": "conflict",
-        "flag_description": "Alipay+ - Wallet (EDC) could be TNG or Alipay+; registry only has TNG. Cannot determine which e-wallet is meant."
+        "flag_type": null,
+        "flag_description": null
       },
       "decided_by": "agent:C-4",
       "hinted": false,
@@ -5191,8 +5703,8 @@
       "leaf_count": 62,
       "outcome": {
         "measure": "clearing.ewallet.tng",
-        "flag_type": "conflict",
-        "flag_description": "Boost-Wallet (EDC) could be TNG or Boost; registry only has TNG. Cannot determine which e-wallet is meant."
+        "flag_type": null,
+        "flag_description": null
       },
       "decided_by": "agent:C-4",
       "hinted": false,
@@ -5208,8 +5720,8 @@
       "leaf_count": 62,
       "outcome": {
         "measure": "clearing.ewallet.tng",
-        "flag_type": "conflict",
-        "flag_description": "Boost-Wallet (EDC) could be TNG or Boost; registry only has TNG. Cannot determine which e-wallet is meant."
+        "flag_type": null,
+        "flag_description": null
       },
       "decided_by": "agent:C-4",
       "hinted": false,
@@ -5225,8 +5737,8 @@
       "leaf_count": 62,
       "outcome": {
         "measure": "clearing.ewallet.tng",
-        "flag_type": "conflict",
-        "flag_description": "Boost-Wallet (EDC) could be TNG or Boost; registry only has TNG. Cannot determine which e-wallet is meant."
+        "flag_type": null,
+        "flag_description": null
       },
       "decided_by": "agent:C-4",
       "hinted": false,
@@ -5237,10 +5749,10 @@
     }
   ],
   "summary": {
-    "patterns": 320,
-    "clean": 151,
-    "skips": 108,
-    "flagged": 61,
-    "hinted": 12
+    "patterns": 352,
+    "clean": 178,
+    "skips": 119,
+    "flagged": 55,
+    "hinted": 18
   }
 }

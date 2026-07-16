@@ -12,14 +12,17 @@ const SEGMENTS = [
 export function CaseSummary({
   summary,
   params,
+  title = "Case Summary",
 }: {
   summary: CaseSummaryData;
   params: QueryParams;
+  title?: string;
 }) {
   const active = activeStatuses(params);
 
   return (
     <div className="rounded-lg border border-border p-4">
+      <div className="mb-3 text-base font-semibold text-foreground">{title}</div>
       <div className="mb-3 text-sm text-muted-foreground">
         {summary.records.toLocaleString()} records · {summary.files} files · review_complete:{" "}
         {String(summary.review_complete)}

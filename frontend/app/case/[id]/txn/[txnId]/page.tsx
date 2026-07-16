@@ -24,5 +24,13 @@ export default async function TxnPage({
   if (journey === null) {
     notFound();
   }
-  return <JourneyPanel journey={journey} params={{}} />;
+  // JourneyPanel no longer wraps itself in the floating-sheet chrome (that
+  // moved to DetailSheet, shared with Transaction Template Information on
+  // the main case page) — this standalone route has no underlying page to
+  // overlay, so it just needs a plain page-level container.
+  return (
+    <div className="mx-auto max-w-2xl border-x border-border">
+      <JourneyPanel journey={journey} params={{}} />
+    </div>
+  );
 }

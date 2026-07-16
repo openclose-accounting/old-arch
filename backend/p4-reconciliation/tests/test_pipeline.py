@@ -558,6 +558,19 @@ def test_find_amount_respects_tolerance_and_scope():
     assert result["matches"][0]["transaction_id"] == "a1"
 
 
+def test_find_amount_skips_non_numeric_value_without_crashing():
+    # facts.py's type-check for non-numeric monetary values can't fire in every
+    # case (e.g. a measure=null record slipping through with usable=True still
+    # set — seen on a real case's mis-captured date column) — find_amount must
+    # not trust `usable` alone and crash abs()-ing a string.
+    bad = _fact("bad", value="2/2/2026", measure=None, usable=True)
+    good = _fact("a1", value=100.0)
+    ctx = _ctx_with_facts([bad, good])
+    from recon.tools import find_amount
+    result = find_amount(ctx, 100.0, tolerance=0.01)
+    assert [m["transaction_id"] for m in result["matches"]] == ["a1"]
+
+
 def test_drill_reports_no_children_for_true_leaf():
     facts = [_fact("a1")]
     ctx = _ctx_with_facts(facts)

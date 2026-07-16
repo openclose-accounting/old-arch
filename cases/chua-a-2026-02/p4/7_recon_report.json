@@ -2,29 +2,17 @@
   "case_id": "chua-a-2026-02",
   "status": "recon_complete",
   "summary": {
-    "ties_confirmed": 2,
-    "ties_rejected": 3,
-    "ties_insufficient": 5,
-    "instances_checked": 55,
-    "matched": 55,
+    "ties_confirmed": 3,
+    "ties_rejected": 4,
+    "ties_insufficient": 1,
+    "instances_checked": 84,
+    "matched": 84,
     "auto_explained": 0,
     "needs_human": 1
   },
   "ties": [
     {
-      "tie_id": "T-CAS-004",
-      "tie_type": "cash_custody",
-      "status": "confirmed",
-      "checked": 27,
-      "matched": 27,
-      "within_tolerance": 0,
-      "mismatched": 0,
-      "one_sided": 1,
-      "score": 1.0,
-      "retry": null
-    },
-    {
-      "tie_id": "T-CAS-005",
+      "tie_id": "tie2",
       "tie_type": "cash_custody",
       "status": "confirmed",
       "checked": 28,
@@ -36,44 +24,80 @@
       "retry": null
     },
     {
-      "tie_id": "T-AGG-006",
-      "tie_type": "aggregation",
-      "status": "insufficient",
-      "checked": 1,
-      "matched": 0,
+      "tie_id": "tie2",
+      "tie_type": "cash_custody",
+      "status": "confirmed",
+      "checked": 28,
+      "matched": 28,
       "within_tolerance": 0,
-      "mismatched": 1,
-      "one_sided": 28,
-      "score": 0.0,
+      "mismatched": 0,
+      "one_sided": 0,
+      "score": 1.0,
       "retry": null
     },
     {
-      "tie_id": "T-AGG-007",
-      "tie_type": "aggregation",
-      "status": "insufficient",
-      "checked": 1,
-      "matched": 0,
-      "within_tolerance": 0,
-      "mismatched": 1,
-      "one_sided": 28,
-      "score": 0.0,
-      "retry": null
+      "tie_id": "tie10",
+      "tie_type": "completeness",
+      "status": "rejected",
+      "checked": 28,
+      "matched": 11,
+      "within_tolerance": 2,
+      "mismatched": 15,
+      "one_sided": 0,
+      "score": 0.4643,
+      "retry": "re-planned once, rejected again"
     },
     {
-      "tie_id": "T-AGG-008",
-      "tie_type": "aggregation",
-      "status": "insufficient",
-      "checked": 1,
+      "tie_id": "tie12",
+      "tie_type": "banking",
+      "status": "rejected",
+      "checked": 28,
       "matched": 0,
       "within_tolerance": 0,
-      "mismatched": 1,
-      "one_sided": 28,
+      "mismatched": 28,
+      "one_sided": 1,
       "score": 0.0,
-      "retry": null
+      "retry": "re-planned once, rejected again"
     },
     {
-      "tie_id": "T-AGG-009",
-      "tie_type": "aggregation",
+      "tie_id": "tie13",
+      "tie_type": "settlement",
+      "status": "rejected",
+      "checked": 28,
+      "matched": 0,
+      "within_tolerance": 0,
+      "mismatched": 28,
+      "one_sided": 1,
+      "score": 0.0,
+      "retry": "re-planned once, rejected again"
+    },
+    {
+      "tie_id": "tie14",
+      "tie_type": "settlement",
+      "status": "rejected",
+      "checked": 28,
+      "matched": 1,
+      "within_tolerance": 0,
+      "mismatched": 27,
+      "one_sided": 1,
+      "score": 0.0357,
+      "retry": "re-planned once, rejected again"
+    },
+    {
+      "tie_id": "tie15",
+      "tie_type": "settlement",
+      "status": "confirmed",
+      "checked": 28,
+      "matched": 28,
+      "within_tolerance": 0,
+      "mismatched": 0,
+      "one_sided": 1,
+      "score": 1.0,
+      "retry": "re-planned once"
+    },
+    {
+      "tie_id": "tie16",
+      "tie_type": "settlement",
       "status": "insufficient",
       "checked": 0,
       "matched": 0,
@@ -81,81 +105,35 @@
       "mismatched": 0,
       "one_sided": 29,
       "score": 0.0,
-      "retry": null
-    },
-    {
-      "tie_id": "T-AGG-010",
-      "tie_type": "aggregation",
-      "status": "insufficient",
-      "checked": 1,
-      "matched": 0,
-      "within_tolerance": 0,
-      "mismatched": 1,
-      "one_sided": 28,
-      "score": 0.0,
-      "retry": null
-    },
-    {
-      "tie_id": "T-COM-001",
-      "tie_type": "completeness",
-      "status": "rejected",
-      "checked": 28,
-      "matched": 0,
-      "within_tolerance": 0,
-      "mismatched": 28,
-      "one_sided": 1,
-      "score": 0.0,
-      "retry": "re-planned once, rejected again"
-    },
-    {
-      "tie_id": "T-COM-002",
-      "tie_type": "completeness",
-      "status": "rejected",
-      "checked": 27,
-      "matched": 0,
-      "within_tolerance": 0,
-      "mismatched": 27,
-      "one_sided": 1,
-      "score": 0.0,
-      "retry": "re-planned once, rejected again"
-    },
-    {
-      "tie_id": "T-CAS-003",
-      "tie_type": "cash_custody",
-      "status": "rejected",
-      "checked": 28,
-      "matched": 0,
-      "within_tolerance": 0,
-      "mismatched": 28,
-      "one_sided": 1,
-      "score": 0.0,
-      "retry": "re-planned once, rejected again"
+      "retry": "re-planned once"
     }
   ],
   "exceptions": [
     {
       "exception_id": "x-001",
-      "tie_id": "T-CAS-004",
+      "tie_id": "tie15",
       "dims": {
-        "period": "2026-02-01",
-        "outlet": "PAV"
+        "period": "2026-02"
       },
       "diff": null,
       "isolated_to": {
         "lhs_ids": [],
         "rhs_ids": [
-          "1d53e6f1"
+          "3a9c1c17"
         ]
       },
       "detector_hits": [],
       "status": "needs_interpretation",
-      "cluster_id": "c-T-CAS-004-1",
+      "cluster_id": "c-tie15-1",
       "resolution": null,
       "flag_type": "requires_more_information",
-      "flag_description": "no lhs counterpart at all for tie T-CAS-004 at {'period': '2026-02-01', 'outlet': 'PAV'}",
-      "client_question": "We could not find a matching figure on the lhs side of tie T-CAS-004 for {'period': '2026-02-01', 'outlet': 'PAV'}. Was this period's source data captured?",
+      "flag_description": "The AMEX settlement amount (1478.60) appears in the bank reconciliation file for February 2026, but there is no corresponding POS-side measure for the full month in the tie. However, the same amount appears as a subtotal and grand total for AMEX in the Sales Summary and as a clearing entry in the Sales Payment Analysis, all for outlet PAV. It is unclear why the tie did not match these, possibly due to period or dimension misalignment.",
+      "client_question": "Can you confirm whether the AMEX settlement amount of 1478.60 for February 2026 in the bank reconciliation should be matched to the AMEX totals in the Sales Summary or Sales Payment Analysis for PAV, or is there a reason this settlement is not represented on the POS side for the full month?",
       "evidence": [
-        "get_tie_results(T-CAS-004)"
+        "get_fact(3a9c1c17)",
+        "get_tie_results(tie15)",
+        "find_amount(1478.60, tolerance=0.01)",
+        "drill(3a9c1c17)"
       ],
       "explained_by": null,
       "by": "agent:R-1"
@@ -163,7 +141,7 @@
   ],
   "client_questions": [
     {
-      "question": "We could not find a matching figure on the lhs side of tie T-CAS-004 for {'period': '2026-02-01', 'outlet': 'PAV'}. Was this period's source data captured?",
+      "question": "Can you confirm whether the AMEX settlement amount of 1478.60 for February 2026 in the bank reconciliation should be matched to the AMEX totals in the Sales Summary or Sales Payment Analysis for PAV, or is there a reason this settlement is not represented on the POS side for the full month?",
       "from_exceptions": [
         "x-001"
       ]
@@ -172,73 +150,95 @@
   "coverage": {
     "unmatched_measures": [
       {
-        "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "measure": "cash_on_hand.balance_cf",
+        "reason": "No corresponding opening balance measure available for balance_roll tie."
+      },
+      {
+        "source_file_name": "chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
         "measure": "clearing.card.amex",
-        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+        "reason": "Duplicative with Sales-Summary; used only for internal analysis, not for reconciliation."
       },
       {
-        "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+        "source_file_name": "chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
         "measure": "clearing.card.debit",
-        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+        "reason": "Duplicative with Sales-Summary; used only for internal analysis, not for reconciliation."
       },
       {
-        "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+        "source_file_name": "chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
         "measure": "clearing.card.master",
-        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+        "reason": "Duplicative with Sales-Summary; used only for internal analysis, not for reconciliation."
       },
       {
-        "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+        "source_file_name": "chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
         "measure": "clearing.card.visa",
-        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+        "reason": "Duplicative with Sales-Summary; used only for internal analysis, not for reconciliation."
       },
       {
-        "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+        "source_file_name": "chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+        "measure": "clearing.cash",
+        "reason": "Duplicative with Sales-Summary; used only for internal analysis, not for reconciliation."
+      },
+      {
+        "source_file_name": "chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
         "measure": "clearing.ewallet.tng",
-        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+        "reason": "Duplicative with Sales-Summary; used only for internal analysis, not for reconciliation."
       },
       {
-        "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+        "source_file_name": "chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
         "measure": "clearing.online_transfer",
-        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+        "reason": "Duplicative with Sales-Summary; used only for internal analysis, not for reconciliation."
       },
       {
-        "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+        "source_file_name": "chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
         "measure": "clearing.voucher",
-        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+        "reason": "Duplicative with Sales-Summary; used only for internal analysis, not for reconciliation."
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "measure": "clearing.ewallet.grab",
+        "reason": "No corresponding POS-side measure for Grab e-wallet in this period."
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "measure": "clearing.ewallet.tng",
+        "reason": "Bank-side clearing for TNG is tied via settlement to POS-side; this measure is not directly reconciled."
+      },
+      {
+        "source_file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+        "measure": "sales.gross",
+        "reason": "Gross sales is not directly reconciled; net sales and service charges are used for completeness."
       },
       {
         "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
         "measure": "sales.adjustments",
-        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+        "reason": "Adjustments are not directly tied; only net sales and service charges are used for completeness."
       },
       {
         "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
         "measure": "sales.discounts",
-        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+        "reason": "Discounts are not directly tied; only net sales and service charges are used for completeness."
       },
       {
         "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
         "measure": "sales.gross",
-        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+        "reason": "Gross sales is not directly reconciled; net sales and service charges are used for completeness."
       },
       {
         "source_file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
         "measure": "sales.tax_collected",
-        "reason": "no counterpart measure found in inventory for any catalogue tie_type"
+        "reason": "Tax collected is not directly tied in this reconciliation."
       }
     ],
     "rejected_at_validation": [],
     "insufficient_ties": [
-      "T-AGG-006",
-      "T-AGG-007",
-      "T-AGG-008",
-      "T-AGG-009",
-      "T-AGG-010"
+      "tie16"
     ],
     "rejected_ties": [
-      "T-COM-001",
-      "T-COM-002",
-      "T-CAS-003"
+      "tie10",
+      "tie12",
+      "tie13",
+      "tie14"
     ],
     "unplaced_aggregates": [
       {
@@ -483,6 +483,11 @@
       },
       {
         "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "766e6e53",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
         "transaction_id": "7a5a82d0",
         "reason": "candidate pattern never verified"
       },
@@ -559,6 +564,11 @@
       {
         "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
         "transaction_id": "aa412ee6",
+        "reason": "candidate pattern never verified"
+      },
+      {
+        "source_file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "transaction_id": "abf0d539",
         "reason": "candidate pattern never verified"
       },
       {
@@ -1293,16 +1303,16 @@
       }
     ],
     "unusable_facts": {
-      "p3_flag:other": 393,
-      "null_value": 1100,
-      "p3_flag:requires_more_information": 214,
-      "p3_flag:conflict": 562
+      "p3_flag:conflict": 151,
+      "p3_flag:other": 392,
+      "null_value": 1293,
+      "p3_flag:requires_more_information": 183
     }
   },
   "edit_log": [
     {
       "by": "operator:p4",
-      "at": "2026-07-13T02:54:30+00:00"
+      "at": "2026-07-13T15:49:48+00:00"
     }
   ]
 }
