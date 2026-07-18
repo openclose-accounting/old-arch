@@ -1,0 +1,75 @@
+{
+ "hypotheses": [
+  {
+   "id": "hyp-card-swap-netting",
+   "status": "active",
+   "proposed_by": "prop-005/a1",
+   "proposed_at": "2026-07-18T09:24:15+08:00",
+   "committed_at": "2026-07-18T09:24:30+08:00",
+   "statement": "On days where SS's MYDEBIT and MBB's CREDIT-CARD(L) diverge by equal-and-opposite amounts, the POS tender type (MYDEBIT vs credit) was mis-keyed at the terminal; the true settlement lands in the other MBB column.",
+   "test_spec": "for day d in pool: card_credit_diff(d) + card_debit_diff(d) == 0",
+   "support_history": [
+    {
+     "at": "2026-07-18T09:24:15+08:00",
+     "support": "3/3",
+     "days": [
+      "2026-02-06",
+      "2026-02-07",
+      "2026-02-16"
+     ]
+    }
+   ],
+   "applied_to": [
+    "prop-004/a2 (days 06,07,16)",
+    "prop-005/a1 (days 06,07,16)"
+   ],
+   "contradictions": [],
+   "scope": "client:chua-a, tie_families:[card-credit,card-debit]"
+  },
+  {
+   "id": "hyp-alipay-lag",
+   "status": "active",
+   "proposed_by": "prop-006/a1",
+   "proposed_at": "2026-07-18T09:52:33+08:00",
+   "committed_at": "2026-07-18T09:52:50+08:00",
+   "statement": "POS sales rung as TNG on a given day settle partly in SINOPAY's own TnG column same-day and partly in SINOPAY's ALIPAY column one day later (an Alipay-family wallet settling with a one-day processing lag); a smaller residual settles same-day via GrabPay.",
+   "test_spec": "SS.TNG(d) == SINOPAY.TnG(d) + SINOPAY.Alipay(d+1) + SINOPAY.GrabPay(d)",
+   "support_history": [
+    {
+     "at": "2026-07-18T09:52:33+08:00",
+     "support": "13/15 (checked so far)",
+     "days": "partial, mid-run"
+    },
+    {
+     "at": "2026-07-18T10:01:58+08:00",
+     "support": "26/28 (final)",
+     "days": "all pool days except 2026-02-05, 2026-02-11"
+    }
+   ],
+   "applied_to": [
+    "prop-006/a1 (24 of its 26 explained days; 2 remained naive matches)"
+   ],
+   "contradictions": [],
+   "scope": "client:chua-a, tie_families:[wallet]"
+  }
+ ],
+ "hints": [
+  {
+   "id": "hint-001",
+   "kind": "suppressive",
+   "provenance": "human_direct",
+   "author": "human",
+   "created_at": "2026-07-18T10:41:46+08:00",
+   "scope": {
+    "client": "chua-a",
+    "tie_family": "CV50"
+   },
+   "text": "Ignore CV50 entirely -- dead tender type, no longer used.",
+   "shadow_mode": true,
+   "reinforces_plan_entry": "plan-08",
+   "revalidation_period": "every period (suppressive)",
+   "consequence_played_back": true,
+   "playback_confirmed_at": "2026-07-18T10:41:45+08:00"
+  }
+ ]
+}

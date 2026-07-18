@@ -1,0 +1,16 @@
+{
+ "claimed_columns": [
+  "R",
+  "T",
+  "Z",
+  "AA",
+  "AC",
+  "AH",
+  "AL"
+ ],
+ "orphan_columns": {
+  "V (CV50)": "no draft entry claims it",
+  "17 zero-activity columns (P,Q,S,U,W,X,Y,AB,AD,AE,AF,AG,AI,AJ,AK,AM,AN)": "no draft entry claims them"
+ },
+ "action": "reprompt (plan/1.1_llm_in_r2.json)"
+}

@@ -1,0 +1,6 @@
+[
+ {
+  "role": "assistant",
+  "content": "[{\"tab_name\": \"Sheet1\", \"semantics\": {\"tab_purpose\": \"Daily POS bill-summary export for Feb 2026, one outlet (PAVILION). Row 7 tender columns are the source-of-truth tender split for every downstream tie.\", \"likely_counterparts\": {\"CASH\": \"a cash book/collection report\", \"AMEX/MASTER/MYDEBIT/VISA\": \"a card acquirer statement\", \"TNG\": \"an e-wallet settlement statement\", \"ONLINETRANSFER\": \"a bank statement\", \"CV50\": \"internal RM50 cash-voucher scheme, likely no external counterpart\"}}}]"
+ }
+]

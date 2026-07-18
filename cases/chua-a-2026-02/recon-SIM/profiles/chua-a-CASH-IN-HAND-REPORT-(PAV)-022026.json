@@ -1,0 +1,74 @@
+{
+ "file": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+ "sha256": "e7126de911bd73f3d03ea4de85c416de0c5fa1c1c80d8966bfb593e049f25825",
+ "tabs": [
+  {
+   "tab_name": "CASH COLLECTION",
+   "structure": {
+    "banner_rows": [
+     1,
+     2,
+     3
+    ],
+    "header_rows": {
+     "section": 5,
+     "column": 6
+    },
+    "data_rows": [
+     8,
+     35
+    ],
+    "totals_row": 40
+   },
+   "banner_text": {
+    "A2": "REPORT      : CASH IN HAND ",
+    "A3": "MONTH       : FEBRAUARY'26 (typo in file)"
+   },
+   "date_axis": {
+    "column": "A",
+    "stored_as": "text",
+    "presents_as": "datetime",
+    "parse_rule": "tz-suffixed datetime string ('Sun Feb 01 2026 08:00:00 GMT+0800 (Malaysia Time)')",
+    "parse_confidence": "unambiguous",
+    "evidence": "every one of the 28 rows carries an explicit weekday+month name+day+year token; no native date type present in the column at all, and the day-of-week strings themselves cross-validate against the calendar (Sun Feb 01 2026 is in fact a Sunday)"
+   },
+   "money_columns": {
+    "E": "CASHIER (RM)"
+   },
+   "derived_columns": {
+    "F": "Total(RM) = SUBTOTAL(9,D:E)",
+    "H": "BANK IN (P) = mirrors E via formula (H_r = E_r, every day banked in full)",
+    "J": "Total (RM) = SUBTOTAL(9,H:I)",
+    "L": "BAL C/F = running balance"
+   },
+   "anomaly_notes": [
+    {
+     "target": {
+      "column": "A"
+     },
+     "stored_as": "text",
+     "presents_as": "datetime",
+     "parse_rule": "tz-suffixed datetime string",
+     "parse_confidence": "unambiguous",
+     "evidence": "see date_axis"
+    },
+    {
+     "target": {
+      "cell": "L40"
+     },
+     "stored_as": "number (formula)",
+     "presents_as": "currency",
+     "parse_rule": null,
+     "parse_confidence": "n/a",
+     "evidence": "L40 = '=#REF!' -- broken reference in the month-end BAL C/F rollup; blocking for that one cell only, does not affect column E which every tie in this session actually uses"
+    }
+   ],
+   "semantics": {
+    "tab_purpose": "Daily cash-drawer collection log for the same outlet. Column E (CASHIER) is the actual cash counted/banked; H mirrors E via formula, meaning cash is recorded as banked in full same-day (no cash-in-transit lag to model).",
+    "likely_counterparts": {
+     "E (CASHIER)": "Sales Summary CASH column"
+    }
+   }
+  }
+ ]
+}

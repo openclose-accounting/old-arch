@@ -1,0 +1,148 @@
+{
+ "file": "chua-a-Sales-Summary-Feb'26.xlsx",
+ "sha256": "89b8584ea7cbef3d3e8b21234de5ad0b824fe65940eb24bc7cb8261557917ced",
+ "tabs": [
+  {
+   "tab_name": "Sheet1",
+   "structure": {
+    "banner_rows": [
+     1,
+     2,
+     4,
+     5,
+     6
+    ],
+    "header_row": 7,
+    "data_rows": [
+     9,
+     36
+    ],
+    "totals_rows": {
+     "subtotal": 37,
+     "grand_total": 38
+    },
+    "stray_cells": [
+     "M40"
+    ]
+   },
+   "banner_text": {
+    "A1": "Bill Summary Listing",
+    "A4": "Printed On: 6/3/2026 2:36 PM",
+    "A5": "Filters: (Business Date from 1/2/2026 to 28/2/2026) and Status equal to Active",
+    "A8": "Outlet: PAVILION-Harriston Chocolatier Cafe"
+   },
+   "date_axis": {
+    "column": "B",
+    "stored_as": "date",
+    "presents_as": "date",
+    "numfmt": "mm-dd-yy",
+    "parse_confidence": "n/a (native Excel date, no anomaly)"
+   },
+   "money_columns": {
+    "P": "AIRASIA",
+    "Q": "ALIPAY",
+    "R": "AMEX",
+    "S": "BEEPIT",
+    "T": "CASH",
+    "U": "CREDIT",
+    "V": "CV50",
+    "W": "CXMPOINT",
+    "X": "CXMWALLET",
+    "Y": "DIANPING",
+    "Z": "MASTER",
+    "AA": "MYDEBIT",
+    "AB": "OC",
+    "AC": "ONLINETRANSFER",
+    "AD": "OTHER",
+    "AE": "PREPAID",
+    "AF": "SHOPEEPAY",
+    "AG": "STAFF",
+    "AH": "TNG",
+    "AI": "UNION",
+    "AJ": "UNIONPAY",
+    "AK": "UPI",
+    "AL": "VISA",
+    "AM": "VOUCHER",
+    "AN": "WECHATPAY"
+   },
+   "money_column_activity": {
+    "nonzero_this_period": [
+     "R",
+     "T",
+     "V",
+     "Z",
+     "AA",
+     "AC",
+     "AH",
+     "AL"
+    ],
+    "zero_all_period": [
+     "P",
+     "Q",
+     "S",
+     "U",
+     "W",
+     "X",
+     "Y",
+     "AB",
+     "AD",
+     "AE",
+     "AF",
+     "AG",
+     "AI",
+     "AJ",
+     "AK",
+     "AM",
+     "AN"
+    ]
+   },
+   "anomaly_notes": [
+    {
+     "target": {
+      "row": 37,
+      "cols": [
+       "C",
+       "D"
+      ]
+     },
+     "stored_as": "text",
+     "presents_as": "integer count",
+     "parse_rule": "strip-commas",
+     "parse_confidence": "unambiguous",
+     "evidence": "C37='691' (text) vs the row-37 money columns in the same row which store as native numbers, e.g. O37=63932.15 (number) -- inconsistent typing within one row, not a column-wide pattern"
+    },
+    {
+     "target": {
+      "row": 38,
+      "cols": "E:AN (all money + count columns)"
+     },
+     "stored_as": "text",
+     "presents_as": "currency",
+     "parse_rule": "strip-commas",
+     "parse_confidence": "unambiguous",
+     "evidence": "Row 37 (Subtotal) stores the identical figures as native numbers (R37=1478.6); row 38 (Grand Total) stores the same figures as comma-formatted text (R38='1,478.60') one row below -- a formatting artifact of the report export, not two different amounts"
+    },
+    {
+     "target": {
+      "cell": "M40"
+     },
+     "stored_as": "number (formula)",
+     "presents_as": "currency",
+     "parse_rule": null,
+     "parse_confidence": "n/a",
+     "evidence": "Stray cell outside the data/totals block, formula '=G37+K37'=63,932.19, 0.04 off O37=63,932.15 -- exactly the N37 adjustment column (-0.04); see findings/genuine_variance, not a parse issue"
+    }
+   ],
+   "semantics": {
+    "tab_purpose": "Daily POS bill-summary export for Feb 2026, one outlet (PAVILION). Row 7 tender columns are the source-of-truth tender split for every downstream tie.",
+    "likely_counterparts": {
+     "CASH": "a cash book/collection report",
+     "AMEX/MASTER/MYDEBIT/VISA": "a card acquirer statement",
+     "TNG": "an e-wallet settlement statement",
+     "ONLINETRANSFER": "a bank statement",
+     "CV50": "internal RM50 cash-voucher scheme, likely no external counterpart"
+    }
+   }
+  }
+ ]
+}

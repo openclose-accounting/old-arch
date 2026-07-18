@@ -1,0 +1,11 @@
+{
+ "model": "claude-recon-coverage-planner-v1",
+ "system": "Same as before. The deterministic post-check found orphan money columns your draft didn't claim. For each, either add a plan entry or justify why none is needed.",
+ "messages": [
+  {
+   "role": "user",
+   "content": "{\"orphans\": {\"V (CV50)\": \"no draft entry claims it\", \"17 zero-activity columns (P,Q,S,U,W,X,Y,AB,AD,AE,AF,AG,AI,AJ,AK,AM,AN)\": \"no draft entry claims them\"}, \"note\": \"CV50 = 'RM50 Cash Voucher' per SPA's own header; the 17 others are RM0.00 every single day this period per the profile's money_column_activity.zero_all_period list\"}"
+  }
+ ],
+ "tools": []
+}

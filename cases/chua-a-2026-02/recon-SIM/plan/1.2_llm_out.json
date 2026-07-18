@@ -1,0 +1,6 @@
+[
+ {
+  "role": "assistant",
+  "content": "{\"entries\": [{\"id\": \"plan-01\", \"source\": \"SS.CASH(T)\", \"expected_counterpart\": \"cash book\", \"status\": \"present\", \"counterpart_file\": \"CIH\"}, {\"id\": \"plan-02\", \"source\": \"SS (all tenders)\", \"expected_counterpart\": \"same-POS cross-check\", \"status\": \"present\", \"counterpart_file\": \"SPA\"}, {\"id\": \"plan-03\", \"source\": \"SS.AMEX(R)\", \"expected_counterpart\": \"card acquirer statement\", \"status\": \"present\", \"counterpart_file\": \"CCR/MBB MERCHANT STATEMENT!C\"}, {\"id\": \"plan-04\", \"source\": \"SS.VISA(AL)+MASTER(Z)\", \"expected_counterpart\": \"card acquirer statement (credit)\", \"status\": \"present\", \"counterpart_file\": \"CCR/MBB MERCHANT STATEMENT!L\"}, {\"id\": \"plan-05\", \"source\": \"SS.MYDEBIT(AA)\", \"expected_counterpart\": \"card acquirer statement (debit)\", \"status\": \"present\", \"counterpart_file\": \"CCR/MBB MERCHANT STATEMENT!F+I\"}, {\"id\": \"plan-06\", \"source\": \"SS.TNG(AH)\", \"expected_counterpart\": \"wallet settlement statement\", \"status\": \"present\", \"counterpart_file\": \"CCR/SINOPAY MERCHANT STATEMENT\"}, {\"id\": \"plan-07\", \"source\": \"SS.ONLINETRANSFER(AC)\", \"expected_counterpart\": \"bank statement\", \"status\": \"missing_document\", \"counterpart_file\": null}]}"
+ }
+]

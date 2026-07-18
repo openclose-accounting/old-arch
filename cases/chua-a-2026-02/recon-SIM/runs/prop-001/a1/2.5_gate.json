@@ -1,0 +1,14 @@
+{
+ "schema_check": "pass -- MATCHED verdict carries no required residual/explanation fields",
+ "evidence_check": "pass -- claims cite the verify_tie call in turn 2 and the two spot-check read_cells in turn 3's reasoning (not separately tool-called, but reproducible from the same verify_tie instances array)",
+ "reexecution_check": {
+  "result": "pass",
+  "method": "orchestrator independently re-ran verify_tie(dispatch_001.task.tie) against live cell data",
+  "reported_lhs_sum": 8637.45,
+  "reexecuted_lhs_sum": 8637.45,
+  "reported_rhs_sum": 8637.45,
+  "reexecuted_rhs_sum": 8637.45,
+  "day_by_day_match": true
+ },
+ "exit": "EXIT 1 -- accepted"
+}

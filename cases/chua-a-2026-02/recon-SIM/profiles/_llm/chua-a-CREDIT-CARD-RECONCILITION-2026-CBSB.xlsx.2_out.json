@@ -1,0 +1,6 @@
+[
+ {
+  "role": "assistant",
+  "content": "[{\"tab_name\": \"SUMMARY \", \"semantics\": {\"tab_purpose\": \"Hand-maintained monthly rollup cross-referencing the MBB and SINOPAY tabs below via formula; not a source document itself.\"}}, {\"tab_name\": \"MBB MERCHANT STATEMENT\", \"semantics\": {\"tab_purpose\": \"Bank (Maybank) merchant statement: AMEX / debit / credit settlement amounts and fees, one row per settlement day, going back to Apr 2024.\", \"likely_counterparts\": {\"C (AMEX)\": \"SS AMEX column\", \"F+I (debit)\": \"SS MYDEBIT column\", \"L (credit)\": \"SS VISA+MASTER combined\"}}}, {\"tab_name\": \"SINOPAY MERCHANT STATEMENT\", \"semantics\": {\"tab_purpose\": \"Wallet/e-payment acquirer (SINOPAY) merchant statement: Alipay, TnG, UPI, WeChat, GrabPay settlement amounts, going back to a similar multi-year range as MBB.\", \"likely_counterparts\": {\"F (TnG) + C (Alipay, shifted)\": \"SS TNG column\"}}}, {\"tab_name\": \"CBSB - CIH\", \"semantics\": {\"tab_purpose\": \"Legacy working tab, superseded by the MBB/SINOPAY tabs above; retained in the file but not a live source.\"}}, {\"tab_name\": \"CR\", \"semantics\": {\"tab_purpose\": \"Legacy working tab (populated block is Jan 2026), superseded; not a live source.\"}}]"
+ }
+]

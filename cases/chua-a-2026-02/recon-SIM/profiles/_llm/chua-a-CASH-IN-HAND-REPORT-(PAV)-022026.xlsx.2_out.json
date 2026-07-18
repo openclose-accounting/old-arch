@@ -1,0 +1,6 @@
+[
+ {
+  "role": "assistant",
+  "content": "[{\"tab_name\": \"CASH COLLECTION\", \"semantics\": {\"tab_purpose\": \"Daily cash-drawer collection log for the same outlet. Column E (CASHIER) is the actual cash counted/banked; H mirrors E via formula, meaning cash is recorded as banked in full same-day (no cash-in-transit lag to model).\", \"likely_counterparts\": {\"E (CASHIER)\": \"Sales Summary CASH column\"}}}]"
+ }
+]

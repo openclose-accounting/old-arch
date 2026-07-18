@@ -1,0 +1,136 @@
+{
+ "case_id": "chua-a-2026-02",
+ "revision": 37,
+ "phase": "closed",
+ "started_at": "2026-07-18T09:00:00+08:00",
+ "closed_at": "2026-07-18T10:49:10+08:00",
+ "applied_event_ids": [
+  "ev-001",
+  "ev-002",
+  "ev-003",
+  "ev-004",
+  "ev-005",
+  "ev-006",
+  "ev-007",
+  "ev-008",
+  "ev-009",
+  "ev-010"
+ ],
+ "plan_status": {
+  "plan-01": {
+   "family": "cash <-> cash book",
+   "status": "tied",
+   "proposal": "prop-001",
+   "confirmed_at": "2026-07-18T09:20:10+08:00"
+  },
+  "plan-02": {
+   "family": "SS <-> SPA cross-check",
+   "status": "tied",
+   "proposal": "prop-002",
+   "confirmed_at": "2026-07-18T09:20:41+08:00"
+  },
+  "plan-03": {
+   "family": "AMEX <-> MBB",
+   "status": "tied",
+   "proposal": "prop-003",
+   "confirmed_at": "2026-07-18T09:44:02+08:00"
+  },
+  "plan-04": {
+   "family": "card-credit (VISA+MASTER <-> MBB col L)",
+   "status": "tied_with_open_exception",
+   "proposal": "prop-004",
+   "confirmed_at": "2026-07-18T10:48:20+08:00",
+   "exception": {
+    "days": [
+     "2026-02-05",
+     "2026-02-11"
+    ],
+    "question_id": "q-02",
+    "client_followup_pending": true
+   }
+  },
+  "plan-05": {
+   "family": "card-debit (MYDEBIT <-> MBB cols F+I)",
+   "status": "tied_with_open_exception",
+   "proposal": "prop-005",
+   "confirmed_at": "2026-07-18T10:48:41+08:00",
+   "exception": {
+    "days": [
+     "2026-02-05",
+     "2026-02-11"
+    ],
+    "question_id": "q-02",
+    "client_followup_pending": true
+   }
+  },
+  "plan-06": {
+   "family": "TNG / wallet (SS <-> SINOPAY)",
+   "status": "tied_with_open_exception",
+   "proposal": "prop-006",
+   "confirmed_at": "2026-07-18T10:49:02+08:00",
+   "exception": {
+    "days": [
+     "2026-02-05",
+     "2026-02-11"
+    ],
+    "question_id": "q-02",
+    "client_followup_pending": true
+   }
+  },
+  "plan-07": {
+   "family": "ONLINETRANSFER <-> bank statement",
+   "status": "missing_document",
+   "note": "no bank statement uploaded among the four files; SS column AC totals RM12,234.20 for Feb 2026"
+  },
+  "plan-08": {
+   "family": "CV50 <-> (internal voucher, no external counterpart expected)",
+   "status": "waived",
+   "hint_id": "hint-001"
+  },
+  "plan-09": {
+   "family": "zero-activity tender columns (17 of SS's 26 tender columns)",
+   "status": "waived",
+   "note": "AIRASIA, ALIPAY, BEEPIT, CREDIT, CXMPOINT, CXMWALLET, DIANPING, OC, OTHER, PREPAID, SHOPEEPAY, STAFF, UNION, UNIONPAY, UPI, VOUCHER, WECHATPAY -- all RM0.00 every day, Feb 2026"
+  }
+ },
+ "pool": [],
+ "confirmed": [
+  "prop-001",
+  "prop-002",
+  "prop-003",
+  "prop-004",
+  "prop-005",
+  "prop-006",
+  "prop-007"
+ ],
+ "rejected": [],
+ "pending_questions": [
+  {
+   "question_id": "q-02",
+   "text": "Feb 5 / Feb 11 terminal-settlement excess -- additional takings not on this POS?",
+   "status": "answered_partial",
+   "answer_findings_seq": 17,
+   "note": "client will check with outlet manager; plan-04/05/06 stay tied_with_open_exception until that lands"
+  }
+ ],
+ "findings_summary": {
+  "warning": 3,
+  "cosmetic": 2,
+  "blocking": 0,
+  "total": 5
+ },
+ "budgets": {
+  "max_concurrent_dispatches": 4,
+  "per_dispatch_turn_cap": 12,
+  "per_dispatch_tool_call_cap": 10,
+  "per_dispatch_reverse_lookup_cap": 3,
+  "session_call_budget": 300,
+  "session_calls_used_estimate": 118
+ },
+ "wake_count": 9,
+ "dispatch_count": {
+  "suba_tie": 8,
+  "suba_crosstie": 1,
+  "attempts_total": 9
+ }
+}

@@ -1,0 +1,56 @@
+{
+ "profiles_digest": {
+  "SS": {
+   "money_columns_nonzero": [
+    "AMEX(R)",
+    "CASH(T)",
+    "CV50(V)",
+    "MASTER(Z)",
+    "MYDEBIT(AA)",
+    "ONLINETRANSFER(AC)",
+    "TNG(AH)",
+    "VISA(AL)"
+   ],
+   "money_columns_zero_all_period": 17
+  },
+  "SPA": {
+   "role": "same-POS cross-check of SS, 8 tenders"
+  },
+  "CIH": {
+   "money_columns": [
+    "CASHIER(E)"
+   ]
+  },
+  "CCR": {
+   "tabs": [
+    "SUMMARY ",
+    "MBB MERCHANT STATEMENT (AMEX/debit/credit)",
+    "SINOPAY MERCHANT STATEMENT (wallets)",
+    "CBSB - CIH (legacy)",
+    "CR (legacy)"
+   ]
+  }
+ },
+ "case": {
+  "case_id": "chua-a-2026-02",
+  "period": {
+   "start": "2026-02-01",
+   "end": "2026-02-28"
+  },
+  "files": [
+   "chua-a-Sales-Summary-Feb'26.xlsx",
+   "chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+   "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+   "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx"
+  ]
+ },
+ "catalogue_prior": {
+  "known_relationship_types": [
+   "revenue-tender<->cash",
+   "tender<->card-clearing",
+   "card-clearing<->bank-settlement",
+   "tender<->wallet-settlement"
+  ]
+ },
+ "client_hints": []
+}

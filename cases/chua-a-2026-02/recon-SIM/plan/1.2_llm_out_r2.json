@@ -1,0 +1,6 @@
+[
+ {
+  "role": "assistant",
+  "content": "{\"entries\": [{\"id\": \"plan-08\", \"source\": \"SS.CV50(V)\", \"expected_counterpart\": \"none -- internal RM50 cash-voucher scheme\", \"status\": \"waived\", \"rationale\": \"a promotional/internal voucher tender, not a settlement instrument with an external statement to tie against\"}, {\"id\": \"plan-09\", \"source\": \"SS (17 structurally zero-activity tender columns)\", \"expected_counterpart\": \"unknown\", \"status\": \"auto_generated\", \"rationale\": \"deterministic post-check default per design.md S4.4 -- these columns exist in the POS's tender taxonomy but carried RM0.00 every day this period; auto-labelled 'unknown' pending human review rather than silently dropped\"}]}"
+ }
+]

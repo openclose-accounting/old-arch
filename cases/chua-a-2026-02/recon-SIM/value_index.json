@@ -1,0 +1,8323 @@
+{
+ "_component": "cellstore.py :: ValueIndex",
+ "_built_at": "2026-07-18T09:00:12+08:00",
+ "_note": "One build-time pass over the four selected workbooks, restricted to money-typed columns per the header lineage in profiles/<file>.json (V2 structural scoping). round(value,2) -> [(file,tab,addr,row_date)]. row_date resolved transiently per each profile's parse_rule (SPA 'd/m/y' text, CIH tz-suffixed datetime text) -- this is the same transient-normalization-at-verify-time the resolver uses (design.md S9, notes2 S4.2 decision), never persisted back into P2.",
+ "_scoping_decision": "Materialized here: the case period (Feb 2026) plus each file's own subtotal/grand-total rows -- 1,185 of the full 2,202 money-typed cells the four files contain. NOT materialized: ~1,017 out-of-period rows in MBB MERCHANT STATEMENT (Apr 2024-Jan 2026, ~950 rows), SINOPAY MERCHANT STATEMENT (~640 rows outside Feb 2026), and the CBSB - CIH / CR legacy working tabs (~830 rows spanning 2024-Jan 2026). Those were scanned live, on demand, by specific reverse_lookup calls during this session (see runs/prop-004/a1/2_transcript.json and runs/cross-001/a1/2_transcript.json for the exact out-of-scope hits found and excluded) rather than pre-indexed. See SIMULATION_REPORT.md Design Findings SS4 for why a full build-time pass over multi-year recurring-statement tabs is a real scaling question this design doesn't resolve.",
+ "file_hashes": {
+  "SS": {
+   "file": "chua-a-Sales-Summary-Feb'26.xlsx",
+   "sha256": "89b8584ea7cbef3d3e8b21234de5ad0b824fe65940eb24bc7cb8261557917ced"
+  },
+  "SPA": {
+   "file": "chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+   "sha256": "e6dc9a70c73f03903cec9f5267105060094215dfd6fb02f3b065adf47685fa35"
+  },
+  "CIH": {
+   "file": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+   "sha256": "e7126de911bd73f3d03ea4de85c416de0c5fa1c1c80d8966bfb593e049f25825"
+  },
+  "CCR": {
+   "file": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+   "sha256": "fc7ea9a9e85ce5806ea1c1584fae0a7b276e94ec6aa93b6c296a342db18839f7"
+  }
+ },
+ "full_index_entry_count": 2202,
+ "materialized_entry_count": 1185,
+ "entries": [
+  {
+   "value": 116.6,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "C675",
+   "row_date": "2026-02-01"
+  },
+  {
+   "value": 106.4,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "F675",
+   "row_date": "2026-02-01"
+  },
+  {
+   "value": 1505.9,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "L675",
+   "row_date": "2026-02-01"
+  },
+  {
+   "value": 101.2,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "C676",
+   "row_date": "2026-02-02"
+  },
+  {
+   "value": 55,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "F676",
+   "row_date": "2026-02-02"
+  },
+  {
+   "value": 566.4,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "L676",
+   "row_date": "2026-02-02"
+  },
+  {
+   "value": 80.3,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "C677",
+   "row_date": "2026-02-03"
+  },
+  {
+   "value": 817.15,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "L677",
+   "row_date": "2026-02-03"
+  },
+  {
+   "value": 39.6,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "F678",
+   "row_date": "2026-02-04"
+  },
+  {
+   "value": 613.2,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "L678",
+   "row_date": "2026-02-04"
+  },
+  {
+   "value": 257.5,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "F679",
+   "row_date": "2026-02-05"
+  },
+  {
+   "value": 236.85,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "I679",
+   "row_date": "2026-02-05"
+  },
+  {
+   "value": 2359.45,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "L679",
+   "row_date": "2026-02-05"
+  },
+  {
+   "value": 112.2,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "C680",
+   "row_date": "2026-02-06"
+  },
+  {
+   "value": 1336.7,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "L680",
+   "row_date": "2026-02-06"
+  },
+  {
+   "value": 285.1,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "F681",
+   "row_date": "2026-02-07"
+  },
+  {
+   "value": 788.3,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "L681",
+   "row_date": "2026-02-07"
+  },
+  {
+   "value": 112.1,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "C682",
+   "row_date": "2026-02-08"
+  },
+  {
+   "value": 40,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "F682",
+   "row_date": "2026-02-08"
+  },
+  {
+   "value": 60,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "I682",
+   "row_date": "2026-02-08"
+  },
+  {
+   "value": 1281.6,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "L682",
+   "row_date": "2026-02-08"
+  },
+  {
+   "value": 120,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "C683",
+   "row_date": "2026-02-09"
+  },
+  {
+   "value": 142,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "F683",
+   "row_date": "2026-02-09"
+  },
+  {
+   "value": 518.1,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "I683",
+   "row_date": "2026-02-09"
+  },
+  {
+   "value": 2124.5,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "L683",
+   "row_date": "2026-02-09"
+  },
+  {
+   "value": 103.4,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "F684",
+   "row_date": "2026-02-10"
+  },
+  {
+   "value": 331.6,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "I684",
+   "row_date": "2026-02-10"
+  },
+  {
+   "value": 1158.5,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "L684",
+   "row_date": "2026-02-10"
+  },
+  {
+   "value": 225.6,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "F685",
+   "row_date": "2026-02-11"
+  },
+  {
+   "value": 495.9,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "I685",
+   "row_date": "2026-02-11"
+  },
+  {
+   "value": 1848.7,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "L685",
+   "row_date": "2026-02-11"
+  },
+  {
+   "value": 95.7,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "F686",
+   "row_date": "2026-02-12"
+  },
+  {
+   "value": 168.3,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "I686",
+   "row_date": "2026-02-12"
+  },
+  {
+   "value": 1145.6,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "L686",
+   "row_date": "2026-02-12"
+  },
+  {
+   "value": 72.6,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "F687",
+   "row_date": "2026-02-13"
+  },
+  {
+   "value": 1558.6,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "L687",
+   "row_date": "2026-02-13"
+  },
+  {
+   "value": 196.2,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "C688",
+   "row_date": "2026-02-14"
+  },
+  {
+   "value": 215.6,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "F688",
+   "row_date": "2026-02-14"
+  },
+  {
+   "value": 572.2,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "I688",
+   "row_date": "2026-02-14"
+  },
+  {
+   "value": 1171.1,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "L688",
+   "row_date": "2026-02-14"
+  },
+  {
+   "value": 72.6,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "C689",
+   "row_date": "2026-02-15"
+  },
+  {
+   "value": 145.2,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "F689",
+   "row_date": "2026-02-15"
+  },
+  {
+   "value": 1048.1,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "L689",
+   "row_date": "2026-02-15"
+  },
+  {
+   "value": 152.3,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "F690",
+   "row_date": "2026-02-16"
+  },
+  {
+   "value": 260.8,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "I690",
+   "row_date": "2026-02-16"
+  },
+  {
+   "value": 734.2,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "L690",
+   "row_date": "2026-02-16"
+  },
+  {
+   "value": 50.6,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "C691",
+   "row_date": "2026-02-17"
+  },
+  {
+   "value": 214,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "F691",
+   "row_date": "2026-02-17"
+  },
+  {
+   "value": 312.2,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "I691",
+   "row_date": "2026-02-17"
+  },
+  {
+   "value": 805.4,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "L691",
+   "row_date": "2026-02-17"
+  },
+  {
+   "value": 30.8,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "C692",
+   "row_date": "2026-02-18"
+  },
+  {
+   "value": 72.6,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "F692",
+   "row_date": "2026-02-18"
+  },
+  {
+   "value": 149.5,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "I692",
+   "row_date": "2026-02-18"
+  },
+  {
+   "value": 1614.5,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "L692",
+   "row_date": "2026-02-18"
+  },
+  {
+   "value": 41.8,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "F693",
+   "row_date": "2026-02-19"
+  },
+  {
+   "value": 19.8,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "I693",
+   "row_date": "2026-02-19"
+  },
+  {
+   "value": 738.6,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "L693",
+   "row_date": "2026-02-19"
+  },
+  {
+   "value": 30.8,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "F694",
+   "row_date": "2026-02-20"
+  },
+  {
+   "value": 83.6,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "I694",
+   "row_date": "2026-02-20"
+  },
+  {
+   "value": 1047.2,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "L694",
+   "row_date": "2026-02-20"
+  },
+  {
+   "value": 41.8,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "F695",
+   "row_date": "2026-02-21"
+  },
+  {
+   "value": 727,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "L695",
+   "row_date": "2026-02-21"
+  },
+  {
+   "value": 20,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "F696",
+   "row_date": "2026-02-22"
+  },
+  {
+   "value": 109.4,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "I696",
+   "row_date": "2026-02-22"
+  },
+  {
+   "value": 1314.6,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "L696",
+   "row_date": "2026-02-22"
+  },
+  {
+   "value": 63.8,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "F697",
+   "row_date": "2026-02-23"
+  },
+  {
+   "value": 401.7,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "L697",
+   "row_date": "2026-02-23"
+  },
+  {
+   "value": 167.2,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "F698",
+   "row_date": "2026-02-24"
+  },
+  {
+   "value": 456.7,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "L698",
+   "row_date": "2026-02-24"
+  },
+  {
+   "value": 53.4,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "F699",
+   "row_date": "2026-02-25"
+  },
+  {
+   "value": 508.7,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "L699",
+   "row_date": "2026-02-25"
+  },
+  {
+   "value": 273.8,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "C700",
+   "row_date": "2026-02-26"
+  },
+  {
+   "value": 123.2,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "F700",
+   "row_date": "2026-02-26"
+  },
+  {
+   "value": 906.4,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "L700",
+   "row_date": "2026-02-26"
+  },
+  {
+   "value": 150.6,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "C701",
+   "row_date": "2026-02-27"
+  },
+  {
+   "value": 22,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "F701",
+   "row_date": "2026-02-27"
+  },
+  {
+   "value": 448.2,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "L701",
+   "row_date": "2026-02-27"
+  },
+  {
+   "value": 61.6,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "C702",
+   "row_date": "2026-02-28"
+  },
+  {
+   "value": 113,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "F702",
+   "row_date": "2026-02-28"
+  },
+  {
+   "value": 651.2,
+   "file": "CCR",
+   "tab": "MBB MERCHANT STATEMENT",
+   "addr": "L702",
+   "row_date": "2026-02-28"
+  },
+  {
+   "value": 120,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "F675",
+   "row_date": "2026-02-01"
+  },
+  {
+   "value": 120,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "R675",
+   "row_date": "2026-02-01"
+  },
+  {
+   "value": 0,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "R676",
+   "row_date": "2026-02-02"
+  },
+  {
+   "value": 19.8,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "C677",
+   "row_date": "2026-02-03"
+  },
+  {
+   "value": 19.8,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "R677",
+   "row_date": "2026-02-03"
+  },
+  {
+   "value": 41.8,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "F678",
+   "row_date": "2026-02-04"
+  },
+  {
+   "value": 41.8,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "R678",
+   "row_date": "2026-02-04"
+  },
+  {
+   "value": 253,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "C679",
+   "row_date": "2026-02-05"
+  },
+  {
+   "value": 1037.25,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "F679",
+   "row_date": "2026-02-05"
+  },
+  {
+   "value": 1290.25,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "R679",
+   "row_date": "2026-02-05"
+  },
+  {
+   "value": 22,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "C680",
+   "row_date": "2026-02-06"
+  },
+  {
+   "value": 277.2,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "F680",
+   "row_date": "2026-02-06"
+  },
+  {
+   "value": 299.2,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "R680",
+   "row_date": "2026-02-06"
+  },
+  {
+   "value": 193.5,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "F681",
+   "row_date": "2026-02-07"
+  },
+  {
+   "value": 193.5,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "R681",
+   "row_date": "2026-02-07"
+  },
+  {
+   "value": 112.2,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "F682",
+   "row_date": "2026-02-08"
+  },
+  {
+   "value": 112.2,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "R682",
+   "row_date": "2026-02-08"
+  },
+  {
+   "value": 158.5,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "F683",
+   "row_date": "2026-02-09"
+  },
+  {
+   "value": 158.5,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "R683",
+   "row_date": "2026-02-09"
+  },
+  {
+   "value": 103.4,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "F684",
+   "row_date": "2026-02-10"
+  },
+  {
+   "value": 103.4,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "R684",
+   "row_date": "2026-02-10"
+  },
+  {
+   "value": 901.6,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "F685",
+   "row_date": "2026-02-11"
+  },
+  {
+   "value": 901.6,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "R685",
+   "row_date": "2026-02-11"
+  },
+  {
+   "value": 351.9,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "F686",
+   "row_date": "2026-02-12"
+  },
+  {
+   "value": 351.9,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "R686",
+   "row_date": "2026-02-12"
+  },
+  {
+   "value": 192,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "C687",
+   "row_date": "2026-02-13"
+  },
+  {
+   "value": 144.6,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "F687",
+   "row_date": "2026-02-13"
+  },
+  {
+   "value": 125,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "O687",
+   "row_date": "2026-02-13"
+  },
+  {
+   "value": 461.6,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "R687",
+   "row_date": "2026-02-13"
+  },
+  {
+   "value": 40,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "C688",
+   "row_date": "2026-02-14"
+  },
+  {
+   "value": 106.2,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "F688",
+   "row_date": "2026-02-14"
+  },
+  {
+   "value": 146.2,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "R688",
+   "row_date": "2026-02-14"
+  },
+  {
+   "value": 10,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "C689",
+   "row_date": "2026-02-15"
+  },
+  {
+   "value": 228,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "F689",
+   "row_date": "2026-02-15"
+  },
+  {
+   "value": 238,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "R689",
+   "row_date": "2026-02-15"
+  },
+  {
+   "value": 37.8,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "C690",
+   "row_date": "2026-02-16"
+  },
+  {
+   "value": 41.8,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "F690",
+   "row_date": "2026-02-16"
+  },
+  {
+   "value": 79.6,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "R690",
+   "row_date": "2026-02-16"
+  },
+  {
+   "value": 50,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "C691",
+   "row_date": "2026-02-17"
+  },
+  {
+   "value": 128.7,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "F691",
+   "row_date": "2026-02-17"
+  },
+  {
+   "value": 178.7,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "R691",
+   "row_date": "2026-02-17"
+  },
+  {
+   "value": 41.8,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "F692",
+   "row_date": "2026-02-18"
+  },
+  {
+   "value": 41.8,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "R692",
+   "row_date": "2026-02-18"
+  },
+  {
+   "value": 100,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "C693",
+   "row_date": "2026-02-19"
+  },
+  {
+   "value": 121,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "F693",
+   "row_date": "2026-02-19"
+  },
+  {
+   "value": 221,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "R693",
+   "row_date": "2026-02-19"
+  },
+  {
+   "value": 1174,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "C694",
+   "row_date": "2026-02-20"
+  },
+  {
+   "value": 58,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "F694",
+   "row_date": "2026-02-20"
+  },
+  {
+   "value": 1232,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "R694",
+   "row_date": "2026-02-20"
+  },
+  {
+   "value": 0,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "R695",
+   "row_date": "2026-02-21"
+  },
+  {
+   "value": 130,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "F696",
+   "row_date": "2026-02-22"
+  },
+  {
+   "value": 130,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "R696",
+   "row_date": "2026-02-22"
+  },
+  {
+   "value": 72.6,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "C697",
+   "row_date": "2026-02-23"
+  },
+  {
+   "value": 61.6,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "F697",
+   "row_date": "2026-02-23"
+  },
+  {
+   "value": 134.2,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "R697",
+   "row_date": "2026-02-23"
+  },
+  {
+   "value": 22,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "C698",
+   "row_date": "2026-02-24"
+  },
+  {
+   "value": 522.5,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "F698",
+   "row_date": "2026-02-24"
+  },
+  {
+   "value": 544.5,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "R698",
+   "row_date": "2026-02-24"
+  },
+  {
+   "value": 80.3,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "F699",
+   "row_date": "2026-02-25"
+  },
+  {
+   "value": 80.3,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "R699",
+   "row_date": "2026-02-25"
+  },
+  {
+   "value": 72.6,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "F700",
+   "row_date": "2026-02-26"
+  },
+  {
+   "value": 72.6,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "R700",
+   "row_date": "2026-02-26"
+  },
+  {
+   "value": 59.8,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "F701",
+   "row_date": "2026-02-27"
+  },
+  {
+   "value": 59.8,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "R701",
+   "row_date": "2026-02-27"
+  },
+  {
+   "value": 136.4,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "F702",
+   "row_date": "2026-02-28"
+  },
+  {
+   "value": 136.4,
+   "file": "CCR",
+   "tab": "SINOPAY MERCHANT STATEMENT",
+   "addr": "R702",
+   "row_date": "2026-02-28"
+  },
+  {
+   "value": 280.2,
+   "file": "CIH",
+   "tab": "CASH COLLECTION",
+   "addr": "E8",
+   "row_date": "2026-02-01"
+  },
+  {
+   "value": 151.4,
+   "file": "CIH",
+   "tab": "CASH COLLECTION",
+   "addr": "E9",
+   "row_date": "2026-02-02"
+  },
+  {
+   "value": 83.5,
+   "file": "CIH",
+   "tab": "CASH COLLECTION",
+   "addr": "E10",
+   "row_date": "2026-02-03"
+  },
+  {
+   "value": 134.2,
+   "file": "CIH",
+   "tab": "CASH COLLECTION",
+   "addr": "E11",
+   "row_date": "2026-02-04"
+  },
+  {
+   "value": 313,
+   "file": "CIH",
+   "tab": "CASH COLLECTION",
+   "addr": "E12",
+   "row_date": "2026-02-05"
+  },
+  {
+   "value": 100.1,
+   "file": "CIH",
+   "tab": "CASH COLLECTION",
+   "addr": "E13",
+   "row_date": "2026-02-06"
+  },
+  {
+   "value": 598.25,
+   "file": "CIH",
+   "tab": "CASH COLLECTION",
+   "addr": "E14",
+   "row_date": "2026-02-07"
+  },
+  {
+   "value": 221.1,
+   "file": "CIH",
+   "tab": "CASH COLLECTION",
+   "addr": "E15",
+   "row_date": "2026-02-08"
+  },
+  {
+   "value": 16,
+   "file": "CIH",
+   "tab": "CASH COLLECTION",
+   "addr": "E16",
+   "row_date": "2026-02-09"
+  },
+  {
+   "value": 87.6,
+   "file": "CIH",
+   "tab": "CASH COLLECTION",
+   "addr": "E17",
+   "row_date": "2026-02-10"
+  },
+  {
+   "value": 413,
+   "file": "CIH",
+   "tab": "CASH COLLECTION",
+   "addr": "E18",
+   "row_date": "2026-02-11"
+  },
+  {
+   "value": 0,
+   "file": "CIH",
+   "tab": "CASH COLLECTION",
+   "addr": "E19",
+   "row_date": "2026-02-12"
+  },
+  {
+   "value": 65.8,
+   "file": "CIH",
+   "tab": "CASH COLLECTION",
+   "addr": "E20",
+   "row_date": "2026-02-13"
+  },
+  {
+   "value": 375.9,
+   "file": "CIH",
+   "tab": "CASH COLLECTION",
+   "addr": "E21",
+   "row_date": "2026-02-14"
+  },
+  {
+   "value": 614.3,
+   "file": "CIH",
+   "tab": "CASH COLLECTION",
+   "addr": "E22",
+   "row_date": "2026-02-15"
+  },
+  {
+   "value": 289.3,
+   "file": "CIH",
+   "tab": "CASH COLLECTION",
+   "addr": "E23",
+   "row_date": "2026-02-16"
+  },
+  {
+   "value": 487.4,
+   "file": "CIH",
+   "tab": "CASH COLLECTION",
+   "addr": "E24",
+   "row_date": "2026-02-17"
+  },
+  {
+   "value": 190.3,
+   "file": "CIH",
+   "tab": "CASH COLLECTION",
+   "addr": "E25",
+   "row_date": "2026-02-18"
+  },
+  {
+   "value": 710.7,
+   "file": "CIH",
+   "tab": "CASH COLLECTION",
+   "addr": "E26",
+   "row_date": "2026-02-19"
+  },
+  {
+   "value": 38,
+   "file": "CIH",
+   "tab": "CASH COLLECTION",
+   "addr": "E27",
+   "row_date": "2026-02-20"
+  },
+  {
+   "value": 1234.2,
+   "file": "CIH",
+   "tab": "CASH COLLECTION",
+   "addr": "E28",
+   "row_date": "2026-02-21"
+  },
+  {
+   "value": 248.6,
+   "file": "CIH",
+   "tab": "CASH COLLECTION",
+   "addr": "E29",
+   "row_date": "2026-02-22"
+  },
+  {
+   "value": 176.6,
+   "file": "CIH",
+   "tab": "CASH COLLECTION",
+   "addr": "E30",
+   "row_date": "2026-02-23"
+  },
+  {
+   "value": 497.9,
+   "file": "CIH",
+   "tab": "CASH COLLECTION",
+   "addr": "E31",
+   "row_date": "2026-02-24"
+  },
+  {
+   "value": 588.8,
+   "file": "CIH",
+   "tab": "CASH COLLECTION",
+   "addr": "E32",
+   "row_date": "2026-02-25"
+  },
+  {
+   "value": 344.8,
+   "file": "CIH",
+   "tab": "CASH COLLECTION",
+   "addr": "E33",
+   "row_date": "2026-02-26"
+  },
+  {
+   "value": 109.7,
+   "file": "CIH",
+   "tab": "CASH COLLECTION",
+   "addr": "E34",
+   "row_date": "2026-02-27"
+  },
+  {
+   "value": 266.8,
+   "file": "CIH",
+   "tab": "CASH COLLECTION",
+   "addr": "E35",
+   "row_date": "2026-02-28"
+  },
+  {
+   "value": 1478.6,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "D38",
+   "row_date": null
+  },
+  {
+   "value": 8637.45,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "F38",
+   "row_date": null
+  },
+  {
+   "value": 10290.7,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "H38",
+   "row_date": null
+  },
+  {
+   "value": 5895.25,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "J38",
+   "row_date": null
+  },
+  {
+   "value": 12234.2,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "L38",
+   "row_date": null
+  },
+  {
+   "value": 5557.85,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "N38",
+   "row_date": null
+  },
+  {
+   "value": 17703.1,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "P38",
+   "row_date": null
+  },
+  {
+   "value": 2135,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "R38",
+   "row_date": null
+  },
+  {
+   "value": 63932.15,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "T38",
+   "row_date": null
+  },
+  {
+   "value": 116.6,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "D10",
+   "row_date": "2026-02-01"
+  },
+  {
+   "value": 280.2,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "F10",
+   "row_date": "2026-02-01"
+  },
+  {
+   "value": 677.2,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "H10",
+   "row_date": "2026-02-01"
+  },
+  {
+   "value": 106.4,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "J10",
+   "row_date": "2026-02-01"
+  },
+  {
+   "value": 425,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "L10",
+   "row_date": "2026-02-01"
+  },
+  {
+   "value": 120,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "N10",
+   "row_date": "2026-02-01"
+  },
+  {
+   "value": 828.7,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "P10",
+   "row_date": "2026-02-01"
+  },
+  {
+   "value": 0,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "R10",
+   "row_date": "2026-02-01"
+  },
+  {
+   "value": 2554.1,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "T10",
+   "row_date": "2026-02-01"
+  },
+  {
+   "value": 101.2,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "D11",
+   "row_date": "2026-02-02"
+  },
+  {
+   "value": 151.4,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "F11",
+   "row_date": "2026-02-02"
+  },
+  {
+   "value": 129.8,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "H11",
+   "row_date": "2026-02-02"
+  },
+  {
+   "value": 55,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "J11",
+   "row_date": "2026-02-02"
+  },
+  {
+   "value": 650,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "L11",
+   "row_date": "2026-02-02"
+  },
+  {
+   "value": 19.8,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "N11",
+   "row_date": "2026-02-02"
+  },
+  {
+   "value": 436.6,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "P11",
+   "row_date": "2026-02-02"
+  },
+  {
+   "value": 0,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "R11",
+   "row_date": "2026-02-02"
+  },
+  {
+   "value": 1543.8,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "T11",
+   "row_date": "2026-02-02"
+  },
+  {
+   "value": 80.3,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "D12",
+   "row_date": "2026-02-03"
+  },
+  {
+   "value": 83.5,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "F12",
+   "row_date": "2026-02-03"
+  },
+  {
+   "value": 577.5,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "H12",
+   "row_date": "2026-02-03"
+  },
+  {
+   "value": 0,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "J12",
+   "row_date": "2026-02-03"
+  },
+  {
+   "value": 175,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "L12",
+   "row_date": "2026-02-03"
+  },
+  {
+   "value": 0,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "N12",
+   "row_date": "2026-02-03"
+  },
+  {
+   "value": 239.65,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "P12",
+   "row_date": "2026-02-03"
+  },
+  {
+   "value": 0,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "R12",
+   "row_date": "2026-02-03"
+  },
+  {
+   "value": 1155.95,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "T12",
+   "row_date": "2026-02-03"
+  },
+  {
+   "value": 0,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "D13",
+   "row_date": "2026-02-04"
+  },
+  {
+   "value": 134.2,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "F13",
+   "row_date": "2026-02-04"
+  },
+  {
+   "value": 173.25,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "H13",
+   "row_date": "2026-02-04"
+  },
+  {
+   "value": 39.6,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "J13",
+   "row_date": "2026-02-04"
+  },
+  {
+   "value": 150,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "L13",
+   "row_date": "2026-02-04"
+  },
+  {
+   "value": 294.8,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "N13",
+   "row_date": "2026-02-04"
+  },
+  {
+   "value": 439.95,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "P13",
+   "row_date": "2026-02-04"
+  },
+  {
+   "value": 0,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "R13",
+   "row_date": "2026-02-04"
+  },
+  {
+   "value": 1231.8,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "T13",
+   "row_date": "2026-02-04"
+  },
+  {
+   "value": 0,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "D14",
+   "row_date": "2026-02-05"
+  },
+  {
+   "value": 313,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "F14",
+   "row_date": "2026-02-05"
+  },
+  {
+   "value": 328.55,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "H14",
+   "row_date": "2026-02-05"
+  },
+  {
+   "value": 241.35,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "J14",
+   "row_date": "2026-02-05"
+  },
+  {
+   "value": 100,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "L14",
+   "row_date": "2026-02-05"
+  },
+  {
+   "value": 97.25,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "N14",
+   "row_date": "2026-02-05"
+  },
+  {
+   "value": 1509.9,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "P14",
+   "row_date": "2026-02-05"
+  },
+  {
+   "value": 0,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "R14",
+   "row_date": "2026-02-05"
+  },
+  {
+   "value": 2590.05,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "T14",
+   "row_date": "2026-02-05"
+  },
+  {
+   "value": 112.2,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "D15",
+   "row_date": "2026-02-06"
+  },
+  {
+   "value": 100.1,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "F15",
+   "row_date": "2026-02-06"
+  },
+  {
+   "value": 415,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "H15",
+   "row_date": "2026-02-06"
+  },
+  {
+   "value": 118.8,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "J15",
+   "row_date": "2026-02-06"
+  },
+  {
+   "value": 325,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "L15",
+   "row_date": "2026-02-06"
+  },
+  {
+   "value": 277.2,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "N15",
+   "row_date": "2026-02-06"
+  },
+  {
+   "value": 802.9,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "P15",
+   "row_date": "2026-02-06"
+  },
+  {
+   "value": 0,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "R15",
+   "row_date": "2026-02-06"
+  },
+  {
+   "value": 2151.2,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "T15",
+   "row_date": "2026-02-06"
+  },
+  {
+   "value": 0,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "D16",
+   "row_date": "2026-02-07"
+  },
+  {
+   "value": 598.25,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "F16",
+   "row_date": "2026-02-07"
+  },
+  {
+   "value": 94.6,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "H16",
+   "row_date": "2026-02-07"
+  },
+  {
+   "value": 357.7,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "J16",
+   "row_date": "2026-02-07"
+  },
+  {
+   "value": 50,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "L16",
+   "row_date": "2026-02-07"
+  },
+  {
+   "value": 193.5,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "N16",
+   "row_date": "2026-02-07"
+  },
+  {
+   "value": 621.1,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "P16",
+   "row_date": "2026-02-07"
+  },
+  {
+   "value": 200,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "R16",
+   "row_date": "2026-02-07"
+  },
+  {
+   "value": 2115.15,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "T16",
+   "row_date": "2026-02-07"
+  },
+  {
+   "value": 112.1,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "D17",
+   "row_date": "2026-02-08"
+  },
+  {
+   "value": 221.1,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "F17",
+   "row_date": "2026-02-08"
+  },
+  {
+   "value": 455.8,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "H17",
+   "row_date": "2026-02-08"
+  },
+  {
+   "value": 100,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "J17",
+   "row_date": "2026-02-08"
+  },
+  {
+   "value": 285,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "L17",
+   "row_date": "2026-02-08"
+  },
+  {
+   "value": 112.2,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "N17",
+   "row_date": "2026-02-08"
+  },
+  {
+   "value": 825.8,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "P17",
+   "row_date": "2026-02-08"
+  },
+  {
+   "value": 250,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "R17",
+   "row_date": "2026-02-08"
+  },
+  {
+   "value": 2362,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "T17",
+   "row_date": "2026-02-08"
+  },
+  {
+   "value": 120,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "D18",
+   "row_date": "2026-02-09"
+  },
+  {
+   "value": 16,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "F18",
+   "row_date": "2026-02-09"
+  },
+  {
+   "value": 1016.9,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "H18",
+   "row_date": "2026-02-09"
+  },
+  {
+   "value": 660.1,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "J18",
+   "row_date": "2026-02-09"
+  },
+  {
+   "value": 150,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "L18",
+   "row_date": "2026-02-09"
+  },
+  {
+   "value": 158.5,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "N18",
+   "row_date": "2026-02-09"
+  },
+  {
+   "value": 1107.6,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "P18",
+   "row_date": "2026-02-09"
+  },
+  {
+   "value": 0,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "R18",
+   "row_date": "2026-02-09"
+  },
+  {
+   "value": 3229.1,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "T18",
+   "row_date": "2026-02-09"
+  },
+  {
+   "value": 0,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "D19",
+   "row_date": "2026-02-10"
+  },
+  {
+   "value": 87.6,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "F19",
+   "row_date": "2026-02-10"
+  },
+  {
+   "value": 701.8,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "H19",
+   "row_date": "2026-02-10"
+  },
+  {
+   "value": 435,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "J19",
+   "row_date": "2026-02-10"
+  },
+  {
+   "value": 1093.4,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "L19",
+   "row_date": "2026-02-10"
+  },
+  {
+   "value": 103.4,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "N19",
+   "row_date": "2026-02-10"
+  },
+  {
+   "value": 456.7,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "P19",
+   "row_date": "2026-02-10"
+  },
+  {
+   "value": 0,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "R19",
+   "row_date": "2026-02-10"
+  },
+  {
+   "value": 2877.9,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "T19",
+   "row_date": "2026-02-10"
+  },
+  {
+   "value": 0,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "D20",
+   "row_date": "2026-02-11"
+  },
+  {
+   "value": 413,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "F20",
+   "row_date": "2026-02-11"
+  },
+  {
+   "value": 349.5,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "H20",
+   "row_date": "2026-02-11"
+  },
+  {
+   "value": 446.5,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "J20",
+   "row_date": "2026-02-11"
+  },
+  {
+   "value": 300,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "L20",
+   "row_date": "2026-02-11"
+  },
+  {
+   "value": 72.6,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "N20",
+   "row_date": "2026-02-11"
+  },
+  {
+   "value": 552.2,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "P20",
+   "row_date": "2026-02-11"
+  },
+  {
+   "value": 50,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "R20",
+   "row_date": "2026-02-11"
+  },
+  {
+   "value": 2183.8,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "T20",
+   "row_date": "2026-02-11"
+  },
+  {
+   "value": 0,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "D21",
+   "row_date": "2026-02-12"
+  },
+  {
+   "value": 0,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "F21",
+   "row_date": "2026-02-12"
+  },
+  {
+   "value": 417.4,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "H21",
+   "row_date": "2026-02-12"
+  },
+  {
+   "value": 264,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "J21",
+   "row_date": "2026-02-12"
+  },
+  {
+   "value": 300,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "L21",
+   "row_date": "2026-02-12"
+  },
+  {
+   "value": 543.9,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "N21",
+   "row_date": "2026-02-12"
+  },
+  {
+   "value": 728.2,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "P21",
+   "row_date": "2026-02-12"
+  },
+  {
+   "value": 50,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "R21",
+   "row_date": "2026-02-12"
+  },
+  {
+   "value": 2303.5,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "T21",
+   "row_date": "2026-02-12"
+  },
+  {
+   "value": 0,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "D22",
+   "row_date": "2026-02-13"
+  },
+  {
+   "value": 65.8,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "F22",
+   "row_date": "2026-02-13"
+  },
+  {
+   "value": 173.6,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "H22",
+   "row_date": "2026-02-13"
+  },
+  {
+   "value": 72.6,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "J22",
+   "row_date": "2026-02-13"
+  },
+  {
+   "value": 650,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "L22",
+   "row_date": "2026-02-13"
+  },
+  {
+   "value": 309.6,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "N22",
+   "row_date": "2026-02-13"
+  },
+  {
+   "value": 1385,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "P22",
+   "row_date": "2026-02-13"
+  },
+  {
+   "value": 138,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "R22",
+   "row_date": "2026-02-13"
+  },
+  {
+   "value": 2794.6,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "T22",
+   "row_date": "2026-02-13"
+  },
+  {
+   "value": 196.2,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "D23",
+   "row_date": "2026-02-14"
+  },
+  {
+   "value": 375.9,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "F23",
+   "row_date": "2026-02-14"
+  },
+  {
+   "value": 94.6,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "H23",
+   "row_date": "2026-02-14"
+  },
+  {
+   "value": 777.8,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "J23",
+   "row_date": "2026-02-14"
+  },
+  {
+   "value": 325,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "L23",
+   "row_date": "2026-02-14"
+  },
+  {
+   "value": 116.2,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "N23",
+   "row_date": "2026-02-14"
+  },
+  {
+   "value": 1076.5,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "P23",
+   "row_date": "2026-02-14"
+  },
+  {
+   "value": 399,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "R23",
+   "row_date": "2026-02-14"
+  },
+  {
+   "value": 3361.2,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "T23",
+   "row_date": "2026-02-14"
+  },
+  {
+   "value": 72.6,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "D24",
+   "row_date": "2026-02-15"
+  },
+  {
+   "value": 614.3,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "F24",
+   "row_date": "2026-02-15"
+  },
+  {
+   "value": 669.7,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "H24",
+   "row_date": "2026-02-15"
+  },
+  {
+   "value": 145.2,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "J24",
+   "row_date": "2026-02-15"
+  },
+  {
+   "value": 550,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "L24",
+   "row_date": "2026-02-15"
+  },
+  {
+   "value": 265.8,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "N24",
+   "row_date": "2026-02-15"
+  },
+  {
+   "value": 378.4,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "P24",
+   "row_date": "2026-02-15"
+  },
+  {
+   "value": 48,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "R24",
+   "row_date": "2026-02-15"
+  },
+  {
+   "value": 2744.0,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "T24",
+   "row_date": "2026-02-15"
+  },
+  {
+   "value": 0,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "D25",
+   "row_date": "2026-02-16"
+  },
+  {
+   "value": 289.3,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "F25",
+   "row_date": "2026-02-16"
+  },
+  {
+   "value": 338.8,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "H25",
+   "row_date": "2026-02-16"
+  },
+  {
+   "value": 437.1,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "J25",
+   "row_date": "2026-02-16"
+  },
+  {
+   "value": 100,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "L25",
+   "row_date": "2026-02-16"
+  },
+  {
+   "value": 91.8,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "N25",
+   "row_date": "2026-02-16"
+  },
+  {
+   "value": 371.4,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "P25",
+   "row_date": "2026-02-16"
+  },
+  {
+   "value": 0,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "R25",
+   "row_date": "2026-02-16"
+  },
+  {
+   "value": 1628.4,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "T25",
+   "row_date": "2026-02-16"
+  },
+  {
+   "value": 50.6,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "D26",
+   "row_date": "2026-02-17"
+  },
+  {
+   "value": 487.4,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "F26",
+   "row_date": "2026-02-17"
+  },
+  {
+   "value": 34.1,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "H26",
+   "row_date": "2026-02-17"
+  },
+  {
+   "value": 526.2,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "J26",
+   "row_date": "2026-02-17"
+  },
+  {
+   "value": 1025,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "L26",
+   "row_date": "2026-02-17"
+  },
+  {
+   "value": 128.7,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "N26",
+   "row_date": "2026-02-17"
+  },
+  {
+   "value": 771.3,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "P26",
+   "row_date": "2026-02-17"
+  },
+  {
+   "value": 300,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "R26",
+   "row_date": "2026-02-17"
+  },
+  {
+   "value": 3323.3,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "T26",
+   "row_date": "2026-02-17"
+  },
+  {
+   "value": 30.8,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "D27",
+   "row_date": "2026-02-18"
+  },
+  {
+   "value": 190.3,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "F27",
+   "row_date": "2026-02-18"
+  },
+  {
+   "value": 884,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "H27",
+   "row_date": "2026-02-18"
+  },
+  {
+   "value": 222.1,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "J27",
+   "row_date": "2026-02-18"
+  },
+  {
+   "value": 525,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "L27",
+   "row_date": "2026-02-18"
+  },
+  {
+   "value": 141.8,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "N27",
+   "row_date": "2026-02-18"
+  },
+  {
+   "value": 729.5,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "P27",
+   "row_date": "2026-02-18"
+  },
+  {
+   "value": 100,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "R27",
+   "row_date": "2026-02-18"
+  },
+  {
+   "value": 2823.5,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "T27",
+   "row_date": "2026-02-18"
+  },
+  {
+   "value": 0,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "D28",
+   "row_date": "2026-02-19"
+  },
+  {
+   "value": 710.7,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "F28",
+   "row_date": "2026-02-19"
+  },
+  {
+   "value": 276.1,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "H28",
+   "row_date": "2026-02-19"
+  },
+  {
+   "value": 61.6,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "J28",
+   "row_date": "2026-02-19"
+  },
+  {
+   "value": 650,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "L28",
+   "row_date": "2026-02-19"
+  },
+  {
+   "value": 1295,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "N28",
+   "row_date": "2026-02-19"
+  },
+  {
+   "value": 462.5,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "P28",
+   "row_date": "2026-02-19"
+  },
+  {
+   "value": 0,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "R28",
+   "row_date": "2026-02-19"
+  },
+  {
+   "value": 3455.9,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "T28",
+   "row_date": "2026-02-19"
+  },
+  {
+   "value": 0,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "D29",
+   "row_date": "2026-02-20"
+  },
+  {
+   "value": 38,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "F29",
+   "row_date": "2026-02-20"
+  },
+  {
+   "value": 339.6,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "H29",
+   "row_date": "2026-02-20"
+  },
+  {
+   "value": 114.4,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "J29",
+   "row_date": "2026-02-20"
+  },
+  {
+   "value": 725,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "L29",
+   "row_date": "2026-02-20"
+  },
+  {
+   "value": 58,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "N29",
+   "row_date": "2026-02-20"
+  },
+  {
+   "value": 707.6,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "P29",
+   "row_date": "2026-02-20"
+  },
+  {
+   "value": 0,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "R29",
+   "row_date": "2026-02-20"
+  },
+  {
+   "value": 1982.6,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "T29",
+   "row_date": "2026-02-20"
+  },
+  {
+   "value": 0,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "D30",
+   "row_date": "2026-02-21"
+  },
+  {
+   "value": 1234.2,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "F30",
+   "row_date": "2026-02-21"
+  },
+  {
+   "value": 387.1,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "H30",
+   "row_date": "2026-02-21"
+  },
+  {
+   "value": 41.8,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "J30",
+   "row_date": "2026-02-21"
+  },
+  {
+   "value": 950,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "L30",
+   "row_date": "2026-02-21"
+  },
+  {
+   "value": 0,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "N30",
+   "row_date": "2026-02-21"
+  },
+  {
+   "value": 339.9,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "P30",
+   "row_date": "2026-02-21"
+  },
+  {
+   "value": 0,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "R30",
+   "row_date": "2026-02-21"
+  },
+  {
+   "value": 2953.0,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "T30",
+   "row_date": "2026-02-21"
+  },
+  {
+   "value": 0,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "D31",
+   "row_date": "2026-02-22"
+  },
+  {
+   "value": 248.6,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "F31",
+   "row_date": "2026-02-22"
+  },
+  {
+   "value": 245.4,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "H31",
+   "row_date": "2026-02-22"
+  },
+  {
+   "value": 129.4,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "J31",
+   "row_date": "2026-02-22"
+  },
+  {
+   "value": 450,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "L31",
+   "row_date": "2026-02-22"
+  },
+  {
+   "value": 202.6,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "N31",
+   "row_date": "2026-02-22"
+  },
+  {
+   "value": 1069.2,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "P31",
+   "row_date": "2026-02-22"
+  },
+  {
+   "value": 0,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "R31",
+   "row_date": "2026-02-22"
+  },
+  {
+   "value": 2345.2,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "T31",
+   "row_date": "2026-02-22"
+  },
+  {
+   "value": 0,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "D32",
+   "row_date": "2026-02-23"
+  },
+  {
+   "value": 176.6,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "F32",
+   "row_date": "2026-02-23"
+  },
+  {
+   "value": 244.7,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "H32",
+   "row_date": "2026-02-23"
+  },
+  {
+   "value": 63.8,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "J32",
+   "row_date": "2026-02-23"
+  },
+  {
+   "value": 150,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "L32",
+   "row_date": "2026-02-23"
+  },
+  {
+   "value": 83.6,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "N32",
+   "row_date": "2026-02-23"
+  },
+  {
+   "value": 157,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "P32",
+   "row_date": "2026-02-23"
+  },
+  {
+   "value": 50,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "R32",
+   "row_date": "2026-02-23"
+  },
+  {
+   "value": 925.7,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "T32",
+   "row_date": "2026-02-23"
+  },
+  {
+   "value": 0,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "D33",
+   "row_date": "2026-02-24"
+  },
+  {
+   "value": 497.9,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "F33",
+   "row_date": "2026-02-24"
+  },
+  {
+   "value": 251,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "H33",
+   "row_date": "2026-02-24"
+  },
+  {
+   "value": 167.2,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "J33",
+   "row_date": "2026-02-24"
+  },
+  {
+   "value": 1430.8,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "L33",
+   "row_date": "2026-02-24"
+  },
+  {
+   "value": 522.5,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "N33",
+   "row_date": "2026-02-24"
+  },
+  {
+   "value": 205.7,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "P33",
+   "row_date": "2026-02-24"
+  },
+  {
+   "value": 50,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "R33",
+   "row_date": "2026-02-24"
+  },
+  {
+   "value": 3125.1,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "T33",
+   "row_date": "2026-02-24"
+  },
+  {
+   "value": 0,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "D34",
+   "row_date": "2026-02-25"
+  },
+  {
+   "value": 588.8,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "F34",
+   "row_date": "2026-02-25"
+  },
+  {
+   "value": 129.8,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "H34",
+   "row_date": "2026-02-25"
+  },
+  {
+   "value": 53.4,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "J34",
+   "row_date": "2026-02-25"
+  },
+  {
+   "value": 50,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "L34",
+   "row_date": "2026-02-25"
+  },
+  {
+   "value": 80.3,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "N34",
+   "row_date": "2026-02-25"
+  },
+  {
+   "value": 378.9,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "P34",
+   "row_date": "2026-02-25"
+  },
+  {
+   "value": 50,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "R34",
+   "row_date": "2026-02-25"
+  },
+  {
+   "value": 1331.2,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "T34",
+   "row_date": "2026-02-25"
+  },
+  {
+   "value": 273.8,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "D35",
+   "row_date": "2026-02-26"
+  },
+  {
+   "value": 344.8,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "F35",
+   "row_date": "2026-02-26"
+  },
+  {
+   "value": 100.1,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "H35",
+   "row_date": "2026-02-26"
+  },
+  {
+   "value": 123.2,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "J35",
+   "row_date": "2026-02-26"
+  },
+  {
+   "value": 175,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "L35",
+   "row_date": "2026-02-26"
+  },
+  {
+   "value": 72.6,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "N35",
+   "row_date": "2026-02-26"
+  },
+  {
+   "value": 806.3,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "P35",
+   "row_date": "2026-02-26"
+  },
+  {
+   "value": 300,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "R35",
+   "row_date": "2026-02-26"
+  },
+  {
+   "value": 2195.8,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "T35",
+   "row_date": "2026-02-26"
+  },
+  {
+   "value": 150.6,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "D36",
+   "row_date": "2026-02-27"
+  },
+  {
+   "value": 109.7,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "F36",
+   "row_date": "2026-02-27"
+  },
+  {
+   "value": 355.8,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "H36",
+   "row_date": "2026-02-27"
+  },
+  {
+   "value": 22,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "J36",
+   "row_date": "2026-02-27"
+  },
+  {
+   "value": 0,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "L36",
+   "row_date": "2026-02-27"
+  },
+  {
+   "value": 59.8,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "N36",
+   "row_date": "2026-02-27"
+  },
+  {
+   "value": 92.4,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "P36",
+   "row_date": "2026-02-27"
+  },
+  {
+   "value": 50,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "R36",
+   "row_date": "2026-02-27"
+  },
+  {
+   "value": 840.3,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "T36",
+   "row_date": "2026-02-27"
+  },
+  {
+   "value": 61.6,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "D37",
+   "row_date": "2026-02-28"
+  },
+  {
+   "value": 266.8,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "F37",
+   "row_date": "2026-02-28"
+  },
+  {
+   "value": 429,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "H37",
+   "row_date": "2026-02-28"
+  },
+  {
+   "value": 113,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "J37",
+   "row_date": "2026-02-28"
+  },
+  {
+   "value": 475,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "L37",
+   "row_date": "2026-02-28"
+  },
+  {
+   "value": 136.4,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "N37",
+   "row_date": "2026-02-28"
+  },
+  {
+   "value": 222.2,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "P37",
+   "row_date": "2026-02-28"
+  },
+  {
+   "value": 100,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "R37",
+   "row_date": "2026-02-28"
+  },
+  {
+   "value": 1804.0,
+   "file": "SPA",
+   "tab": "Sheet1",
+   "addr": "T37",
+   "row_date": "2026-02-28"
+  },
+  {
+   "value": 5895.25,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AA37",
+   "row_date": null
+  },
+  {
+   "value": 5895.25,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AA38",
+   "row_date": null
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AB37",
+   "row_date": null
+  },
+  {
+   "value": 0.0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AB38",
+   "row_date": null
+  },
+  {
+   "value": 12234.2,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AC37",
+   "row_date": null
+  },
+  {
+   "value": 12234.2,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AC38",
+   "row_date": null
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AD37",
+   "row_date": null
+  },
+  {
+   "value": 0.0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AD38",
+   "row_date": null
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AE37",
+   "row_date": null
+  },
+  {
+   "value": 0.0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AE38",
+   "row_date": null
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AF37",
+   "row_date": null
+  },
+  {
+   "value": 0.0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AF38",
+   "row_date": null
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AG37",
+   "row_date": null
+  },
+  {
+   "value": 0.0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AG38",
+   "row_date": null
+  },
+  {
+   "value": 5557.85,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AH37",
+   "row_date": null
+  },
+  {
+   "value": 5557.85,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AH38",
+   "row_date": null
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AI37",
+   "row_date": null
+  },
+  {
+   "value": 0.0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AI38",
+   "row_date": null
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AJ37",
+   "row_date": null
+  },
+  {
+   "value": 0.0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AJ38",
+   "row_date": null
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AK37",
+   "row_date": null
+  },
+  {
+   "value": 0.0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AK38",
+   "row_date": null
+  },
+  {
+   "value": 17703.1,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AL37",
+   "row_date": null
+  },
+  {
+   "value": 17703.1,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AL38",
+   "row_date": null
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AM37",
+   "row_date": null
+  },
+  {
+   "value": 0.0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AM38",
+   "row_date": null
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AN37",
+   "row_date": null
+  },
+  {
+   "value": 0.0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AN38",
+   "row_date": null
+  },
+  {
+   "value": 0.0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "P37",
+   "row_date": null
+  },
+  {
+   "value": 0.0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "P38",
+   "row_date": null
+  },
+  {
+   "value": 0.0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Q37",
+   "row_date": null
+  },
+  {
+   "value": 0.0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Q38",
+   "row_date": null
+  },
+  {
+   "value": 1478.6,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "R37",
+   "row_date": null
+  },
+  {
+   "value": 1478.6,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "R38",
+   "row_date": null
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "S37",
+   "row_date": null
+  },
+  {
+   "value": 0.0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "S38",
+   "row_date": null
+  },
+  {
+   "value": 8637.45,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "T37",
+   "row_date": null
+  },
+  {
+   "value": 8637.45,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "T38",
+   "row_date": null
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "U37",
+   "row_date": null
+  },
+  {
+   "value": 0.0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "U38",
+   "row_date": null
+  },
+  {
+   "value": 2135,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "V37",
+   "row_date": null
+  },
+  {
+   "value": 2135.0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "V38",
+   "row_date": null
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "W37",
+   "row_date": null
+  },
+  {
+   "value": 0.0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "W38",
+   "row_date": null
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "X37",
+   "row_date": null
+  },
+  {
+   "value": 0.0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "X38",
+   "row_date": null
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Y37",
+   "row_date": null
+  },
+  {
+   "value": 0.0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Y38",
+   "row_date": null
+  },
+  {
+   "value": 10290.7,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Z37",
+   "row_date": null
+  },
+  {
+   "value": 10290.7,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Z38",
+   "row_date": null
+  },
+  {
+   "value": 106.4,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AA9",
+   "row_date": "2026-02-01"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AB9",
+   "row_date": "2026-02-01"
+  },
+  {
+   "value": 425,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AC9",
+   "row_date": "2026-02-01"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AD9",
+   "row_date": "2026-02-01"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AE9",
+   "row_date": "2026-02-01"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AF9",
+   "row_date": "2026-02-01"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AG9",
+   "row_date": "2026-02-01"
+  },
+  {
+   "value": 120,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AH9",
+   "row_date": "2026-02-01"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AI9",
+   "row_date": "2026-02-01"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AJ9",
+   "row_date": "2026-02-01"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AK9",
+   "row_date": "2026-02-01"
+  },
+  {
+   "value": 828.7,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AL9",
+   "row_date": "2026-02-01"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AM9",
+   "row_date": "2026-02-01"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AN9",
+   "row_date": "2026-02-01"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "P9",
+   "row_date": "2026-02-01"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Q9",
+   "row_date": "2026-02-01"
+  },
+  {
+   "value": 116.6,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "R9",
+   "row_date": "2026-02-01"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "S9",
+   "row_date": "2026-02-01"
+  },
+  {
+   "value": 280.2,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "T9",
+   "row_date": "2026-02-01"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "U9",
+   "row_date": "2026-02-01"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "V9",
+   "row_date": "2026-02-01"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "W9",
+   "row_date": "2026-02-01"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "X9",
+   "row_date": "2026-02-01"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Y9",
+   "row_date": "2026-02-01"
+  },
+  {
+   "value": 677.2,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Z9",
+   "row_date": "2026-02-01"
+  },
+  {
+   "value": 55,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AA10",
+   "row_date": "2026-02-02"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AB10",
+   "row_date": "2026-02-02"
+  },
+  {
+   "value": 650,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AC10",
+   "row_date": "2026-02-02"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AD10",
+   "row_date": "2026-02-02"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AE10",
+   "row_date": "2026-02-02"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AF10",
+   "row_date": "2026-02-02"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AG10",
+   "row_date": "2026-02-02"
+  },
+  {
+   "value": 19.8,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AH10",
+   "row_date": "2026-02-02"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AI10",
+   "row_date": "2026-02-02"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AJ10",
+   "row_date": "2026-02-02"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AK10",
+   "row_date": "2026-02-02"
+  },
+  {
+   "value": 436.6,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AL10",
+   "row_date": "2026-02-02"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AM10",
+   "row_date": "2026-02-02"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AN10",
+   "row_date": "2026-02-02"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "P10",
+   "row_date": "2026-02-02"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Q10",
+   "row_date": "2026-02-02"
+  },
+  {
+   "value": 101.2,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "R10",
+   "row_date": "2026-02-02"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "S10",
+   "row_date": "2026-02-02"
+  },
+  {
+   "value": 151.4,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "T10",
+   "row_date": "2026-02-02"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "U10",
+   "row_date": "2026-02-02"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "V10",
+   "row_date": "2026-02-02"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "W10",
+   "row_date": "2026-02-02"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "X10",
+   "row_date": "2026-02-02"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Y10",
+   "row_date": "2026-02-02"
+  },
+  {
+   "value": 129.8,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Z10",
+   "row_date": "2026-02-02"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AA11",
+   "row_date": "2026-02-03"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AB11",
+   "row_date": "2026-02-03"
+  },
+  {
+   "value": 175,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AC11",
+   "row_date": "2026-02-03"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AD11",
+   "row_date": "2026-02-03"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AE11",
+   "row_date": "2026-02-03"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AF11",
+   "row_date": "2026-02-03"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AG11",
+   "row_date": "2026-02-03"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AH11",
+   "row_date": "2026-02-03"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AI11",
+   "row_date": "2026-02-03"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AJ11",
+   "row_date": "2026-02-03"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AK11",
+   "row_date": "2026-02-03"
+  },
+  {
+   "value": 239.65,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AL11",
+   "row_date": "2026-02-03"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AM11",
+   "row_date": "2026-02-03"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AN11",
+   "row_date": "2026-02-03"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "P11",
+   "row_date": "2026-02-03"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Q11",
+   "row_date": "2026-02-03"
+  },
+  {
+   "value": 80.3,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "R11",
+   "row_date": "2026-02-03"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "S11",
+   "row_date": "2026-02-03"
+  },
+  {
+   "value": 83.5,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "T11",
+   "row_date": "2026-02-03"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "U11",
+   "row_date": "2026-02-03"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "V11",
+   "row_date": "2026-02-03"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "W11",
+   "row_date": "2026-02-03"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "X11",
+   "row_date": "2026-02-03"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Y11",
+   "row_date": "2026-02-03"
+  },
+  {
+   "value": 577.5,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Z11",
+   "row_date": "2026-02-03"
+  },
+  {
+   "value": 39.6,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AA12",
+   "row_date": "2026-02-04"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AB12",
+   "row_date": "2026-02-04"
+  },
+  {
+   "value": 150,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AC12",
+   "row_date": "2026-02-04"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AD12",
+   "row_date": "2026-02-04"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AE12",
+   "row_date": "2026-02-04"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AF12",
+   "row_date": "2026-02-04"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AG12",
+   "row_date": "2026-02-04"
+  },
+  {
+   "value": 294.8,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AH12",
+   "row_date": "2026-02-04"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AI12",
+   "row_date": "2026-02-04"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AJ12",
+   "row_date": "2026-02-04"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AK12",
+   "row_date": "2026-02-04"
+  },
+  {
+   "value": 439.95,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AL12",
+   "row_date": "2026-02-04"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AM12",
+   "row_date": "2026-02-04"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AN12",
+   "row_date": "2026-02-04"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "P12",
+   "row_date": "2026-02-04"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Q12",
+   "row_date": "2026-02-04"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "R12",
+   "row_date": "2026-02-04"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "S12",
+   "row_date": "2026-02-04"
+  },
+  {
+   "value": 134.2,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "T12",
+   "row_date": "2026-02-04"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "U12",
+   "row_date": "2026-02-04"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "V12",
+   "row_date": "2026-02-04"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "W12",
+   "row_date": "2026-02-04"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "X12",
+   "row_date": "2026-02-04"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Y12",
+   "row_date": "2026-02-04"
+  },
+  {
+   "value": 173.25,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Z12",
+   "row_date": "2026-02-04"
+  },
+  {
+   "value": 241.35,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AA13",
+   "row_date": "2026-02-05"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AB13",
+   "row_date": "2026-02-05"
+  },
+  {
+   "value": 100,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AC13",
+   "row_date": "2026-02-05"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AD13",
+   "row_date": "2026-02-05"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AE13",
+   "row_date": "2026-02-05"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AF13",
+   "row_date": "2026-02-05"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AG13",
+   "row_date": "2026-02-05"
+  },
+  {
+   "value": 97.25,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AH13",
+   "row_date": "2026-02-05"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AI13",
+   "row_date": "2026-02-05"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AJ13",
+   "row_date": "2026-02-05"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AK13",
+   "row_date": "2026-02-05"
+  },
+  {
+   "value": 1509.9,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AL13",
+   "row_date": "2026-02-05"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AM13",
+   "row_date": "2026-02-05"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AN13",
+   "row_date": "2026-02-05"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "P13",
+   "row_date": "2026-02-05"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Q13",
+   "row_date": "2026-02-05"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "R13",
+   "row_date": "2026-02-05"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "S13",
+   "row_date": "2026-02-05"
+  },
+  {
+   "value": 313,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "T13",
+   "row_date": "2026-02-05"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "U13",
+   "row_date": "2026-02-05"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "V13",
+   "row_date": "2026-02-05"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "W13",
+   "row_date": "2026-02-05"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "X13",
+   "row_date": "2026-02-05"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Y13",
+   "row_date": "2026-02-05"
+  },
+  {
+   "value": 328.55,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Z13",
+   "row_date": "2026-02-05"
+  },
+  {
+   "value": 118.8,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AA14",
+   "row_date": "2026-02-06"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AB14",
+   "row_date": "2026-02-06"
+  },
+  {
+   "value": 325,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AC14",
+   "row_date": "2026-02-06"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AD14",
+   "row_date": "2026-02-06"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AE14",
+   "row_date": "2026-02-06"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AF14",
+   "row_date": "2026-02-06"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AG14",
+   "row_date": "2026-02-06"
+  },
+  {
+   "value": 277.2,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AH14",
+   "row_date": "2026-02-06"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AI14",
+   "row_date": "2026-02-06"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AJ14",
+   "row_date": "2026-02-06"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AK14",
+   "row_date": "2026-02-06"
+  },
+  {
+   "value": 802.9,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AL14",
+   "row_date": "2026-02-06"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AM14",
+   "row_date": "2026-02-06"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AN14",
+   "row_date": "2026-02-06"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "P14",
+   "row_date": "2026-02-06"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Q14",
+   "row_date": "2026-02-06"
+  },
+  {
+   "value": 112.2,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "R14",
+   "row_date": "2026-02-06"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "S14",
+   "row_date": "2026-02-06"
+  },
+  {
+   "value": 100.1,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "T14",
+   "row_date": "2026-02-06"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "U14",
+   "row_date": "2026-02-06"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "V14",
+   "row_date": "2026-02-06"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "W14",
+   "row_date": "2026-02-06"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "X14",
+   "row_date": "2026-02-06"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Y14",
+   "row_date": "2026-02-06"
+  },
+  {
+   "value": 415,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Z14",
+   "row_date": "2026-02-06"
+  },
+  {
+   "value": 357.7,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AA15",
+   "row_date": "2026-02-07"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AB15",
+   "row_date": "2026-02-07"
+  },
+  {
+   "value": 50,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AC15",
+   "row_date": "2026-02-07"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AD15",
+   "row_date": "2026-02-07"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AE15",
+   "row_date": "2026-02-07"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AF15",
+   "row_date": "2026-02-07"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AG15",
+   "row_date": "2026-02-07"
+  },
+  {
+   "value": 193.5,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AH15",
+   "row_date": "2026-02-07"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AI15",
+   "row_date": "2026-02-07"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AJ15",
+   "row_date": "2026-02-07"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AK15",
+   "row_date": "2026-02-07"
+  },
+  {
+   "value": 621.1,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AL15",
+   "row_date": "2026-02-07"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AM15",
+   "row_date": "2026-02-07"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AN15",
+   "row_date": "2026-02-07"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "P15",
+   "row_date": "2026-02-07"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Q15",
+   "row_date": "2026-02-07"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "R15",
+   "row_date": "2026-02-07"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "S15",
+   "row_date": "2026-02-07"
+  },
+  {
+   "value": 598.25,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "T15",
+   "row_date": "2026-02-07"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "U15",
+   "row_date": "2026-02-07"
+  },
+  {
+   "value": 200,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "V15",
+   "row_date": "2026-02-07"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "W15",
+   "row_date": "2026-02-07"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "X15",
+   "row_date": "2026-02-07"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Y15",
+   "row_date": "2026-02-07"
+  },
+  {
+   "value": 94.6,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Z15",
+   "row_date": "2026-02-07"
+  },
+  {
+   "value": 100,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AA16",
+   "row_date": "2026-02-08"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AB16",
+   "row_date": "2026-02-08"
+  },
+  {
+   "value": 285,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AC16",
+   "row_date": "2026-02-08"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AD16",
+   "row_date": "2026-02-08"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AE16",
+   "row_date": "2026-02-08"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AF16",
+   "row_date": "2026-02-08"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AG16",
+   "row_date": "2026-02-08"
+  },
+  {
+   "value": 112.2,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AH16",
+   "row_date": "2026-02-08"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AI16",
+   "row_date": "2026-02-08"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AJ16",
+   "row_date": "2026-02-08"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AK16",
+   "row_date": "2026-02-08"
+  },
+  {
+   "value": 825.8,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AL16",
+   "row_date": "2026-02-08"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AM16",
+   "row_date": "2026-02-08"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AN16",
+   "row_date": "2026-02-08"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "P16",
+   "row_date": "2026-02-08"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Q16",
+   "row_date": "2026-02-08"
+  },
+  {
+   "value": 112.1,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "R16",
+   "row_date": "2026-02-08"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "S16",
+   "row_date": "2026-02-08"
+  },
+  {
+   "value": 221.1,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "T16",
+   "row_date": "2026-02-08"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "U16",
+   "row_date": "2026-02-08"
+  },
+  {
+   "value": 250,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "V16",
+   "row_date": "2026-02-08"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "W16",
+   "row_date": "2026-02-08"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "X16",
+   "row_date": "2026-02-08"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Y16",
+   "row_date": "2026-02-08"
+  },
+  {
+   "value": 455.8,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Z16",
+   "row_date": "2026-02-08"
+  },
+  {
+   "value": 660.1,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AA17",
+   "row_date": "2026-02-09"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AB17",
+   "row_date": "2026-02-09"
+  },
+  {
+   "value": 150,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AC17",
+   "row_date": "2026-02-09"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AD17",
+   "row_date": "2026-02-09"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AE17",
+   "row_date": "2026-02-09"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AF17",
+   "row_date": "2026-02-09"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AG17",
+   "row_date": "2026-02-09"
+  },
+  {
+   "value": 158.5,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AH17",
+   "row_date": "2026-02-09"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AI17",
+   "row_date": "2026-02-09"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AJ17",
+   "row_date": "2026-02-09"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AK17",
+   "row_date": "2026-02-09"
+  },
+  {
+   "value": 1107.6,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AL17",
+   "row_date": "2026-02-09"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AM17",
+   "row_date": "2026-02-09"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AN17",
+   "row_date": "2026-02-09"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "P17",
+   "row_date": "2026-02-09"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Q17",
+   "row_date": "2026-02-09"
+  },
+  {
+   "value": 120,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "R17",
+   "row_date": "2026-02-09"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "S17",
+   "row_date": "2026-02-09"
+  },
+  {
+   "value": 16,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "T17",
+   "row_date": "2026-02-09"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "U17",
+   "row_date": "2026-02-09"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "V17",
+   "row_date": "2026-02-09"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "W17",
+   "row_date": "2026-02-09"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "X17",
+   "row_date": "2026-02-09"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Y17",
+   "row_date": "2026-02-09"
+  },
+  {
+   "value": 1016.9,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Z17",
+   "row_date": "2026-02-09"
+  },
+  {
+   "value": 435,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AA18",
+   "row_date": "2026-02-10"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AB18",
+   "row_date": "2026-02-10"
+  },
+  {
+   "value": 1093.4,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AC18",
+   "row_date": "2026-02-10"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AD18",
+   "row_date": "2026-02-10"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AE18",
+   "row_date": "2026-02-10"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AF18",
+   "row_date": "2026-02-10"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AG18",
+   "row_date": "2026-02-10"
+  },
+  {
+   "value": 103.4,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AH18",
+   "row_date": "2026-02-10"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AI18",
+   "row_date": "2026-02-10"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AJ18",
+   "row_date": "2026-02-10"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AK18",
+   "row_date": "2026-02-10"
+  },
+  {
+   "value": 456.7,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AL18",
+   "row_date": "2026-02-10"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AM18",
+   "row_date": "2026-02-10"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AN18",
+   "row_date": "2026-02-10"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "P18",
+   "row_date": "2026-02-10"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Q18",
+   "row_date": "2026-02-10"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "R18",
+   "row_date": "2026-02-10"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "S18",
+   "row_date": "2026-02-10"
+  },
+  {
+   "value": 87.6,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "T18",
+   "row_date": "2026-02-10"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "U18",
+   "row_date": "2026-02-10"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "V18",
+   "row_date": "2026-02-10"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "W18",
+   "row_date": "2026-02-10"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "X18",
+   "row_date": "2026-02-10"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Y18",
+   "row_date": "2026-02-10"
+  },
+  {
+   "value": 701.8,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Z18",
+   "row_date": "2026-02-10"
+  },
+  {
+   "value": 446.5,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AA19",
+   "row_date": "2026-02-11"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AB19",
+   "row_date": "2026-02-11"
+  },
+  {
+   "value": 300,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AC19",
+   "row_date": "2026-02-11"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AD19",
+   "row_date": "2026-02-11"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AE19",
+   "row_date": "2026-02-11"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AF19",
+   "row_date": "2026-02-11"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AG19",
+   "row_date": "2026-02-11"
+  },
+  {
+   "value": 72.6,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AH19",
+   "row_date": "2026-02-11"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AI19",
+   "row_date": "2026-02-11"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AJ19",
+   "row_date": "2026-02-11"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AK19",
+   "row_date": "2026-02-11"
+  },
+  {
+   "value": 552.2,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AL19",
+   "row_date": "2026-02-11"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AM19",
+   "row_date": "2026-02-11"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AN19",
+   "row_date": "2026-02-11"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "P19",
+   "row_date": "2026-02-11"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Q19",
+   "row_date": "2026-02-11"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "R19",
+   "row_date": "2026-02-11"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "S19",
+   "row_date": "2026-02-11"
+  },
+  {
+   "value": 413,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "T19",
+   "row_date": "2026-02-11"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "U19",
+   "row_date": "2026-02-11"
+  },
+  {
+   "value": 50,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "V19",
+   "row_date": "2026-02-11"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "W19",
+   "row_date": "2026-02-11"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "X19",
+   "row_date": "2026-02-11"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Y19",
+   "row_date": "2026-02-11"
+  },
+  {
+   "value": 349.5,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Z19",
+   "row_date": "2026-02-11"
+  },
+  {
+   "value": 264,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AA20",
+   "row_date": "2026-02-12"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AB20",
+   "row_date": "2026-02-12"
+  },
+  {
+   "value": 300,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AC20",
+   "row_date": "2026-02-12"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AD20",
+   "row_date": "2026-02-12"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AE20",
+   "row_date": "2026-02-12"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AF20",
+   "row_date": "2026-02-12"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AG20",
+   "row_date": "2026-02-12"
+  },
+  {
+   "value": 543.9,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AH20",
+   "row_date": "2026-02-12"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AI20",
+   "row_date": "2026-02-12"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AJ20",
+   "row_date": "2026-02-12"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AK20",
+   "row_date": "2026-02-12"
+  },
+  {
+   "value": 728.2,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AL20",
+   "row_date": "2026-02-12"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AM20",
+   "row_date": "2026-02-12"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AN20",
+   "row_date": "2026-02-12"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "P20",
+   "row_date": "2026-02-12"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Q20",
+   "row_date": "2026-02-12"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "R20",
+   "row_date": "2026-02-12"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "S20",
+   "row_date": "2026-02-12"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "T20",
+   "row_date": "2026-02-12"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "U20",
+   "row_date": "2026-02-12"
+  },
+  {
+   "value": 50,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "V20",
+   "row_date": "2026-02-12"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "W20",
+   "row_date": "2026-02-12"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "X20",
+   "row_date": "2026-02-12"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Y20",
+   "row_date": "2026-02-12"
+  },
+  {
+   "value": 417.4,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Z20",
+   "row_date": "2026-02-12"
+  },
+  {
+   "value": 72.6,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AA21",
+   "row_date": "2026-02-13"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AB21",
+   "row_date": "2026-02-13"
+  },
+  {
+   "value": 650,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AC21",
+   "row_date": "2026-02-13"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AD21",
+   "row_date": "2026-02-13"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AE21",
+   "row_date": "2026-02-13"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AF21",
+   "row_date": "2026-02-13"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AG21",
+   "row_date": "2026-02-13"
+  },
+  {
+   "value": 309.6,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AH21",
+   "row_date": "2026-02-13"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AI21",
+   "row_date": "2026-02-13"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AJ21",
+   "row_date": "2026-02-13"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AK21",
+   "row_date": "2026-02-13"
+  },
+  {
+   "value": 1385,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AL21",
+   "row_date": "2026-02-13"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AM21",
+   "row_date": "2026-02-13"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AN21",
+   "row_date": "2026-02-13"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "P21",
+   "row_date": "2026-02-13"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Q21",
+   "row_date": "2026-02-13"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "R21",
+   "row_date": "2026-02-13"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "S21",
+   "row_date": "2026-02-13"
+  },
+  {
+   "value": 65.8,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "T21",
+   "row_date": "2026-02-13"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "U21",
+   "row_date": "2026-02-13"
+  },
+  {
+   "value": 138,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "V21",
+   "row_date": "2026-02-13"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "W21",
+   "row_date": "2026-02-13"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "X21",
+   "row_date": "2026-02-13"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Y21",
+   "row_date": "2026-02-13"
+  },
+  {
+   "value": 173.6,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Z21",
+   "row_date": "2026-02-13"
+  },
+  {
+   "value": 777.8,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AA22",
+   "row_date": "2026-02-14"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AB22",
+   "row_date": "2026-02-14"
+  },
+  {
+   "value": 325,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AC22",
+   "row_date": "2026-02-14"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AD22",
+   "row_date": "2026-02-14"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AE22",
+   "row_date": "2026-02-14"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AF22",
+   "row_date": "2026-02-14"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AG22",
+   "row_date": "2026-02-14"
+  },
+  {
+   "value": 116.2,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AH22",
+   "row_date": "2026-02-14"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AI22",
+   "row_date": "2026-02-14"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AJ22",
+   "row_date": "2026-02-14"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AK22",
+   "row_date": "2026-02-14"
+  },
+  {
+   "value": 1076.5,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AL22",
+   "row_date": "2026-02-14"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AM22",
+   "row_date": "2026-02-14"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AN22",
+   "row_date": "2026-02-14"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "P22",
+   "row_date": "2026-02-14"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Q22",
+   "row_date": "2026-02-14"
+  },
+  {
+   "value": 196.2,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "R22",
+   "row_date": "2026-02-14"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "S22",
+   "row_date": "2026-02-14"
+  },
+  {
+   "value": 375.9,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "T22",
+   "row_date": "2026-02-14"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "U22",
+   "row_date": "2026-02-14"
+  },
+  {
+   "value": 399,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "V22",
+   "row_date": "2026-02-14"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "W22",
+   "row_date": "2026-02-14"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "X22",
+   "row_date": "2026-02-14"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Y22",
+   "row_date": "2026-02-14"
+  },
+  {
+   "value": 94.6,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Z22",
+   "row_date": "2026-02-14"
+  },
+  {
+   "value": 145.2,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AA23",
+   "row_date": "2026-02-15"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AB23",
+   "row_date": "2026-02-15"
+  },
+  {
+   "value": 550,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AC23",
+   "row_date": "2026-02-15"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AD23",
+   "row_date": "2026-02-15"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AE23",
+   "row_date": "2026-02-15"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AF23",
+   "row_date": "2026-02-15"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AG23",
+   "row_date": "2026-02-15"
+  },
+  {
+   "value": 265.8,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AH23",
+   "row_date": "2026-02-15"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AI23",
+   "row_date": "2026-02-15"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AJ23",
+   "row_date": "2026-02-15"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AK23",
+   "row_date": "2026-02-15"
+  },
+  {
+   "value": 378.4,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AL23",
+   "row_date": "2026-02-15"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AM23",
+   "row_date": "2026-02-15"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AN23",
+   "row_date": "2026-02-15"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "P23",
+   "row_date": "2026-02-15"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Q23",
+   "row_date": "2026-02-15"
+  },
+  {
+   "value": 72.6,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "R23",
+   "row_date": "2026-02-15"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "S23",
+   "row_date": "2026-02-15"
+  },
+  {
+   "value": 614.3,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "T23",
+   "row_date": "2026-02-15"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "U23",
+   "row_date": "2026-02-15"
+  },
+  {
+   "value": 48,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "V23",
+   "row_date": "2026-02-15"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "W23",
+   "row_date": "2026-02-15"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "X23",
+   "row_date": "2026-02-15"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Y23",
+   "row_date": "2026-02-15"
+  },
+  {
+   "value": 669.7,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Z23",
+   "row_date": "2026-02-15"
+  },
+  {
+   "value": 437.1,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AA24",
+   "row_date": "2026-02-16"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AB24",
+   "row_date": "2026-02-16"
+  },
+  {
+   "value": 100,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AC24",
+   "row_date": "2026-02-16"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AD24",
+   "row_date": "2026-02-16"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AE24",
+   "row_date": "2026-02-16"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AF24",
+   "row_date": "2026-02-16"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AG24",
+   "row_date": "2026-02-16"
+  },
+  {
+   "value": 91.8,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AH24",
+   "row_date": "2026-02-16"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AI24",
+   "row_date": "2026-02-16"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AJ24",
+   "row_date": "2026-02-16"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AK24",
+   "row_date": "2026-02-16"
+  },
+  {
+   "value": 371.4,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AL24",
+   "row_date": "2026-02-16"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AM24",
+   "row_date": "2026-02-16"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AN24",
+   "row_date": "2026-02-16"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "P24",
+   "row_date": "2026-02-16"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Q24",
+   "row_date": "2026-02-16"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "R24",
+   "row_date": "2026-02-16"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "S24",
+   "row_date": "2026-02-16"
+  },
+  {
+   "value": 289.3,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "T24",
+   "row_date": "2026-02-16"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "U24",
+   "row_date": "2026-02-16"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "V24",
+   "row_date": "2026-02-16"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "W24",
+   "row_date": "2026-02-16"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "X24",
+   "row_date": "2026-02-16"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Y24",
+   "row_date": "2026-02-16"
+  },
+  {
+   "value": 338.8,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Z24",
+   "row_date": "2026-02-16"
+  },
+  {
+   "value": 526.2,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AA25",
+   "row_date": "2026-02-17"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AB25",
+   "row_date": "2026-02-17"
+  },
+  {
+   "value": 1025,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AC25",
+   "row_date": "2026-02-17"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AD25",
+   "row_date": "2026-02-17"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AE25",
+   "row_date": "2026-02-17"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AF25",
+   "row_date": "2026-02-17"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AG25",
+   "row_date": "2026-02-17"
+  },
+  {
+   "value": 128.7,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AH25",
+   "row_date": "2026-02-17"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AI25",
+   "row_date": "2026-02-17"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AJ25",
+   "row_date": "2026-02-17"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AK25",
+   "row_date": "2026-02-17"
+  },
+  {
+   "value": 771.3,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AL25",
+   "row_date": "2026-02-17"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AM25",
+   "row_date": "2026-02-17"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AN25",
+   "row_date": "2026-02-17"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "P25",
+   "row_date": "2026-02-17"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Q25",
+   "row_date": "2026-02-17"
+  },
+  {
+   "value": 50.6,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "R25",
+   "row_date": "2026-02-17"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "S25",
+   "row_date": "2026-02-17"
+  },
+  {
+   "value": 487.4,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "T25",
+   "row_date": "2026-02-17"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "U25",
+   "row_date": "2026-02-17"
+  },
+  {
+   "value": 300,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "V25",
+   "row_date": "2026-02-17"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "W25",
+   "row_date": "2026-02-17"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "X25",
+   "row_date": "2026-02-17"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Y25",
+   "row_date": "2026-02-17"
+  },
+  {
+   "value": 34.1,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Z25",
+   "row_date": "2026-02-17"
+  },
+  {
+   "value": 222.1,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AA26",
+   "row_date": "2026-02-18"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AB26",
+   "row_date": "2026-02-18"
+  },
+  {
+   "value": 525,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AC26",
+   "row_date": "2026-02-18"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AD26",
+   "row_date": "2026-02-18"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AE26",
+   "row_date": "2026-02-18"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AF26",
+   "row_date": "2026-02-18"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AG26",
+   "row_date": "2026-02-18"
+  },
+  {
+   "value": 141.8,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AH26",
+   "row_date": "2026-02-18"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AI26",
+   "row_date": "2026-02-18"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AJ26",
+   "row_date": "2026-02-18"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AK26",
+   "row_date": "2026-02-18"
+  },
+  {
+   "value": 729.5,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AL26",
+   "row_date": "2026-02-18"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AM26",
+   "row_date": "2026-02-18"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AN26",
+   "row_date": "2026-02-18"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "P26",
+   "row_date": "2026-02-18"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Q26",
+   "row_date": "2026-02-18"
+  },
+  {
+   "value": 30.8,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "R26",
+   "row_date": "2026-02-18"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "S26",
+   "row_date": "2026-02-18"
+  },
+  {
+   "value": 190.3,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "T26",
+   "row_date": "2026-02-18"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "U26",
+   "row_date": "2026-02-18"
+  },
+  {
+   "value": 100,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "V26",
+   "row_date": "2026-02-18"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "W26",
+   "row_date": "2026-02-18"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "X26",
+   "row_date": "2026-02-18"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Y26",
+   "row_date": "2026-02-18"
+  },
+  {
+   "value": 884,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Z26",
+   "row_date": "2026-02-18"
+  },
+  {
+   "value": 61.6,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AA27",
+   "row_date": "2026-02-19"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AB27",
+   "row_date": "2026-02-19"
+  },
+  {
+   "value": 650,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AC27",
+   "row_date": "2026-02-19"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AD27",
+   "row_date": "2026-02-19"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AE27",
+   "row_date": "2026-02-19"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AF27",
+   "row_date": "2026-02-19"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AG27",
+   "row_date": "2026-02-19"
+  },
+  {
+   "value": 1295,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AH27",
+   "row_date": "2026-02-19"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AI27",
+   "row_date": "2026-02-19"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AJ27",
+   "row_date": "2026-02-19"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AK27",
+   "row_date": "2026-02-19"
+  },
+  {
+   "value": 462.5,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AL27",
+   "row_date": "2026-02-19"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AM27",
+   "row_date": "2026-02-19"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AN27",
+   "row_date": "2026-02-19"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "P27",
+   "row_date": "2026-02-19"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Q27",
+   "row_date": "2026-02-19"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "R27",
+   "row_date": "2026-02-19"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "S27",
+   "row_date": "2026-02-19"
+  },
+  {
+   "value": 710.7,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "T27",
+   "row_date": "2026-02-19"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "U27",
+   "row_date": "2026-02-19"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "V27",
+   "row_date": "2026-02-19"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "W27",
+   "row_date": "2026-02-19"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "X27",
+   "row_date": "2026-02-19"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Y27",
+   "row_date": "2026-02-19"
+  },
+  {
+   "value": 276.1,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Z27",
+   "row_date": "2026-02-19"
+  },
+  {
+   "value": 114.4,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AA28",
+   "row_date": "2026-02-20"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AB28",
+   "row_date": "2026-02-20"
+  },
+  {
+   "value": 725,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AC28",
+   "row_date": "2026-02-20"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AD28",
+   "row_date": "2026-02-20"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AE28",
+   "row_date": "2026-02-20"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AF28",
+   "row_date": "2026-02-20"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AG28",
+   "row_date": "2026-02-20"
+  },
+  {
+   "value": 58,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AH28",
+   "row_date": "2026-02-20"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AI28",
+   "row_date": "2026-02-20"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AJ28",
+   "row_date": "2026-02-20"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AK28",
+   "row_date": "2026-02-20"
+  },
+  {
+   "value": 707.6,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AL28",
+   "row_date": "2026-02-20"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AM28",
+   "row_date": "2026-02-20"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AN28",
+   "row_date": "2026-02-20"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "P28",
+   "row_date": "2026-02-20"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Q28",
+   "row_date": "2026-02-20"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "R28",
+   "row_date": "2026-02-20"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "S28",
+   "row_date": "2026-02-20"
+  },
+  {
+   "value": 38,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "T28",
+   "row_date": "2026-02-20"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "U28",
+   "row_date": "2026-02-20"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "V28",
+   "row_date": "2026-02-20"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "W28",
+   "row_date": "2026-02-20"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "X28",
+   "row_date": "2026-02-20"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Y28",
+   "row_date": "2026-02-20"
+  },
+  {
+   "value": 339.6,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Z28",
+   "row_date": "2026-02-20"
+  },
+  {
+   "value": 41.8,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AA29",
+   "row_date": "2026-02-21"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AB29",
+   "row_date": "2026-02-21"
+  },
+  {
+   "value": 950,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AC29",
+   "row_date": "2026-02-21"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AD29",
+   "row_date": "2026-02-21"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AE29",
+   "row_date": "2026-02-21"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AF29",
+   "row_date": "2026-02-21"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AG29",
+   "row_date": "2026-02-21"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AH29",
+   "row_date": "2026-02-21"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AI29",
+   "row_date": "2026-02-21"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AJ29",
+   "row_date": "2026-02-21"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AK29",
+   "row_date": "2026-02-21"
+  },
+  {
+   "value": 339.9,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AL29",
+   "row_date": "2026-02-21"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AM29",
+   "row_date": "2026-02-21"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AN29",
+   "row_date": "2026-02-21"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "P29",
+   "row_date": "2026-02-21"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Q29",
+   "row_date": "2026-02-21"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "R29",
+   "row_date": "2026-02-21"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "S29",
+   "row_date": "2026-02-21"
+  },
+  {
+   "value": 1234.2,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "T29",
+   "row_date": "2026-02-21"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "U29",
+   "row_date": "2026-02-21"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "V29",
+   "row_date": "2026-02-21"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "W29",
+   "row_date": "2026-02-21"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "X29",
+   "row_date": "2026-02-21"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Y29",
+   "row_date": "2026-02-21"
+  },
+  {
+   "value": 387.1,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Z29",
+   "row_date": "2026-02-21"
+  },
+  {
+   "value": 129.4,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AA30",
+   "row_date": "2026-02-22"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AB30",
+   "row_date": "2026-02-22"
+  },
+  {
+   "value": 450,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AC30",
+   "row_date": "2026-02-22"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AD30",
+   "row_date": "2026-02-22"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AE30",
+   "row_date": "2026-02-22"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AF30",
+   "row_date": "2026-02-22"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AG30",
+   "row_date": "2026-02-22"
+  },
+  {
+   "value": 202.6,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AH30",
+   "row_date": "2026-02-22"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AI30",
+   "row_date": "2026-02-22"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AJ30",
+   "row_date": "2026-02-22"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AK30",
+   "row_date": "2026-02-22"
+  },
+  {
+   "value": 1069.2,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AL30",
+   "row_date": "2026-02-22"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AM30",
+   "row_date": "2026-02-22"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AN30",
+   "row_date": "2026-02-22"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "P30",
+   "row_date": "2026-02-22"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Q30",
+   "row_date": "2026-02-22"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "R30",
+   "row_date": "2026-02-22"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "S30",
+   "row_date": "2026-02-22"
+  },
+  {
+   "value": 248.6,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "T30",
+   "row_date": "2026-02-22"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "U30",
+   "row_date": "2026-02-22"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "V30",
+   "row_date": "2026-02-22"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "W30",
+   "row_date": "2026-02-22"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "X30",
+   "row_date": "2026-02-22"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Y30",
+   "row_date": "2026-02-22"
+  },
+  {
+   "value": 245.4,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Z30",
+   "row_date": "2026-02-22"
+  },
+  {
+   "value": 63.8,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AA31",
+   "row_date": "2026-02-23"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AB31",
+   "row_date": "2026-02-23"
+  },
+  {
+   "value": 150,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AC31",
+   "row_date": "2026-02-23"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AD31",
+   "row_date": "2026-02-23"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AE31",
+   "row_date": "2026-02-23"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AF31",
+   "row_date": "2026-02-23"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AG31",
+   "row_date": "2026-02-23"
+  },
+  {
+   "value": 83.6,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AH31",
+   "row_date": "2026-02-23"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AI31",
+   "row_date": "2026-02-23"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AJ31",
+   "row_date": "2026-02-23"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AK31",
+   "row_date": "2026-02-23"
+  },
+  {
+   "value": 157,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AL31",
+   "row_date": "2026-02-23"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AM31",
+   "row_date": "2026-02-23"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AN31",
+   "row_date": "2026-02-23"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "P31",
+   "row_date": "2026-02-23"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Q31",
+   "row_date": "2026-02-23"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "R31",
+   "row_date": "2026-02-23"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "S31",
+   "row_date": "2026-02-23"
+  },
+  {
+   "value": 176.6,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "T31",
+   "row_date": "2026-02-23"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "U31",
+   "row_date": "2026-02-23"
+  },
+  {
+   "value": 50,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "V31",
+   "row_date": "2026-02-23"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "W31",
+   "row_date": "2026-02-23"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "X31",
+   "row_date": "2026-02-23"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Y31",
+   "row_date": "2026-02-23"
+  },
+  {
+   "value": 244.7,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Z31",
+   "row_date": "2026-02-23"
+  },
+  {
+   "value": 167.2,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AA32",
+   "row_date": "2026-02-24"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AB32",
+   "row_date": "2026-02-24"
+  },
+  {
+   "value": 1430.8,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AC32",
+   "row_date": "2026-02-24"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AD32",
+   "row_date": "2026-02-24"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AE32",
+   "row_date": "2026-02-24"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AF32",
+   "row_date": "2026-02-24"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AG32",
+   "row_date": "2026-02-24"
+  },
+  {
+   "value": 522.5,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AH32",
+   "row_date": "2026-02-24"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AI32",
+   "row_date": "2026-02-24"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AJ32",
+   "row_date": "2026-02-24"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AK32",
+   "row_date": "2026-02-24"
+  },
+  {
+   "value": 205.7,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AL32",
+   "row_date": "2026-02-24"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AM32",
+   "row_date": "2026-02-24"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AN32",
+   "row_date": "2026-02-24"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "P32",
+   "row_date": "2026-02-24"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Q32",
+   "row_date": "2026-02-24"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "R32",
+   "row_date": "2026-02-24"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "S32",
+   "row_date": "2026-02-24"
+  },
+  {
+   "value": 497.9,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "T32",
+   "row_date": "2026-02-24"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "U32",
+   "row_date": "2026-02-24"
+  },
+  {
+   "value": 50,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "V32",
+   "row_date": "2026-02-24"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "W32",
+   "row_date": "2026-02-24"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "X32",
+   "row_date": "2026-02-24"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Y32",
+   "row_date": "2026-02-24"
+  },
+  {
+   "value": 251,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Z32",
+   "row_date": "2026-02-24"
+  },
+  {
+   "value": 53.4,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AA33",
+   "row_date": "2026-02-25"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AB33",
+   "row_date": "2026-02-25"
+  },
+  {
+   "value": 50,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AC33",
+   "row_date": "2026-02-25"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AD33",
+   "row_date": "2026-02-25"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AE33",
+   "row_date": "2026-02-25"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AF33",
+   "row_date": "2026-02-25"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AG33",
+   "row_date": "2026-02-25"
+  },
+  {
+   "value": 80.3,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AH33",
+   "row_date": "2026-02-25"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AI33",
+   "row_date": "2026-02-25"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AJ33",
+   "row_date": "2026-02-25"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AK33",
+   "row_date": "2026-02-25"
+  },
+  {
+   "value": 378.9,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AL33",
+   "row_date": "2026-02-25"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AM33",
+   "row_date": "2026-02-25"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AN33",
+   "row_date": "2026-02-25"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "P33",
+   "row_date": "2026-02-25"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Q33",
+   "row_date": "2026-02-25"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "R33",
+   "row_date": "2026-02-25"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "S33",
+   "row_date": "2026-02-25"
+  },
+  {
+   "value": 588.8,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "T33",
+   "row_date": "2026-02-25"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "U33",
+   "row_date": "2026-02-25"
+  },
+  {
+   "value": 50,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "V33",
+   "row_date": "2026-02-25"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "W33",
+   "row_date": "2026-02-25"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "X33",
+   "row_date": "2026-02-25"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Y33",
+   "row_date": "2026-02-25"
+  },
+  {
+   "value": 129.8,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Z33",
+   "row_date": "2026-02-25"
+  },
+  {
+   "value": 123.2,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AA34",
+   "row_date": "2026-02-26"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AB34",
+   "row_date": "2026-02-26"
+  },
+  {
+   "value": 175,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AC34",
+   "row_date": "2026-02-26"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AD34",
+   "row_date": "2026-02-26"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AE34",
+   "row_date": "2026-02-26"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AF34",
+   "row_date": "2026-02-26"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AG34",
+   "row_date": "2026-02-26"
+  },
+  {
+   "value": 72.6,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AH34",
+   "row_date": "2026-02-26"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AI34",
+   "row_date": "2026-02-26"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AJ34",
+   "row_date": "2026-02-26"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AK34",
+   "row_date": "2026-02-26"
+  },
+  {
+   "value": 806.3,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AL34",
+   "row_date": "2026-02-26"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AM34",
+   "row_date": "2026-02-26"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AN34",
+   "row_date": "2026-02-26"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "P34",
+   "row_date": "2026-02-26"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Q34",
+   "row_date": "2026-02-26"
+  },
+  {
+   "value": 273.8,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "R34",
+   "row_date": "2026-02-26"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "S34",
+   "row_date": "2026-02-26"
+  },
+  {
+   "value": 344.8,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "T34",
+   "row_date": "2026-02-26"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "U34",
+   "row_date": "2026-02-26"
+  },
+  {
+   "value": 300,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "V34",
+   "row_date": "2026-02-26"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "W34",
+   "row_date": "2026-02-26"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "X34",
+   "row_date": "2026-02-26"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Y34",
+   "row_date": "2026-02-26"
+  },
+  {
+   "value": 100.1,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Z34",
+   "row_date": "2026-02-26"
+  },
+  {
+   "value": 22,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AA35",
+   "row_date": "2026-02-27"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AB35",
+   "row_date": "2026-02-27"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AC35",
+   "row_date": "2026-02-27"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AD35",
+   "row_date": "2026-02-27"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AE35",
+   "row_date": "2026-02-27"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AF35",
+   "row_date": "2026-02-27"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AG35",
+   "row_date": "2026-02-27"
+  },
+  {
+   "value": 59.8,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AH35",
+   "row_date": "2026-02-27"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AI35",
+   "row_date": "2026-02-27"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AJ35",
+   "row_date": "2026-02-27"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AK35",
+   "row_date": "2026-02-27"
+  },
+  {
+   "value": 92.4,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AL35",
+   "row_date": "2026-02-27"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AM35",
+   "row_date": "2026-02-27"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AN35",
+   "row_date": "2026-02-27"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "P35",
+   "row_date": "2026-02-27"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Q35",
+   "row_date": "2026-02-27"
+  },
+  {
+   "value": 150.6,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "R35",
+   "row_date": "2026-02-27"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "S35",
+   "row_date": "2026-02-27"
+  },
+  {
+   "value": 109.7,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "T35",
+   "row_date": "2026-02-27"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "U35",
+   "row_date": "2026-02-27"
+  },
+  {
+   "value": 50,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "V35",
+   "row_date": "2026-02-27"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "W35",
+   "row_date": "2026-02-27"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "X35",
+   "row_date": "2026-02-27"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Y35",
+   "row_date": "2026-02-27"
+  },
+  {
+   "value": 355.8,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Z35",
+   "row_date": "2026-02-27"
+  },
+  {
+   "value": 113,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AA36",
+   "row_date": "2026-02-28"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AB36",
+   "row_date": "2026-02-28"
+  },
+  {
+   "value": 475,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AC36",
+   "row_date": "2026-02-28"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AD36",
+   "row_date": "2026-02-28"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AE36",
+   "row_date": "2026-02-28"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AF36",
+   "row_date": "2026-02-28"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AG36",
+   "row_date": "2026-02-28"
+  },
+  {
+   "value": 136.4,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AH36",
+   "row_date": "2026-02-28"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AI36",
+   "row_date": "2026-02-28"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AJ36",
+   "row_date": "2026-02-28"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AK36",
+   "row_date": "2026-02-28"
+  },
+  {
+   "value": 222.2,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AL36",
+   "row_date": "2026-02-28"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AM36",
+   "row_date": "2026-02-28"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "AN36",
+   "row_date": "2026-02-28"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "P36",
+   "row_date": "2026-02-28"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Q36",
+   "row_date": "2026-02-28"
+  },
+  {
+   "value": 61.6,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "R36",
+   "row_date": "2026-02-28"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "S36",
+   "row_date": "2026-02-28"
+  },
+  {
+   "value": 266.8,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "T36",
+   "row_date": "2026-02-28"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "U36",
+   "row_date": "2026-02-28"
+  },
+  {
+   "value": 100,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "V36",
+   "row_date": "2026-02-28"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "W36",
+   "row_date": "2026-02-28"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "X36",
+   "row_date": "2026-02-28"
+  },
+  {
+   "value": 0,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Y36",
+   "row_date": "2026-02-28"
+  },
+  {
+   "value": 429,
+   "file": "SS",
+   "tab": "Sheet1",
+   "addr": "Z36",
+   "row_date": "2026-02-28"
+  }
+ ]
+}

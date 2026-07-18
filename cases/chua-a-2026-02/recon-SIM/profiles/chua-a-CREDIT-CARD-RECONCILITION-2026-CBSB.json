@@ -1,0 +1,176 @@
+{
+ "file": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+ "sha256": "fc7ea9a9e85ce5806ea1c1584fae0a7b276e94ec6aa93b6c296a342db18839f7",
+ "tabs": [
+  {
+   "tab_name": "SUMMARY ",
+   "structure": {
+    "note": "trailing space in the tab name itself -- five small per-month blocks, not a table"
+   },
+   "blocks": [
+    {
+     "period_cell": "A2",
+     "period_display": "Dec-25",
+     "rows": [
+      2,
+      4
+     ],
+     "total_cell": "D5",
+     "formula": "=SUM(C2:C4)"
+    },
+    {
+     "period_cell": "A8",
+     "period_display": "Jan-26",
+     "rows": [
+      8,
+      11
+     ],
+     "total_cell": "D12",
+     "formula": "=SUM(C8:C11)",
+     "diff_cell": "E13",
+     "diff_formula": "=D5-D12"
+    },
+    {
+     "period_cell": "H16/A17",
+     "period_display": "Feb-26 (H16) / Feb-25 (A17, typo)",
+     "rows": [
+      17,
+      20
+     ],
+     "total_cell": "D21",
+     "formula": "=SUM(C17:C20)",
+     "diff_cell": "E22",
+     "diff_formula": "=D5-D21"
+    }
+   ],
+   "anomaly_notes": [
+    {
+     "target": {
+      "cell": "A17"
+     },
+     "stored_as": "date",
+     "presents_as": "date",
+     "parse_rule": null,
+     "parse_confidence": "n/a (native date, correctly typed -- the anomaly is semantic, not a storage/display mismatch)",
+     "evidence": "A17 stores and displays 2025-02-01 ('Feb-25', numfmt mmm-yy) even though the block's own content (C17-C20, corroborated by H16=2026-02-01 and J16='=MBB MERCHANT STATEMENT'!C703) is unambiguously the Feb-2026 block -- a label typo, not a parse trap. NOTE: this doesn't fit the stored_as/presents_as anomaly schema cleanly since storage and display agree; flagged separately as a semantic-mislabel finding rather than forced into this schema. See SIMULATION_REPORT.md design findings."
+    },
+    {
+     "target": {
+      "cells": [
+       "E13",
+       "E22"
+      ]
+     },
+     "stored_as": "number (formula)",
+     "presents_as": "currency",
+     "parse_rule": null,
+     "parse_confidence": "n/a",
+     "evidence": "Both E13 (Jan block) and E22 (Feb block) subtract against D5 (the December block), not each block's own preceding month -- flagged as a suspect cross-period formula at profiling time; intent could not be determined from structure alone"
+    },
+    {
+     "target": {
+      "cell": "B19"
+     },
+     "stored_as": "blank",
+     "presents_as": "n/a",
+     "parse_rule": null,
+     "parse_confidence": "n/a",
+     "evidence": "B19 (row label, parallel to B17='AMEX',B18='DCARD',B20='TNG') is empty -- row identity only recoverable by position + content match (C19=1,078.25 = MBB!N701+N702)"
+    }
+   ],
+   "semantics": {
+    "tab_purpose": "Hand-maintained monthly rollup cross-referencing the MBB and SINOPAY tabs below via formula; not a source document itself."
+   }
+  },
+  {
+   "tab_name": "MBB MERCHANT STATEMENT",
+   "structure": {
+    "header_row": 1,
+    "data_start": 3,
+    "note": "~1,000 rows, Apr 2024 onward; Feb-2026 block is rows 675-702, totals row 703"
+   },
+   "money_columns": {
+    "C": "AMEX (AX) gross",
+    "F": "DEBIT CARD (DR) gross",
+    "I": "DEBIT CARD (DR) second bucket (no header label of its own -- same column family as F, distinguished only by which rows are populated)",
+    "L": "CREDIT CARD (CR) gross"
+   },
+   "fee_columns": {
+    "G": "=ROUND(F*0.005,2) -- 0.5% debit fee, live formula",
+    "J": "=ROUND(I*0.005,2)",
+    "M": "credit-card fee (~1.7% effective, not a flat rate visible in one formula)"
+   },
+   "anomaly_notes": [
+    {
+     "target": {
+      "cell": "A703"
+     },
+     "stored_as": "date",
+     "presents_as": "date",
+     "parse_rule": null,
+     "parse_confidence": "n/a (native date, correct storage -- semantic mislabel, same category as SUMMARY!A17)",
+     "evidence": "A703 stores and displays 2026-03-01 ('1-Mar-26', numfmt d-mmm-yy) but C703='=SUM(C675:C702)' totals the Feb-2026 block exactly -- the statement's own convention is to date a month's total row one day after the block it summarizes (posting-day, not sales-day)"
+    }
+   ],
+   "semantics": {
+    "tab_purpose": "Bank (Maybank) merchant statement: AMEX / debit / credit settlement amounts and fees, one row per settlement day, going back to Apr 2024.",
+    "likely_counterparts": {
+     "C (AMEX)": "SS AMEX column",
+     "F+I (debit)": "SS MYDEBIT column",
+     "L (credit)": "SS VISA+MASTER combined"
+    }
+   }
+  },
+  {
+   "tab_name": "SINOPAY MERCHANT STATEMENT",
+   "structure": {
+    "header_row": 1,
+    "note": "~712 rows total (same recurring-statement shape as MBB); Feb-2026 block rows 675-702, totals rows 704-705"
+   },
+   "money_columns": {
+    "C": "ALIPAY - WALLET",
+    "F": "TnG-Wallet (EDC)",
+    "I": "UPI (Customer QR)-Wallet (EDC)",
+    "L": "WeChat(Crossborder)-eWallet (EDC)",
+    "O": "GrabPay-eWallet (EDC)",
+    "R": "Alipay+ - Wallet (EDC)"
+   },
+   "anomaly_notes": [
+    {
+     "target": {
+      "column": "R"
+     },
+     "stored_as": "number (formula)",
+     "presents_as": "currency",
+     "parse_rule": null,
+     "parse_confidence": "n/a",
+     "evidence": "R's header says 'Alipay+ - Wallet (EDC)' but every populated R cell is actually '=C+F+I+L+O' -- an all-wallet daily total, not a distinct Alipay+ tender. Column label is misleading; formula is unambiguous. This is the formula-corroborated 5-component composite side that exempts it from the V1 max_side_components cap when SS's own AH (TNG) column is tied against a SUBSET of these (F + C shifted +1 day + O), not the full R total."
+    }
+   ],
+   "semantics": {
+    "tab_purpose": "Wallet/e-payment acquirer (SINOPAY) merchant statement: Alipay, TnG, UPI, WeChat, GrabPay settlement amounts, going back to a similar multi-year range as MBB.",
+    "likely_counterparts": {
+     "F (TnG) + C (Alipay, shifted)": "SS TNG column"
+    }
+   }
+  },
+  {
+   "tab_name": "CBSB - CIH",
+   "structure": {
+    "note": "old working tab, not used this session except as a reverse_lookup scan target (V2 scoping demo)"
+   },
+   "semantics": {
+    "tab_purpose": "Legacy working tab, superseded by the MBB/SINOPAY tabs above; retained in the file but not a live source."
+   }
+  },
+  {
+   "tab_name": "CR",
+   "structure": {
+    "note": "old working tab spanning 2024-07 to 2026-01; not used this session except as a reverse_lookup scan target (V2 scoping demo)"
+   },
+   "semantics": {
+    "tab_purpose": "Legacy working tab (populated block is Jan 2026), superseded; not a live source."
+   }
+  }
+ ]
+}

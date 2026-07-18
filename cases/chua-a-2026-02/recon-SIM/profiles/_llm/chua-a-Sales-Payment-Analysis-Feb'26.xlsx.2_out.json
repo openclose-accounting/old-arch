@@ -1,0 +1,6 @@
+[
+ {
+  "role": "assistant",
+  "content": "[{\"tab_name\": \"Sheet1\", \"semantics\": {\"tab_purpose\": \"Same POS, re-exported as a payment-analysis view (per-tender daily count + amount) rather than the SS per-day-all-tenders layout. Structurally a cross-check of SS, not an independent source.\", \"likely_counterparts\": {\"all columns\": \"Sales Summary (SS) -- same underlying transactions, different pivot\"}}}]"
+ }
+]

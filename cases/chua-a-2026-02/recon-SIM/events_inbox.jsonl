@@ -1,0 +1,10 @@
+{"event_id": "ev-001", "ts": "2026-07-18T09:07:44+08:00", "source": "chat", "focused_entity": "plan-09", "raw_text": "for plan-09 can you change the wording -- those 17 columns aren't 'unknown', they're just tender types this outlet has never used. call it waived, zero activity, not unknown"}
+{"event_id": "ev-002", "ts": "2026-07-18T09:08:03+08:00", "source": "button", "action": "plan_accept", "plan_revision": 1}
+{"event_id": "ev-003", "ts": "2026-07-18T09:20:10+08:00", "source": "button", "action": "confirm", "proposal": "prop-001", "expected_revision": 1}
+{"event_id": "ev-004", "ts": "2026-07-18T09:20:41+08:00", "source": "button", "action": "confirm", "proposal": "prop-002", "expected_revision": 1}
+{"event_id": "ev-005", "ts": "2026-07-18T09:44:02+08:00", "source": "button", "action": "confirm", "proposal": "prop-003", "expected_revision": 1}
+{"event_id": "ev-006", "ts": "2026-07-18T10:41:12+08:00", "source": "chat", "focused_entity": null, "raw_text": "on E22 -- that's a workbook bug on our side, E22 should be comparing against D12 (Jan), not D5 (Dec). looks like the Dec row got copied down twice. just flag it, no need to reconcile further there. on the Feb 5/11 gap -- possibly, we sometimes run a second terminal for events at this outlet. I'll check with the outlet manager on those two dates and get back to you. oh and also -- just ignore CV50 entirely going forward, it's a dead tender type we don't use anymore"}
+{"event_id": "ev-007", "ts": "2026-07-18T10:41:45+08:00", "source": "button", "action": "hint_confirm", "hint_id": "hint-001"}
+{"event_id": "ev-008", "ts": "2026-07-18T10:48:20+08:00", "source": "button", "action": "confirm", "proposal": "prop-004", "expected_revision": 1}
+{"event_id": "ev-009", "ts": "2026-07-18T10:48:41+08:00", "source": "button", "action": "confirm", "proposal": "prop-005", "expected_revision": 1}
+{"event_id": "ev-010", "ts": "2026-07-18T10:49:02+08:00", "source": "button", "action": "confirm", "proposal": "prop-006", "expected_revision": 1}
