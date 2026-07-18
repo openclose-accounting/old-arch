@@ -1,0 +1,107 @@
+{
+ "proposal_id": "cross-001",
+ "attempt": 1,
+ "task": {
+  "objective": "cross_tie_resolve",
+  "families": {
+   "card-credit": {
+    "proposal": "prop-004",
+    "attempt": 2,
+    "residuals": [
+     {
+      "day": "2026-02-05",
+      "diff": 521.0
+     },
+     {
+      "day": "2026-02-11",
+      "diff": 947.0
+     }
+    ]
+   },
+   "card-debit": {
+    "proposal": "prop-005",
+    "attempt": 1,
+    "residuals": [
+     {
+      "day": "2026-02-05",
+      "diff": 253.0
+     },
+     {
+      "day": "2026-02-11",
+      "diff": 275.0
+     }
+    ]
+   },
+   "wallet": {
+    "proposal": "prop-006",
+    "attempt": 1,
+    "residuals": [
+     {
+      "day": "2026-02-05",
+      "diff": 962.0
+     },
+     {
+      "day": "2026-02-11",
+      "diff": 829.0
+     }
+    ]
+   }
+  },
+  "days": [
+   "2026-02-05",
+   "2026-02-11"
+  ],
+  "net_residuals_totals": {
+   "2026-02-05": 1736.0,
+   "2026-02-11": 2051.0
+  },
+  "guidance": "All three families independently carry an unexplained excess on the exact same two days, and none of them net to zero against each other (unlike the card-swap pattern already resolved). Look for one explanation across all three before escalating.",
+  "answers": []
+ },
+ "context": {
+  "profile_slices": {},
+  "case_map": {
+   "files": [
+    "chua-a-Sales-Summary-Feb'26.xlsx",
+    "chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+    "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+    "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx"
+   ],
+   "all_plan_entries": [
+    "plan-01",
+    "plan-02",
+    "plan-03",
+    "plan-04",
+    "plan-05",
+    "plan-06",
+    "plan-07",
+    "plan-08",
+    "plan-09"
+   ],
+   "all_committed_hypotheses": [
+    "hyp-card-swap-netting",
+    "hyp-alipay-lag"
+   ]
+  },
+  "hypotheses": [
+   {
+    "id": "hyp-card-swap-netting",
+    "support": "3/3"
+   },
+   {
+    "id": "hyp-alipay-lag",
+    "support": "26/28"
+   }
+  ],
+  "hypothesis_test_results": [
+   "both already tested and do not explain Feb 5/11 -- see prop-004/a2, prop-005/a1, prop-006/a1 narratives"
+  ],
+  "hints_in_scope": [],
+  "prior_attempt": null
+ },
+ "budgets": {
+  "turns": 12,
+  "tool_calls": 10,
+  "reverse_lookups": 3
+ }
+}

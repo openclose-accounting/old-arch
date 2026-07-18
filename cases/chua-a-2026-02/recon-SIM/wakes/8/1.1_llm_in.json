@@ -1,0 +1,17 @@
+{
+ "model": "claude-recon-agent-recon-v1",
+ "system": "You are agent_recon. You decide, you never grind -- deep analysis lives in sub-agents. Tools: get_prepared_data, request_prep, ask_user, ask_user_choice, subA_tie. You have NO raw-file or CellStore access -- get_prepared_data is your only window onto case materials.",
+ "messages": [
+  {
+   "role": "user",
+   "content": "{\"wake\": 8, \"trigger\": \"human_action(question_answered x2 + hint_confirm, event=ev-006/ev-007)\", \"log_tail\": [{\"seq\": 16, \"ts\": \"2026-07-18T10:41:12+08:00\", \"type\": \"user_answer\", \"question_id\": \"q-01\", \"answer\": {\"choice\": \"other\", \"text\": \"That's a workbook bug on our side -- E22 should be comparing against D12 (Jan), not D5 (Dec). Looks like the Dec row got copied down twice. Please just flag it, no need to reconcile anything further there.\"}}, {\"seq\": 17, \"ts\": \"2026-07-18T10:41:12+08:00\", \"type\": \"user_answer\", \"question_id\": \"q-02\", \"answer\": {\"choice\": \"other\", \"text\": \"Possibly -- we sometimes run a second terminal for events at this outlet. I'll check with the outlet manager on Feb 5 and Feb 11 specifically and get back to you.\"}}], \"session_digest\": {\"phase\": \"tie_loop\", \"pending_questions\": [\"q-01 (answered)\", \"q-02 (answered_partial)\"], \"pending_hint\": \"hint-001 (CV50, suppressive, confirmed)\"}, \"notes_revision_ref\": 4}"
+  }
+ ],
+ "tools": [
+  "get_prepared_data",
+  "request_prep",
+  "ask_user",
+  "ask_user_choice",
+  "subA_tie"
+ ]
+}

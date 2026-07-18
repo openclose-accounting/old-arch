@@ -1,0 +1,15 @@
+{
+ "role": "assistant",
+ "content": "prop-004's partial trace has real signal on Feb 6 (a corroborated candidate pointing at a MYDEBIT/credit mis-key) but ran out of reverse_lookup budget on 7/16 and never reached 5/11/18. card-debit (prop-005) is running concurrently over the exact same divergent days from the other side -- re-dispatching immediately with guidance not to re-burn budget on 6/7/16, rather than waiting idle.",
+ "tool_calls": [
+  {
+   "tool": "subA_tie",
+   "args": {
+    "proposal": "prop-004",
+    "attempt": 2,
+    "tie_spec": "plan-04",
+    "guidance": "see partial a1 trace; do not re-spend reverse_lookup on days 6/7/16"
+   }
+  }
+ ]
+}

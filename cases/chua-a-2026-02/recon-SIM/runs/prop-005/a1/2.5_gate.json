@@ -1,0 +1,185 @@
+{
+ "schema_check": "pass -- MATCHED_WITH_EXPLANATIONS carries residuals[] and explained[] with explained_by refs, both present",
+ "evidence_check": "pass -- every explained day cites the test_hypothesis call in turn 4; residual days cite turn 3's netting comparison",
+ "reexecution_check": {
+  "result": "pass",
+  "reexecuted_match_count": 22,
+  "reexecuted_explained_via_hypothesis": 3,
+  "reexecuted_genuine_variance": 1,
+  "reexecuted_residual_days": [
+   "2026-02-05",
+   "2026-02-11"
+  ],
+  "day_by_day": {
+   "1": {
+    "ss_mydebit": 106.4,
+    "mbb_debit_FI": 106.4,
+    "diff": 0.0,
+    "match": true
+   },
+   "2": {
+    "ss_mydebit": 55.0,
+    "mbb_debit_FI": 55.0,
+    "diff": 0.0,
+    "match": true
+   },
+   "3": {
+    "ss_mydebit": 0.0,
+    "mbb_debit_FI": 0.0,
+    "diff": 0.0,
+    "match": true
+   },
+   "4": {
+    "ss_mydebit": 39.6,
+    "mbb_debit_FI": 39.6,
+    "diff": 0.0,
+    "match": true
+   },
+   "5": {
+    "ss_mydebit": 241.35,
+    "mbb_debit_FI": 494.35,
+    "diff": 253.0,
+    "match": false
+   },
+   "6": {
+    "ss_mydebit": 118.8,
+    "mbb_debit_FI": 0.0,
+    "diff": -118.8,
+    "match": false
+   },
+   "7": {
+    "ss_mydebit": 357.7,
+    "mbb_debit_FI": 285.1,
+    "diff": -72.6,
+    "match": false
+   },
+   "8": {
+    "ss_mydebit": 100.0,
+    "mbb_debit_FI": 100.0,
+    "diff": 0.0,
+    "match": true
+   },
+   "9": {
+    "ss_mydebit": 660.1,
+    "mbb_debit_FI": 660.1,
+    "diff": 0.0,
+    "match": true
+   },
+   "10": {
+    "ss_mydebit": 435.0,
+    "mbb_debit_FI": 435.0,
+    "diff": 0.0,
+    "match": true
+   },
+   "11": {
+    "ss_mydebit": 446.5,
+    "mbb_debit_FI": 721.5,
+    "diff": 275.0,
+    "match": false
+   },
+   "12": {
+    "ss_mydebit": 264.0,
+    "mbb_debit_FI": 264.0,
+    "diff": 0.0,
+    "match": true
+   },
+   "13": {
+    "ss_mydebit": 72.6,
+    "mbb_debit_FI": 72.6,
+    "diff": 0.0,
+    "match": true
+   },
+   "14": {
+    "ss_mydebit": 777.8,
+    "mbb_debit_FI": 787.8,
+    "diff": 10.0,
+    "match": false
+   },
+   "15": {
+    "ss_mydebit": 145.2,
+    "mbb_debit_FI": 145.2,
+    "diff": 0.0,
+    "match": true
+   },
+   "16": {
+    "ss_mydebit": 437.1,
+    "mbb_debit_FI": 413.1,
+    "diff": -24.0,
+    "match": false
+   },
+   "17": {
+    "ss_mydebit": 526.2,
+    "mbb_debit_FI": 526.2,
+    "diff": 0.0,
+    "match": true
+   },
+   "18": {
+    "ss_mydebit": 222.1,
+    "mbb_debit_FI": 222.1,
+    "diff": 0.0,
+    "match": true
+   },
+   "19": {
+    "ss_mydebit": 61.6,
+    "mbb_debit_FI": 61.6,
+    "diff": 0.0,
+    "match": true
+   },
+   "20": {
+    "ss_mydebit": 114.4,
+    "mbb_debit_FI": 114.4,
+    "diff": 0.0,
+    "match": true
+   },
+   "21": {
+    "ss_mydebit": 41.8,
+    "mbb_debit_FI": 41.8,
+    "diff": 0.0,
+    "match": true
+   },
+   "22": {
+    "ss_mydebit": 129.4,
+    "mbb_debit_FI": 129.4,
+    "diff": 0.0,
+    "match": true
+   },
+   "23": {
+    "ss_mydebit": 63.8,
+    "mbb_debit_FI": 63.8,
+    "diff": 0.0,
+    "match": true
+   },
+   "24": {
+    "ss_mydebit": 167.2,
+    "mbb_debit_FI": 167.2,
+    "diff": 0.0,
+    "match": true
+   },
+   "25": {
+    "ss_mydebit": 53.4,
+    "mbb_debit_FI": 53.4,
+    "diff": 0.0,
+    "match": true
+   },
+   "26": {
+    "ss_mydebit": 123.2,
+    "mbb_debit_FI": 123.2,
+    "diff": 0.0,
+    "match": true
+   },
+   "27": {
+    "ss_mydebit": 22.0,
+    "mbb_debit_FI": 22.0,
+    "diff": 0.0,
+    "match": true
+   },
+   "28": {
+    "ss_mydebit": 113.0,
+    "mbb_debit_FI": 113.0,
+    "diff": 0.0,
+    "match": true
+   }
+  }
+ },
+ "exit": "EXIT 1 -- accepted"
+}

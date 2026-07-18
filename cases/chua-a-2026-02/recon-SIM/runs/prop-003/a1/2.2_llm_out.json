@@ -1,0 +1,108 @@
+[
+ {
+  "role": "assistant",
+  "content": "Day-grain verify_tie first.",
+  "tool_calls": [
+   {
+    "tool": "verify_tie",
+    "args": {
+     "relationship_type": "tender<->card-clearing",
+     "lhs": {
+      "anchor": {
+       "file_sha256": "89b8584ea7cbef3d3e8b21234de5ad0b824fe65940eb24bc7cb8261557917ced",
+       "sheet_name": "Sheet1",
+       "header_lineage": [
+        "row 7",
+        "R7='AMEX'"
+       ],
+       "date_axis": {
+        "column": "B",
+        "value_kind": "date"
+       }
+      },
+      "selector": {
+       "columns": [
+        "R"
+       ],
+       "rows": {
+        "date_range": [
+         "2026-02-01",
+         "2026-02-28"
+        ]
+       }
+      },
+      "transform": {
+       "agg": "none"
+      }
+     },
+     "rhs": {
+      "anchor": {
+       "file_sha256": "fc7ea9a9e85ce5806ea1c1584fae0a7b276e94ec6aa93b6c296a342db18839f7",
+       "sheet_name": "MBB MERCHANT STATEMENT",
+       "header_lineage": [
+        "row 1",
+        "C1='AMEX (AX)'"
+       ],
+       "date_axis": {
+        "column": "A",
+        "value_kind": "date"
+       }
+      },
+      "selector": {
+       "columns": [
+        "C"
+       ],
+       "rows": {
+        "date_range": [
+         "2026-02-01",
+         "2026-02-28"
+        ]
+       }
+      },
+      "transform": {
+       "agg": "none"
+      }
+     },
+     "align_on": [
+      "period"
+     ],
+     "grain": "day",
+     "tolerance_policy": "exact"
+    }
+   }
+  ]
+ },
+ {
+  "role": "assistant",
+  "content": "28/28 exact day-by-day. But MBB's own Feb block total (C703=1,478.60) is dated 2026-03-01 ('1-Mar-26' display) -- checking whether SUMMARY's J16 (which formula-refs C703) is safe to treat as February's figure before calling this fully closed.",
+  "tool_calls": [
+   {
+    "tool": "resolve_formula",
+    "args": {
+     "cell": "CCR!SUMMARY!J16"
+    }
+   },
+   {
+    "tool": "reverse_lookup",
+    "args": {
+     "value": 1478.6,
+     "scope_window_days": 35,
+     "anchor_date": "2026-03-01"
+    }
+   }
+  ]
+ },
+ {
+  "role": "assistant",
+  "content": "Corroboration clears V2's bar two ways over: (ii) SUMMARY!J16 formula-refs C703 directly -- the client's own workbook already treats it as the Feb figure -- and (iii) SPA's independent transaction count rides alongside the same amount. LABEL_MISMATCH_RESOLVED: the bank's statement convention dates a month's total row one day after the block it summarizes (posting day, not sales day), not a new month's figure. Reporting final outcome.",
+  "tool_calls": [
+   {
+    "tool": "emit_finding",
+    "args": {
+     "severity": "info",
+     "text": "MBB!A703 posting-day-after-close convention -- same pattern likely recurs elsewhere in MBB/SINOPAY (it does: A703-equivalent row in SINOPAY at rows 704-705)."
+    }
+   }
+  ]
+ }
+]

@@ -1,0 +1,3 @@
+{
+ "note": "PARKED exits skip the gate (design.md S7.4 EXIT 3) -- the run ends on ask_recon_agent, not a FINAL OUTCOME the gate would review."
+}

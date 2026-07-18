@@ -1,0 +1,11 @@
+[
+ {
+  "tool": "subA_tie",
+  "args": {
+   "proposal": "prop-004",
+   "attempt": 2,
+   "tie_spec": "plan-04",
+   "guidance": "see partial a1 trace; do not re-spend reverse_lookup on days 6/7/16"
+  }
+ }
+]

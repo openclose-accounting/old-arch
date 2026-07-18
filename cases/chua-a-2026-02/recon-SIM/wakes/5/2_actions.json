@@ -1,0 +1,9 @@
+[
+ {
+  "tool": "commit_hypothesis",
+  "args": {
+   "id": "hyp-alipay-lag",
+   "decision": "active"
+  }
+ }
+]

@@ -1,0 +1,13 @@
+{
+ "role": "assistant",
+ "content": "A one-day wallet settlement lag pattern, already checked against 13/15 days at proposal time and growing -- same shape as the card-swap hypothesis (clean, testable, code can re-verify). Committing active now rather than waiting for the sub-agent's own final tally.",
+ "tool_calls": [
+  {
+   "tool": "commit_hypothesis",
+   "args": {
+    "id": "hyp-alipay-lag",
+    "decision": "active"
+   }
+  }
+ ]
+}

@@ -1,0 +1,13 @@
+{
+ "reply_text": "Done -- plan-09 now reads 'waived: zero activity this period' instead of the auto-generated 'expected_counterpart: unknown'. Updated card below.",
+ "compiled_action_proposals": [
+  {
+   "type": "plan_edit",
+   "entry": "plan-09",
+   "field": "rationale",
+   "new_value": "waived: zero activity this period",
+   "validation": "pass -- plan not yet approved, no revision conflict"
+  }
+ ],
+ "chat_row": "chat-003"
+}

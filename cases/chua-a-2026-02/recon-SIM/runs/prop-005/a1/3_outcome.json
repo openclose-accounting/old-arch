@@ -1,0 +1,44 @@
+{
+ "proposal_id": "prop-005",
+ "attempt": 1,
+ "verdict": "MATCHED_WITH_EXPLANATIONS",
+ "family": "card-debit (MYDEBIT <-> MBB F+I)",
+ "match": "26/28 (22 exact + 3 explained + 1 genuine_variance)",
+ "residuals": [
+  {
+   "day": "2026-02-05",
+   "diff": 253.0
+  },
+  {
+   "day": "2026-02-11",
+   "diff": 275.0
+  }
+ ],
+ "explained": [
+  {
+   "day": "2026-02-06",
+   "diff": -118.8,
+   "explained_by": "hyp-card-swap-netting"
+  },
+  {
+   "day": "2026-02-07",
+   "diff": -72.6,
+   "explained_by": "hyp-card-swap-netting"
+  },
+  {
+   "day": "2026-02-16",
+   "diff": -24.0,
+   "explained_by": "hyp-card-swap-netting"
+  },
+  {
+   "day": "2026-02-14",
+   "diff": 10.0,
+   "explained_by": "genuine_variance"
+  }
+ ],
+ "narrative": "Discovered the card-swap pattern from this side: read MBB's own credit column (L) directly for the 6 divergent days (a sibling family in the same case, not a reverse_lookup) and found 3 days net to zero against my own diffs. Proposed hyp-card-swap-netting; orchestrator committed it active at 3/3 support. Feb 5/11 don't fit the pattern and stay open for cross-family resolution.",
+ "cell_refs": {
+  "lhs": "chua-a-Sales-Summary-Feb'26.xlsx!Sheet1!AA9:AA36",
+  "rhs": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx!MBB MERCHANT STATEMENT!F675:I702"
+ }
+}

@@ -1,0 +1,17 @@
+{
+ "model": "claude-recon-agent-recon-v1",
+ "system": "You are agent_recon. You decide, you never grind -- deep analysis lives in sub-agents. Tools: get_prepared_data, request_prep, ask_user, ask_user_choice, subA_tie. You have NO raw-file or CellStore access -- get_prepared_data is your only window onto case materials.",
+ "messages": [
+  {
+   "role": "user",
+   "content": "{\"wake\": 5, \"trigger\": \"hypothesis_proposed(hyp-alipay-lag), findings_seq=11\", \"log_tail\": [{\"seq\": 11, \"ts\": \"2026-07-18T09:52:33+08:00\", \"type\": \"hypothesis_proposed\", \"id\": \"hyp-alipay-lag\", \"proposed_by\": \"prop-006/a1\", \"statement\": \"POS sales rung as TNG on a given day settle partly in SINOPAY's own TnG column same-day and partly in SINOPAY's ALIPAY column one day later (an Alipay-family wallet settling with a one-day processing lag); a smaller residual settles same-day via GrabPay.\", \"test_spec\": \"SS.TNG(d) == SINOPAY.TnG(d) + SINOPAY.Alipay(d+1) + SINOPAY.GrabPay(d)\", \"support\": \"26/28 (all pool days except 2026-02-05, 2026-02-11)\"}], \"session_digest\": {\"phase\": \"tie_loop\", \"wave2_status\": {\"prop-003\": \"running\", \"prop-006\": \"proposed hyp mid-run, growing support\"}}, \"notes_revision_ref\": 3}"
+  }
+ ],
+ "tools": [
+  "get_prepared_data",
+  "request_prep",
+  "ask_user",
+  "ask_user_choice",
+  "subA_tie"
+ ]
+}

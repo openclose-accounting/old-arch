@@ -1,0 +1,18 @@
+[
+ {
+  "tool": "ask_user",
+  "args": {
+   "question_id": "q-01",
+   "text": "CCR SUMMARY!E22 cross-Dec-vs-current-month comparison -- intentional running check or workbook bug?",
+   "origin": "prop-007/a1"
+  }
+ },
+ {
+  "tool": "ask_user",
+  "args": {
+   "question_id": "q-02",
+   "text": "Feb 5 / Feb 11 terminal-settlement excess (RM1,736.00 / RM2,051.00) -- additional takings not on this POS?",
+   "origin": "cross-001/a1"
+  }
+ }
+]

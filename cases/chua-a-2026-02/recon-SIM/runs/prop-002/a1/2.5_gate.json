@@ -1,0 +1,12 @@
+{
+ "schema_check": "pass",
+ "evidence_check": "pass -- claim (224/224, 0 mismatches) cites the turn-3 verify_tie call directly",
+ "reexecution_check": {
+  "result": "pass",
+  "method": "orchestrator re-ran verify_tie across all 8 tender pairs x 28 days",
+  "reexecuted_total_checks": 224,
+  "reexecuted_total_match": 224,
+  "reexecuted_mismatches": []
+ },
+ "exit": "EXIT 1 -- accepted"
+}

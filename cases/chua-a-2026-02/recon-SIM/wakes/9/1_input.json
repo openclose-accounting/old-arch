@@ -1,0 +1,58 @@
+{
+ "wake": 9,
+ "trigger": "batch_done(prop-007/a2) + pool_empty",
+ "log_tail": [
+  {
+   "seq": 18,
+   "ts": "2026-07-18T10:47:29+08:00",
+   "type": "tie_outcome",
+   "proposal": "prop-007",
+   "attempt": "a2",
+   "family": "CCR SUMMARY internal decode (agent-initiated, unplanned)",
+   "verdict": "MATCHED",
+   "match": "4/4 hardcoded in-transit cells decoded (C17-C20); E22/E13 recorded as findings per user_answer q-01",
+   "residuals": [],
+   "detail": "runs/prop-007/a2/3_outcome.json"
+  },
+  {
+   "seq": 19,
+   "ts": "2026-07-18T10:47:31+08:00",
+   "type": "finding",
+   "source": "suba_tie:prop-007",
+   "file": "CCR",
+   "tab": "SUMMARY ",
+   "cell": "A17",
+   "defect_class": "display_year_typo",
+   "detail_text": "A17 displays 'Feb-25' (numfmt mmm-yy) but the stored date value is 2025-02-01 -- a one-year-off typo. Content is provably the Feb-2026 block: H16 (correctly dated 2026-02-01) formula-refs the same MBB!C703 total that A17's block reports at C17.",
+   "severity": "cosmetic",
+   "dedup_key": [
+    "CCR",
+    "A17",
+    "display_year_typo"
+   ]
+  },
+  {
+   "seq": 20,
+   "ts": "2026-07-18T10:47:33+08:00",
+   "type": "finding",
+   "source": "suba_tie:prop-007",
+   "file": "CCR",
+   "tab": "SUMMARY ",
+   "cell": "B19",
+   "defect_class": "missing_row_label",
+   "detail_text": "B19 (the CCARD row label, parallel to B17='AMEX', B18='DCARD', B20='TNG') is blank. Row identity recovered from position + C19=1,078.25 matching MBB!N701+N702 (net credit-card in-transit), not from any label.",
+   "severity": "cosmetic",
+   "dedup_key": [
+    "CCR",
+    "B19",
+    "missing_row_label"
+   ]
+  }
+ ],
+ "session_digest": {
+  "phase": "tie_loop",
+  "pool": "empty",
+  "plan_status": "8/9 terminal, all dispatches closed"
+ },
+ "notes_revision_ref": 5
+}

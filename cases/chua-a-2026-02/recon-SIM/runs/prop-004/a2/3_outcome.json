@@ -1,0 +1,44 @@
+{
+ "proposal_id": "prop-004",
+ "attempt": 2,
+ "verdict": "MATCHED_WITH_EXPLANATIONS",
+ "family": "card-credit (VISA+MASTER <-> MBB col L)",
+ "match": "26/28 (22 exact + 3 explained + 1 genuine_variance)",
+ "residuals": [
+  {
+   "day": "2026-02-05",
+   "diff": 521.0
+  },
+  {
+   "day": "2026-02-11",
+   "diff": 947.0
+  }
+ ],
+ "explained": [
+  {
+   "day": "2026-02-06",
+   "diff": 118.8,
+   "explained_by": "hyp-card-swap-netting"
+  },
+  {
+   "day": "2026-02-07",
+   "diff": 72.6,
+   "explained_by": "hyp-card-swap-netting"
+  },
+  {
+   "day": "2026-02-16",
+   "diff": 24.0,
+   "explained_by": "hyp-card-swap-netting"
+  },
+  {
+   "day": "2026-02-18",
+   "diff": 1.0,
+   "explained_by": "genuine_variance"
+  }
+ ],
+ "narrative": "a1 exhausted its diagnostic budget on days 6/7/16 without a confirmed cause (Feb 6 had a strong lead, Feb 7 was ambiguous, Feb 16 had nothing). Re-dispatched with guidance; picked up hyp-card-swap-netting via the turn-boundary refresh while card-debit (prop-005) was committing it, and closed all three days in one test_hypothesis call instead of re-spending reverse_lookup budget. Feb 18 stays a small unattributed genuine_variance. Feb 5/11 remain open, matching card-debit's own residual days exactly.",
+ "cell_refs": {
+  "lhs": "chua-a-Sales-Summary-Feb'26.xlsx!Sheet1!AL9:AL36 + Z9:Z36",
+  "rhs": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx!MBB MERCHANT STATEMENT!L675:L703"
+ }
+}

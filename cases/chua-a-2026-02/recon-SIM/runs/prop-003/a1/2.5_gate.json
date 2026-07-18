@@ -1,0 +1,11 @@
+{
+ "schema_check": "pass",
+ "evidence_check": "pass -- resolve_formula + reverse_lookup calls cited directly",
+ "reexecution_check": {
+  "result": "pass",
+  "reexecuted_match": 28,
+  "reexecuted_sum_lhs": 1478.6,
+  "reexecuted_sum_rhs": 1478.5999999999997
+ },
+ "exit": "EXIT 1 -- accepted"
+}

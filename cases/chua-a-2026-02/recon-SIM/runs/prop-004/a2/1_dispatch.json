@@ -1,0 +1,109 @@
+{
+ "proposal_id": "prop-004",
+ "attempt": 2,
+ "task": {
+  "objective": "verify_and_diagnose",
+  "tie": {
+   "relationship_type": "tender<->card-clearing",
+   "lhs": {
+    "anchor": {
+     "file_sha256": "89b8584ea7cbef3d3e8b21234de5ad0b824fe65940eb24bc7cb8261557917ced",
+     "sheet_name": "Sheet1",
+     "header_lineage": [
+      "row 7",
+      "AL7='VISA'",
+      "Z7='MASTER'"
+     ],
+     "date_axis": {
+      "column": "B",
+      "value_kind": "date"
+     }
+    },
+    "selector": {
+     "columns": [
+      "AL",
+      "Z"
+     ],
+     "rows": {
+      "date_range": [
+       "2026-02-01",
+       "2026-02-28"
+      ]
+     }
+    },
+    "transform": {
+     "agg": "none",
+     "combine": [
+      "AL",
+      "Z"
+     ]
+    }
+   },
+   "rhs": {
+    "anchor": {
+     "file_sha256": "fc7ea9a9e85ce5806ea1c1584fae0a7b276e94ec6aa93b6c296a342db18839f7",
+     "sheet_name": "MBB MERCHANT STATEMENT",
+     "header_lineage": [
+      "row 1",
+      "L1='CREDIT CARD (CR)'"
+     ],
+     "date_axis": {
+      "column": "A",
+      "value_kind": "date"
+     }
+    },
+    "selector": {
+     "columns": [
+      "L"
+     ],
+     "rows": {
+      "date_range": [
+       "2026-02-01",
+       "2026-02-28"
+      ]
+     }
+    },
+    "transform": {
+     "agg": "none"
+    }
+   },
+   "align_on": [
+    "period"
+   ],
+   "grain": "day",
+   "tolerance_policy": "exact",
+   "composite_day_match_min": 0.9
+  },
+  "sheets": [
+   "chua-a-Sales-Summary-Feb'26.xlsx!Sheet1",
+   "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx!MBB MERCHANT STATEMENT"
+  ],
+  "guidance": "Re-dispatch after BUDGET_EXHAUSTED on a1. Partial a1 trace: Feb 6 has a strong corroborated candidate pointing at a MYDEBIT/credit mis-key; Feb 7 was ambiguous (8 candidates); Feb 16 had no hit. Do not re-burn reverse_lookup budget re-checking days 6/7/16 from scratch -- the card-debit family (plan-05) is running concurrently and may commit a hypothesis that explains them directly.",
+  "answers": []
+ },
+ "context": {
+  "profile_slices": {},
+  "case_map": {
+   "files": [
+    "chua-a-Sales-Summary-Feb'26.xlsx",
+    "chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+    "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+    "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx"
+   ]
+  },
+  "hypotheses": [],
+  "hypothesis_test_results": [],
+  "hints_in_scope": [],
+  "prior_attempt": {
+   "attempt": 1,
+   "park_reason": null,
+   "forced_exit": "BUDGET_EXHAUSTED",
+   "call_log_digest": "3/3 reverse_lookups spent on days 6 (strong hit), 7 (ambiguous, 8 hits), 16 (no hit); days 5/11/18 unexamined"
+  }
+ },
+ "budgets": {
+  "turns": 12,
+  "tool_calls": 10,
+  "reverse_lookups": 3
+ }
+}

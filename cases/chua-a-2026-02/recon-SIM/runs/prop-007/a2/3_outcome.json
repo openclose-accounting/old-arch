@@ -1,0 +1,21 @@
+{
+ "proposal_id": "prop-007",
+ "attempt": 2,
+ "verdict": "MATCHED",
+ "family": "CCR SUMMARY internal decode (agent-initiated, unplanned)",
+ "match": "4/4 hardcoded in-transit cells decoded; E22/E13 closed via client answer, not further reconciled",
+ "residuals": [],
+ "narrative": "C17-C20 (AMEX/DCARD/CCARD/TNG month-end in-transit carry-forwards) all decode exactly against MBB/SINOPAY's Feb 26-28 rows. E22/E13's cross-Dec-vs-current-month comparison was parked in a1 (a genuine author-intent question, not a parseable defect) and closed here using the client's own answer: a copy-paste bug, recorded as a finding, no further reconciliation attempted. Also formally emitted two cosmetic findings (A17 year-typo display, B19 blank label) noticed while investigating but held back per V5's cosmetic-batching policy until the run's natural close.",
+ "cell_refs": {
+  "targets": [
+   "CCR!SUMMARY!C17",
+   "C18",
+   "C19",
+   "C20",
+   "E22",
+   "E13",
+   "A17",
+   "B19"
+  ]
+ }
+}

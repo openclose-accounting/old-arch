@@ -1,0 +1,13 @@
+{
+ "proposal_id": "prop-007",
+ "attempt": 1,
+ "verdict": "PARKED",
+ "question": "CCR!SUMMARY!E22 = D5-D21 compares the Feb-2026 in-transit block against December 2025's, not an adjacent period; E13 shows the identical pattern for Jan-2026. Both are arithmetically consistent with their own formulas. Intentional running check, or a copy-paste artifact in the client's own workbook?",
+ "resolved_cleanly": [
+  "C17 (AMEX)",
+  "C18 (DCARD)",
+  "C19 (CCARD)",
+  "C20 (TNG)"
+ ],
+ "state_digest": "4/5 targets resolved; E22/E13 intent unresolvable from case data alone"
+}

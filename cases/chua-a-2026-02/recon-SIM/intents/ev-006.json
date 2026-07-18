@@ -1,0 +1,6 @@
+{
+ "event_id": "ev-006",
+ "route": "fast_path",
+ "classifier_invoked": false,
+ "note": "chat, but matches pending question_ids q-01 and q-02 -- fast-pathed per design.md S7.2 invariant (any event with a question_id matching session.pending_questions goes straight to agent_recon), even though it also carries free chat text and an embedded hint"
+}

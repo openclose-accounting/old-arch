@@ -1,0 +1,82 @@
+{
+ "wake": 6,
+ "trigger": "batch_done(wave2) + residual_correlation(findings_seq=13, UPGRADED to 3-family) + pool_empty",
+ "log_tail": [
+  {
+   "seq": 10,
+   "ts": "2026-07-18T09:41:19+08:00",
+   "type": "tie_outcome",
+   "proposal": "prop-003",
+   "attempt": "a1",
+   "family": "AMEX (SS col R <-> MBB col C)",
+   "verdict": "LABEL_MISMATCH_RESOLVED",
+   "match": "28/28",
+   "residuals": [],
+   "note": "MBB!C703 totals the Feb block but is dated 2026-03-01 (displays '1-Mar-26'), a posting-day-after-month-close convention. Resolved via reverse_lookup + corroboration: SUMMARY!J16 formula-refs C703 directly (V2 min_corroboration ii), and SPA!C38=20 transactions rides alongside D38=1,478.60 (V2 iii).",
+   "detail": "runs/prop-003/a1/3_outcome.json"
+  },
+  {
+   "seq": 12,
+   "ts": "2026-07-18T10:01:58+08:00",
+   "type": "tie_outcome",
+   "proposal": "prop-006",
+   "attempt": "a1",
+   "family": "TNG / wallet (SS col AH <-> SINOPAY)",
+   "verdict": "MATCHED_WITH_EXPLANATIONS",
+   "match": "26/28",
+   "residuals": [
+    {
+     "day": "2026-02-05",
+     "diff": 962.0
+    },
+    {
+     "day": "2026-02-11",
+     "diff": 829.0
+    }
+   ],
+   "detail": "runs/prop-006/a1/3_outcome.json"
+  },
+  {
+   "seq": 13,
+   "ts": "2026-07-18T10:01:59+08:00",
+   "type": "residual_correlation",
+   "emitted_by": "residuals.py:net_residuals",
+   "days": [
+    "2026-02-05",
+    "2026-02-11"
+   ],
+   "families": [
+    "card-credit",
+    "card-debit",
+    "wallet"
+   ],
+   "totals": [
+    1736.0,
+    2051.0
+   ],
+   "nets_to_zero": false,
+   "note": "Upgraded from seq9 now that the wallet family has reported. All three families carry a positive (statement-excess) residual on both days -- does not net out. suba_crosstie dispatched."
+  }
+ ],
+ "session_digest": {
+  "phase": "tie_loop",
+  "wave2_status": "both terminal",
+  "plan_pool": "empty (all 6 tie-family plan entries dispatched and terminal)",
+  "open_residual": {
+   "days": [
+    "2026-02-05",
+    "2026-02-11"
+   ],
+   "families": [
+    "card-credit",
+    "card-debit",
+    "wallet"
+   ],
+   "totals": [
+    1736.0,
+    2051.0
+   ]
+  }
+ },
+ "notes_revision_ref": 3
+}

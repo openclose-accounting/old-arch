@@ -1,0 +1,267 @@
+{
+ "schema_check": "pass",
+ "evidence_check": "pass -- explained days cite the generalized verify_tie call in turn 3; residual days cite the falsification check in turn 5",
+ "reexecution_check": {
+  "result": "pass",
+  "reexecuted_exact_under_hypothesis": 26,
+  "reexecuted_residual_days": [
+   "2026-02-05",
+   "2026-02-11"
+  ],
+  "day_by_day": {
+   "1": {
+    "ss_tng": 120.0,
+    "sino_tng_d": 120.0,
+    "sino_alipay_d+1": 0.0,
+    "sino_grab_d": 0.0,
+    "hyp_total": 120.0,
+    "diff": 0.0,
+    "match": true
+   },
+   "2": {
+    "ss_tng": 19.8,
+    "sino_tng_d": 0.0,
+    "sino_alipay_d+1": 19.8,
+    "sino_grab_d": 0.0,
+    "hyp_total": 19.8,
+    "diff": 0.0,
+    "match": true
+   },
+   "3": {
+    "ss_tng": 0.0,
+    "sino_tng_d": 0.0,
+    "sino_alipay_d+1": 0.0,
+    "sino_grab_d": 0.0,
+    "hyp_total": 0.0,
+    "diff": 0.0,
+    "match": true
+   },
+   "4": {
+    "ss_tng": 294.8,
+    "sino_tng_d": 41.8,
+    "sino_alipay_d+1": 253.0,
+    "sino_grab_d": 0.0,
+    "hyp_total": 294.8,
+    "diff": 0.0,
+    "match": true
+   },
+   "5": {
+    "ss_tng": 97.25,
+    "sino_tng_d": 1037.25,
+    "sino_alipay_d+1": 22.0,
+    "sino_grab_d": 0.0,
+    "hyp_total": 1059.25,
+    "diff": 962.0,
+    "match": false
+   },
+   "6": {
+    "ss_tng": 277.2,
+    "sino_tng_d": 277.2,
+    "sino_alipay_d+1": 0.0,
+    "sino_grab_d": 0.0,
+    "hyp_total": 277.2,
+    "diff": 0.0,
+    "match": true
+   },
+   "7": {
+    "ss_tng": 193.5,
+    "sino_tng_d": 193.5,
+    "sino_alipay_d+1": 0.0,
+    "sino_grab_d": 0.0,
+    "hyp_total": 193.5,
+    "diff": 0.0,
+    "match": true
+   },
+   "8": {
+    "ss_tng": 112.2,
+    "sino_tng_d": 112.2,
+    "sino_alipay_d+1": 0.0,
+    "sino_grab_d": 0.0,
+    "hyp_total": 112.2,
+    "diff": 0.0,
+    "match": true
+   },
+   "9": {
+    "ss_tng": 158.5,
+    "sino_tng_d": 158.5,
+    "sino_alipay_d+1": 0.0,
+    "sino_grab_d": 0.0,
+    "hyp_total": 158.5,
+    "diff": 0.0,
+    "match": true
+   },
+   "10": {
+    "ss_tng": 103.4,
+    "sino_tng_d": 103.4,
+    "sino_alipay_d+1": 0.0,
+    "sino_grab_d": 0.0,
+    "hyp_total": 103.4,
+    "diff": 0.0,
+    "match": true
+   },
+   "11": {
+    "ss_tng": 72.6,
+    "sino_tng_d": 901.6,
+    "sino_alipay_d+1": 0.0,
+    "sino_grab_d": 0.0,
+    "hyp_total": 901.6,
+    "diff": 829.0,
+    "match": false
+   },
+   "12": {
+    "ss_tng": 543.9,
+    "sino_tng_d": 351.9,
+    "sino_alipay_d+1": 192.0,
+    "sino_grab_d": 0.0,
+    "hyp_total": 543.9,
+    "diff": 0.0,
+    "match": true
+   },
+   "13": {
+    "ss_tng": 309.6,
+    "sino_tng_d": 144.6,
+    "sino_alipay_d+1": 40.0,
+    "sino_grab_d": 125.0,
+    "hyp_total": 309.6,
+    "diff": 0.0,
+    "match": true
+   },
+   "14": {
+    "ss_tng": 116.2,
+    "sino_tng_d": 106.2,
+    "sino_alipay_d+1": 10.0,
+    "sino_grab_d": 0.0,
+    "hyp_total": 116.2,
+    "diff": 0.0,
+    "match": true
+   },
+   "15": {
+    "ss_tng": 265.8,
+    "sino_tng_d": 228.0,
+    "sino_alipay_d+1": 37.8,
+    "sino_grab_d": 0.0,
+    "hyp_total": 265.8,
+    "diff": 0.0,
+    "match": true
+   },
+   "16": {
+    "ss_tng": 91.8,
+    "sino_tng_d": 41.8,
+    "sino_alipay_d+1": 50.0,
+    "sino_grab_d": 0.0,
+    "hyp_total": 91.8,
+    "diff": 0.0,
+    "match": true
+   },
+   "17": {
+    "ss_tng": 128.7,
+    "sino_tng_d": 128.7,
+    "sino_alipay_d+1": 0.0,
+    "sino_grab_d": 0.0,
+    "hyp_total": 128.7,
+    "diff": 0.0,
+    "match": true
+   },
+   "18": {
+    "ss_tng": 141.8,
+    "sino_tng_d": 41.8,
+    "sino_alipay_d+1": 100.0,
+    "sino_grab_d": 0.0,
+    "hyp_total": 141.8,
+    "diff": 0.0,
+    "match": true
+   },
+   "19": {
+    "ss_tng": 1295.0,
+    "sino_tng_d": 121.0,
+    "sino_alipay_d+1": 1174.0,
+    "sino_grab_d": 0.0,
+    "hyp_total": 1295.0,
+    "diff": 0.0,
+    "match": true
+   },
+   "20": {
+    "ss_tng": 58.0,
+    "sino_tng_d": 58.0,
+    "sino_alipay_d+1": 0.0,
+    "sino_grab_d": 0.0,
+    "hyp_total": 58.0,
+    "diff": 0.0,
+    "match": true
+   },
+   "21": {
+    "ss_tng": 0.0,
+    "sino_tng_d": 0.0,
+    "sino_alipay_d+1": 0.0,
+    "sino_grab_d": 0.0,
+    "hyp_total": 0.0,
+    "diff": 0.0,
+    "match": true
+   },
+   "22": {
+    "ss_tng": 202.6,
+    "sino_tng_d": 130.0,
+    "sino_alipay_d+1": 72.6,
+    "sino_grab_d": 0.0,
+    "hyp_total": 202.6,
+    "diff": 0.0,
+    "match": true
+   },
+   "23": {
+    "ss_tng": 83.6,
+    "sino_tng_d": 61.6,
+    "sino_alipay_d+1": 22.0,
+    "sino_grab_d": 0.0,
+    "hyp_total": 83.6,
+    "diff": 0.0,
+    "match": true
+   },
+   "24": {
+    "ss_tng": 522.5,
+    "sino_tng_d": 522.5,
+    "sino_alipay_d+1": 0.0,
+    "sino_grab_d": 0.0,
+    "hyp_total": 522.5,
+    "diff": 0.0,
+    "match": true
+   },
+   "25": {
+    "ss_tng": 80.3,
+    "sino_tng_d": 80.3,
+    "sino_alipay_d+1": 0.0,
+    "sino_grab_d": 0.0,
+    "hyp_total": 80.3,
+    "diff": 0.0,
+    "match": true
+   },
+   "26": {
+    "ss_tng": 72.6,
+    "sino_tng_d": 72.6,
+    "sino_alipay_d+1": 0.0,
+    "sino_grab_d": 0.0,
+    "hyp_total": 72.6,
+    "diff": 0.0,
+    "match": true
+   },
+   "27": {
+    "ss_tng": 59.8,
+    "sino_tng_d": 59.8,
+    "sino_alipay_d+1": 0.0,
+    "sino_grab_d": 0.0,
+    "hyp_total": 59.8,
+    "diff": 0.0,
+    "match": true
+   },
+   "28": {
+    "ss_tng": 136.4,
+    "sino_tng_d": 136.4,
+    "sino_alipay_d+1": null,
+    "sino_grab_d": 0.0,
+    "hyp_total": 136.4,
+    "diff": 0.0,
+    "match": true
+   }
+  }
+ },
+ "exit": "EXIT 1 -- accepted"
+}

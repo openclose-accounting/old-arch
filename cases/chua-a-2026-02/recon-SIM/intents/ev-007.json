@@ -1,0 +1,6 @@
+{
+ "event_id": "ev-007",
+ "route": "fast_path",
+ "classifier_invoked": false,
+ "note": "button: hint_confirm"
+}

@@ -1,0 +1,23 @@
+{
+ "proposal_id": "prop-002",
+ "attempt": 1,
+ "verdict": "MATCHED",
+ "family": "SS <-> SPA cross-check",
+ "match": "224/224 (28 days x 8 tenders)",
+ "residuals": [],
+ "narrative": "Naive header=row1 parse failed (SPA's real data starts at row 10, under a two-tier header at rows 8-9; rows 1-6 are report banner/filter text) -- a textbook STRUCTURAL_MISPARSE, self-corrected in 2 tool calls without reaching a human. Once re-parsed from the correct header_lineage, all 8 tenders x 28 days tie exactly to SS.",
+ "cell_refs": {
+  "lhs": "chua-a-Sales-Summary-Feb'26.xlsx!Sheet1!P9:AN36",
+  "rhs": "chua-a-Sales-Payment-Analysis-Feb'26.xlsx!Sheet1!C10:T37"
+ },
+ "per_tender_match": {
+  "AMEX": 28,
+  "CASH": 28,
+  "MASTER": 28,
+  "MYDEBIT": 28,
+  "ONLINETRANSFER": 28,
+  "TNG": 28,
+  "VISA": 28,
+  "CV50": 28
+ }
+}

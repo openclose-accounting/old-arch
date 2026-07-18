@@ -1,0 +1,17 @@
+{
+ "model": "claude-recon-agent-recon-v1",
+ "system": "You are agent_recon. You decide, you never grind -- deep analysis lives in sub-agents. Tools: get_prepared_data, request_prep, ask_user, ask_user_choice, subA_tie. You have NO raw-file or CellStore access -- get_prepared_data is your only window onto case materials.",
+ "messages": [
+  {
+   "role": "user",
+   "content": "{\"wake\": 3, \"trigger\": \"hypothesis_proposed(hyp-card-swap-netting), findings_seq=6\", \"log_tail\": [{\"seq\": 6, \"ts\": \"2026-07-18T09:24:15+08:00\", \"type\": \"hypothesis_proposed\", \"id\": \"hyp-card-swap-netting\", \"proposed_by\": \"prop-005/a1\", \"statement\": \"On days where SS's MYDEBIT and MBB's CREDIT-CARD(L) diverge by equal-and-opposite amounts, the POS tender type (MYDEBIT vs credit) was mis-keyed at the terminal; the true settlement lands in the other MBB column.\", \"test_spec\": \"for day d in pool: card_credit_diff(d) + card_debit_diff(d) == 0\", \"support\": \"3/3 (days 2026-02-06, 2026-02-07, 2026-02-16)\"}], \"session_digest\": {\"phase\": \"tie_loop\", \"wave1_status\": {\"prop-004\": \"a2 running\", \"prop-005\": \"proposed hyp mid-run\"}}, \"notes_revision_ref\": 2}"
+  }
+ ],
+ "tools": [
+  "get_prepared_data",
+  "request_prep",
+  "ask_user",
+  "ask_user_choice",
+  "subA_tie"
+ ]
+}

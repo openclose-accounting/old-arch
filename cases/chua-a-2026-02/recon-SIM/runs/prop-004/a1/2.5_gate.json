@@ -1,0 +1,6 @@
+{
+ "schema_check": "pass -- BUDGET_EXHAUSTED requires a partial call_log, present",
+ "evidence_check": "pass",
+ "reexecution_check": "n/a -- non-success exit, no numeric verdict to re-execute",
+ "exit": "EXIT 4 -- forced BUDGET_EXHAUSTED, partial call_log attached"
+}

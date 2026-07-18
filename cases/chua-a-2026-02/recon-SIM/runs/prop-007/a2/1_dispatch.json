@@ -1,0 +1,52 @@
+{
+ "proposal_id": "prop-007",
+ "attempt": 2,
+ "task": {
+  "objective": "verify_and_diagnose",
+  "targets": [
+   {
+    "cell": "CCR/SUMMARY !E22",
+    "note": "close out using the human's answer"
+   },
+   {
+    "cell": "CCR/SUMMARY !A17",
+    "note": "cosmetic display typo noticed en route in a1, not yet formally emitted"
+   },
+   {
+    "cell": "CCR/SUMMARY !B19",
+    "note": "blank row label noticed en route in a1, not yet formally emitted"
+   }
+  ],
+  "guidance": "Human answered q-01: E22 is a workbook bug (should reference D12, not D5) -- a copy-paste artifact. Record as a finding, no further reconciliation. Emit the two cosmetic findings you noticed during a1 (A17 display typo, B19 blank label) now that the run is otherwise closing out.",
+  "answers": [
+   {
+    "question_id": "q-01",
+    "text": "That's a workbook bug on our side -- E22 should be comparing against D12 (Jan), not D5 (Dec). Looks like the Dec row got copied down twice. Please just flag it, no need to reconcile anything further there."
+   }
+  ]
+ },
+ "context": {
+  "profile_slices": {},
+  "case_map": {
+   "files": [
+    "chua-a-Sales-Summary-Feb'26.xlsx",
+    "chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+    "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+    "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx"
+   ]
+  },
+  "hypotheses": [],
+  "hypothesis_test_results": [],
+  "hints_in_scope": [],
+  "prior_attempt": {
+   "attempt": 1,
+   "park_reason": "E22/E13 intent could not be determined from case data",
+   "call_log_digest": "4/5 targets resolved cleanly; E22/E13 parked"
+  }
+ },
+ "budgets": {
+  "turns": 12,
+  "tool_calls": 10,
+  "reverse_lookups": 3
+ }
+}

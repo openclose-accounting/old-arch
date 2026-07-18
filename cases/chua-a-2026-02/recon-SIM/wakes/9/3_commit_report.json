@@ -1,0 +1,7 @@
+{
+ "accepted": [
+  "notes.md consolidated to revision 5"
+ ],
+ "rejected": [],
+ "note": "Session close itself (plan_status all-terminal + inbox empty) is an orchestrator loop check, not an agent_recon action -- it fires once the human's remaining one-click confirms (ev-008/009/010) drain, no further wake needed."
+}

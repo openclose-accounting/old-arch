@@ -1,0 +1,22 @@
+{
+ "proposal_id": "prop-006",
+ "attempt": 1,
+ "verdict": "MATCHED_WITH_EXPLANATIONS",
+ "family": "TNG / wallet (SS <-> SINOPAY)",
+ "match": "26/28",
+ "residuals": [
+  {
+   "day": "2026-02-05",
+   "diff": 962.0
+  },
+  {
+   "day": "2026-02-11",
+   "diff": 829.0
+  }
+ ],
+ "narrative": "Naive same-day TnG<->TnG matched only 15/28. Reverse lookup on the worst gap (Feb 19, missing 1,174.00) found a unique hit in SINOPAY's ALIPAY column one day later -- generalized to SS.TNG(d)=SINOPAY.TnG(d)+SINOPAY.Alipay(d+1)+SINOPAY.GrabPay(d), which holds for 26/28 days. Feb 5 and Feb 11 don't fit (the wallet excess there is far larger than any lag artifact) -- same two days the card family also couldn't close.",
+ "cell_refs": {
+  "lhs": "chua-a-Sales-Summary-Feb'26.xlsx!Sheet1!AH9:AH36",
+  "rhs": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx!SINOPAY MERCHANT STATEMENT!C675:F702,O675:O702"
+ }
+}

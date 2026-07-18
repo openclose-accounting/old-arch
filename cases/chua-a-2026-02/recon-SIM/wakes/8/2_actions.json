@@ -1,0 +1,35 @@
+[
+ {
+  "tool": "subA_tie",
+  "args": {
+   "proposal": "prop-007",
+   "attempt": 2,
+   "answers": [
+    {
+     "question_id": "q-01",
+     "text": "..."
+    }
+   ]
+  }
+ },
+ {
+  "tool": "commit_hint",
+  "args": {
+   "id": "hint-001",
+   "kind": "suppressive",
+   "scope": "CV50"
+  }
+ },
+ {
+  "tool": "annotate_plan_entries",
+  "args": {
+   "entries": [
+    "plan-04",
+    "plan-05",
+    "plan-06"
+   ],
+   "status": "open_exception",
+   "question_id": "q-02"
+  }
+ }
+]

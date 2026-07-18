@@ -1,6 +1,6 @@
 {
  "case_id": "chua-a-2026-02",
- "revision": 37,
+ "revision": 38,
  "phase": "closed",
  "started_at": "2026-07-18T09:00:00+08:00",
  "closed_at": "2026-07-18T10:49:10+08:00",
@@ -114,10 +114,11 @@
   }
  ],
  "findings_summary": {
-  "warning": 3,
+  "warning": 2,
   "cosmetic": 2,
   "blocking": 0,
-  "total": 5
+  "total": 4,
+  "note": "E22's client-confirmed-bug update dedups into the profiling-time finding (seq 2) per V5 dedup_key -- it is not a third warning. Corrected during the review pass; see SIMULATION_REPORT.md 'Review pass'."
  },
  "budgets": {
   "max_concurrent_dispatches": 4,
@@ -129,8 +130,8 @@
  },
  "wake_count": 9,
  "dispatch_count": {
-  "suba_tie": 8,
-  "suba_crosstie": 1,
-  "attempts_total": 9
+  "suba_tie_proposals": 7,
+  "suba_crosstie_proposals": 1,
+  "attempts_total": 10
  }
 }

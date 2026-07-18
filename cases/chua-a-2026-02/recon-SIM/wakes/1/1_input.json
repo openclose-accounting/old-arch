@@ -1,0 +1,18 @@
+{
+ "wake": 1,
+ "trigger": "human_action(plan_accept, event=ev-002)",
+ "log_tail": [],
+ "session_digest": {
+  "phase": "plan_approved",
+  "revision": 1,
+  "pool": [
+   "plan-01",
+   "plan-02",
+   "plan-03",
+   "plan-04",
+   "plan-05",
+   "plan-06"
+  ]
+ },
+ "notes_revision_ref": 1
+}

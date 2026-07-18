@@ -1,0 +1,17 @@
+{
+ "model": "claude-recon-agent-recon-v1",
+ "system": "You are agent_recon. You decide, you never grind -- deep analysis lives in sub-agents. Tools: get_prepared_data, request_prep, ask_user, ask_user_choice, subA_tie. You have NO raw-file or CellStore access -- get_prepared_data is your only window onto case materials.",
+ "messages": [
+  {
+   "role": "user",
+   "content": "{\"wake\": 1, \"trigger\": \"human_action(plan_accept, event=ev-002)\", \"log_tail\": [], \"session_digest\": {\"phase\": \"plan_approved\", \"revision\": 1, \"pool\": [\"plan-01\", \"plan-02\", \"plan-03\", \"plan-04\", \"plan-05\", \"plan-06\"]}, \"notes_revision_ref\": 1}"
+  }
+ ],
+ "tools": [
+  "get_prepared_data",
+  "request_prep",
+  "ask_user",
+  "ask_user_choice",
+  "subA_tie"
+ ]
+}

@@ -1,0 +1,22 @@
+{
+ "role": "assistant",
+ "content": "Two things need the human now. First, prop-007 parked on E22/E13's intent -- I don't have anything in notes.md, the coverage plan, or any prior finding that tells me whether that cross-month formula is deliberate; case data genuinely can't settle it, so I'm not going to guess. Second, cross-001 came back with a real TAXONOMY_GAP (not a PARK -- its own run finished cleanly, it just couldn't find an internal explanation) -- that's exactly the kind of scoped, evidence-backed question that should go to the client rather than sit as an unresolved residual.",
+ "tool_calls": [
+  {
+   "tool": "ask_user",
+   "args": {
+    "question_id": "q-01",
+    "text": "CCR SUMMARY!E22 cross-Dec-vs-current-month comparison -- intentional running check or workbook bug?",
+    "origin": "prop-007/a1"
+   }
+  },
+  {
+   "tool": "ask_user",
+   "args": {
+    "question_id": "q-02",
+    "text": "Feb 5 / Feb 11 terminal-settlement excess (RM1,736.00 / RM2,051.00) -- additional takings not on this POS?",
+    "origin": "cross-001/a1"
+   }
+  }
+ ]
+}

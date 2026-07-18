@@ -1,0 +1,9 @@
+{
+ "schema_check": "pass",
+ "evidence_check": "pass -- close-out cites the human's own answer (q-01) verbatim, per design.md S8 Q&A lifecycle (re-dispatch carries the answer inside the packet, replayable)",
+ "reexecution_check": {
+  "result": "pass",
+  "reexecuted_targets_ok": 4
+ },
+ "exit": "EXIT 1 -- accepted"
+}

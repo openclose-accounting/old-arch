@@ -1,0 +1,13 @@
+{
+ "role": "assistant",
+ "content": "Support 3/3 against days it can independently verify (6, 7, 16 net to exactly zero across the two card families) -- well past the >=2 activation threshold, and the test_spec is a pure deterministic equality check the orchestrator can re-run itself. Committing immediately rather than waiting for more data; if it's wrong, contradictions will demote it.",
+ "tool_calls": [
+  {
+   "tool": "commit_hypothesis",
+   "args": {
+    "id": "hyp-card-swap-netting",
+    "decision": "active"
+   }
+  }
+ ]
+}

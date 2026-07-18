@@ -1,0 +1,13 @@
+{
+ "proposal_id": "prop-003",
+ "attempt": 1,
+ "verdict": "LABEL_MISMATCH_RESOLVED",
+ "family": "AMEX <-> acquirer",
+ "match": "28/28",
+ "residuals": [],
+ "narrative": "Day-level 28/28 exact from the first verify_tie call. The only wrinkle was MBB's own Feb total (C703=1,478.60) being dated 2026-03-01 -- resolved as a posting-day-after-close convention via formula corroboration (SUMMARY!J16) and an independent transaction-count corroborator (SPA!C38=20), clearing V2's bar twice over. Never reached a human.",
+ "cell_refs": {
+  "lhs": "chua-a-Sales-Summary-Feb'26.xlsx!Sheet1!R9:R36",
+  "rhs": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx!MBB MERCHANT STATEMENT!C675:C703"
+ }
+}

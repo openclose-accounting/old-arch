@@ -1,0 +1,28 @@
+{
+ "wake": 2,
+ "trigger": "BUDGET_EXHAUSTED(prop-004/a1), findings_seq=5",
+ "log_tail": [
+  {
+   "seq": 5,
+   "ts": "2026-07-18T09:19:40+08:00",
+   "type": "tie_outcome",
+   "proposal": "prop-004",
+   "attempt": "a1",
+   "family": "card-credit (VISA+MASTER <-> MBB col L)",
+   "verdict": "BUDGET_EXHAUSTED",
+   "match": "22/28 exact pre-diagnosis (composite 0.79 < 0.9 threshold, V1)",
+   "note": "day-level diagnosis on the 6 divergent days burned the reverse_lookup sub-budget (3/dispatch, V7) before a confirmed explanation; partial trace shows candidate hits on days 6 and 16 pointing into MBB's debit columns (F/I) but neither cleared V2 corroboration within budget.",
+   "detail": "runs/prop-004/a1/3_outcome.json"
+  }
+ ],
+ "session_digest": {
+  "phase": "tie_loop",
+  "wave1_status": {
+   "prop-001": "MATCHED",
+   "prop-002": "MATCHED",
+   "prop-004": "BUDGET_EXHAUSTED(a1)",
+   "prop-005": "running"
+  }
+ },
+ "notes_revision_ref": 2
+}

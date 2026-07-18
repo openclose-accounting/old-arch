@@ -1,0 +1,121 @@
+{
+ "wake": 4,
+ "trigger": "batch_done(wave1) + residual_correlation(findings_seq=9, 2-family)",
+ "log_tail": [
+  {
+   "seq": 7,
+   "ts": "2026-07-18T09:31:02+08:00",
+   "type": "tie_outcome",
+   "proposal": "prop-004",
+   "attempt": "a2",
+   "family": "card-credit (VISA+MASTER <-> MBB col L)",
+   "verdict": "MATCHED_WITH_EXPLANATIONS",
+   "match": "26/28 (22 exact + 3 explained via hyp-card-swap-netting + 1 genuine_variance)",
+   "residuals": [
+    {
+     "day": "2026-02-05",
+     "diff": 521.0
+    },
+    {
+     "day": "2026-02-11",
+     "diff": 947.0
+    }
+   ],
+   "explained": [
+    {
+     "day": "2026-02-06",
+     "diff": 118.8,
+     "explained_by": "hyp-card-swap-netting"
+    },
+    {
+     "day": "2026-02-07",
+     "diff": 72.6,
+     "explained_by": "hyp-card-swap-netting"
+    },
+    {
+     "day": "2026-02-16",
+     "diff": 24.0,
+     "explained_by": "hyp-card-swap-netting"
+    },
+    {
+     "day": "2026-02-18",
+     "diff": 1.0,
+     "explained_by": "genuine_variance"
+    }
+   ],
+   "detail": "runs/prop-004/a2/3_outcome.json"
+  },
+  {
+   "seq": 8,
+   "ts": "2026-07-18T09:33:47+08:00",
+   "type": "tie_outcome",
+   "proposal": "prop-005",
+   "attempt": "a1",
+   "family": "card-debit (MYDEBIT <-> MBB cols F+I)",
+   "verdict": "MATCHED_WITH_EXPLANATIONS",
+   "match": "26/28 (22 exact + 3 explained via hyp-card-swap-netting + 1 genuine_variance)",
+   "residuals": [
+    {
+     "day": "2026-02-05",
+     "diff": 253.0
+    },
+    {
+     "day": "2026-02-11",
+     "diff": 275.0
+    }
+   ],
+   "explained": [
+    {
+     "day": "2026-02-06",
+     "diff": -118.8,
+     "explained_by": "hyp-card-swap-netting"
+    },
+    {
+     "day": "2026-02-07",
+     "diff": -72.6,
+     "explained_by": "hyp-card-swap-netting"
+    },
+    {
+     "day": "2026-02-16",
+     "diff": -24.0,
+     "explained_by": "hyp-card-swap-netting"
+    },
+    {
+     "day": "2026-02-14",
+     "diff": 10.0,
+     "explained_by": "genuine_variance"
+    }
+   ],
+   "detail": "runs/prop-005/a1/3_outcome.json"
+  },
+  {
+   "seq": 9,
+   "ts": "2026-07-18T09:33:48+08:00",
+   "type": "residual_correlation",
+   "emitted_by": "residuals.py:net_residuals",
+   "days": [
+    "2026-02-05",
+    "2026-02-11"
+   ],
+   "families": [
+    "card-credit",
+    "card-debit"
+   ],
+   "totals": [
+    774.0,
+    1222.0
+   ],
+   "nets_to_zero": false,
+   "note": "2-family correlation; wallet family (plan-06/TNG) not yet dispatched. Kept open, not yet escalated."
+  }
+ ],
+ "session_digest": {
+  "phase": "tie_loop",
+  "wave1_status": "all 4 terminal",
+  "open_plan_entries": [
+   "plan-03",
+   "plan-06"
+  ]
+ },
+ "notes_revision_ref": 2
+}

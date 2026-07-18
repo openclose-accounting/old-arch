@@ -1,0 +1,30 @@
+[
+ {
+  "tool": "subA_tie",
+  "args": {
+   "proposal": "prop-001",
+   "tie_spec": "plan-01"
+  }
+ },
+ {
+  "tool": "subA_tie",
+  "args": {
+   "proposal": "prop-002",
+   "tie_spec": "plan-02"
+  }
+ },
+ {
+  "tool": "subA_tie",
+  "args": {
+   "proposal": "prop-004",
+   "tie_spec": "plan-04"
+  }
+ },
+ {
+  "tool": "subA_tie",
+  "args": {
+   "proposal": "prop-005",
+   "tie_spec": "plan-05"
+  }
+ }
+]

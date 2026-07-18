@@ -1,0 +1,184 @@
+{
+ "schema_check": "pass",
+ "evidence_check": "pass -- explained days cite the turn-2 test_hypothesis call; genuine_variance cites the turn-1 direct cell read",
+ "reexecution_check": {
+  "result": "pass",
+  "day_by_day": {
+   "1": {
+    "ss_visa_master": 1505.9,
+    "mbb_L": 1505.9,
+    "diff": 0.0,
+    "match": true
+   },
+   "2": {
+    "ss_visa_master": 566.4,
+    "mbb_L": 566.4,
+    "diff": 0.0,
+    "match": true
+   },
+   "3": {
+    "ss_visa_master": 817.15,
+    "mbb_L": 817.15,
+    "diff": 0.0,
+    "match": true
+   },
+   "4": {
+    "ss_visa_master": 613.2,
+    "mbb_L": 613.2,
+    "diff": 0.0,
+    "match": true
+   },
+   "5": {
+    "ss_visa_master": 1838.45,
+    "mbb_L": 2359.45,
+    "diff": 521.0,
+    "match": false
+   },
+   "6": {
+    "ss_visa_master": 1217.9,
+    "mbb_L": 1336.7,
+    "diff": 118.8,
+    "match": false
+   },
+   "7": {
+    "ss_visa_master": 715.7,
+    "mbb_L": 788.3,
+    "diff": 72.6,
+    "match": false
+   },
+   "8": {
+    "ss_visa_master": 1281.6,
+    "mbb_L": 1281.6,
+    "diff": 0.0,
+    "match": true
+   },
+   "9": {
+    "ss_visa_master": 2124.5,
+    "mbb_L": 2124.5,
+    "diff": 0.0,
+    "match": true
+   },
+   "10": {
+    "ss_visa_master": 1158.5,
+    "mbb_L": 1158.5,
+    "diff": 0.0,
+    "match": true
+   },
+   "11": {
+    "ss_visa_master": 901.7,
+    "mbb_L": 1848.7,
+    "diff": 947.0,
+    "match": false
+   },
+   "12": {
+    "ss_visa_master": 1145.6,
+    "mbb_L": 1145.6,
+    "diff": 0.0,
+    "match": true
+   },
+   "13": {
+    "ss_visa_master": 1558.6,
+    "mbb_L": 1558.6,
+    "diff": 0.0,
+    "match": true
+   },
+   "14": {
+    "ss_visa_master": 1171.1,
+    "mbb_L": 1171.1,
+    "diff": 0.0,
+    "match": true
+   },
+   "15": {
+    "ss_visa_master": 1048.1,
+    "mbb_L": 1048.1,
+    "diff": 0.0,
+    "match": true
+   },
+   "16": {
+    "ss_visa_master": 710.2,
+    "mbb_L": 734.2,
+    "diff": 24.0,
+    "match": false
+   },
+   "17": {
+    "ss_visa_master": 805.4,
+    "mbb_L": 805.4,
+    "diff": 0.0,
+    "match": true
+   },
+   "18": {
+    "ss_visa_master": 1613.5,
+    "mbb_L": 1614.5,
+    "diff": 1.0,
+    "match": false
+   },
+   "19": {
+    "ss_visa_master": 738.6,
+    "mbb_L": 738.6,
+    "diff": 0.0,
+    "match": true
+   },
+   "20": {
+    "ss_visa_master": 1047.2,
+    "mbb_L": 1047.2,
+    "diff": 0.0,
+    "match": true
+   },
+   "21": {
+    "ss_visa_master": 727.0,
+    "mbb_L": 727.0,
+    "diff": 0.0,
+    "match": true
+   },
+   "22": {
+    "ss_visa_master": 1314.6,
+    "mbb_L": 1314.6,
+    "diff": 0.0,
+    "match": true
+   },
+   "23": {
+    "ss_visa_master": 401.7,
+    "mbb_L": 401.7,
+    "diff": 0.0,
+    "match": true
+   },
+   "24": {
+    "ss_visa_master": 456.7,
+    "mbb_L": 456.7,
+    "diff": 0.0,
+    "match": true
+   },
+   "25": {
+    "ss_visa_master": 508.7,
+    "mbb_L": 508.7,
+    "diff": 0.0,
+    "match": true
+   },
+   "26": {
+    "ss_visa_master": 906.4,
+    "mbb_L": 906.4,
+    "diff": 0.0,
+    "match": true
+   },
+   "27": {
+    "ss_visa_master": 448.2,
+    "mbb_L": 448.2,
+    "diff": 0.0,
+    "match": true
+   },
+   "28": {
+    "ss_visa_master": 651.2,
+    "mbb_L": 651.2,
+    "diff": 0.0,
+    "match": true
+   }
+  },
+  "reexecuted_explained_via_hypothesis": 3,
+  "reexecuted_genuine_variance": 1,
+  "reexecuted_residual_days": [
+   "2026-02-05",
+   "2026-02-11"
+  ]
+ },
+ "exit": "EXIT 1 -- accepted"
+}

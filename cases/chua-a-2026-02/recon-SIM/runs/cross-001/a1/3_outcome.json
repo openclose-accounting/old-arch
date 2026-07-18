@@ -1,0 +1,33 @@
+{
+ "proposal_id": "cross-001",
+ "attempt": 1,
+ "verdict": "TAXONOMY_GAP",
+ "family": "cross-tie: card-credit + card-debit + wallet, days 2026-02-05 / 2026-02-11",
+ "residuals": [
+  {
+   "day": "2026-02-05",
+   "diff": 1736.0,
+   "components": {
+    "card-credit": 521.0,
+    "card-debit": 253.0,
+    "wallet": 962.0
+   }
+  },
+  {
+   "day": "2026-02-11",
+   "diff": 2051.0,
+   "components": {
+    "card-credit": 947.0,
+    "card-debit": 275.0,
+    "wallet": 829.0
+   }
+  }
+ ],
+ "scoped_question": "On Feb 5 and Feb 11 2026, merchant-terminal settlements exceed everything the POS itself recorded across every known tender, by RM1,736.00 and RM2,051.00 respectively. Were there card/wallet takings on those two days not rung through this POS -- a second terminal, an event deposit, or a delivery-platform settlement folded into the same merchant ID?",
+ "narrative": "All three tender families (card-credit, card-debit, wallet) independently carry an unexplained statement excess on the same two days. Neither committed hypothesis (card-swap-netting, Alipay-lag) applies -- both were already exhausted by the individual family ties. A full case-wide reverse_lookup on the combined daily totals and every per-instrument component found nothing in scope: one coincidental 253.00 hit lands in 2024 (excluded by the +/-35-day window) and is otherwise already inside hyp-alipay-lag's own accounting; two 275.00 hits land in legacy pre-redesign working tabs of the wrong column type (excluded by structural scoping). This is reported as a genuine TAXONOMY_GAP with the exact per-instrument breakdown, not a vague mismatch.",
+ "cell_refs": {
+  "card-credit": "MBB!L679,L685",
+  "card-debit": "MBB!F679+I679,F685+I685",
+  "wallet": "SINOPAY!F679+C680+O679, F685+O685 (SS!AH13,AH19 sides)"
+ }
+}

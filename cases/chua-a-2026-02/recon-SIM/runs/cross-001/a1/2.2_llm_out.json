@@ -1,0 +1,83 @@
+[
+ {
+  "role": "assistant",
+  "content": "Three families, same two days, all positive (statement > POS) -- if this were one mis-keyed transaction I'd expect a matching negative somewhere; instead every family is short from the POS's perspective. Searching for the combined daily totals first.",
+  "tool_calls": [
+   {
+    "tool": "reverse_lookup",
+    "args": {
+     "value": 1736.0,
+     "anchor_date": "2026-02-05",
+     "scope_window_days": 35
+    }
+   },
+   {
+    "tool": "reverse_lookup",
+    "args": {
+     "value": 2051.0,
+     "anchor_date": "2026-02-11",
+     "scope_window_days": 35
+    }
+   }
+  ]
+ },
+ {
+  "role": "assistant",
+  "content": "No hit on the combined totals -- trying the per-instrument component amounts individually, in case any one instrument's excess has its own explanation even if the day as a whole doesn't. Last reverse_lookup call for this dispatch (budget: 2/3 used).",
+  "tool_calls": [
+   {
+    "tool": "reverse_lookup",
+    "args": {
+     "value": 521.0,
+     "anchor_date": "2026-02-05",
+     "scope_window_days": 35
+    }
+   },
+   {
+    "tool": "reverse_lookup",
+    "args": {
+     "value": 253.0,
+     "anchor_date": "2026-02-05",
+     "scope_window_days": 35
+    }
+   },
+   {
+    "tool": "reverse_lookup",
+    "args": {
+     "value": 962.0,
+     "anchor_date": "2026-02-05",
+     "scope_window_days": 35
+    }
+   },
+   {
+    "tool": "reverse_lookup",
+    "args": {
+     "value": 947.0,
+     "anchor_date": "2026-02-11",
+     "scope_window_days": 35
+    }
+   },
+   {
+    "tool": "reverse_lookup",
+    "args": {
+     "value": 275.0,
+     "anchor_date": "2026-02-11",
+     "scope_window_days": 35
+    }
+   },
+   {
+    "tool": "reverse_lookup",
+    "args": {
+     "value": 829.0,
+     "anchor_date": "2026-02-11",
+     "scope_window_days": 35
+    }
+   }
+  ]
+ },
+ {
+  "role": "assistant",
+  "content": "Reverse_lookup budget exhausted (3/3). Every candidate hit found is out of scope by design -- a 2024 collision on the exact 253.00 round number (a known coincidence risk this case already flags), and two old-pipeline working-tab hits that are wrong column type/purpose, not source money columns. The one in-scope hit for 253.00 is already inside hyp-alipay-lag's own accounting, not a separate finding. No combination of known categories, hypotheses, or case-wide values explains the remaining excess on either day. This is a real TAXONOMY_GAP, not a diagnosis failure -- reporting with the exact per-instrument breakdown and a scoped question, per design.md's terminal-escalation path (ends the run successfully, not a PARK).",
+  "tool_calls": []
+ }
+]

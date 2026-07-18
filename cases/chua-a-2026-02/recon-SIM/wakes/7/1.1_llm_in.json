@@ -1,0 +1,17 @@
+{
+ "model": "claude-recon-agent-recon-v1",
+ "system": "You are agent_recon. You decide, you never grind -- deep analysis lives in sub-agents. Tools: get_prepared_data, request_prep, ask_user, ask_user_choice, subA_tie. You have NO raw-file or CellStore access -- get_prepared_data is your only window onto case materials.",
+ "messages": [
+  {
+   "role": "user",
+   "content": "{\"wake\": 7, \"trigger\": \"question_for_recon(prop-007/a1 PARK), findings_seq=15\", \"log_tail\": [{\"seq\": 14, \"ts\": \"2026-07-18T10:19:07+08:00\", \"type\": \"tie_outcome\", \"proposal\": \"cross-001\", \"attempt\": \"a1\", \"family\": \"cross-tie: card-credit + card-debit + wallet, days 2026-02-05 / 2026-02-11\", \"verdict\": \"TAXONOMY_GAP\", \"match\": \"n/a (cross-family reconciliation)\", \"residuals\": [{\"day\": \"2026-02-05\", \"diff\": 1736.0}, {\"day\": \"2026-02-11\", \"diff\": 2051.0}], \"scoped_question\": \"On Feb 5 and Feb 11 2026, merchant-terminal settlements (credit +521.00/+947.00, debit +253.00/+275.00, wallet +962.00/+829.00) exceed everything the POS itself recorded across every known tender, by RM1,736.00 and RM2,051.00 respectively. Were there card/wallet takings on those two days not rung through this POS -- a second terminal, an event deposit, or a delivery-platform settlement folded into the same merchant ID?\", \"detail\": \"runs/cross-001/a1/3_outcome.json\"}, {\"seq\": 15, \"ts\": \"2026-07-18T10:24:40+08:00\", \"type\": \"question_for_recon\", \"from\": \"prop-007/a1\", \"q\": \"CCR!SUMMARY!E22 = D5-D21 compares the Feb-2026 in-transit block (D21=1,883.94) against D5=1,520.79, the December-2025 block -- not an adjacent period. E13 shows the identical pattern for Jan-2026 vs the same Dec-2025 D5. Both are arithmetically consistent with their own formulas (not a #REF!/parse issue) but I cannot tell from case data alone whether this cross-month comparison is an intentional running check or a copy-paste artifact in the client's own workbook. Escalating rather than guessing.\"}], \"session_digest\": {\"phase\": \"tie_loop\", \"cross_001_status\": \"terminal (TAXONOMY_GAP, scoped_question attached)\", \"prop_007_status\": \"PARKED\"}, \"notes_revision_ref\": 4}"
+  }
+ ],
+ "tools": [
+  "get_prepared_data",
+  "request_prep",
+  "ask_user",
+  "ask_user_choice",
+  "subA_tie"
+ ]
+}

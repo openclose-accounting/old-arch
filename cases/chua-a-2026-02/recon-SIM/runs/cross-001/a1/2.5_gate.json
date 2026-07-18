@@ -1,0 +1,21 @@
+{
+ "schema_check": "pass -- TAXONOMY_GAP carries a scoped_question field, present",
+ "evidence_check": "pass -- every claimed exclusion cites the specific reverse_lookup hit and the specific V2 scoping rule that excludes it",
+ "reexecution_check": {
+  "result": "pass",
+  "method": "orchestrator independently re-ran the same 8 reverse_lookup calls (2 combined-total + 6 component) against live case data",
+  "reexecuted_hit_counts": {
+   "1736.00": 0,
+   "2051.00": 0,
+   "521.00": 0,
+   "253.00": 2,
+   "962.00": 0,
+   "947.00": 0,
+   "275.00": 2,
+   "829.00": 0
+  },
+  "reexecuted_in_scope_after_filters": 0,
+  "note": "independently confirmed: no in-scope, unaccounted-for cell explains either day's residual"
+ },
+ "exit": "EXIT 1 -- accepted (TAXONOMY_GAP is a valid terminal verdict, not a failure)"
+}

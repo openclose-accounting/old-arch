@@ -1,0 +1,26 @@
+[
+ {
+  "tool": "subA_tie",
+  "args": {
+   "proposal": "cross-001",
+   "objective": "cross_tie_resolve",
+   "families": [
+    "card-credit",
+    "card-debit",
+    "wallet"
+   ],
+   "days": [
+    "2026-02-05",
+    "2026-02-11"
+   ]
+  }
+ },
+ {
+  "tool": "subA_tie",
+  "args": {
+   "proposal": "prop-007",
+   "objective": "verify_and_diagnose",
+   "note": "unplanned, agent-initiated"
+  }
+ }
+]

@@ -1,0 +1,20 @@
+{
+ "role": "assistant",
+ "content": "Wave 1 fully closed: cash and SS/SPA clean, both card-credit and card-debit now MATCHED_WITH_EXPLANATIONS after the swap hypothesis closed 3 days each, leaving Feb 5/11 open on both sides (correlated, not yet netting to zero -- wallet hasn't reported). Dispatching the remaining two plan entries.",
+ "tool_calls": [
+  {
+   "tool": "subA_tie",
+   "args": {
+    "proposal": "prop-003",
+    "tie_spec": "plan-03"
+   }
+  },
+  {
+   "tool": "subA_tie",
+   "args": {
+    "proposal": "prop-006",
+    "tie_spec": "plan-06"
+   }
+  }
+ ]
+}

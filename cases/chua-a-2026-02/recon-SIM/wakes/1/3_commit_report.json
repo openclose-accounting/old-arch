@@ -1,0 +1,13 @@
+{
+ "accepted": [
+  "prop-001/a1",
+  "prop-002/a1",
+  "prop-004/a1",
+  "prop-005/a1"
+ ],
+ "rejected": [],
+ "queued": [
+  "plan-03",
+  "plan-06"
+ ]
+}
