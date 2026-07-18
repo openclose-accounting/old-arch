@@ -16,12 +16,10 @@ test:
 	@python3 backend/p1-sheet-extractor/tests/test_pipeline.py
 	@python3 backend/p2a-shape-board/tests/test_pipeline.py
 	@python3 backend/p2a2-case-prep/tests/test_pipeline.py
-	@python3 backend/p3-categorization/tests/test_pipeline.py
 	@python3 -m pytest backend/p4-reconciliation/tests/test_pipeline.py -q
 
 install:
 	@pip install -r backend/p1-sheet-extractor/requirements.txt
-	@pip install -r backend/p3-categorization/requirements.txt
 
 client-api:
 	cd backend/client-api && uvicorn clientapi.api:app --reload --port 8000
@@ -35,17 +33,17 @@ client:
 clean:
 	@rm -rf backend/p1-sheet-extractor/tests/output/r_* backend/p1-sheet-extractor/__pycache__ backend/p1-sheet-extractor/*/__pycache__
 	@rm -rf backend/p2a-shape-board/tests/output/r_* backend/p2a-shape-board/__pycache__ backend/p2a-shape-board/*/__pycache__
-	@rm -rf backend/p3-categorization/__pycache__ backend/p3-categorization/*/__pycache__
 	@rm -rf backend/p4-reconciliation/__pycache__ backend/p4-reconciliation/*/__pycache__
-	@rm -rf cases/*/p3 cases/*/p4
+	@rm -rf cases/*/p4
 	@rm -rf __pycache__
-	@echo "cleaned tests/output + pycache for p1, p2a, p3, p4 (+ p3/p4's cases/*/p3, cases/*/p4 output)"
+	@echo "cleaned tests/output + pycache for p1, p2a, p4 (+ p4's cases/*/p4 output; p3 is archived, its"
+	@echo "  historical cases/*/p3 case output is left in place since p4 reads it)"
 
 help:
 	@echo "make run                      run the process(es) named in run-config.txt"
 	@echo "make run-file FILE=x.xlsx [PROCESS=p1,p2a]   override the config inline"
 	@echo "make list                     list result folders for each stage"
-	@echo "make test                     run all five test suites"
+	@echo "make test                     run all four test suites (p3-categorization is archived)"
 	@echo "make install                  install dependencies"
 	@echo "make clean                    remove tests/output results + caches"
 	@echo "make client-api               run the client-api FastAPI server (localhost:8000)"

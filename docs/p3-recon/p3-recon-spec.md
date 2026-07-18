@@ -1,0 +1,663 @@
+# p3-recon — Reconciliation (the agent session)
+
+> See `[p3-recon-design.md](./p3-recon-design.md)` for how the parts gel — the
+> process topology, the agent/harness mechanics, the memory subsystem, and the
+> worked chua-a-2026-02 run. This spec defines the **contract**: inputs, the
+> session artifact set, the component I/O boundaries, the shared schemas, and the
+> platform-api surface. It is the distillation of `[notes/design.md](../../notes/design.md)`
+> (authoritative as of 2026-07-18) into contract form, refined by the findings of
+> the hand-run simulation (`[recon-SIM/](../../cases/chua-a-2026-02/recon-SIM/)`).
+
+## Table of Contents
+
+- [Purpose](#purpose)
+- [Position in the pipeline](#position-in-the-pipeline)
+- [§0 — Upstream contract (inputs into p3)](#0--upstream-contract-inputs-into-p3)
+- [§1 — Component inventory (agents vs services)](#1--component-inventory-agents-vs-services)
+- [§2 — The session artifact set (storage layout)](#2--the-session-artifact-set-storage-layout)
+- [§3 — Output-file contract by component](#3--output-file-contract-by-component)
+- [§4 — Shared schemas (contracts/)](#4--shared-schemas-contracts)
+- [§5 — Process topology + end-to-end flow](#5--process-topology--end-to-end-flow)
+- [§6 — platform-api & UI contract](#6--platform-api--ui-contract)
+- [Interface / entrypoints](#interface--entrypoints)
+- [Build sequence](#build-sequence)
+- [Non-goals](#non-goals)
+- [Open questions](#open-questions)
+
+---
+
+## Purpose
+
+p3-recon is the **reconciliation session**: given a client's already-extracted,
+already-case-prepped workbooks, an agent system ties each money column to its
+expected counterpart, diagnoses every divergence down to the cell, and hands the
+accountant a checklist where every entry is terminal
+(`tied | waived | missing_document | open_exception`).
+
+Scope is **reconciliation only**. p4 (categorization) appears in this design as a
+named folder and nothing else; deriving journal entries from confirmed ties is
+out of scope here. The pipeline vocabulary is **locked**:
+
+```
+p1 extraction · p2 case-prep · p3 reconciliation · p4 categorization  — always.
+```
+
+**Supersedes** the archived `p4-reconciliation` (`docs/archive/p4-reconciliation/`),
+whose `ties.py`-based single-pass reconciler is the seed code p3 reuses (verifier
+internals, the Sub-R harness pattern, the tolerance catalogue). p3 is the
+redesign of that work as a **live, event-driven, human-in-the-loop session** rather
+than a batch pass. It also supersedes the old *numbering*: the current repo's
+`backend/p3-categorization/` + `backend/p4-reconciliation/` are the reverse of the
+locked vocabulary; adopting p3-recon includes the one atomic flip (see
+`[p3-recon-task.md](./p3-recon-task.md)` ⓪).
+
+**The defining design principle:**
+
+```
+Chat is the steering wheel; the state files are the codebase.
+The work runs while nobody is chatting. Parallel sub-agents grind; a small
+event-driven decider (agent_recon) steers; deterministic services do every
+number and every mutation. The UI and the audit trail render from structured
+state, never from parsing prose.
+```
+
+Two hard invariants everything else leans on:
+
+- **Single writer.** The orchestrator is the sole writer of all session state.
+platform-api's only write is appending human events to an inbox file. No
+backend-to-backend HTTP, ever — the two processes meet at files.
+- **Deterministic trust boundary.** Every number and every state mutation is
+produced by LLM-free code (cellstore, verifier, residuals, the stores). LLMs
+*decide* and *diagnose*; they never compute a tie result or write a state file.
+This is what makes the verifier auditable and the gate meaningful.
+
+---
+
+## Position in the pipeline
+
+```
+p1 (per file)         p2 (per case)            p3 (this spec, per case)          p4
+.xlsx → values     →  case_all_transactions →  reconciliation session         → categorization
+ + provenance         folded_shape             (profile · plan · tie loop ·      (JE build,
+ + formulas           formula_edges             hypotheses · escalations)         posting)
+                      case_shape                confirmed + findings + audit      DEFERRED
+```
+
+p3 is the first **session-shaped** phase: p1 and p2 are batch capabilities that
+run to completion and stop; p3 is a long-lived process that wakes on events,
+dispatches parallel workers, streams cards to a UI, and takes human steering
+throughout. Its output substrate — `confirmed` ties + findings + the audit log —
+is what p4 will consume; deriving categories from it is p4's job, not p3's.
+
+---
+
+## §0 — Upstream contract (inputs into p3)
+
+p3 consumes **only** prep artifacts and the case selection — never a raw sheet by
+any path an LLM controls (§1's hard boundary). Inputs, all pre-existing:
+
+
+| Artifact                                                                     | From                                                                     | p3 uses it for                                                                                                                                                                       |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `case.json` manifest                                                         | assembled at **Run recon** from a selection                              | file set, period, outlet tags, client identity, jurisdiction pass-throughs                                                                                                           |
+| raw workbooks                                                                | `clients/<client_id>/files/` (per-client repo; files↔cases many-to-many) | the **primary substrate** — CellStore reads xlsx directly because formulas, `number_format`, and raw text exist in no JSON artifact (p2's `5_formula_edges.json` is confirmed empty) |
+| p1 outputs (`2_schema.json`, `4_clean.json`, …)                              | `clients/<id>/prep/p1/<sha256>/` (hash-keyed cache)                      | profiler semantic starting point; file-pane v1 rendering                                                                                                                             |
+| p2a2 outputs (`2_records_dims.json`, `5_case_all_transactions.json`, shapes) | `cases/<id>/p2a2/`                                                       | anchor/dim resolution in the verifier; profiler structure shortcut                                                                                                                   |
+| tolerance/tie-type catalogue                                                 | ported from old p4 `recon/catalogue.py`                                  | tolerance policies stay authoritative; tie *types* demote to prompt prior                                                                                                            |
+
+
+**Prep ledger.** Upload is **filing only**: a file lands in
+`clients/<client_id>/files/` and registers in `clients/<client_id>/files/manifest.json`,
+keyed by **content hash**. P1 runs on upload as background prep, cached under the
+hash-keyed dir — once per file *content*, ever. Re-selection next month or an
+identical re-upload finds `p1.status: done` and skips the slow LLM step;
+same-name-different-content gets a new hash without clobbering old output.
+
+**Gel check.** Everything p3 needs is either in the case selection or reachable
+from the client repo + prep cache. An unprepped file is **invisible**, not
+degraded — `get_prepared_data` reports `status: missing`, never a raw dump.
+
+> **Migration landmine (tracked in the task file).** The pN vocabulary is the
+> *reverse* of the current repo (`backend/p3-categorization/`,
+> `backend/p4-reconciliation/`, per-case `cases/<id>/p3|p4/`). The flip is one
+> atomic move; the two numberings never coexist in live code paths. The session
+> dir is named `recon/` (not `p3/`) deliberately, to stay unambiguous across the
+> flip.
+
+---
+
+## §1 — Component inventory (agents vs services)
+
+```
+backend/
+  agents/                                   # session-time actors
+    orchestrator.py  harness.py  assembler.py   # RUNTIME — stage-agnostic, one copy
+    p3-reconciliation/                          # DEFINITIONS only: prompts, tool lists,
+      agent_recon.py  agent_chat.py             #   gate checks, packet recipes, wake table —
+      agent_intent.py                           #   all as config/registration
+      suba_tie.py     suba_crosstie.py
+    p4-categorization/                          # deferred; a name only
+  services/                                 # capabilities — invoked, do the job, return
+    p1-extraction/                              # entire existing p1, moved as-is
+    p2-case-prep/                               # entire p2a/p2a2, moved as-is
+    p3-reconciliation/
+      cellstore.py  verifier.py  residuals.py  profiler_scan.py
+      session_store.py  findings_log.py  memory_store.py
+    p4-categorization/                          # deferred
+  contracts/                                # shared schemas + validation (one importable home)
+  platform-api/                             # frontend's HTTP door + process lifecycle + inbox appends
+cases/   clients/                           # shared state trees — the real backend↔backend glue
+```
+
+**Rules that define the tree** (these are contract, not preference):
+
+
+| Rule                       | Statement                                                                                                                                                                                                                 |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Naming**                 | prefix-first: `agent_`* = session-time actor (wake/turn/dispatch lifecycle), `suba_*` = dispatched worker; then what it is.                                                                                               |
+| **agents/ vs services/**   | actor vs capability, **not** LLM vs no-LLM. p1 calls an LLM per sheet yet is wholly a service (batch capability). p3's services are additionally all LLM-free by design — that is what makes the verifier trustworthy.    |
+| **Runtime vs definitions** | orchestrator/harness/assembler sit at `agents/` root; `pN/` subfolders hold definitions only. **Mechanism as code, policy as data** — stage policy enters the runtime as registration, never as `if stage == …` branches. |
+| **Tripwire**               | no backend-to-backend HTTP, ever. platform-api and the orchestrator meet at files (`events_inbox.jsonl` in, snapshots out). Load-bearing for single-writer, durability, crash replay.                                     |
+
+
+The **seven LLM call sites** in the whole design — no more may be added without a
+capture home (§3): p1 extraction · profiler annotation · coverage planning ·
+agent_recon cycles · agent_intent stage-2 · agent_chat turns · subA harness turns.
+
+---
+
+## §2 — The session artifact set (storage layout)
+
+The `recon/` session is organized into **four tiers by lifecycle**, plus one
+derived view. The tier a file lives in — not just its name — declares how it is
+treated. **Folders encode lifecycle and work-unit identity; provenance is carried
+inside each file (§2.1), never in the path** — which is why no directory is named
+after an actor.
+
+```
+clients/<client_id>/
+  files/<file>.xlsx                     # the repo
+  files/manifest.json                   # prep ledger (hash-keyed)
+  prep/p1/<sha256>/                     # cached P1 output per content
+  memory.json                           # cross-case client memory (later phase; human-confirmed only)
+
+cases/<case_id>/
+  case.json                             # the selection
+  p1/  p2a2/                            # per-case prep artifacts (existing conventions)
+  recon/                                # the session (named recon/, not p3/ — see landmine)
+
+    # ── LOG ─ append-only ground truth. Never overwritten. The accrued audit +
+    #         harness-debug corpus: every harness improvement is mined from here.
+    log/
+      audit_log.jsonl                   #   THE decision log: every mutation, actor-ref'd, seq'd (replay source)
+      events_inbox.jsonl                #   mailbox: raw human inputs, pre-validation
+      chat.jsonl                        #   presentation stream: user turns, agent replies, narration
+      findings_log.jsonl                #   the blackboard (§4.3): digests only, cursor-read
+      session_history.jsonl             #   every session revision (snapshot/session.json is its tail)
+      notes_history.jsonl               #   every notes append/consolidation, full-text
+      hypotheses_history.jsonl          #   every hypothesis lifecycle transition
+
+    # ── SNAPSHOT ─ disposable materialized "latest" views. Rebuildable by replaying log/.
+    #              The ONLY prunable tier (safe to .gitignore / regenerate).
+    snapshot/
+      session.json                      #   current state (schema §4.4)
+      notes.md                          #   agent_recon's current narrative memory
+      hypotheses.json                   #   current executable memory (test_specs, support, hints)
+
+    # ── CASE-MEMORY ─ carries forward: next run loads these as input.
+    case-memory/
+      coverage_plan.json                #   the approved plan (schema §4.5)
+      value_index.json                  #   cellstore lookup, content-hash-stamped against selected files
+      profiles/<file>.json              #   merged profile (deterministic fields + LLM semantics)
+      profiles/_llm/<file>.1_in.json    #   annotation call capture (exact request)
+      profiles/_llm/<file>.2_out.json   #   annotation call capture (raw response)
+
+    # ── WORK ─ immutable evidence bundles, one dir per unit, named by WHAT the unit is.
+    #          Written once at commit, never edited.
+    work/
+      plan/                             #   coverage-plan drafting: 1_input.json, 1.1_llm_in.json,
+                                        #     1.2_llm_out.json (reprompt → *_r2), 2_draft.json
+      recon/<seq>/                      #   one dir per agent_recon CYCLE: 1_input.json (log tail +
+                                        #     session digest + notes rev; the wake trigger is a FIELD here),
+                                        #     1.1_llm_in.json, 1.2_llm_out.json, 2_actions.json,
+                                        #     3_commit_report.json
+      tie/<tie_id>/a<attempt>/          #   one dir per subA dispatch ATTEMPT. tie_id = tie-001…
+                                        #     (crosstie = xtie-001). a1, a2 on re-dispatch — never
+                                        #     overwritten: 1_dispatch.json, 2_transcript.json,
+                                        #     2.1_llm_in.json, 2.2_llm_out.json, 2.5_gate.json, 3_outcome.json
+      chat/<event_id>/                  #   one dir per agent_chat turn: 1_input.json, 1.1_llm_in.json,
+                                        #     1.2_llm_out.json, 2_reply.json
+      intent/<event_id>.json            #   per routed event: fast_path | classified, llm_in/out inline
+
+    # ── DERIVED ─ regenerable convenience views (disposable, like snapshot/).
+    audit_combined.json                 #   log/ + work/ merged into ONE chronological stream (§2.3)
+    timeline.md                         #   phase-grouped human-readable walkthrough, generated from
+                                        #     audit_log.jsonl (+ findings/chat cross-refs) — see §4 finding 14
+```
+
+> **Canonical naming note.** design.md §5 renamed the earlier draft tree —
+> `wakes/` → `work/recon/`, `runs/` → `work/tie/`, top-level logs grouped under
+> `log/`. The simulation on disk (`recon-SIM/`) predates the rename and uses the
+> flat draft names (`wakes/`, `runs/prop-NNN/`, `intents/`, `chat_turns/`) and
+> `prop-NNN` proposal ids; **the tree above is canonical**, the sim is validation
+> of the *shapes*, not the paths. New code targets this layout.
+
+**The accrual principle (event-sourcing).** Append-only logs are the source of
+truth; every "current state" file is a materialized view rebuildable by replaying
+its history. Anything mutable has *two* homes: its `*_history.jsonl` in `log/`
+(durable — the corpus the harness is improved from) and its snapshot in
+`snapshot/` (disposable — just the tail). `session.json` advancing rev 1→38 must
+never destroy revs 1–37; they live in `session_history.jsonl`. Concretely:
+**durable = `log/` + `work/` + `case-memory/`; disposable = `snapshot/` +
+`audit_combined.json` + `timeline.md`**.
+
+Three human-event streams, all under `log/` — same event, three projections:
+
+
+| File                 | Answers                                 | Nature                                                                                          |
+| -------------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `events_inbox.jsonl` | what did the human send, in what order? | mailbox — raw, pre-validation; consumed by cursor, never edited; makes crash recovery a re-read |
+| `audit_log.jsonl`    | what actually happened, and why?        | the decision log — every mutation with `actor` refs back to event ids                           |
+| `chat.jsonl`         | what does the conversation look like?   | rendering for the chat rail                                                                     |
+
+
+### 2.1 Provenance headers (who produced it, for whom)
+
+Every JSON artifact carries a provenance header so a reviewer never infers origin
+from the path. Three keys, applied uniformly:
+
+
+| Key           | Meaning                                                                                                                                                                                                                                                          | On which files                              |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `produced_by` | the actor that wrote this file — one of `orchestrator`, `assembler`, `coverage_planner`, `profiler_scan`, `profiler_annotation`, `agent_recon`, `agent_intent`, `agent_chat`, `suba_tie`, `suba_crosstie`, `cellstore`, `verifier`, `residuals`, `intent_parser` | **every** file                              |
+| `actor`       | the actor this file is *directed to* — the dispatch assignee, or the recipient/consumer of an LLM turn                                                                                                                                                           | dispatch + every `llm_in`/`llm_out`         |
+| `model`       | the model id that ran the call                                                                                                                                                                                                                                   | **every** `llm_in`/`llm_out` (kept on both) |
+
+
+The "for/from" pairing: `llm_in` → `produced_by: assembler, actor: <the subA/agent it feeds>`; `llm_out` → `produced_by: <that same role>, actor: orchestrator`.
+Bare per-turn arrays (`work/tie/*/2.1_llm_in.json`, `2.2_llm_out.json`) gain a
+wrapping object `{produced_by, actor, model, turns: [...]}`. Deterministic outputs
+(`value_index.json`, `2.5_gate.json`, outcomes) carry `produced_by` only.
+
+### 2.2 Sign convention
+
+Residual `diff` values use **positive = statement/counterpart excess over POS**
+throughout, stamped per-file. Cross-family netting code must not mix conventions;
+this sentence is the single source of truth for it (sim finding, below §4).
+
+### 2.3 The combined audit stream (`audit_combined.json`)
+
+For audit review and harness-debugging replay, `log/` and `work/` merge into a
+single chronological array. Each entry is annotated then has its source file
+appended verbatim:
+
+```json
+{ "seq": 48, "ts": "…T09:08:20+08:00",
+  "what": "gate", "produced_by": "verifier", "actor": "orchestrator",
+  "source": "work/tie/tie-001/a1/2.5_gate.json",
+  "content": { "…the entire original file, byte-for-byte…": true } }
+```
+
+`what` ∈ `event · dispatch · llm_in · llm_out · transcript · gate · outcome · wake_input · actions · commit_report · plan_* · intent · chat_*`. Ordering: each
+`work/` unit anchors to its dispatch/cycle timestamp in `audit_log.jsonl`;
+intra-unit order comes from the numeric filename prefix. Derived and disposable —
+regenerated from ground truth, never hand-edited.
+
+---
+
+## §3 — Output-file contract by component
+
+**The audit rule, generalized from the existing repo convention** (p1's
+`5_llm_in/5_llm_out`, old p4's `2.1/2.2_llm_`*): **every LLM call site persists
+its exact input and raw output — captured *before* any parsing.** `llm_in` = the
+verbatim request (`{model, system, messages, tools}`); `llm_out` = the raw API
+response(s), an array when a run spans multiple turns. Capture-before-parse means
+a parsing bug can never destroy the evidence of what the model actually said.
+Deterministic components have no llm files.
+
+
+| Component                                  | Writes                                                                                                                                                                   | LLM captures                                                              |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| **platform-api**                           | appends to `events_inbox.jsonl`; `case.json` on `POST /cases`; `manifest.json` entries on upload                                                                         | —                                                                         |
+| **p1-extraction** (service)                | `clients/<id>/prep/p1/<sha256>/`: `1_fidelity.json`, `2_schema.json`, `3_result.json`, `4_clean.json`                                                                    | `5_llm_in.json`, `5_llm_out.json`                                         |
+| **p2-case-prep** (service)                 | `cases/<id>/p2a2/`* — existing artifacts unchanged                                                                                                                       | —                                                                         |
+| **cellstore**                              | `case-memory/value_index.json` (rebuilt at session start; content-hash-stamped)                                                                                          | —                                                                         |
+| **profiler_scan** (service)                | `case-memory/profiles/<file>.json` — deterministic fields; `warning` findings for `ambiguous` parse rules                                                                | —                                                                         |
+| **profiler annotation** (agent-side)       | merges `semantics.`* into the same profile JSON (never overwrites a deterministic field)                                                                                 | `profiles/_llm/<file>.1_in.json`, `.2_out.json` — one pair per file       |
+| **coverage planner**                       | `work/plan/1_input.json`, `2_draft.json`; promoted to `case-memory/coverage_plan.json` on approval; edits thereafter mutate `coverage_plan.json` via audit-ref'd commits | `work/plan/1.1_llm_in.json`, `1.2_llm_out.json`; reprompt adds `_r2` pair |
+| **agent_recon** (per cycle)                | `work/recon/<seq>/`: `1_input.json`, `2_actions.json`, `3_commit_report.json`                                                                                            | `1.1_llm_in.json`, `1.2_llm_out.json`                                     |
+| **agent_intent** (per routed event)        | `work/intent/<event_id>.json` — route taken; stage-2 llm_in/out inline                                                                                                   | inline in the same file                                                   |
+| **agent_chat** (per turn)                  | `work/chat/<event_id>/`: `1_input.json`, `2_reply.json`; the reply row lands in `log/chat.jsonl`                                                                         | `1.1_llm_in.json`, `1.2_llm_out.json`                                     |
+| **assembler**                              | `work/tie/<tie_id>/a<attempt>/1_dispatch.json` — byte-for-byte what the subA received                                                                                    | —                                                                         |
+| **suba_tie / suba_crosstie** (via harness) | same tie dir: `2_transcript.json`, `2.5_gate.json`, `3_outcome.json`                                                                                                     | `2.1_llm_in.json`, `2.2_llm_out.json` (arrays)                            |
+| **verifier / residuals** (services)        | no files of their own — results embed in outcomes and `2.5_gate.json`; `net_residuals` → `residual_correlation` in `findings_log.jsonl`                                  | —                                                                         |
+| **orchestrator**                           | `snapshot/session.json` (atomic) + all of `log/`; sole writer                                                                                                            | — (never calls an LLM)                                                    |
+| **audit_combiner / timeline** (derived)    | `audit_combined.json`, `timeline.md` — regenerated from `log/` + `work/`                                                                                                 | —                                                                         |
+| **session close**                          | archive `recon/` → `recon-<ts>/` on re-run; `clients/<id>/memory.json` (later phase)                                                                                     | —                                                                         |
+
+
+**Coverage guarantee:** the seven LLM call sites above each have an
+`llm_in`/`llm_out` home. A new component that calls a model without one should
+fail design review by construction.
+
+**Retention.** Durable tiers (`log/`, `work/`, `case-memory/`) are per-session and
+archived whole with `recon-<ts>/`; nothing is pruned mid-session. Attempt dirs
+(`a1`, `a2`, …) are never overwritten — the sequence "attempt 1 parked on q-07 →
+answered → attempt 2 succeeded" is reconstructible file-by-file.
+
+---
+
+## §4 — Shared schemas (contracts/)
+
+`contracts/` holds the schemas every part imports, plus the validation the
+orchestrator runs on all of them. The schemas below are grounded in the artifacts
+the simulation actually produced. Field notes flag the refinements the simulation
+surfaced (see the design doc's *Design findings & resolutions*).
+
+### 4.1 Dispatch packet
+
+`work/tie/<tie_id>/a<attempt>/1_dispatch.json` — the Assembler's output;
+byte-for-byte the subA's first prompt. Two halves:
+`task` (authored by agent_recon = the `subA_tie` tool args) and `context`
+(attached by the Assembler at launch time — because decision time ≠ launch time).
+
+```json
+{ "produced_by": "assembler", "actor": "suba_tie",
+  "tie_id": "tie-004", "attempt": 1,
+  "task": {
+    "objective": "verify_and_diagnose | cross_tie_resolve | internal_consistency",
+    "tie": { "relationship_type": "tender<->card-clearing",
+      "lhs": { "anchor": {"file_sha256":"…","sheet_name":"…","header_lineage":["row 7","AL7='VISA'"],
+                          "date_axis": {"column":"B","value_kind":"date"}},
+               "selector": {"columns":["AL","Z"],"rows":{"date_range":["2026-02-01","2026-02-28"]}},
+               "transform": {"agg":"none","combine":["AL","Z"]} },
+      "rhs": { "anchor": {"…"}, "selector": {"…"}, "transform": {"agg":"none"} },
+      "align_on": ["period"], "grain": "day",
+      "tolerance_policy": "exact", "composite_day_match_min": 0.9 },
+    "targets": [ "…" ],                         /* alternative to `tie` for non-tie dispatches — see note */
+    "sheets": ["…!Sheet1","…!MBB MERCHANT STATEMENT"],
+    "guidance": "Composite side (VISA+MASTER) — day-grain forced, 0.9 bar per V1.",
+    "answers": [{"question_id":"q-07","text":"staff meal vouchers, not revenue"}] },
+  "context": {
+    "profile_slices": {"…"}, "case_map": {"files":["…"],"sibling_plan_entries":["…"]},
+    "hypotheses": [{"id":"hyp-alipay-lag","statement":"…","support":"26/28"}],
+    "hypothesis_test_results": ["…"], "hints_in_scope": ["…"],
+    "prior_attempt": {"park_reason":"…","call_log_digest":"…"} },
+  "budgets": {"turns":12, "tool_calls":10, "reverse_lookups":3} }
+```
+
+
+| Field                         | Contract note                                                                                                                                                                                                                                                                                                                                             |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tie.lhs/rhs`                 | the **side spec**: `anchor` (semantic label + `file_sha256` + content hashes, V4) + `selector` (columns/rows) + `transform` (agg/combine). Replaces old p4's measure-keyed `_resolve_side`.                                                                                                                                                               |
+| `tie.composite_day_match_min` | `0.9` for composite sides (V1); absent → default `0.8`. A composite side (e.g. VISA+MASTER) must not pass on a monthly-only agreement.                                                                                                                                                                                                                    |
+| `task.targets`                | **added by simulation finding 4.** Not every dispatch is a two-sided tie: an `internal_consistency` objective (e.g. decoding a SUMMARY tab's hardcoded cells against their formula-derivable sources) has no lhs/rhs. `targets` carries a list of `{cell, expected_source}` for these. Exactly one of `tie` / `targets` is present, keyed by `objective`. |
+| `context` attached at launch  | folds in hypotheses committed *after* the wake that queued the dispatch — the reason the Assembler exists as a launch-time step, not a decision-time one.                                                                                                                                                                                                 |
+
+
+### 4.2 Outcome
+
+`work/tie/<tie_id>/a<attempt>/3_outcome.json`. **Verdicts** (the closed set, in
+`contracts/`):
+
+```
+MATCHED · MATCHED_WITH_EXPLANATIONS · GENUINE_VARIANCE · TAXONOMY_GAP
+LABEL_MISMATCH_RESOLVED · STRUCTURAL_MISPARSE_RESOLVED
+BUDGET_EXHAUSTED · PARKED · INVALID_OUTCOME
+```
+
+Success verdicts carry `match`, `lhs_sum`/`rhs_sum`, `residuals[]`, `explained[]`,
+`narrative`, `cell_refs` (`{lhs,rhs}` in `file!tab!range` form), and `day_grid[]`
+(`{day, lhs, rhs}` per aligned day — the UI day-grid strip, costing **zero** new
+computation: it is the verifier's `instances[]` + `cell_refs`). Verdict-conditional
+required fields are enforced by the gate (§ design 7.4):
+
+
+| Verdict                        | Required beyond the base                                                            | Meaning                                                                                                                        |
+| ------------------------------ | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `MATCHED`                      | `match`, sums equal, `residuals: []`                                                | exact agreement every aligned unit                                                                                             |
+| `MATCHED_WITH_EXPLANATIONS`    | `explained[]` (each `{day, diff, explained_by}`), `residuals[]` for the unexplained | agreement modulo attributed causes                                                                                             |
+| `LABEL_MISMATCH_RESOLVED`      | `narrative` citing the corroborators (V2 ≥2)                                        | a label/date-label trap resolved (e.g. `A703` "1-Mar-26" holding February's total)                                             |
+| `STRUCTURAL_MISPARSE_RESOLVED` | the corrected anchor in `narrative`                                                 | header/row misparse self-corrected mid-run                                                                                     |
+| `GENUINE_VARIANCE`             | the raw amount, un-waved                                                            | above the rounding epsilon, no attributed cause (V6)                                                                           |
+| `TAXONOMY_GAP`                 | `scoped_question`                                                                   | a **successful** terminal escalation: the residual is real and unexplained; a client question is attached. Distinct from PARK. |
+| `BUDGET_EXHAUSTED`             | `partial_call_log`                                                                  | a forced non-success exit; agent_recon decides re-dispatch/split/escalate                                                      |
+| `PARKED`                       | the question + state digest                                                         | run ended on `ask_recon_agent`; slot freed; **not** an error                                                                   |
+| `INVALID_OUTCOME`              | the gate errors                                                                     | forced after a single failed repair bounce                                                                                     |
+
+
+### 4.3 Findings-log entries
+
+`log/findings_log.jsonl` — the blackboard. Digests only, a few hundred bytes each,
+`detail` pointing into `work/tie/`. Types:
+`finding` · `tie_outcome` · `hypothesis_proposed` · `residual_correlation` ·
+`question_for_recon` · `user_answer`. Real examples:
+
+```jsonl
+{"seq":7,"type":"tie_outcome","proposal":"tie-004","attempt":"a2","verdict":"MATCHED_WITH_EXPLANATIONS",
+ "match":"26/28","residuals":[{"day":"2026-02-05","diff":521.0},{"day":"2026-02-11","diff":947.0}],
+ "explained":[{"day":"2026-02-06","diff":118.8,"explained_by":"hyp-card-swap-netting"}],
+ "detail":"work/tie/tie-004/a2/3_outcome.json"}
+{"seq":13,"type":"residual_correlation","emitted_by":"residuals.py:net_residuals",
+ "days":["2026-02-05","2026-02-11"],"families":["card-credit","card-debit","wallet"],
+ "totals":[1736.0,2051.0],"nets_to_zero":false,"note":"upgraded from seq9 — wallet now reported"}
+{"seq":1,"type":"finding","source":"profiler_scan","file":"CIH","cell":"L40","defect_class":"broken_formula",
+ "severity":"warning","status":"open","dedup_key":["CIH","L40","broken_formula"]}
+```
+
+
+| Field                              | Contract note                                                                                                                                                                                                                                                  |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `finding.severity`                 | `blocking · warning · cosmetic` (V5). `surface_policy` decides whether it streams as a card or batches to the report; cosmetic is held back.                                                                                                                   |
+| `finding.dedup_key`                | `[file, cell, defect_class]` — a later `emit_finding` on the same key updates the existing entry, never a new row.                                                                                                                                             |
+| `finding.status`                   | **added by simulation finding 12.** `open → confirmed_defect | explained | fixed_by_client`. Dedup must not swallow a genuine state transition (E22 went `suspect_cross_period_formula` → client-confirmed bug). Updated via the same audit-ref'd commit path. |
+| `residual_correlation` re-emission | **finding 6:** a second `net_residuals` pass on a day already carrying a correlation emits an **explicitly-linked upgrade** (`note` refs the prior seq), never an independent duplicate row. Emitted by *code*, never by an LLM noticing a pattern.            |
+
+
+### 4.4 Session shape
+
+`snapshot/session.json` (view) + `log/session_history.jsonl` (accrual). Current
+state, atomic-replaced by the orchestrator. Fields: `revision`, `phase`,
+`applied_event_ids`, `plan_status{}`, `pool[]`, `confirmed[]`, `rejected[]`,
+`pending_questions[]`, `budgets{}`, `findings_summary{}`.
+
+
+| Field                 | Contract note                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `plan_status[id]`     | per-entry terminal state incl. `tied · tied_with_open_exception · waived · missing_document · open_exception`, with `proposal`, `confirmed_at`, and an `exception{days, question_id, client_followup_pending}` block where relevant.                                                                                                                                                                                                                                                 |
+| `pending_questions[]` | `{question_id, text, status, answer_findings_seq, origin?}`; `origin` links a parked proposal + its findings seq.                                                                                                                                                                                                                                                                                                                                                                    |
+| **derived fields**    | **findings 9 & 11:** `findings_summary`, and the sim-added `wake_count` / `dispatch_count` are *derived* from `log/` + `work/`. The field list is **illustrative, not a closed schema.** Derived fields must be marked; the orchestrator recomputes-and-compares them on every atomic write and refuses to persist a drifted snapshot (≈10 lines, catches counter drift at write time). Prefer: snapshot carries non-recomputable state; platform-api derives counters at read time. |
+
+
+### 4.5 Coverage-plan entries
+
+`case-memory/coverage_plan.json` — `{revision, approved_at, approved_by, entries[]}`. Each entry:
+`{id, family, source, counterpart, status, note?, rationale?, hint_id?}`. `status`
+∈ the terminal set above (`missing_document` when no counterpart file was
+selected; `waived` for internal/zero-activity families).
+
+### 4.6 Hypothesis records + hints
+
+`snapshot/hypotheses.json` + `log/hypotheses_history.jsonl`.
+
+```json
+{ "hypotheses": [
+    { "id":"hyp-card-swap-netting", "status":"active",
+      "proposed_by":"tie-005/a1", "proposed_at":"…", "committed_at":"…",
+      "statement":"…", "test_spec":"for day d in pool: card_credit_diff(d)+card_debit_diff(d)==0",
+      "support_history":[{"at":"…","support":"3/3","days":["2026-02-06","2026-02-07","2026-02-16"]}],
+      "applied_to":["tie-004/a2 (days 06,07,16)"], "contradictions":[],
+      "scope":"client:chua-a, tie_families:[card-credit,card-debit]" } ],
+  "hints": [
+    { "id":"hint-001", "kind":"suppressive", "provenance":"human_direct", "author":"human",
+      "scope":{"client":"chua-a","tie_family":"CV50"}, "text":"Ignore CV50 entirely — dead tender.",
+      "shadow_mode":true, "reinforces_plan_entry":"plan-08",
+      "revalidation_period":"every period (suppressive)",
+      "consequence_played_back":true, "playback_confirmed_at":"…" } ] }
+```
+
+
+| Contract note |                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `test_spec`   | must be **runnable by code** — the harness executes it at turn-0 prework and at turn boundaries. A hypothesis a human must re-read to enforce is malformed.                                                                                                                                                                                                                                                 |
+| commit rule   | tools *propose*; code validates + commits. `pending → active` at support ≥2; demotion on contradiction re-queues prior auto-resolutions. The LLM never writes this file.                                                                                                                                                                                                                                    |
+| `hints`       | **added by simulation finding 1.** Hints are core session state (suppressive/additive/parametric) but design.md §5 never named their home. They live in `hypotheses.json` under a top-level `hints[]` array — a **named decision**, because crash-recovery/re-upload must know to reload them. Suppressive hints get the V3 ceremony (`shadow_mode`, consequence played back) + re-validate on inheritance. |
+
+
+### 4.7 Event envelope + audit ordering invariant
+
+`log/events_inbox.jsonl`.
+
+```jsonl
+{"event_id":"ev-001","ts":"…","source":"chat","focused_entity":"plan-09","raw_text":"…"}
+{"event_id":"ev-002","ts":"…","source":"button","action":"plan_accept","plan_revision":1}
+{"event_id":"ev-003","ts":"…","source":"button","action":"confirm","proposal":"tie-001","expected_revision":1}
+```
+
+**Ordering invariant (added by simulation finding 10, load-bearing).** For
+`audit_log.jsonl`: *seq order == append order == wall-clock order == causal order*.
+A single writer gets this for free; crash-replay and every log-tail consumer
+silently depend on it. State it in `contracts/` and enforce at append time
+(`new.ts >= last.ts`, with a documented tiebreak for same-instant commits — the
+simulation hit two). A timeline generated from an out-of-order log silently lies;
+this invariant is what lets `timeline.md` be trustworthy.
+
+---
+
+## §5 — Process topology + end-to-end flow
+
+Three processes, one shared disk, no message broker. **frontend** (Next.js) →
+HTTP → **platform-api** (FastAPI) → reads snapshots / appends events → **orchestrator**
+(the runtime, `make recon case=<id>`), which is the single writer and hosts the
+agents + `suba_`* worker threads (cap 4). Detail in the design doc.
+
+Entrypoint is an explicit **Run recon**, never document arrival:
+
+1. **Upload = filing only** — into the client repo + prep ledger; P1 caches per
+  content hash.
+2. **Run recon** — select client + files + period → `POST /cases` assembles
+  `case.json`, runs P2a2 (case-scoped), spawns the orchestrator. One live
+   session per case (409 if running); re-run archives `recon/` → `recon-<ts>/`.
+3. **Profiling** — `profiler_scan` (deterministic) + one LLM annotation call per
+  file (semantic labels only; never overrides a deterministic field). Data is
+   **never normalized upstream**; normalization is transient inside the verifier;
+   `ambiguous` parse rules emit warnings and block date-keyed alignment until
+   settled.
+4. **Coverage plan** — agent_recon drafts tie families + `missing_document` flags;
+  deterministic post-check enforces every money-column is claimed (or one
+   re-prompt, then an `expected_counterpart: unknown` auto-entry). **Proposed as
+   an interactive chat card** — Accept / Modify / Decline. **The only blocking
+   gate in the session.**
+5. **The tie loop** — agent_recon queues dispatches → suba_tie workers run in
+  parallel → outcomes land as findings digests → code auto-nets residuals →
+   agent_recon wakes per policy → cross-tie resolution → human hints stream in
+   throughout.
+6. **Mid-session documents** — a `missing_document` entry is satisfied by picking
+  a filed repo doc or uploading a new one (`POST /cases/{id}/recon/files`);
+   re-profiles, re-opens affected entries; no restart.
+7. **Termination** — done = every plan entry terminal. Output: `confirmed` +
+  findings + audit log.
+
+---
+
+## §6 — platform-api & UI contract
+
+```
+POST /clients/{id}/files          upload into the repo (filing only)
+GET  /clients/{id}/files          repo listing + per-file prep status (from the ledger)
+POST /cases                       THE entrypoint: {client_id, period, files[]} → assemble,
+                                  prep-check (422 lists unprepped), spawn orchestrator (409 if live)
+POST /cases/{id}/recon/files      add a repo file to a running case (missing_document flow)
+GET  /cases/{id}/recon/session    snapshot + freshness token
+GET  /cases/{id}/recon/plan       coverage plan
+GET  /cases/{id}/recon/ties/{p}   outcome (day grid + cell_refs + narrative)
+GET  /cases/{id}/recon/followups  derived: escalations + variances + findings ≥ warning + missing docs
+GET  /cases/{id}/recon/timeline   derived chronological walkthrough (§4 finding 14)
+GET  /cases/{id}/recon/chat?since chat tail
+POST /cases/{id}/recon/actions    append event (source: button) — 202 always; validation is the orchestrator's job
+POST /cases/{id}/recon/chat       append event (source: chat; carries focused_entity, question_id?)
+```
+
+**Contract:** platform-api never writes session state; `POST /actions` and
+`POST /chat` return **202 always** — validation (pending check, option validation,
+idempotency, revision check) is the orchestrator's job. Frontend polls on freshness
+tokens; SSE is a later upgrade.
+
+**UI = client dashboard + three-pane recon page.** Dashboard: repo, prep states,
+Run-recon selector, past runs. Recon page: **file pane** (read-only spreadsheets;
+v1 from p1 `4_clean.json`, upgraded to a CellStore-backed grid the moment
+address-faithful cross-highlighting matters); **workspace** (plan-status strip;
+one card per tie job streaming top-to-bottom, advancing in place proposed →
+verifying → outcome with day-grid strip, per-day drill, verdict-specific footer,
+one-click confirm / scoped client question / grant-budget; a "needs me" filter);
+**chat sheet** (collapsible; the plan card lives here; narration, Q&A, hints;
+entity chips deep-link cards and cells).
+
+---
+
+## Interface / entrypoints
+
+```python
+# Runtime (agents/):
+def run_orchestrator(case_id: str) -> None            # `make recon case=<id>` — the single-writer loop
+def run_subA(packet: dict) -> Outcome                 # the 6-exit mediated harness (design: the workers)
+def assemble_packet(tool_args, launch_state) -> dict  # the Assembler (design: the Assembler)
+
+# Services (services/p3-reconciliation/) — all LLM-free:
+class CellStore: ...        # per-case; values + formulas + number_format; ValueIndex reverse-lookup
+def verify_tie(spec) -> VerifyResult                  # instance loop + tolerance + side resolver
+def net_residuals(outcomes) -> list[Correlation]      # + correlation thresholds
+def profiler_scan(file) -> Profile                    # deterministic profile builder
+# session_store / findings_log / memory_store — atomic snapshot, append-only logs, notes, hypotheses
+```
+
+The frontend's door is platform-api (§6). `make recon case=<id>` runs the
+orchestrator standalone; `run.py`/`run-config.txt`/Makefile still drive p1/p2.
+
+## Build sequence
+
+Five phases; full tracker with checkboxes in `[p3-recon-task.md](./p3-recon-task.md)`.
+Summary: (1) contracts + cellstore + verifier side-resolver, CLI-verify hand
+proposals; (2) profiler_scan + fixtures; (3) agents runtime + suba_tie + findings
+log + wake policy (heuristic backend replays the chua acceptance fixture); (4)
+platform-api + agent_intent/agent_chat + the recon page; (5) cross-tie +
+hypothesis-store hardening + audit/timeline views + client-memory scaffold.
+
+## Non-goals
+
+- **p4 categorization** and JE building/posting beyond it.
+- **Cross-case client memory** beyond the later-phase scaffold.
+- **SSE / push** — polling on freshness tokens first.
+- **Listing-shaped source files** (bank-statement exports, invoice registers) —
+the fold assumes report-shaped files; a row-per-transaction record model is a
+phase-level change, out of scope this iteration (see
+`[general-ard.md](../general-ard.md)` §3).
+- **Any LLM computing a number or writing a state file** — permanent, not deferred.
+
+## Open questions
+
+1. `**value_index.json` scope for multi-year recurring statements** (sim finding 3).
+  `MBB`/`SINOPAY` merchant statements carry ~2 years of monthly history; a literal
+   full build-time pass materializes ~1,000+ mostly-irrelevant rows per tab. The
+   simulation scoped to the case period + each file's subtotal rows and recorded
+   the choice in a `_scoping_decision` key. Needs a real policy — it recurs every
+   period and worsens with statement history length.
+2. **Anomaly-note schema for semantic mislabeling** (sim finding 2). The
+  `stored_as`/`presents_as`/`parse_rule`/`parse_confidence` schema handles
+   storage-vs-display traps but has no field for "the row's own label disagrees
+   with its content" (`A703`, `A17`). The simulation used the annotation's
+   free-form `semantics` block; that class is invisible to code reading only
+   `anomaly_notes`. Needs a structured home.
+3. **Card-swap diagnosis has no record of its own** (sim finding 7). The two-family
+  swap phenomenon is cross-referenced from two separate outcome files via the
+   shared `hyp-card-swap-netting` id; a day-grid UI rendering "explained by a
+   hypothesis defined elsewhere" across two cards is unaddressed by §6.
+4. **Coverage-plan post-check conflates "structurally zero" with "genuinely
+  unknown"** (sim finding 8). Both `CV50` and the 17 dead tender columns get the
+   same `expected_counterpart: unknown`, forcing a human re-word every period. A
+   three-way classification (claimed / zero-activity / genuinely-unclaimed) at the
+   post-check would remove the recurring edit.
+5. **Pattern-grain / cross-case carry-forward** — `clients/<id>/memory.json` is a
+  later-phase scaffold; the match key across renamed files (`Feb'26`→`Mar'26`) is
+   unspecified.
+
