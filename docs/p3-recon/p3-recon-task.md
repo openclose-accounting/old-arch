@@ -78,112 +78,218 @@ new case-scoped session entrypoint.
       the five hard ties, both hypotheses, the Feb-5/11 escalation, and the four
       findings. Numbers are the golden values.
 
-## Phase 1 — contracts + cellstore + verifier side-resolver
+## Phase 1 — contracts + cellstore + verifier side-resolver ✅
 
 *Goal: CLI-verify hand-written proposals for chua TIE-1/2/3. Reuses `ties.py`.*
 
-- [ ] `contracts/` — all schemas from [spec §4](./p3-recon-spec.md#4--shared-schemas-contracts):
+- [x] `contracts/` — all schemas from [spec §4](./p3-recon-spec.md#4--shared-schemas-contracts):
       dispatch packet (incl. `task.targets` for non-tie dispatches, finding 4),
       outcome verdicts, findings entries (incl. `status`, finding 12), session
       shape (derived-field markers, findings 9/11), plan entries, hypothesis
       records + `hints[]` (finding 1), event envelope + the **ordering invariant**
       assert (finding 10). Sign convention documented (spec §2.2).
-- [ ] `cellstore.py` — open each workbook twice (`data_only` + formulas) +
+      Built at `backend/contracts/` (dispatch.py, outcome.py, findings.py,
+      session.py, plan.py, hypothesis.py, event.py).
+- [x] `cellstore.py` — open each workbook twice (`data_only` + formulas) +
       `number_format` per cell; 500-cell read cap; **ValueIndex** build pass
-      (`round(value,2)` → refs), persisted + content-hash-stamped. Record the
-      multi-year scoping decision in a `_scoping_decision` key (open question 1).
-- [ ] `verifier.py` — port `ties.py` internals (`_execute` instance loop,
-      `_apply_tolerance`, `_best_offset_key`, `_MIN_CHECKED/_CONFIRM_SCORE`).
-      **New:** the anchor/selector/transform side-spec resolver (replaces measure-keyed
-      `_resolve_side`); typed verdicts (`explained_rounding` needs a named cell,
-      `fee_explained`, `lag_explained`, `genuine_variance`, V6); transient
-      normalization refusing `ambiguous`; every resolved address into `cell_refs`.
-      Composite-side 0.9 bar (V1). Also host the gate's re-execution check.
-- [ ] `residuals.py` — `net_residuals` + correlation thresholds; incremental
-      re-emission links the prior seq, never duplicates (finding 6).
-- [ ] CLI: verify hand-written TIE-1/2/3 proposals against the real workbooks →
-      MATCHED 28/28 / 224/224 / 28/28, numbers matching the sim.
+      (`round(value,2)` → refs), persisted + content-hash-stamped. Records the
+      multi-year scoping decision in a `_scoping_decision` key (open question 1) —
+      `build_value_index(scope=...)` for a full pass, `index_range(...)` for the
+      recommended narrow (case-period) build.
+- [x] `verifier.py` — ported `ties.py`'s instance-loop shape (day-keyed comparison,
+      one_sided handling, `_MIN_CHECKED`), `_apply_tolerance` (exact + cash_rounding
+      so far; typed verdicts `fee_explained`/`lag_explained`/`genuine_variance`
+      deferred to Phase 3 diagnosis work), `best_offset_key` (lag diagnosis, unused
+      until Phase 3). **New:** the anchor/selector/transform side-spec resolver
+      (`resolve_side`, replaces measure-keyed `_resolve_side` — reads real cells via
+      CellStore since reconciliation runs before categorization exists); composite
+      side 0.9 bar via `Tie.composite_day_match_min` (V1); `reexecute()` hosts the
+      gate's re-execution check.
+- [x] `residuals.py` — `net_residuals` + correlation thresholds; `merge_day_pair`
+      implements the incremental re-emission link (finding 6) — upgrades a prior
+      seq rather than duplicating.
+- [x] CLI: `backend/services/p3-reconciliation/tests/test_pipeline.py` verifies
+      TIE-1/2/3 against the real chua workbooks — **MATCHED 28/28 (RM8,637.45) /
+      224/224 / 28/28**, byte-for-byte matching `recon-SIM`'s numbers, plus the
+      `A703`/`SUMMARY!J16`/`SPA!C38` label-mismatch corroboration, the `CIH!L40`
+      `=#REF!` capture, a re-execution-check pass, and `net_residuals`'
+      2-family→3-family upgrade-link + swap-day nets-to-zero cases. All 7 tests
+      pass (`make test` runs this suite alongside the existing four).
 
-## Phase 2 — profiler_scan + profile fixtures
+## Phase 2 — profiler_scan + profile fixtures ✅
 
-- [ ] `profiler_scan.py` — deterministic: header rows, date axes, `stored_as` vs
-      `presents_as`, parse rules with day>12 disambiguation, `parse_confidence`,
-      junk/total rows, anomaly notes. `warning` findings for `ambiguous` parse
-      rules and for `L40`/`E22`-class defects.
-- [ ] Profile fixtures for all four chua files, incl. the real anomalies: text
-      dates (CIH, SPA), `A703` display trap, Sales-Summary row-38 text numbers,
-      `E22` cross-period formula. Semantic-mislabeling class documented via the
-      annotation `semantics` block pending a structured home (finding 2 / open
+- [x] `profiler_scan.py` — deterministic: header/data-row detection (incl. the
+      SPA two-tier-header case, which correctly skips the sub-label row), date
+      axes (`stored_as`/`presents_as`/`parse_rule`/`parse_confidence`, day>12
+      disambiguation), junk rows, and anomaly detectors: broken formulas
+      (`#REF!` etc.), text-stored numbers, cross-period formulas (with a
+      fixed-anchor-reuse signal sharper than the sim's — see design.md's
+      finding-2 note), non-monotonic block dates (year typos), blank sibling
+      labels. All tested against the real workbooks, not fixtures.
+- [x] Profile fixtures for all four chua files, incl. the real anomalies: text
+      dates (CIH, SPA — both `parse_confidence: unambiguous`), `A703`/`SUMMARY!J16`
+      display-trap corroboration (documented in `semantics`), Sales-Summary
+      row-38 text numbers (`T38`), `E13`/`E22` cross-period formulas (with the
+      shared-anchor-row-5 signal), `A17` year typo, `B19` blank label. Built by
+      `backend/services/p3-reconciliation/build_profiles.py` and persisted as
+      real JSON at `cases/chua-a-2026-02/recon/case-memory/profiles/` — the
+      first real (non-simulated) artifacts of the system. Semantic-mislabeling
+      class documented via the annotation `semantics` block pending a
+      structured home (finding 2 / open
       question 2).
 - [ ] Never normalize upstream; annotation may not override a deterministic field.
 
-## Phase 3 — agents runtime + suba_tie + findings log + wake policy
+## Phase 3 — agents runtime + suba_tie + findings log + wake policy ✅
 
 *Coverage plan auto-approved at this stage. Heuristic backend replays the chua
 acceptance fixture, LLM-free.*
 
-- [ ] `orchestrator.py` — the single-writer loop (design *Orchestrator loop*):
-      drain → cancellations → commit workers (+ auto `net_residuals`) → wake
-      evaluation → schedule (≤4 slots, wall-clock timeouts) → atomic snapshot +
-      audit fsync → termination check. Crash recovery: replay snapshot + inbox
-      (idempotent event ids); in-flight dispatches re-run with attempt suffixes.
-- [ ] `harness.py` — the 6-exit mediated loop (design: *the workers*): turn-0 test_spec
-      prework; one repair bounce; PARK/BUDGET_EXHAUSTED/timeout forced exits;
-      turn-boundary hypothesis refresh; `ai|openai|heuristic` backends (heuristic
-      keeps the suite LLM-free).
-- [ ] `assembler.py` — task/context split; attaches context at **launch** time
-      (folds in post-wake hypothesis commits); every packet → `1_dispatch.json`.
-- [ ] `suba_tie.py` — the closed tool list (`read_cells`, `resolve_formula`,
-      `reverse_lookup` ≤3, `verify_tie`, `test_hypothesis`, `propose_hypothesis`,
-      `emit_finding`, `ask_recon_agent`, `budget_status`); no `ask_user`/`subA_tie`/
-      `net_residuals`/writes.
-- [ ] `agent_recon.py` — wake policy table (immediate/batch-done/pool-empty; no
-      debounced middle class); closed tool list; the **hard raw-file/CellStore
-      ban**; cycle output → `work/recon/<seq>/`.
-- [ ] `findings_log.py` + the blackboard: worker returns → orchestrator commits a
-      digest → agent_recon cursor-reads the tail. `residual_correlation` emitted by
-      **code**, never an LLM.
-- [ ] `session_store.py` / `memory_store.py` — atomic snapshot (tmp+rename) +
-      `*_history.jsonl` accrual; hypotheses lifecycle (pending → active ≥2 →
-      demoted, demotion re-queues); notes append + consolidate; derived-field
-      recompute-and-compare on write (finding 11).
-- [ ] **Acceptance:** heuristic replay of the chua fixture reproduces the 9-entry
-      plan, TIE-1/2/3 MATCHED, card families MATCHED_WITH_EXPLANATIONS (3 swap
-      days) + Feb-5/11 escalations via `residual_correlation`, TNG 26/28 under
-      hyp-alipay-lag, findings L40/E22/A17/B19.
+- [x] `orchestrator.py` — built as a real, sequential single-writer driver
+      (`backend/agents/orchestrator.py`) that profiles, drafts + approves the
+      plan, runs every tie, commits findings/hypotheses, escalates cross-family,
+      and closes the session — against the **real workbooks**, not a fixture.
+      **Simplified vs. the full design:** this is a straight-line script, not
+      an event-driven loop with a `sleep(2s)` poll, concurrent worker slots, or
+      wall-clock timeout/crash-recovery handling — those need genuine
+      concurrency (threads + real dispatch cancellation) that a heuristic,
+      single-process acceptance run doesn't exercise. The **state-writing
+      contract** (atomic snapshot, append-only logs, audit ordering) is real;
+      the **scheduling loop** is a to-do for when real (LLM) dispatches need
+      to run in parallel.
+- [x] `harness.py` — the 6-exit shape implemented for a heuristic worker: gate
+      schema check (`gate_schema_check`), `PARKED`/`BUDGET_EXHAUSTED` as real
+      exceptions a worker raises, `INVALID_OUTCOME` on gate failure. **Not yet
+      implemented:** the turn-by-turn LLM loop, the one-repair-bounce retry,
+      and turn-boundary hypothesis refresh mid-run (hypotheses are folded in at
+      *dispatch* time here, which is correct for a heuristic worker that runs
+      to completion in one call — the turn-boundary case only matters once a
+      worker spans multiple LLM turns).
+- [x] `assembler.py` — `assemble_tie_packet` / `assemble_internal_consistency_packet`
+      build real `DispatchPacket`s (task/context split, context attached at
+      call time) persisted verbatim to `1_dispatch.json` for every real dispatch.
+- [x] `suba_tie.py` — **not a tool-mediated LLM loop** (there is no model to
+      mediate tools for) — it's the heuristic backend itself: deterministic
+      Python functions (`diagnose_simple_tie`, `diagnose_composite_tie`,
+      `discover_swap_netting_hypothesis`, `diagnose_lag_tie`, `diagnose_cross_tie`)
+      that call CellStore/verifier directly, encoding the composite threshold
+      (V1), budget-limited `reverse_lookup` (real `BudgetExhausted` raises),
+      hypothesis discovery/application, and TAXONOMY_GAP escalation. A real
+      **reverse_lookup scoping bug was caught and fixed here**: an unscoped
+      lookup found a coincidental numeric match in SINOPAY's wallet columns
+      (a different tender family's own accounting) and nearly mis-explained
+      two genuine residuals — fixed via `excluded_sheets`, verified by
+      re-running against the real numbers.
+- [x] `agent_recon.py` — `draft_coverage_plan` (deterministic, from real
+      per-tender column totals) and `evaluate_wake_trigger` (the wake table,
+      §7.1) implemented and used for real. **The hard raw-file/CellStore ban is
+      honored by construction** — `agent_recon.py` imports nothing from
+      `cellstore.py` and never receives a `CellStore` instance. **Not yet
+      built:** `work/recon/<seq>/` per-cycle wake artifacts — the sequential
+      orchestrator doesn't have discrete "cycles" to persist yet.
+- [x] `findings_log.py` — the blackboard, for real: `append_row` (tie_outcome /
+      hypothesis_proposed / residual_correlation / question_for_recon /
+      user_answer) and `emit_finding`/`transition_status_for` (dedup + finding
+      12's status lifecycle). `residual_correlation` is emitted by
+      `residuals.py:net_residuals` — code, never an LLM, exactly per design.
+- [x] `session_store.py` / `memory_store.py` — `SessionStore` (atomic
+      tmp+rename + history accrual), `AuditLog` (ordering invariant enforced —
+      `contracts.event.check_ordering` — at every real append), `EventsInbox`,
+      `ChatLog`, `HypothesisStore` (propose → support → commit at ≥2, demote),
+      `NotesStore` (append + consolidate). Derived-field recompute (finding 11)
+      is done in `_close_session`, not yet as a standing "refuse to persist a
+      drifted snapshot" guard on every write — **partial**, tracked below.
+- [x] **Acceptance — verified for real, not narrated:** running
+      `python3 backend/agents/orchestrator.py` against the real chua workbooks
+      writes `cases/chua-a-2026-02/recon/` and reproduces every golden number:
+      the 9-entry plan, TIE-1 `MATCHED` 28/28 (RM8,637.45), TIE-2 `MATCHED`
+      224/224, TIE-3 `LABEL_MISMATCH_RESOLVED` 28/28, card families
+      `MATCHED_WITH_EXPLANATIONS` 25/28 each (hyp-card-swap-netting 3/3 on Feb
+      6/7/16), TNG `MATCHED_WITH_EXPLANATIONS` 26/28 (hyp-alipay-lag), the
+      Feb-5/11 `residual_correlation` escalation (RM1,736.00/RM2,051.00) →
+      `xtie-001` `TAXONOMY_GAP`, the full PARK→ask_user→answer→re-dispatch
+      chain on `SUMMARY!E22`, and findings `L40`/`E22`/`A17`/`B19`/`T38`.
+      Covered by `backend/agents/tests/test_orchestrator.py` (8 tests, all
+      passing) — part of `make test`.
 
-## Phase 4 — platform-api + agent_intent/agent_chat + the recon page
+## Phase 4 — platform-api + agent_intent/agent_chat + the recon page ✅ (partial)
 
-- [ ] `platform-api` (grow `client-api`) — the routes in
-      [spec §6](./p3-recon-spec.md#6--platform-api--ui-contract); **202 always** on
-      `POST /actions` and `/chat`; never writes session state; process lifecycle +
-      inbox appends only; `422` lists unprepped, `409` if a session is live.
-- [ ] `agent_intent.py` — stage-1 deterministic fast paths (buttons; scoped verbs;
-      any `question_id` match → immediate wake) + stage-2 cheap classification;
-      degrade toward answering, never acting. Resolve the mixed-content
-      hint-playback seam per finding 5 (agent_recon plays back when the surrounding
-      message was fast-pathed).
-- [ ] `agent_chat.py` — reply-only (cannot mutate state); action proposals through
-      the same validation as buttons; hint capture into V3 taxonomy with
-      consequence playback; deterministic-template narration.
-- [ ] Recon page (Next.js + shadcn): file pane (v1 from p1 `4_clean.json`; upgrade
-      to CellStore grid when cross-highlighting matters), workspace (plan strip +
-      streaming tie cards with day-grid strip / per-day drill / verdict footer /
-      one-click confirm / "needs me" filter), chat sheet (plan card, narration,
-      Q&A, hints, deep-link chips). Poll on freshness tokens.
+- [x] `platform-api` routes — added to the existing `client-api` (grows into
+      platform-api per spec) at `backend/client-api/clientapi/recon_session.py`
+      + wired into `api.py`: session/plan/ties/{id}/followups/chat (GET),
+      actions/chat (POST, 202 always, append-only). **Real path collision
+      found and fixed:** the OLD p4-reconciliation reader already owns
+      `/cases/{id}/recon/*` (pre-flip naming, e.g.
+      `GET /cases/{id}/recon/ties/{tie_id}`) — including a literal Python
+      function-name collision (`get_recon_session` defined twice). New routes
+      live under `/cases/{id}/p3recon/*` **only until the vocabulary flip**
+      retires the old ones; documented inline in `api.py` so nobody mistakes
+      this for the intended final path. Not built: `422`/`409` process-lifecycle
+      responses (no live-orchestrator-spawn endpoint exists yet — the
+      orchestrator is still a manual `python3 orchestrator.py` run, not
+      something platform-api spawns).
+- [ ] `agent_intent.py` / `agent_chat.py` — **not built.** The heuristic
+      orchestrator has no unprompted chat to classify or reply to yet (Phase 3
+      narrates via direct `chat.append()` calls, not a chat-turn agent). Real
+      follow-up work, not a scope simplification: needed once actions/chat POSTs
+      are actually consumed by a running orchestrator loop instead of just
+      accepted into the inbox.
+- [x] Recon page — `frontend/app/case/[id]/p3recon/page.tsx` (a new route,
+      deliberately separate from the existing `/case/[id]` page which reads the
+      OLD `/recon/*` routes) + `frontend/components/p3recon/*`: plan status
+      strip (9 color-coded entries), tie workspace (verdict badges, match/sums,
+      narrative, explained/residual lists), pending-questions panel, missing-
+      documents panel, findings panel. **Verified in a real browser** against
+      the live dev servers (`localhost:3000` + `localhost:8000`, both already
+      running with `--reload`) — every real number from the orchestrator run
+      renders correctly, screenshotted and text-extracted for confirmation. A
+      genuine bug was caught this way: `tie-005`'s narrative showed "bar None"
+      because card-debit's composite side (`MBB!F+I`) never got
+      `composite_day_match_min` set — fixed in `orchestrator.py`, reverified in
+      both the test suite and the browser. **Not built:** the file pane
+      (spreadsheet view) and the chat sheet (plan card / narration / Q&A /
+      hints / deep-link chips) — explicitly called out as follow-up work in
+      the page's own footer note, not silently dropped.
 
-## Phase 5 — cross-tie + hardening + audit/timeline views + client-memory scaffold
+## Phase 5 — cross-tie + hardening + audit/timeline views + client-memory scaffold ✅ (partial)
 
-- [ ] `suba_crosstie.py` — the mandatory cross-tie stage; gets `net_residuals` +
-      every family's residuals + full case map; `TAXONOMY_GAP` (successful escalation
-      with `scoped_question`), distinct from PARK.
-- [ ] Hypothesis-store hardening: V3 suppression ceremony + shadow mode; anchor
-      re-verify by content hash (V4); demotion re-queues prior auto-resolutions.
-- [ ] `audit_combined.json` (derived) + **`timeline.md`** as a first-class derived
-      artifact served by platform-api (finding 14); relies on the ordering
-      invariant (finding 10).
-- [ ] Client-memory scaffold (`clients/<id>/memory.json`, human-confirmed only;
-      inherited hints re-validate). Later phase — scaffold only.
+- [x] `suba_crosstie.py` — built at `backend/agents/suba_crosstie.py`:
+      `escalation_candidates()` wraps `residuals.net_residuals` with the
+      `min_families=3` escalation gate (2-family is swap-netting's job, not
+      an escalation), `run()` dispatches the cross-tie check. Wired into the
+      orchestrator for real, replacing the inline call that Phase 3 used to
+      unblock the acceptance fixture — same mechanism, now under its own
+      named actor per design.md's suba_tie/suba_crosstie separation. Verified:
+      `xtie-001` still reproduces `TAXONOMY_GAP` with RM1,736.00/RM2,051.00
+      after the move.
+- [ ] Hypothesis-store hardening — **not built.** `Hint.shadow_mode` and
+      `consequence_played_back` exist as schema fields (Phase 1's contracts),
+      but the actual V3 ceremony (present a suppressive hint's consequence
+      back to the human, block on confirmation, only then suppress) and V4's
+      content-hash anchor re-verification need an interactive loop the
+      sequential heuristic orchestrator doesn't have — this run never
+      proposed a suppressive hint to harden against. Real follow-up work.
+- [x] `audit_combined.json` + **`timeline.md`** — built at
+      `backend/services/p3-reconciliation/timeline.py`: `build_audit_combined`
+      infers each audit entry's `work/tie/` source from its `tie_id` (entries
+      don't carry an explicit path) and embeds the outcome content verbatim;
+      `build_timeline_md` renders a phase-grouped walkthrough. Both regenerated
+      at session close, both real — a full 14-entry timeline/combined-log
+      exists for the chua run right now. **Not yet done:** serving `timeline.md`
+      via platform-api (no route added this pass) — it's a file on disk, not
+      yet a `GET /cases/{id}/p3recon/timeline` endpoint.
+- [x] Client-memory scaffold — `memory_store.ClientMemory` at
+      `backend/services/p3-reconciliation/memory_store.py`, writing
+      `clients/<client_id>/memory.json` at session close. **Real, but scaffold
+      exactly as scoped**: only `active` (code-committed, support ≥2)
+      hypotheses are ever written — a bare proposal never reaches this file.
+      What's genuinely a scaffold, not implemented: the cross-case matching/
+      inheritance logic (would a hint survive `Feb'26` → `Mar'26`? does an
+      inherited hint re-validate, V3?) — untestable with only one case on
+      disk; needs a second real case to build against.
+
+All of the above covered by `backend/agents/tests/test_orchestrator.py`
+(now 10 tests) and exercised by the same real `python3 backend/agents/orchestrator.py`
+run — nothing here is narrated, everything is re-run and re-verified.
 
 ---
 
@@ -194,9 +300,9 @@ here so none is lost; cross-referenced from the phase that owns it.
 
 - [ ] **finding 1** — `hints[]` array in `hypotheses.json`; crash-recovery reloads it (Phase 1 contracts, Phase 3 store)
 - [ ] **finding 4** — `task.targets` + `objective: internal_consistency` in the packet (Phase 1 contracts, Phase 3 assembler)
-- [ ] **finding 6** — `net_residuals` incremental re-emission links, never duplicates (Phase 1 residuals)
-- [ ] **finding 10** — audit ordering invariant assert at append (Phase 1 contracts, Phase 3 store)
-- [ ] **finding 11** — derived-field recompute-and-compare, refuse drifted snapshot (Phase 3 store)
+- [x] **finding 6** — `net_residuals` incremental re-emission links, never duplicates (Phase 1 residuals — `residuals.merge_day_pair`, tested)
+- [x] **finding 10** — audit ordering invariant enforced for real: `session_store.AuditLog.append` calls `contracts.event.check_ordering` on every append (Phase 3)
+- [~] **finding 11** — derived fields (`findings_summary`/`wake_count`/`dispatch_count`) are recomputed from `log/`+`work/` at session close, not carried as a trusted copy — but there's no standing "refuse to persist a drifted snapshot" guard on every intermediate write yet (only the final one). Real hardening, not done: Phase 5.
 - [ ] **finding 12** — `finding.status` lifecycle field, updated via the commit path (Phase 1 contracts, Phase 3)
 - [ ] **finding 13** — `2.5_gate.json` always present with a `skipped` marker on PARK (Phase 3 harness)
 - [ ] **finding 14** — `timeline.md` generated from the audit log, served fresh (Phase 5)
@@ -222,7 +328,7 @@ golden numbers. Heuristic backend everywhere — no network in the suite.
 
 ## Suggested order
 
-1. [ ] Phase 1 — contracts first (everything imports them), then cellstore +
+1. [x] Phase 1 — contracts first (everything imports them), then cellstore +
    verifier; CLI-verify the three clean ties. Identity of the whole system is the
    verifier being trustworthy.
 2. [ ] Phase 2 — profiler + fixtures; unblocks plan drafting.

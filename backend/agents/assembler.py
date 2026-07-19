@@ -1,0 +1,52 @@
+"""assembler.py — packet construction (design.md "The Assembler"). From
+agent_recon's view, `subA_tie` is a normal tool call; this is the ~200 lines
+that turn its args into the sub-agent's first prompt/packet. Context is
+attached at LAUNCH time (not decision time) — the queue is decided at one
+wake, slots free over minutes, and packets must fold in hypotheses committed
+after the wake ended.
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+from typing import Optional
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from contracts.dispatch import Budgets, DispatchPacket, TargetSpec, Tie
+
+
+def assemble_tie_packet(*, tie_id: str, attempt: int, tie: Tie, sheets: list[str],
+                        guidance: str, case_map: dict, active_hypotheses: list[dict],
+                        hints_in_scope: list[dict], answers: Optional[list] = None,
+                        prior_attempt: Optional[dict] = None,
+                        budgets: Optional[Budgets] = None) -> DispatchPacket:
+    """Assembles a `verify_and_diagnose` / `cross_tie_resolve` packet. Context
+    (hypotheses, hints, case_map, prior_attempt) is attached HERE, at launch
+    time — this is what lets a re-dispatch fold in a hypothesis that
+    committed after the original wake queued it."""
+    context = {
+        "case_map": case_map,
+        "hypotheses": active_hypotheses,
+        "hints_in_scope": hints_in_scope,
+    }
+    if prior_attempt:
+        context["prior_attempt"] = prior_attempt
+    return DispatchPacket(
+        tie_id=tie_id, attempt=attempt, objective="cross_tie_resolve" if "cross" in tie_id else
+        "verify_and_diagnose",
+        sheets=sheets, guidance=guidance, answers=answers or [],
+        tie=tie, context=context, budgets=budgets or Budgets(),
+    )
+
+
+def assemble_internal_consistency_packet(*, tie_id: str, attempt: int, sheets: list[str],
+                                          targets: list[TargetSpec], guidance: str,
+                                          case_map: dict, budgets: Optional[Budgets] = None) -> DispatchPacket:
+    """The sim finding-4 packet shape: a single-file consistency check has
+    no lhs/rhs, so `targets` substitutes for `tie`."""
+    return DispatchPacket(
+        tie_id=tie_id, attempt=attempt, objective="internal_consistency",
+        sheets=sheets, guidance=guidance, targets=targets,
+        context={"case_map": case_map}, budgets=budgets or Budgets(),
+    )

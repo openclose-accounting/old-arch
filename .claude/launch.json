@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "client-api",
+      "runtimeExecutable": "uvicorn",
+      "runtimeArgs": ["clientapi.api:app", "--port", "8000", "--app-dir", "backend/client-api"],
+      "port": 8000
+    },
+    {
+      "name": "client-web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--prefix", "frontend"],
+      "port": 3000
+    }
+  ]
+}

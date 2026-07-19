@@ -1,0 +1,55 @@
+{
+  "client_id": "chua-a",
+  "hints": [
+    {
+      "statement": "On days where the two card families diverge by equal-and-opposite amounts, the POS tender type was mis-keyed at the terminal; the true settlement lands in the other MBB column.",
+      "test_spec": "for day d in pool: card_credit_diff(d) + card_debit_diff(d) == 0",
+      "scope": null,
+      "support": "3/3",
+      "confirmed_at": "2026-07-19T00:56:19.017883+08:00",
+      "source_case": null
+    },
+    {
+      "statement": "POS sales rung under this tender on a given day settle partly same-day and partly one day later in a related wallet column (processing lag); a smaller residual settles same-day via a third wallet.",
+      "test_spec": "lhs(d) == sum(rhs[col](d+offset) for col,offset in [{'column': 'F', 'offset_days': 0}, {'column': 'C', 'offset_days': 1}, {'column': 'O', 'offset_days': 0}])",
+      "scope": null,
+      "support": "26/28",
+      "confirmed_at": "2026-07-19T00:56:19.017883+08:00",
+      "source_case": null
+    },
+    {
+      "statement": "On days where the two card families diverge by equal-and-opposite amounts, the POS tender type was mis-keyed at the terminal; the true settlement lands in the other MBB column.",
+      "test_spec": "for day d in pool: card_credit_diff(d) + card_debit_diff(d) == 0",
+      "scope": null,
+      "support": "3/3",
+      "confirmed_at": "2026-07-19T00:56:41.340817+08:00",
+      "source_case": null
+    },
+    {
+      "statement": "POS sales rung under this tender on a given day settle partly same-day and partly one day later in a related wallet column (processing lag); a smaller residual settles same-day via a third wallet.",
+      "test_spec": "lhs(d) == sum(rhs[col](d+offset) for col,offset in [{'column': 'F', 'offset_days': 0}, {'column': 'C', 'offset_days': 1}, {'column': 'O', 'offset_days': 0}])",
+      "scope": null,
+      "support": "26/28",
+      "confirmed_at": "2026-07-19T00:56:41.340817+08:00",
+      "source_case": null
+    },
+    {
+      "statement": "On days where the two card families diverge by equal-and-opposite amounts, the POS tender type was mis-keyed at the terminal; the true settlement lands in the other MBB column.",
+      "test_spec": "for day d in pool: card_credit_diff(d) + card_debit_diff(d) == 0",
+      "scope": null,
+      "support": "3/3",
+      "confirmed_at": "2026-07-19T00:57:34.228170+08:00",
+      "source_case": null
+    },
+    {
+      "statement": "POS sales rung under this tender on a given day settle partly same-day and partly one day later in a related wallet column (processing lag); a smaller residual settles same-day via a third wallet.",
+      "test_spec": "lhs(d) == sum(rhs[col](d+offset) for col,offset in [{'column': 'F', 'offset_days': 0}, {'column': 'C', 'offset_days': 1}, {'column': 'O', 'offset_days': 0}])",
+      "scope": null,
+      "support": "26/28",
+      "confirmed_at": "2026-07-19T00:57:34.228170+08:00",
+      "source_case": null
+    }
+  ],
+  "confirmed_ties": [],
+  "updated_at": "2026-07-19T00:57:34.228170+08:00"
+}

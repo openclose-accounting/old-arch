@@ -9,6 +9,7 @@ from fastapi import FastAPI, HTTPException
 from . import bugs as bugs_module
 from . import journey as journey_module
 from . import joins, recon
+from . import recon_session
 from .findings import read_or_regenerate_findings, write_findings
 from .resolve import find_cases_root, freshness_token, list_cases
 from .status_split import read_or_regenerate_status_split, write_status_split
@@ -222,3 +223,73 @@ def get_transaction_journey(case_id: str, txn_id: str):
     if result is None:
         raise HTTPException(status_code=404, detail=f"no such transaction: {txn_id!r}")
     return {**result, "token": freshness_token(case_dir)}
+
+
+# ---------------------------------------------------------------------------
+# p3-recon session routes (docs/p3-recon/p3-recon-spec.md §6) — the NEW
+# session tree under cases/{id}/recon/ (the filesystem path IS the spec's
+# canonical `recon/`), separate from the old p4-reconciliation reader routes
+# above (`/cases/{id}/recon/ties/{tie_id}` etc., pre-flip naming). The URL
+# prefix here is `p3recon` rather than `recon` ONLY to avoid colliding with
+# those already-registered old routes — this is a real path collision, not
+# a design choice; task.md's precondition (0) (the pN vocabulary flip) is
+# what actually resolves it, by retiring the old routes so this can move to
+# the spec's literal `/cases/{id}/recon/*` path.
+#
+# platform-api never writes session state here except appending to
+# events_inbox.jsonl; POST /actions and /chat return 202 always —
+# validation is the orchestrator's job on its next drain.
+# ---------------------------------------------------------------------------
+
+@app.get("/cases/{case_id}/p3recon/session")
+def get_p3recon_session(case_id: str):
+    _case_dir(case_id)  # 404 if the case itself doesn't exist
+    if not recon_session.recon_session_exists(case_id):
+        raise HTTPException(status_code=404, detail=f"no recon session for {case_id!r}")
+    return recon_session.get_session(case_id)
+
+
+@app.get("/cases/{case_id}/p3recon/plan")
+def get_p3recon_plan(case_id: str):
+    _case_dir(case_id)
+    try:
+        return recon_session.get_plan(case_id)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
+@app.get("/cases/{case_id}/p3recon/ties/{proposal_id}")
+def get_p3recon_tie(case_id: str, proposal_id: str):
+    _case_dir(case_id)
+    try:
+        return recon_session.get_tie(case_id, proposal_id)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
+@app.get("/cases/{case_id}/p3recon/followups")
+def get_p3recon_followups(case_id: str):
+    _case_dir(case_id)
+    if not recon_session.recon_session_exists(case_id):
+        raise HTTPException(status_code=404, detail=f"no recon session for {case_id!r}")
+    return recon_session.get_followups(case_id)
+
+
+@app.get("/cases/{case_id}/p3recon/chat")
+def get_p3recon_chat(case_id: str, since: int = 0):
+    _case_dir(case_id)
+    return {"rows": recon_session.get_chat(case_id, since=since)}
+
+
+@app.post("/cases/{case_id}/p3recon/actions", status_code=202)
+def post_p3recon_action(case_id: str, payload: dict):
+    _case_dir(case_id)
+    recon_session.append_action_event(case_id, payload)
+    return {"accepted": True}
+
+
+@app.post("/cases/{case_id}/p3recon/chat", status_code=202)
+def post_p3recon_chat(case_id: str, payload: dict):
+    _case_dir(case_id)
+    recon_session.append_chat_event(case_id, payload)
+    return {"accepted": True}

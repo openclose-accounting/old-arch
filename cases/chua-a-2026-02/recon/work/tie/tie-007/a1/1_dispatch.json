@@ -1,0 +1,23 @@
+{
+  "produced_by": "assembler",
+  "actor": "suba_tie",
+  "tie_id": "tie-007",
+  "attempt": 1,
+  "objective": "internal_consistency",
+  "sheets": [
+    "CCR!SUMMARY "
+  ],
+  "guidance": "Agent-initiated: decode SUMMARY's hardcoded in-transit cells against their formula-derivable sources (sim finding 4 \u2014 no lhs/rhs, internal consistency only).",
+  "targets": [
+    {
+      "cell": "E22",
+      "expected_source": "D5-D21",
+      "sheet_name": "SUMMARY "
+    },
+    {
+      "cell": "E13",
+      "expected_source": "D5-D12",
+      "sheet_name": "SUMMARY "
+    }
+  ]
+}

@@ -1,0 +1,105 @@
+"""Dispatch packet — the Assembler's output, byte-for-byte a subA's first
+prompt (p3-recon-spec.md §4.1). `task` is authored by agent_recon (the
+subA_tie tool args); `context` is attached by the Assembler at LAUNCH time,
+not decision time — see p3-recon-design.md "The Assembler".
+
+Exactly one of `Tie.tie` / `Tie.targets` is present, keyed by `objective`
+(sim finding 4: not every dispatch is a two-sided tie — an
+`internal_consistency` objective decodes single-file hardcoded cells against
+their formula-derivable sources and has no lhs/rhs).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Optional
+
+
+@dataclass
+class Anchor:
+    file_sha256: str
+    sheet_name: str
+    file_name: str = ""  # resolved by the Assembler from the case map; needed to hit CellStore
+    header_lineage: list[str] = field(default_factory=list)
+    date_axis: Optional[dict] = None  # {"column": "B", "value_kind": "date"}
+
+
+@dataclass
+class Selector:
+    columns: list[str]
+    rows: dict = field(default_factory=dict)  # {"date_range": ["2026-02-01","2026-02-28"]}
+    # The Assembler resolves `rows.date_range` to concrete spreadsheet rows
+    # using the file's profile (data_row_start/data_row_end, Phase 2) at
+    # packet-assembly time — the worker never has to re-derive structure.
+    row_start: Optional[int] = None
+    row_end: Optional[int] = None
+    date_column: str = ""
+
+
+@dataclass
+class Transform:
+    agg: str = "none"  # "none" | "sum" | ...
+    combine: Optional[list[str]] = None  # composite side, e.g. ["AL","Z"] for VISA+MASTER
+
+
+@dataclass
+class SideSpec:
+    anchor: Anchor
+    selector: Selector
+    transform: Transform = field(default_factory=Transform)
+
+
+@dataclass
+class Tie:
+    relationship_type: str
+    lhs: SideSpec
+    rhs: SideSpec
+    align_on: list[str] = field(default_factory=lambda: ["period"])
+    grain: str = "day"
+    tolerance_policy: str = "exact"
+    composite_day_match_min: Optional[float] = None  # 0.9 for composite sides (V1)
+
+
+@dataclass
+class TargetSpec:
+    """The `task.targets` alternative to `task.tie` for internal_consistency
+    dispatches (sim finding 4) — a list of {cell, expected_source} checks
+    within one file, no counterpart side."""
+    cell: str
+    expected_source: str
+    sheet_name: Optional[str] = None
+
+
+@dataclass
+class Budgets:
+    turns: int = 12
+    tool_calls: int = 10
+    reverse_lookups: int = 3
+
+
+@dataclass
+class DispatchPacket:
+    tie_id: str
+    attempt: int
+    objective: str  # "verify_and_diagnose" | "cross_tie_resolve" | "internal_consistency"
+    sheets: list[str]
+    guidance: str = ""
+    answers: list[dict] = field(default_factory=list)
+    tie: Optional[Tie] = None
+    targets: Optional[list[TargetSpec]] = None
+    context: dict = field(default_factory=dict)
+    budgets: Budgets = field(default_factory=Budgets)
+    produced_by: str = "assembler"
+    actor: str = "suba_tie"
+
+    def __post_init__(self) -> None:
+        has_tie, has_targets = self.tie is not None, self.targets is not None
+        if has_tie == has_targets:
+            raise ValueError(
+                f"tie-{self.tie_id} a{self.attempt}: exactly one of tie/targets "
+                f"must be set (objective={self.objective!r})"
+            )
+        if has_tie and self.objective not in ("verify_and_diagnose", "cross_tie_resolve"):
+            raise ValueError(f"objective {self.objective!r} requires `targets`, not `tie`")
+        if has_targets and self.objective != "internal_consistency":
+            raise ValueError(f"objective {self.objective!r} requires `tie`, not `targets`")
