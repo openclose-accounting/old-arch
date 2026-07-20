@@ -7,6 +7,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException
 
 from . import bugs as bugs_module
+from . import files as files_module
 from . import journey as journey_module
 from . import joins, recon
 from . import recon_session
@@ -117,21 +118,30 @@ def get_findings(case_id: str):
     return {**result, "token": freshness_token(case_dir)}
 
 
-@app.get("/cases/{case_id}/recon/summary")
+# ---------------------------------------------------------------------------
+# OLD p4-reconciliation reader routes (pre-flip naming: this data comes from
+# the archived batch pipeline, not the p3-recon session). Moved off
+# `/cases/{id}/recon/*` — per task.md precondition (0), that path belongs to
+# the new session now — onto `/cases/{id}/recon-legacy/*` so both can coexist
+# without either numbering claiming the canonical path. Only Overview's
+# ReconSummary widget still reads this; nothing here writes.
+# ---------------------------------------------------------------------------
+
+@app.get("/cases/{case_id}/recon-legacy/summary")
 def get_recon_summary(case_id: str):
     case_dir = _case_dir(case_id)
     result = recon.build_recon_summary(case_dir)
     return {**result, "token": freshness_token(case_dir)}
 
 
-@app.get("/cases/{case_id}/recon/ties")
+@app.get("/cases/{case_id}/recon-legacy/ties")
 def get_recon_ties(case_id: str):
     case_dir = _case_dir(case_id)
     result = recon.build_tie_join(case_dir)
     return {**result, "token": freshness_token(case_dir)}
 
 
-@app.get("/cases/{case_id}/recon/ties/{tie_id}")
+@app.get("/cases/{case_id}/recon-legacy/ties/{tie_id}")
 def get_recon_tie_detail(case_id: str, tie_id: str):
     case_dir = _case_dir(case_id)
     detail = recon.build_tie_detail(case_dir, tie_id)
@@ -140,21 +150,21 @@ def get_recon_tie_detail(case_id: str, tie_id: str):
     return {**detail, "token": freshness_token(case_dir)}
 
 
-@app.get("/cases/{case_id}/recon/exceptions")
+@app.get("/cases/{case_id}/recon-legacy/exceptions")
 def get_recon_exceptions(case_id: str):
     case_dir = _case_dir(case_id)
     result = recon.build_exception_join(case_dir)
     return {**result, "token": freshness_token(case_dir)}
 
 
-@app.get("/cases/{case_id}/recon/coverage")
+@app.get("/cases/{case_id}/recon-legacy/coverage")
 def get_recon_coverage(case_id: str):
     case_dir = _case_dir(case_id)
     result = recon.build_coverage(case_dir)
     return {**result, "token": freshness_token(case_dir)}
 
 
-@app.get("/cases/{case_id}/recon/sessions/{r_id}")
+@app.get("/cases/{case_id}/recon-legacy/sessions/{r_id}")
 def get_recon_session(case_id: str, r_id: str):
     case_dir = _case_dir(case_id)
     detail = recon.session_detail(case_dir, r_id)
@@ -163,7 +173,7 @@ def get_recon_session(case_id: str, r_id: str):
     return detail
 
 
-@app.get("/cases/{case_id}/recon/planner-session")
+@app.get("/cases/{case_id}/recon-legacy/planner-session")
 def get_recon_planner_session(case_id: str):
     case_dir = _case_dir(case_id)
     detail = recon.planner_session(case_dir)
@@ -216,6 +226,21 @@ def post_bugs_export(case_id: str, payload: dict | None = None):
         raise HTTPException(status_code=422, detail=str(exc))
 
 
+@app.get("/cases/{case_id}/files")
+def get_case_files(case_id: str):
+    case_dir = _case_dir(case_id)
+    return {"files": files_module.list_case_files(case_dir), "token": freshness_token(case_dir)}
+
+
+@app.get("/cases/{case_id}/files/{file_name}/demo")
+def get_case_file_demo(case_id: str, file_name: str):
+    case_dir = _case_dir(case_id)
+    demo = files_module.build_file_demo(case_dir, file_name)
+    if demo is None:
+        raise HTTPException(status_code=404, detail=f"file not prepped or not found: {file_name!r}")
+    return {**demo, "token": freshness_token(case_dir)}
+
+
 @app.get("/cases/{case_id}/transactions/{txn_id}")
 def get_transaction_journey(case_id: str, txn_id: str):
     case_dir = _case_dir(case_id)
@@ -227,30 +252,27 @@ def get_transaction_journey(case_id: str, txn_id: str):
 
 # ---------------------------------------------------------------------------
 # p3-recon session routes (docs/p3-recon/p3-recon-spec.md §6) — the NEW
-# session tree under cases/{id}/recon/ (the filesystem path IS the spec's
-# canonical `recon/`), separate from the old p4-reconciliation reader routes
-# above (`/cases/{id}/recon/ties/{tie_id}` etc., pre-flip naming). The URL
-# prefix here is `p3recon` rather than `recon` ONLY to avoid colliding with
-# those already-registered old routes — this is a real path collision, not
-# a design choice; task.md's precondition (0) (the pN vocabulary flip) is
-# what actually resolves it, by retiring the old routes so this can move to
-# the spec's literal `/cases/{id}/recon/*` path.
+# session tree under cases/{id}/recon/. Now at the spec's literal canonical
+# path (`/cases/{id}/recon/*`) — task.md precondition (0) is satisfied: the
+# old p4-reconciliation reader routes that used to sit here moved to
+# `/cases/{id}/recon-legacy/*` above, so the two numberings no longer
+# collide on a path.
 #
 # platform-api never writes session state here except appending to
 # events_inbox.jsonl; POST /actions and /chat return 202 always —
 # validation is the orchestrator's job on its next drain.
 # ---------------------------------------------------------------------------
 
-@app.get("/cases/{case_id}/p3recon/session")
-def get_p3recon_session(case_id: str):
+@app.get("/cases/{case_id}/recon/session")
+def get_recon_session_state(case_id: str):
     _case_dir(case_id)  # 404 if the case itself doesn't exist
     if not recon_session.recon_session_exists(case_id):
         raise HTTPException(status_code=404, detail=f"no recon session for {case_id!r}")
     return recon_session.get_session(case_id)
 
 
-@app.get("/cases/{case_id}/p3recon/plan")
-def get_p3recon_plan(case_id: str):
+@app.get("/cases/{case_id}/recon/plan")
+def get_recon_plan(case_id: str):
     _case_dir(case_id)
     try:
         return recon_session.get_plan(case_id)
@@ -258,8 +280,8 @@ def get_p3recon_plan(case_id: str):
         raise HTTPException(status_code=404, detail=str(exc))
 
 
-@app.get("/cases/{case_id}/p3recon/ties/{proposal_id}")
-def get_p3recon_tie(case_id: str, proposal_id: str):
+@app.get("/cases/{case_id}/recon/ties/{proposal_id}")
+def get_recon_session_tie(case_id: str, proposal_id: str):
     _case_dir(case_id)
     try:
         return recon_session.get_tie(case_id, proposal_id)
@@ -267,29 +289,42 @@ def get_p3recon_tie(case_id: str, proposal_id: str):
         raise HTTPException(status_code=404, detail=str(exc))
 
 
-@app.get("/cases/{case_id}/p3recon/followups")
-def get_p3recon_followups(case_id: str):
+@app.get("/cases/{case_id}/recon/followups")
+def get_recon_followups(case_id: str):
     _case_dir(case_id)
     if not recon_session.recon_session_exists(case_id):
         raise HTTPException(status_code=404, detail=f"no recon session for {case_id!r}")
     return recon_session.get_followups(case_id)
 
 
-@app.get("/cases/{case_id}/p3recon/chat")
-def get_p3recon_chat(case_id: str, since: int = 0):
+@app.get("/cases/{case_id}/recon/chat")
+def get_recon_chat(case_id: str, since: int = 0):
     _case_dir(case_id)
     return {"rows": recon_session.get_chat(case_id, since=since)}
 
 
-@app.post("/cases/{case_id}/p3recon/actions", status_code=202)
-def post_p3recon_action(case_id: str, payload: dict):
+@app.post("/cases/{case_id}/recon/actions", status_code=202)
+def post_recon_action(case_id: str, payload: dict):
     _case_dir(case_id)
     recon_session.append_action_event(case_id, payload)
     return {"accepted": True}
 
 
-@app.post("/cases/{case_id}/p3recon/chat", status_code=202)
-def post_p3recon_chat(case_id: str, payload: dict):
+@app.post("/cases/{case_id}/recon/chat", status_code=202)
+def post_recon_chat(case_id: str, payload: dict):
     _case_dir(case_id)
     recon_session.append_chat_event(case_id, payload)
     return {"accepted": True}
+
+
+@app.post("/cases/{case_id}/recon/new-session", status_code=201)
+def post_recon_new_session(case_id: str):
+    """"New chat" — mints a genuinely blank cases/{id}/p3/session-<N+1>/
+    (no plan/ties/case-memory carried over — no reconciliation done at all
+    yet), unless the current session is already blank, in which case it
+    stays on that number. See recon_session.create_new_session."""
+    _case_dir(case_id)
+    try:
+        return recon_session.create_new_session(case_id)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))

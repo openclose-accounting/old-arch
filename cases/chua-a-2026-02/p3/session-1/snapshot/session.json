@@ -1,0 +1,21 @@
+{
+  "case_id": "chua-a-2026-02",
+  "revision": 0,
+  "phase": "profiling",
+  "started_at": "2026-07-20T10:20:25.650943+08:00",
+  "closed_at": null,
+  "applied_event_ids": [],
+  "plan_status": {},
+  "pool": [],
+  "confirmed": [],
+  "rejected": [],
+  "pending_questions": [],
+  "budgets": {},
+  "findings_summary": {
+    "warning": 0,
+    "cosmetic": 0,
+    "blocking": 0,
+    "total": 0
+  },
+  "wake_count": 0
+}

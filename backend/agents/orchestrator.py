@@ -39,7 +39,13 @@ from contracts.dispatch import TargetSpec  # noqa: E402
 
 CASE_ID = "chua-a-2026-02"
 CASE_ROOT = ROOT / "cases" / CASE_ID
-RECON_ROOT = CASE_ROOT / "recon"
+# Session tree lives at cases/<id>/p3/session-<N>/ (one numbered dir per
+# session; platform-api's "New chat" clones the latest forward — see
+# clientapi/recon_session.py's create_new_session). This script only ever
+# writes session-0, the first/original run — it refuses to clobber an
+# existing session-0 rather than silently overwriting real session history;
+# use `make reset-recon` to archive cases/<id>/p3/ out of the way first.
+RECON_ROOT = CASE_ROOT / "p3" / "session-0"
 INPUT = ROOT / "input"
 
 FILE_NAMES = {
@@ -557,5 +563,10 @@ class Orchestrator:
 
 if __name__ == "__main__":
     from contracts.outcome import Outcome
+    if RECON_ROOT.exists():
+        raise SystemExit(
+            f"[orchestrator] {RECON_ROOT.relative_to(ROOT)}/ already exists — refusing to clobber it.\n"
+            f"  Archive it first: python3 backend/agents/reset_session.py {CASE_ID}"
+        )
     Orchestrator().run()
     print(f"[orchestrator] wrote {RECON_ROOT.relative_to(ROOT)}/")

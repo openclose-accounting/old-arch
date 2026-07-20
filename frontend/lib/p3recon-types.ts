@@ -1,7 +1,7 @@
-// Types for the NEW p3-recon session routes (/cases/{id}/p3recon/*),
+// Types for the NEW p3-recon session routes (/cases/{id}/recon/*),
 // mirroring backend/contracts/*.py. Kept separate from lib/types.ts's
 // existing p3 (categorization) / p4 (reconciliation) types, which describe
-// the OLD pre-flip pipeline's shapes.
+// the OLD pre-flip pipeline's shapes (now served from /recon-legacy/*).
 
 export interface PlanStatusEntry {
   family: string;
@@ -87,11 +87,22 @@ export interface TieOutcome {
   partial_call_log?: Record<string, unknown>;
 }
 
+export interface TieDispatch {
+  // "<file-abbrev>!<sheet name>" per side, e.g. ["SS!Sheet1", "CIH!CASH
+  // COLLECTION"] — byte-for-byte what the tie worker was actually pointed
+  // at (verified against cases/chua-a-2026-02/p3/session-0/work/tie/tie-001/a1/1_dispatch.json).
+  sheets?: string[];
+  guidance?: string;
+  objective?: string;
+  context?: { case_map?: { files?: string[] } };
+  [key: string]: unknown;
+}
+
 export interface P3ReconTie {
   proposal_id: string;
   attempt: string;
   outcome: TieOutcome;
-  dispatch: Record<string, unknown>;
+  dispatch: TieDispatch;
   attempts: string[];
 }
 

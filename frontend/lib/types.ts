@@ -447,6 +447,47 @@ export interface FindingsResponse {
   token: Token;
 }
 
+// --- Files (docs/frontend/specs.md) — case file listing + p1 demo grid ---
+
+export interface CaseFileRow {
+  file: string;
+  outlet: string | null;
+  prepped: boolean;
+}
+
+export interface CaseFilesResponse {
+  files: CaseFileRow[];
+  token: Token;
+}
+
+export interface FileDemoCell {
+  value: number | string | null;
+  value_formatted: string | null;
+  source_cell: string | null;
+}
+
+export interface FileDemoRow {
+  key: string | null;
+  cells: Record<string, FileDemoCell>;
+}
+
+export interface FileDemoTable {
+  table_title: string | null;
+  columns: string[];
+  rows: FileDemoRow[];
+}
+
+export interface FileDemoSheet {
+  sheet: string | null;
+  tables: FileDemoTable[];
+}
+
+export interface FileDemoResponse {
+  file: string;
+  sheets: FileDemoSheet[];
+  token: Token;
+}
+
 // --- Phase ⑧: Bug Board (p3 spec §Bug Board, refs generalized) ---
 
 export type BugCategory =

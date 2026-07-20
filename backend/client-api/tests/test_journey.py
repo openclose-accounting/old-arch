@@ -2,6 +2,7 @@ import json
 
 from clientapi.joins import build_join1, build_join2
 from clientapi.journey import build_journey, build_reverse_indexes
+from clientapi.resolve import _p4_dir
 
 
 def test_journey_shared_spec_walkthrough(chua_dir):
@@ -94,7 +95,7 @@ def test_reverse_indexes_tie_participation_matches_instances(chua_dir):
     # every id in a confirmed tie's matched instances should reverse-index
     # back (tie_id re-anchored to tie10 — chua is under active pipeline
     # iteration, see test_journey_shared_spec_walkthrough's note)
-    results = json.loads((chua_dir / "p4" / "4_tie_results.json").read_text())
+    results = json.loads((_p4_dir(chua_dir) / "4_tie_results.json").read_text())
     tie = next(t for t in results["ties"] if t["tie_id"] == "tie10")
     sample_instance = next(i for i in tie["instances"] if i["status"] == "match")
     for tid in sample_instance["rhs_ids"]:

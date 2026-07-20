@@ -9,6 +9,7 @@ from clientapi.joins import (
     build_measures,
     build_pattern_detail,
 )
+from clientapi.resolve import _p4_dir
 
 
 def test_join1_row_count_matches_folded_shape(chua_dir):
@@ -30,7 +31,7 @@ def test_join1_mike(mike_dir):
 
 def test_join2_keys_are_transaction_ids(chua_dir):
     join2 = build_join2(chua_dir)
-    records = json.loads((chua_dir / "p4" / "7_case_all_transactions.json").read_text())["records"]
+    records = json.loads((_p4_dir(chua_dir) / "7_case_all_transactions.json").read_text())["records"]
     assert len(join2) == len(records)
     assert records[0]["transaction_id"] in join2
 
@@ -79,7 +80,7 @@ def test_pattern_detail_missing_pattern(chua_dir):
 
 def test_measures_value_sum_matches_hand_sum(chua_dir):
     result = build_measures(chua_dir)
-    records = json.loads((chua_dir / "p4" / "7_case_all_transactions.json").read_text())["records"]
+    records = json.loads((_p4_dir(chua_dir) / "7_case_all_transactions.json").read_text())["records"]
     monetary_row = next(r for r in result["measures"] if r.get("value_sum") is not None)
     measure = monetary_row["measure"]
     hand_sum = sum(

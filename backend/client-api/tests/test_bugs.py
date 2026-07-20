@@ -11,12 +11,16 @@ from clientapi import bugs
 
 @pytest.fixture
 def chua_copy(chua_dir, tmp_path):
-    """Bugs write to client/ — never touch the committed case."""
+    """Bugs write to client/ — never touch the committed case. p3/ here is
+    chua's real p2a2/p3/p4 have moved to archive/ (p3/ itself is now the
+    new p3-recon session, not the old categorization output the bug
+    snapshotting reads) — copy archive/ wholesale alongside p1/p2a2."""
     dest = tmp_path / "chua-a-2026-02"
     dest.mkdir()
     shutil.copy2(chua_dir / "case.json", dest / "case.json")
-    for phase in ("p1", "p2a2", "p3", "p4"):
+    for phase in ("p1", "p2a2"):
         shutil.copytree(chua_dir / phase, dest / phase)
+    shutil.copytree(chua_dir / "archive", dest / "archive")
     return dest
 
 
@@ -83,7 +87,7 @@ def test_snapshot_survives_pipeline_rerun(chua_copy):
     )
     assert bug["snapshot"]["tie"]["status"] == "rejected"
 
-    results_path = chua_copy / "p4" / "4_tie_results.json"
+    results_path = chua_copy / "archive" / "p4" / "4_tie_results.json"
     doc = json.loads(results_path.read_text())
     for tie in doc["ties"]:
         if tie["tie_id"] == "T-COM-001":

@@ -108,7 +108,7 @@ def test_refresh_force_rewrites_even_when_summary_token_unchanged(tmp_path, mike
 
 
 def test_recon_summary_chua():
-    resp = client.get("/cases/chua-a-2026-02/recon/summary")
+    resp = client.get("/cases/chua-a-2026-02/recon-legacy/summary")
     assert resp.status_code == 200
     data = resp.json()
     assert data["ties"]["confirmed"] == 2
@@ -116,52 +116,52 @@ def test_recon_summary_chua():
 
 
 def test_recon_ties_chua():
-    resp = client.get("/cases/chua-a-2026-02/recon/ties")
+    resp = client.get("/cases/chua-a-2026-02/recon-legacy/ties")
     assert resp.status_code == 200
     assert len(resp.json()["ties"]) == 10
 
 
 def test_recon_tie_detail_ok_and_404():
-    resp = client.get("/cases/chua-a-2026-02/recon/ties/T-COM-001")
+    resp = client.get("/cases/chua-a-2026-02/recon-legacy/ties/T-COM-001")
     assert resp.status_code == 200
     assert resp.json()["status"] == "rejected"
 
-    resp_404 = client.get("/cases/chua-a-2026-02/recon/ties/does-not-exist")
+    resp_404 = client.get("/cases/chua-a-2026-02/recon-legacy/ties/does-not-exist")
     assert resp_404.status_code == 404
 
 
 def test_recon_exceptions_chua():
-    resp = client.get("/cases/chua-a-2026-02/recon/exceptions")
+    resp = client.get("/cases/chua-a-2026-02/recon-legacy/exceptions")
     assert resp.status_code == 200
     assert len(resp.json()["exceptions"]) == 1
 
 
 def test_recon_coverage_chua():
-    resp = client.get("/cases/chua-a-2026-02/recon/coverage")
+    resp = client.get("/cases/chua-a-2026-02/recon-legacy/coverage")
     assert resp.status_code == 200
     assert "unusable_by_reason" in resp.json()
 
 
 def test_recon_session_ok_and_404():
-    resp = client.get("/cases/chua-a-2026-02/recon/sessions/R-1")
+    resp = client.get("/cases/chua-a-2026-02/recon-legacy/sessions/R-1")
     assert resp.status_code == 200
     assert resp.json()["session_id"] == "R-1"
 
-    resp_404 = client.get("/cases/chua-a-2026-02/recon/sessions/R-999")
+    resp_404 = client.get("/cases/chua-a-2026-02/recon-legacy/sessions/R-999")
     assert resp_404.status_code == 404
 
 
 def test_recon_planner_session_chua():
-    resp = client.get("/cases/chua-a-2026-02/recon/planner-session")
+    resp = client.get("/cases/chua-a-2026-02/recon-legacy/planner-session")
     assert resp.status_code == 200
 
 
 def test_recon_mike_endpoints_are_sane():
     for path in (
-        "/cases/mike-a-2024/recon/summary",
-        "/cases/mike-a-2024/recon/ties",
-        "/cases/mike-a-2024/recon/exceptions",
-        "/cases/mike-a-2024/recon/coverage",
+        "/cases/mike-a-2024/recon-legacy/summary",
+        "/cases/mike-a-2024/recon-legacy/ties",
+        "/cases/mike-a-2024/recon-legacy/exceptions",
+        "/cases/mike-a-2024/recon-legacy/coverage",
     ):
         resp = client.get(path)
         assert resp.status_code == 200

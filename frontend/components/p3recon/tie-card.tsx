@@ -19,10 +19,11 @@ function formatAmount(n: number | null | undefined) {
 }
 
 export function TieCard({ tie }: { tie: P3ReconTie }) {
-  const { outcome } = tie;
+  const { outcome, dispatch } = tie;
   const verdictStyle = VERDICT_STYLES[outcome.verdict] ?? "bg-muted text-muted-foreground border-border";
   const residuals = outcome.residuals ?? [];
   const explained = outcome.explained ?? [];
+  const sheets = dispatch.sheets ?? [];
 
   return (
     <div className="rounded-lg border border-border bg-background p-4">
@@ -32,6 +33,23 @@ export function TieCard({ tie }: { tie: P3ReconTie }) {
           {outcome.verdict.replaceAll("_", " ")}
         </span>
       </div>
+
+      {/* what's actually being compared — the sheets a tie worker read on
+          each side, straight from the dispatch packet (not a paraphrase) */}
+      {sheets.length > 0 && (
+        <div className="mt-1 text-xs text-muted-foreground">
+          matching{" "}
+          <span className="font-mono text-foreground">
+            {sheets.map((s, i) => (
+              <span key={s}>
+                {i > 0 && <span className="mx-1 text-muted-foreground">↔</span>}
+                {s}
+              </span>
+            ))}
+          </span>
+        </div>
+      )}
+
       {outcome.match && (
         <div className="mt-1 text-sm text-muted-foreground">
           match <span className="font-mono text-foreground">{outcome.match}</span>
@@ -60,6 +78,9 @@ export function TieCard({ tie }: { tie: P3ReconTie }) {
           <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
             Explained ({explained.length})
           </div>
+          <div className="text-[11px] text-muted-foreground">
+            Days that didn&apos;t match exactly, but the gap has a known, verified cause — shown after each day.
+          </div>
           <ul className="mt-1 space-y-0.5 text-xs">
             {explained.map((e) => (
               <li key={e.day} className="flex justify-between font-mono">
@@ -75,6 +96,10 @@ export function TieCard({ tie }: { tie: P3ReconTie }) {
         <div className="mt-3">
           <div className="text-xs font-medium uppercase tracking-wide text-destructive">
             Residual ({residuals.length})
+          </div>
+          <div className="text-[11px] text-muted-foreground">
+            Days that still don&apos;t match and have no known cause yet — the amount left over after everything
+            explained above is accounted for. These are the ones that need a human look.
           </div>
           <ul className="mt-1 space-y-0.5 text-xs">
             {residuals.map((r) => (

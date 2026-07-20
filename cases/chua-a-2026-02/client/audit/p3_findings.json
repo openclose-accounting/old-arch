@@ -2337,7 +2337,7 @@
     },
     "for_agent": {
       "read": [
-        "cases/chua-a-2026-02/p4/7_case_all_transactions.json"
+        "cases/chua-a-2026-02/archive/p4/7_case_all_transactions.json"
       ],
       "suspect_code": []
     },
@@ -2360,7 +2360,7 @@
     },
     "for_agent": {
       "read": [
-        "cases/chua-a-2026-02/p4/7_case_all_transactions.json"
+        "cases/chua-a-2026-02/archive/p4/7_case_all_transactions.json"
       ],
       "suspect_code": []
     },
@@ -2381,7 +2381,7 @@
     },
     "for_agent": {
       "read": [
-        "cases/chua-a-2026-02/p4/7_case_all_transactions.json"
+        "cases/chua-a-2026-02/archive/p4/7_case_all_transactions.json"
       ],
       "suspect_code": []
     },

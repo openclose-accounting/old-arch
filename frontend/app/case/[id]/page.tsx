@@ -1,37 +1,38 @@
+import Link from "next/link";
+
 import { BugBoard } from "@/components/bugs/bug-board";
 import { CaseSummary } from "@/components/case-summary";
 import { JourneyPanel } from "@/components/journey/journey-panel";
+import { ActionsPanel } from "@/components/overview/actions-panel";
 import { DataList } from "@/components/p3/data-list";
 import { MeasureBoard } from "@/components/p3/measure-board";
 import { PatternDetail } from "@/components/p3/pattern-detail";
 import { SourceFileDemo } from "@/components/p3/source-file-demo";
-import { CoverageBoard } from "@/components/p4/coverage-board";
-import { ExceptionsBoard } from "@/components/p4/exceptions-board";
+import { ChatPanel } from "@/components/p3recon/chat-panel";
+import { FilePane } from "@/components/p3recon/file-pane";
+import { NoReconSession } from "@/components/p3recon/no-recon-session";
+import { Workspace } from "@/components/p3recon/workspace";
 import { ReconSummary } from "@/components/p4/recon-summary";
-import { TieBoard } from "@/components/p4/tie-board";
-import { TieDetail } from "@/components/p4/tie-detail";
 import { DetailSheet } from "@/components/shell/detail-sheet";
 import { FindingsBadge } from "@/components/shell/findings-badge";
 import { FindingsPanel } from "@/components/shell/findings-panel";
 import { TabNav } from "@/components/shell/tab-nav";
 import { apiFetch } from "@/lib/api";
 import { applyPatternFilters, defaultFileTab, mainSiblingGroup } from "@/lib/p3";
-import { applyTieFilters } from "@/lib/p4";
+import type { ChatRow, P3ReconFollowups, P3ReconSession, P3ReconTie } from "@/lib/p3recon-types";
 import type {
   BugsResponse,
+  CaseFilesResponse,
   CaseSummary as CaseSummaryData,
-  CoverageResponse,
-  ExceptionsResponse,
+  FileDemoResponse,
   FindingsResponse,
   Journey,
   MeasuresResponse,
   PatternDetail as PatternDetailData,
   PatternsResponse,
   ReconSummary as ReconSummaryData,
-  TieDetail as TieDetailData,
-  TiesResponse,
 } from "@/lib/types";
-import type { QueryParams } from "@/lib/url";
+import { hrefTogglingChat, type QueryParams } from "@/lib/url";
 
 export default async function CasePage({
   params,
@@ -74,46 +75,97 @@ export default async function CasePage({
     }
   }
 
+  // the old p4 recon summary — kept for Overview only (audit-ui-shared.md:
+  // "Overview = Case Summary + Recon Summary stacked"); the Reconciliation
+  // tab itself now renders the new p3-recon session view below. Lives at
+  // /recon-legacy/* now that /recon/* is the new session's canonical path
+  // (task.md precondition 0 — the two numberings never share a route).
   let reconSummary: ReconSummaryData | null = null;
-  if (tab === "overview" || tab === "reconciliation") {
-    reconSummary = await apiFetch<ReconSummaryData>(`/cases/${id}/recon/summary`);
+  if (tab === "overview") {
+    reconSummary = await apiFetch<ReconSummaryData>(`/cases/${id}/recon-legacy/summary`);
   }
 
+  // docs/frontend/specs.md follow-up — the reconciliation view is a plain
+  // flex row of columns (file demo · merged plan/tie workspace · chat, the
+  // last one toggled via ?chat=1). No overlay, no drag-to-resize library —
+  // chat is a normal flex-1 child like the other two, so showing/hiding it
+  // just changes how many ways the row splits; flexbox does the reflow.
+  // Coverage plan and tie workspace are one component (Workspace, which
+  // nests each plan entry's tie as a visible child) rather than a separate
+  // plan strip above a separate tie list.
   let reconciliationContent = null;
-  if (tab === "reconciliation" && reconSummary) {
-    const { ties: allTies } = await apiFetch<TiesResponse>(`/cases/${id}/recon/ties`);
-    const filteredTies = applyTieFilters(allTies, sp);
-    const tieTypes = Array.from(new Set(allTies.map((t) => t.tie_type))).sort();
-    const files = Array.from(
-      new Set(allTies.flatMap((t) => [t.lhs.source_file_name, t.rhs.source_file_name])),
-    ).sort();
-
-    let tieDetail: TieDetailData | null = null;
-    if (sp.tie) {
-      try {
-        tieDetail = await apiFetch<TieDetailData>(`/cases/${id}/recon/ties/${sp.tie}`);
-      } catch {
-        tieDetail = null;
-      }
+  if (tab === "reconciliation") {
+    let session: P3ReconSession | null = null;
+    try {
+      session = await apiFetch<P3ReconSession>(`/cases/${id}/recon/session`);
+    } catch {
+      session = null;
     }
 
-    const { exceptions } = await apiFetch<ExceptionsResponse>(`/cases/${id}/recon/exceptions`);
-    const coverage = await apiFetch<CoverageResponse>(`/cases/${id}/recon/coverage`);
+    if (session) {
+      const [followups, filesResp] = await Promise.all([
+        apiFetch<P3ReconFollowups>(`/cases/${id}/recon/followups`),
+        apiFetch<CaseFilesResponse>(`/cases/${id}/files`),
+      ]);
 
-    reconciliationContent = (
-      <>
-        <TieBoard
-          allTies={allTies}
-          filteredTies={filteredTies}
-          tieTypes={tieTypes}
-          files={files}
-          params={sp}
-        />
-        <ExceptionsBoard caseId={id} exceptions={exceptions} params={sp} />
-        <CoverageBoard coverage={coverage} params={sp} />
-        {tieDetail && <TieDetail caseId={id} detail={tieDetail} params={sp} />}
-      </>
-    );
+      const ties = (
+        await Promise.all(
+          session.confirmed.map((tieId) =>
+            apiFetch<P3ReconTie>(`/cases/${id}/recon/ties/${tieId}`).catch(() => null),
+          ),
+        )
+      ).filter((t): t is P3ReconTie => t !== null);
+
+      const reconFile = sp.recon_file ?? filesResp.files[0]?.file;
+      let fileDemo: FileDemoResponse | null = null;
+      if (reconFile) {
+        try {
+          fileDemo = await apiFetch<FileDemoResponse>(
+            `/cases/${id}/files/${encodeURIComponent(reconFile)}/demo`,
+          );
+        } catch {
+          fileDemo = null;
+        }
+      }
+
+      const chatOpen = sp.chat === "1";
+      const chat = chatOpen
+        ? await apiFetch<{ rows: ChatRow[] }>(`/cases/${id}/recon/chat`).catch(() => ({ rows: [] }))
+        : null;
+
+      reconciliationContent = (
+        <div className="flex h-full flex-col">
+          <div className="flex items-center justify-end border-b border-border px-3 py-1.5">
+            <Link
+              href={hrefTogglingChat(sp)}
+              className="rounded-md border border-border px-3 py-1 text-xs hover:bg-muted"
+            >
+              {chatOpen ? "Hide chat" : "Chat"}
+            </Link>
+          </div>
+          <div className="flex flex-1 overflow-hidden">
+            <div className="min-w-0 flex-1 overflow-y-auto border-r border-border p-3">
+              <FilePane files={filesResp.files} selected={reconFile} demo={fileDemo} params={sp} />
+            </div>
+            <div className="min-w-0 flex-1 overflow-y-auto p-3">
+              <Workspace session={session} ties={ties} findings={followups.findings} />
+            </div>
+            {chatOpen && chat && (
+              <div className="min-w-0 flex-1 border-l border-border">
+                <ChatPanel
+                  caseId={id}
+                  initialRows={chat.rows}
+                  pendingQuestions={session.pending_questions}
+                  files={filesResp.files}
+                />
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    } else {
+      reconciliationContent = <NoReconSession caseId={id} />;
+    }
   }
 
   let categorizationContent = null;
@@ -173,33 +225,35 @@ export default async function CasePage({
         params={sp}
         right={<FindingsBadge summary={findings.summary} params={sp} />}
       />
-      <div className="space-y-4 p-4">
-        {tab === "overview" && (
-          <>
-            <CaseSummary summary={summary} params={sp} />
-            {reconSummary && <ReconSummary summary={reconSummary} params={sp} />}
-          </>
-        )}
-        {tab === "categorization" && (
-          <>
-            <CaseSummary summary={summary} params={sp} title="Categorization Summary" />
-            {categorizationContent}
-          </>
-        )}
-        {tab === "reconciliation" && (
-          <>
-            {reconSummary && <ReconSummary summary={reconSummary} params={sp} />}
-            {reconciliationContent}
-          </>
-        )}
-        {tab === "bugs" && (
-          <BugBoard
-            caseId={id}
-            bugsResponse={await apiFetch<BugsResponse>(`/cases/${id}/bugs`)}
-            params={sp}
-          />
-        )}
-      </div>
+      {tab === "reconciliation" ? (
+        // the resizable pane group needs a bounded height to scroll its
+        // panes internally instead of the whole page — unlike the other
+        // tabs, which stay in normal document flow.
+        <div className="h-[calc(100vh-142px)] border-t border-border">{reconciliationContent}</div>
+      ) : (
+        <div className="space-y-4 p-4">
+          {tab === "overview" && (
+            <>
+              <CaseSummary summary={summary} params={sp} />
+              {reconSummary && <ReconSummary summary={reconSummary} params={sp} />}
+              <ActionsPanel caseId={id} />
+            </>
+          )}
+          {tab === "categorization" && (
+            <>
+              <CaseSummary summary={summary} params={sp} title="Categorization Summary" />
+              {categorizationContent}
+            </>
+          )}
+          {tab === "bugs" && (
+            <BugBoard
+              caseId={id}
+              bugsResponse={await apiFetch<BugsResponse>(`/cases/${id}/bugs`)}
+              params={sp}
+            />
+          )}
+        </div>
+      )}
       {(detail || journey) && (
         <DetailSheet params={sp}>
           {detail && <PatternDetail caseId={id} detail={detail} params={sp} />}

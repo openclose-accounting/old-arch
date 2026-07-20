@@ -1,4 +1,4 @@
-.PHONY: run list test install clean help client-api client-web client
+.PHONY: run list test install clean help client-api client-web client reset-recon
 
 # Edit run-config.txt (file / backend / sheet / process / client / year / entity / state),
 # then: make run
@@ -32,6 +32,14 @@ client-web:
 client:
 	$(MAKE) -j2 client-api client-web
 
+# Archives cases/<id>/p3/ (every session-<N>/) -> p3-<ts>/ (p1/p2a2
+# untouched) so a fresh `python3 backend/agents/orchestrator.py` starts
+# clean. For just clearing the chat while keeping ties/plan, use the "New
+# chat" button in the UI instead (POST /recon/new-session — no wipe).
+# Defaults to chua-a-2026-02 if case= is omitted.
+reset-recon:
+	@python3 backend/agents/reset_session.py $(case)
+
 clean:
 	@rm -rf backend/p1-sheet-extractor/tests/output/r_* backend/p1-sheet-extractor/__pycache__ backend/p1-sheet-extractor/*/__pycache__
 	@rm -rf backend/p2a-shape-board/tests/output/r_* backend/p2a-shape-board/__pycache__ backend/p2a-shape-board/*/__pycache__
@@ -52,3 +60,4 @@ help:
 	@echo "make client-api               run the client-api FastAPI server (localhost:8000)"
 	@echo "make client-web               run the client Next.js dev server (localhost:3000)"
 	@echo "make client                   run client-api + client-web together"
+	@echo "make reset-recon [case=id]     archive cases/<id>/p3/ so a rerun starts clean (p1/p2a2 kept)"

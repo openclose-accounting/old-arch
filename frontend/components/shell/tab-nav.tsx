@@ -4,9 +4,8 @@ import { hrefWithTab, type QueryParams } from "@/lib/url";
 
 const TABS = [
   { key: "overview", label: "Overview" },
-  { key: "categorization", label: "Categorization (p3)" },
-  { key: "reconciliation", label: "Reconciliation (p4)" },
-  { key: "bugs", label: "Bugs" },
+  { key: "reconciliation", label: "Reconciliation" },
+  { key: "categorization", label: "Categorization" },
 ] as const;
 
 export function TabNav({

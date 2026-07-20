@@ -10,23 +10,35 @@ import json
 from pathlib import Path
 
 # name -> fallback chain, tried in order, first existing path wins.
+#
+# The OLD (pre-flip) p3-categorization / p4-reconciliation output used to
+# live at cases/<id>/p3/ and cases/<id>/p4/ directly. Since cases/<id>/p3/
+# is now the NEW p3-recon session tree (session-<N>/ dirs), old output gets
+# archived to cases/<id>/archive/p3/ + archive/p4/ as part of adopting a
+# case into the new layout — but that's a per-case migration, not atomic
+# across every case directory, so both locations are tried: archive/ first
+# (the migrated shape), falling back to the old flat path (a case that
+# hasn't been touched yet, e.g. mike-a-2024).
 _FALLBACKS: dict[str, tuple[str, ...]] = {
     "case": ("p2a2/0_case.json",),
     "folded_shape": ("p2a2/5_folded_shape.json", "p2a2/4_folded_shape.json"),
-    "pattern_decisions": ("p3/4_pattern_decisions.json",),
-    "repair_hints": ("p3/2_repair_hints.json",),
-    "repair_suggestions": ("p3/5_repair_suggestions.json",),
+    "pattern_decisions": ("archive/p3/4_pattern_decisions.json", "p3/4_pattern_decisions.json"),
+    "repair_hints": ("archive/p3/2_repair_hints.json", "p3/2_repair_hints.json"),
+    "repair_suggestions": ("archive/p3/5_repair_suggestions.json", "p3/5_repair_suggestions.json"),
     "case_all_transactions": (
+        "archive/p4/7_case_all_transactions.json",
+        "archive/p3/6_case_all_transactions.json",
+        "archive/p3/4_case_all_transactions.json",
         "p4/7_case_all_transactions.json",
         "p3/6_case_all_transactions.json",
         "p3/4_case_all_transactions.json",
     ),
-    "fact_table": ("p4/1_fact_table.json",),
-    "tie_plan": ("p4/3_tie_plan.json",),
-    "tie_results": ("p4/4_tie_results.json",),
-    "exceptions": ("p4/5_exceptions.json",),
-    "outcome_maps": ("p4/6_outcome_maps.json",),
-    "recon_report": ("p4/7_recon_report.json",),
+    "fact_table": ("archive/p4/1_fact_table.json", "p4/1_fact_table.json"),
+    "tie_plan": ("archive/p4/3_tie_plan.json", "p4/3_tie_plan.json"),
+    "tie_results": ("archive/p4/4_tie_results.json", "p4/4_tie_results.json"),
+    "exceptions": ("archive/p4/5_exceptions.json", "p4/5_exceptions.json"),
+    "outcome_maps": ("archive/p4/6_outcome_maps.json", "p4/6_outcome_maps.json"),
+    "recon_report": ("archive/p4/7_recon_report.json", "p4/7_recon_report.json"),
     "p2a2_identity": ("p2a2/1_records.json",),
     "p2a2_dims": ("p2a2/2_records_dims.json",),
     "p2a2_value": ("p2a2/3_records_values.json",),
@@ -94,10 +106,19 @@ def resolve_artifact(case_dir: Path, name: str) -> Path | None:
     return None
 
 
+def _p4_dir(case_dir: Path) -> Path | None:
+    """archive/p4/ (migrated case) or p4/ (not yet migrated), whichever
+    exists — see _FALLBACKS' comment on the archive/ migration."""
+    for candidate in (case_dir / "archive" / "p4", case_dir / "p4"):
+        if candidate.is_dir():
+            return candidate
+    return None
+
+
 def resolve_graphs(case_dir: Path) -> list[Path]:
     """Every per-file derivation graph under p4/ (Join 3 input, later phase)."""
-    p4 = case_dir / "p4"
-    if not p4.is_dir():
+    p4 = _p4_dir(case_dir)
+    if p4 is None:
         return []
     return sorted(p4.glob("2_derivation_graph_*.json"))
 
@@ -115,13 +136,19 @@ def resolve_p1_result(case_dir: Path, source_file_name: str) -> Path | None:
 def resolve_planner_run(case_dir: Path) -> Path | None:
     """The tie planner's single dispatch/transcript dir, `p4/3_run/` — one
     per case, distinct from Sub-R's per-exception-cluster `6_runs/R-n/`."""
-    run_dir = case_dir / "p4" / "3_run"
+    p4 = _p4_dir(case_dir)
+    if p4 is None:
+        return None
+    run_dir = p4 / "3_run"
     return run_dir if run_dir.is_dir() else None
 
 
 def resolve_run_session(case_dir: Path, r_id: str) -> Path | None:
     """One Sub-R session dir, `p4/6_runs/<r_id>/`."""
-    run_dir = case_dir / "p4" / "6_runs" / r_id
+    p4 = _p4_dir(case_dir)
+    if p4 is None:
+        return None
+    run_dir = p4 / "6_runs" / r_id
     return run_dir if run_dir.is_dir() else None
 
 
@@ -131,7 +158,10 @@ def resolve_run_sessions(case_dir: Path) -> list[Path]:
     stale-session guard: current state comes from `6_outcome_maps.json` +
     `5_exceptions.json`, never by enumerating this directory as ground
     truth)."""
-    runs_dir = case_dir / "p4" / "6_runs"
+    p4 = _p4_dir(case_dir)
+    if p4 is None:
+        return []
+    runs_dir = p4 / "6_runs"
     if not runs_dir.is_dir():
         return []
     return sorted(p for p in runs_dir.iterdir() if p.is_dir())
