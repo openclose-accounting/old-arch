@@ -1,0 +1,4 @@
+{"event_id": "ev-t1", "ts": "2026-07-20T07:00:00.000Z", "raw_text": "please recon all the files for chua", "source": "chat"}
+{"event_id": "ev-t2", "ts": "2026-07-20T07:01:00.000Z", "question_id": "q-plan-1", "raw_text": "Accept", "source": "chat"}
+{"event_id": "ev-t3", "ts": "2026-07-20T07:02:00.000Z", "question_id": "q-01", "raw_text": "Copy-paste bug \u2014 E13/E22 should reference the block directly above (D12/D20), not D5.", "source": "chat"}
+{"event_id": "ev-t4", "ts": "2026-07-20T07:03:00.000Z", "question_id": "q-02", "raw_text": "Those two days were manual keying-in errors at the terminal, the acquirer statement is correct.", "source": "chat"}

@@ -1,0 +1,83 @@
+{
+  "produced_by": "profiler_scan",
+  "file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+  "sha256": "fc7ea9a9e85ce5806ea1c1584fae0a7b276e94ec6aa93b6c296a342db18839f7",
+  "sheets": {
+    "SUMMARY": {
+      "produced_by": "profiler_scan",
+      "file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx",
+      "sheet_name": "SUMMARY ",
+      "header_row": null,
+      "data_row_start": 2,
+      "data_row_end": 22,
+      "date_axis": null,
+      "junk_rows": [],
+      "anomaly_notes": [
+        {
+          "cell": "E13",
+          "defect_class": "suspect_cross_period_formula",
+          "detail_text": "E13 = '=D5-D12' compares the 2026-01 block total against 2025-12. Row 5 (2025-12) is also referenced by E22 -- a fixed anchor reused across formulas that otherwise look like rolling period-over-period comparisons. Flagged for investigation; intent cannot be determined from structure alone.",
+          "severity": "warning"
+        },
+        {
+          "cell": "E22",
+          "defect_class": "suspect_cross_period_formula",
+          "detail_text": "E22 = '=D5-D21' compares the 2025-02 block total against 2025-12. Row 5 (2025-12) is also referenced by E13 -- a fixed anchor reused across formulas that otherwise look like rolling period-over-period comparisons. Flagged for investigation; intent cannot be determined from structure alone.",
+          "severity": "warning"
+        },
+        {
+          "cell": "A17",
+          "defect_class": "block_date_year_typo",
+          "detail_text": "A17 stores 2025-02-01 (displays as Feb-25) immediately after the 2026-01 block \u2014 the sequence implies 2026-02. Content is provably correct once the sequence is known; only the year label is wrong.",
+          "severity": "cosmetic"
+        },
+        {
+          "cell": "B19",
+          "defect_class": "blank_row_label",
+          "detail_text": "B19 is blank but its row carries a value (C19=1078.25) \u2014 sibling rows in the same block have labels (AMEX/DCARD/TNG); this one was never filled in.",
+          "severity": "cosmetic"
+        }
+      ],
+      "semantics": {}
+    },
+    "MBB MERCHANT STATEMENT": {
+      "produced_by": "profiler_scan",
+      "file_name": "CCR",
+      "sheet_name": "MBB MERCHANT STATEMENT",
+      "header_row": 1,
+      "data_row_start": 675,
+      "data_row_end": 703,
+      "date_axis": {
+        "column": "A",
+        "stored_as": "datetime",
+        "presents_as": "native date",
+        "parse_rule": "native",
+        "parse_confidence": "not_applicable"
+      },
+      "junk_rows": [],
+      "anomaly_notes": [],
+      "semantics": {}
+    },
+    "SINOPAY MERCHANT STATEMENT": {
+      "produced_by": "profiler_scan",
+      "file_name": "CCR",
+      "sheet_name": "SINOPAY MERCHANT STATEMENT",
+      "header_row": 1,
+      "data_row_start": 675,
+      "data_row_end": 703,
+      "date_axis": {
+        "column": "A",
+        "stored_as": "datetime",
+        "presents_as": "native date",
+        "parse_rule": "native",
+        "parse_confidence": "not_applicable"
+      },
+      "junk_rows": [],
+      "anomaly_notes": [],
+      "semantics": {}
+    }
+  },
+  "semantics": {
+    "MBB MERCHANT STATEMENT!C703": "Column-C's Feb block subtotal is dated 2026-03-01 (displays '1-Mar-26') -- a posting-day-after-month-close convention; the client's own workbook already treats C703 as February's figure (SUMMARY!J16 formula-refs it directly)."
+  }
+}

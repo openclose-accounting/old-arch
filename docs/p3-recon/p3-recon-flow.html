@@ -1,0 +1,592 @@
+<title>Query → Answer: the p3-recon flow</title>
+<style>
+  :root {
+    --paper: #eef1e9;
+    --paper-raised: #e2e8d6;
+    --rule: #c3cdb6;
+    --ink: #202a20;
+    --ink-soft: #55614f;
+    --accent: #29527a;
+    --accent-soft: #d3e2ee;
+    --ok: #2f6b45;
+    --ok-soft: #d7e8da;
+    --warn: #93601a;
+    --warn-soft: #f0e0c3;
+    --muted: #57677a;
+    --muted-soft: #dde3e9;
+    --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+    --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #141a12;
+      --paper-raised: #1c2418;
+      --rule: #333f2c;
+      --ink: #e6ebdd;
+      --ink-soft: #a7b49c;
+      --accent: #86b3dd;
+      --accent-soft: #1e3247;
+      --ok: #79c793;
+      --ok-soft: #1c3324;
+      --warn: #dcac5c;
+      --warn-soft: #3a2d15;
+      --muted: #9fb0bf;
+      --muted-soft: #232c33;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #141a12; --paper-raised: #1c2418; --rule: #333f2c; --ink: #e6ebdd; --ink-soft: #a7b49c;
+    --accent: #86b3dd; --accent-soft: #1e3247; --ok: #79c793; --ok-soft: #1c3324;
+    --warn: #dcac5c; --warn-soft: #3a2d15; --muted: #9fb0bf; --muted-soft: #232c33;
+  }
+  :root[data-theme="light"] {
+    --paper: #eef1e9; --paper-raised: #e2e8d6; --rule: #c3cdb6; --ink: #202a20; --ink-soft: #55614f;
+    --accent: #29527a; --accent-soft: #d3e2ee; --ok: #2f6b45; --ok-soft: #d7e8da;
+    --warn: #93601a; --warn-soft: #f0e0c3; --muted: #57677a; --muted-soft: #dde3e9;
+  }
+
+  * { box-sizing: border-box; }
+  .p3doc {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 15.5px;
+    line-height: 1.6;
+    padding: 48px 20px 96px;
+  }
+  .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+  .wrap { max-width: 900px; margin: 0 auto; }
+
+  h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; font-weight: 600; color: var(--ink); }
+  h1 { font-size: 33px; line-height: 1.2; margin: 0 0 6px; }
+  .kicker { font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-soft); margin: 0 0 14px; }
+  .lede { font-size: 16px; color: var(--ink-soft); max-width: 62ch; margin: 0 0 28px; }
+
+  h2.section-title { font-size: 21px; margin: 56px 0 6px; padding-top: 18px; border-top: 1px solid var(--rule); }
+  .section-note { color: var(--ink-soft); font-size: 14px; max-width: 66ch; margin: 0 0 22px; }
+
+  code, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  pre {
+    background: var(--paper-raised);
+    border-left: 3px solid var(--rule);
+    border-radius: 3px;
+    padding: 12px 14px;
+    overflow-x: auto;
+    font-family: var(--font-mono);
+    font-size: 12.6px;
+    line-height: 1.55;
+    margin: 10px 0 0;
+  }
+  pre code { color: var(--ink); }
+
+  /* legend */
+  .legend { display:flex; flex-wrap:wrap; gap: 10px 18px; align-items:center; background: var(--paper-raised); border: 1px solid var(--rule); border-radius: 8px; padding: 14px 18px; margin-bottom: 8px; }
+  .legend-item { display:flex; align-items:center; gap:7px; font-size:12.5px; color: var(--ink-soft); }
+
+  .pill { display:inline-flex; align-items:center; font-family: var(--font-mono); font-size: 10.5px; letter-spacing:.03em; text-transform: uppercase; padding: 2px 8px; border-radius: 20px; font-weight: 600; white-space:nowrap; }
+  .pill-built { background: var(--ok-soft); color: var(--ok); }
+  .pill-stub { background: var(--warn-soft); color: var(--warn); }
+  .pill-design { background: var(--muted-soft); color: var(--muted); }
+  .badge-llm { display:inline-flex; align-items:center; gap:4px; font-family: var(--font-mono); font-size: 10.5px; letter-spacing:.02em; padding: 2px 8px; border-radius: 20px; background: var(--accent-soft); color: var(--accent); font-weight:600; }
+  .badge-llm::before { content: "◆"; font-size: 8px; }
+
+  /* rail */
+  .rail { display:flex; flex-direction:column; gap: 26px; }
+  .rail-item { display:grid; grid-template-columns: 28px 1fr; column-gap: 16px; }
+  .rail-dotcol { position:relative; display:flex; justify-content:center; }
+  .rail-dotcol::before {
+    content:''; position:absolute; top:6px; left:50%; width:2px; height: calc(100% + 26px);
+    background: var(--rule); transform: translateX(-50%);
+  }
+  .rail-item:last-child .rail-dotcol::before { display:none; }
+  .rail-dot { width:11px; height:11px; border-radius:50%; background: var(--accent); margin-top:5px; z-index:1; box-shadow: 0 0 0 3px var(--paper); }
+  .rail-dot.dim { background: var(--ink-soft); }
+
+  .card {
+    background: var(--paper-raised);
+    border: 1px solid var(--rule);
+    border-radius: 9px;
+    padding: 16px 18px 18px;
+  }
+  .card-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap: 8px 14px; margin-bottom: 4px; }
+  .card-title { font-family: var(--font-display); font-size: 17.5px; font-weight: 600; margin:0; }
+  .card-file { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-soft); }
+  .card-badges { display:flex; gap:6px; flex-wrap:wrap; }
+  .card-body p { margin: 8px 0; }
+  .card-body p:first-child { margin-top: 10px; }
+  .label { font-family: var(--font-mono); font-size: 10.5px; text-transform:uppercase; letter-spacing:.07em; color: var(--ink-soft); margin: 12px 0 3px; }
+  .label:first-of-type { margin-top: 10px; }
+
+  /* fork */
+  .fork-in { position:relative; margin: 0 0 0 14px; padding-top: 22px; }
+  .fork-in::before { content:''; position:absolute; top:0; left:0; width:2px; height:22px; background: var(--rule); }
+  .fork {
+    display:grid; grid-template-columns: repeat(auto-fit, minmax(168px,1fr)); gap: 14px;
+    border-top: 2px solid var(--rule); padding-top: 20px; margin-left: 14px;
+  }
+  .fork-card { position:relative; padding-top: 6px; }
+  .fork-card::before { content:''; position:absolute; top:-20px; left:50%; width:2px; height:20px; background: var(--rule); transform:translateX(-50%); }
+  .fcard {
+    background: var(--paper-raised); border: 1px solid var(--rule); border-radius: 8px;
+    padding: 12px 13px 13px; height:100%; display:flex; flex-direction:column; gap:6px;
+  }
+  .fcard.active { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .fcard-route { font-family: var(--font-mono); font-size: 12.5px; font-weight:700; color: var(--ink); }
+  .fcard-fate { font-size: 12.5px; color: var(--ink-soft); flex-grow:1; }
+  .fcard-end { font-family: var(--font-mono); font-size: 10.5px; color: var(--muted); border-top: 1px dashed var(--rule); padding-top:6px; margin-top:2px; }
+  .continues { text-align:center; font-family: var(--font-mono); font-size: 11.5px; color: var(--accent); margin: 14px 0 -4px; }
+
+  table.spec { border-collapse: collapse; width:100%; margin-top:10px; font-size: 13px; }
+  table.spec th, table.spec td { text-align:left; padding: 6px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  table.spec th { font-family: var(--font-mono); font-size: 10.5px; text-transform:uppercase; letter-spacing:.05em; color: var(--ink-soft); font-weight:600; }
+  table.spec td.mono-cell { font-family: var(--font-mono); font-size: 12.3px; white-space:nowrap; }
+
+  .callout { border: 1px solid var(--rule); border-left: 4px solid var(--muted); background: var(--muted-soft); border-radius: 6px; padding: 14px 16px; font-size: 13.6px; color: var(--ink); margin-top: 14px; }
+  .callout.today { border-left-color: var(--warn); background: var(--warn-soft); }
+  .callout strong { font-weight: 700; }
+
+  .foot { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--rule); font-size: 12.5px; color: var(--ink-soft); }
+</style>
+
+<div class="p3doc">
+<h2 class="sr-only">Diagram of the full designed query-to-answer flow in the p3 reconciliation system, from a user chat message through intent routing, the orchestrator loop, agent_recon, the Assembler, the harness, tie workers, and back to a committed answer, with exact parameters at each stage.</h2>
+<div class="wrap">
+
+  <p class="kicker">docs/p3-recon/p3-recon-design.md · cross-checked against backend/agents/*.py + backend/contracts/*.py · updated 2026-07-20: pipeline is live</p>
+  <h1>Query → Answer</h1>
+  <p class="lede">The full path of one chat message through the p3 reconciliation system — every branch point, and exactly what gets passed into the next stage. As of 2026-07-20 this pipeline runs live end-to-end (session_loop → recon_runtime): recon request → plan card → accept → tie waves → Q&amp;A → closed.</p>
+
+  <div class="legend">
+    <div class="legend-item"><span class="pill pill-built">built</span> runs in code today</div>
+    <div class="legend-item"><span class="pill pill-stub">stub</span> wired, but placeholder logic</div>
+    <div class="legend-item"><span class="pill pill-design">design</span> spec'd, not implemented</div>
+    <div class="legend-item"><span class="badge-llm">llm</span> a model call happens here</div>
+  </div>
+
+  <!-- ENTRY -->
+  <h2 class="section-title">1 · Entry</h2>
+  <p class="section-note">A chat message becomes an <code class="mono">Event</code> and lands in the mailbox. Nothing downstream sees anything except this shape.</p>
+
+  <div class="rail">
+    <div class="rail-item">
+      <div class="rail-dotcol"><div class="rail-dot dim"></div></div>
+      <div class="card">
+        <div class="card-head">
+          <h3 class="card-title">User sends a message</h3>
+          <div class="card-badges"><span class="pill pill-built">built</span></div>
+        </div>
+        <div class="card-body">
+          <p><code class="mono">POST /cases/{case_id}/recon/chat</code> → appended verbatim to <code class="mono">inbox.jsonl</code> as the only file platform-api ever writes. No event_id/ts minted server-side — the client supplies both.</p>
+          <p class="label">Event shape (contracts/event.py)</p>
+          <pre><code>event_id: str
+ts: str
+source: str                    # "chat" | "button"
+focused_entity: str | None
+raw_text: str | None
+action: str | None
+proposal: str | None
+plan_revision: int | None
+expected_revision: int | None
+question_id: str | None</code></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INTENT -->
+  <h2 class="section-title">2 · agent_intent — routing</h2>
+  <p class="section-note">Owned by the orchestrator, not a standalone process. Two stages: a deterministic pass first, one LLM call only if nothing matched.</p>
+
+  <div class="rail">
+    <div class="rail-item">
+      <div class="rail-dotcol"><div class="rail-dot"></div></div>
+      <div class="card">
+        <div class="card-head">
+          <h3 class="card-title">Stage 1 — deterministic fast path</h3>
+          <div class="card-badges"><span class="pill pill-built">built (partial)</span></div>
+        </div>
+        <div class="card-body">
+          <p>No LLM, no ambiguity. Any of these → straight to recon as an immediate wake:</p>
+          <table class="spec">
+            <tr><th>if the event is…</th><th>route</th></tr>
+            <tr><td>a plan-card button click</td><td class="mono-cell">recon</td></tr>
+            <tr><td><code class="mono">focused_entity</code>-scoped one-word verb</td><td class="mono-cell">recon</td></tr>
+            <tr><td><code class="mono">question_id</code> matches a pending question (incl. free-text "other" answers)</td><td class="mono-cell">recon</td></tr>
+          </table>
+          <p>Plus deterministic bookkeeping that always runs here regardless of route: pending-check (stale answers get a <code class="mono">stale</code> marker, never dropped), option validation, idempotency, audit append.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="rail-item">
+      <div class="rail-dotcol"><div class="rail-dot"></div></div>
+      <div class="card">
+        <div class="card-head">
+          <h3 class="card-title">Stage 2 — one LLM classification</h3>
+          <div class="card-badges"><span class="badge-llm">llm</span><span class="pill pill-built">built (3-way)</span></div>
+        </div>
+        <div class="card-body">
+          <p>Only reached for free-text chat that stage 1 didn't already resolve. Designed as a 5-way route; the live code narrows it to <code class="mono">chat</code> / <code class="mono">recon</code> / <code class="mono">answer</code> — <code class="mono">question_id</code> events and a bare accept/decline while a card is open fast-path to <code class="mono">answer</code> with no LLM; state/file questions collapse into <code class="mono">chat</code>, answered from a session digest.</p>
+          <p class="label">Invariant</p>
+          <p><strong>Classification failure degrades toward answering, never acting.</strong> An uncertain verdict always falls through to chat.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="fork-in"></div>
+  <div class="fork">
+    <div class="fork-card">
+      <div class="fcard">
+        <div class="fcard-route">out_of_scope</div>
+        <div class="fcard-fate">Greetings, general questions, small talk — nothing recon-shaped.</div>
+        <div class="fcard-end">⇒ agent_chat answers · turn closed</div>
+      </div>
+    </div>
+    <div class="fork-card">
+      <div class="fcard">
+        <div class="fcard-route">state_question</div>
+        <div class="fcard-fate">"Why didn't Feb 5 match?" — about current session/tie/plan state.</div>
+        <div class="fcard-end">⇒ agent_chat drill-read · turn closed</div>
+      </div>
+    </div>
+    <div class="fork-card">
+      <div class="fcard">
+        <div class="fcard-route">file_question</div>
+        <div class="fcard-fate">About a document's content or prep status.</div>
+        <div class="fcard-end">⇒ agent_chat drill-read · turn closed</div>
+      </div>
+    </div>
+    <div class="fork-card">
+      <div class="fcard">
+        <div class="fcard-route">plan_response</div>
+        <div class="fcard-fate">A typed Accept / Modify / Decline on the coverage-plan card, not clicked.</div>
+        <div class="fcard-end">⇒ commit path, same as a button · turn closed</div>
+      </div>
+    </div>
+    <div class="fork-card">
+      <div class="fcard active">
+        <div class="fcard-route">recon_action</div>
+        <div class="fcard-fate">Approve/reject, confirm/dispute a match, request a tie be run or redone.</div>
+        <div class="fcard-end">the only route that reaches recon machinery →</div>
+      </div>
+    </div>
+  </div>
+  <p class="continues">↓ only recon_action continues below</p>
+
+  <!-- ORCHESTRATOR LOOP -->
+  <h2 class="section-title">3 · Orchestrator loop</h2>
+  <p class="section-note">The single writer of every session file. Runs on a 2-second tick; this is the control flow everything else answers to.</p>
+
+  <div class="rail">
+    <div class="rail-item">
+      <div class="rail-dotcol"><div class="rail-dot dim"></div></div>
+      <div class="card">
+        <div class="card-head"><h3 class="card-title">One loop tick</h3><div class="card-badges"><span class="pill pill-built">built (synchronous drain)</span></div></div>
+        <div class="card-body">
+          <table class="spec">
+            <tr><th>step</th><th>does</th></tr>
+            <tr><td class="mono-cell">1</td><td>drain inbox since cursor → fast-path validate, or classify + reply</td></tr>
+            <tr><td class="mono-cell">2</td><td>apply cancellations — a hint touching an in-flight dispatch flags it, requeues with new context</td></tr>
+            <tr><td class="mono-cell">3</td><td>commit finished workers — outcome → findings_log; hypothesis test → commit; auto-run <code class="mono">net_residuals</code></td></tr>
+            <tr><td class="mono-cell">4</td><td><strong>evaluate wake triggers → at most one agent_recon run</strong></td></tr>
+            <tr><td class="mono-cell">5</td><td>schedule — fill free slots (≤4 concurrent) from the standing queue; enforce wall-clock timeouts</td></tr>
+            <tr><td class="mono-cell">6</td><td>atomic snapshot write (tmp+rename), audit append + fsync</td></tr>
+            <tr><td class="mono-cell">7</td><td>all plan entries terminal + inbox empty → phase closed; else sleep(2s) → loop</td></tr>
+          </table>
+          <p class="label">Concurrency</p>
+          <p><code class="mono">max_concurrent = 4</code> — the only budget that governs how many ties run at once (per-dispatch <code class="mono">Budgets</code> below is separate: turns/tool-calls per worker, not how many workers).</p>
+          <p class="label">Live implementation delta</p>
+          <p><code class="mono">session_loop.py</code> runs steps 1–6 as a <em>synchronous drain</em> on every POST (plus a self-healing drain on the chat GET poll) instead of a detached 2-second tick — with heuristic (LLM-free) workers the whole battery finishes inside one request, so slots and timeouts aren't needed until workers go live-LLM.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AGENT_RECON -->
+  <h2 class="section-title">4 · agent_recon — the wake</h2>
+  <p class="section-note">Does not exist between wakes. A wake is one bounded run: decide, never grind — deep analysis lives in sub-agents below.</p>
+
+  <div class="rail">
+    <div class="rail-item">
+      <div class="rail-dotcol"><div class="rail-dot"></div></div>
+      <div class="card">
+        <div class="card-head">
+          <h3 class="card-title">evaluate_wake_trigger(...)</h3>
+          <div class="card-file">backend/agents/agent_recon.py:69</div>
+          <div class="card-badges"><span class="pill pill-built">built (heuristic)</span></div>
+        </div>
+        <div class="card-body">
+          <p class="label">Passed in</p>
+          <pre><code>evaluate_wake_trigger(*,
+    pending_findings: list[dict],
+    pool_empty: bool,
+    batch_done: bool,
+) -> str | None</code></pre>
+          <p class="label">Wake table</p>
+          <table class="spec">
+            <tr><th>trigger</th><th>class</th></tr>
+            <tr><td class="mono-cell">question_for_recon · hypothesis_proposed · residual_correlation · human_action · BUDGET_EXHAUSTED / INVALID_OUTCOME / forced-timeout</td><td>wake now</td></tr>
+            <tr><td class="mono-cell">batch_done</td><td>wake</td></tr>
+            <tr><td class="mono-cell">pool_empty</td><td>wake (endgame: cross-tie, escalations, notes)</td></tr>
+            <tr><td class="mono-cell">tie_outcome, plain findings, progress lines</td><td>never wake alone — read at next wake</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="rail-item">
+      <div class="rail-dotcol"><div class="rail-dot"></div></div>
+      <div class="card">
+        <div class="card-head">
+          <h3 class="card-title">The wake itself</h3>
+          <div class="card-badges"><span class="badge-llm">llm (designed)</span><span class="pill pill-stub">heuristic in live runtime</span></div>
+        </div>
+        <div class="card-body">
+          <p class="label">In</p>
+          <p>findings-log tail since cursor + session digest + <code class="mono">notes.md</code>.</p>
+          <p class="label">Tools (closed list)</p>
+          <pre><code>get_prepared_data(files)                                # fetch-or-report-missing
+request_prep(files)                                     # harness enqueues; completion is an event
+ask_user(text)                                           # non-blocking, registers question_id
+ask_user_choice(text, options, allow_other)              # generalizes the plan card
+subA_tie(tie_spec, sheets, guidance, answers?)           # fire-and-forget</code></pre>
+          <p class="label">Out</p>
+          <p>a queue: dispatch calls, hypothesis commits, parked-question answers, <code class="mono">ask_user</code> calls, plan edits, a notes update — applied through the <em>same</em> validated commit path as a button click.</p>
+          <div class="callout"><strong>Hard boundary:</strong> agent_recon has no raw-file or CellStore access, ever — <code class="mono">get_prepared_data</code> is its only window. Nine ties juggled at once; never a raw sheet dump in context.</div>
+          <p class="label">Also (heuristic stand-in)</p>
+          <pre><code>draft_coverage_plan(*,
+    tender_totals: dict[str, float],
+    known_families: dict[str, dict],
+    case_period_total: dict[str, float] | None = None,
+) -> CoveragePlan</code></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ASSEMBLER -->
+  <h2 class="section-title">5 · The Assembler</h2>
+  <p class="section-note"><code class="mono">subA_tie</code> is just a tool call from agent_recon's view — the Assembler is what turns those args into the sub-agent's actual first prompt, attaching context at <em>launch</em> time, not decision time, so a re-dispatch folds in a hypothesis committed after the original wake queued it.</p>
+
+  <div class="rail">
+    <div class="rail-item">
+      <div class="rail-dotcol"><div class="rail-dot"></div></div>
+      <div class="card">
+        <div class="card-head">
+          <h3 class="card-title">assemble_tie_packet(...)</h3>
+          <div class="card-file">backend/agents/assembler.py:19</div>
+          <div class="card-badges"><span class="pill pill-built">built</span></div>
+        </div>
+        <div class="card-body">
+          <p class="label">Passed in</p>
+          <pre><code>assemble_tie_packet(*,
+    tie_id: str, attempt: int, tie: Tie,
+    sheets: list[str], guidance: str, case_map: dict,
+    active_hypotheses: list[dict], hints_in_scope: list[dict],
+    answers: list | None = None,
+    prior_attempt: dict | None = None,
+    budgets: Budgets | None = None,
+) -> DispatchPacket</code></pre>
+          <p class="label">Produces</p>
+          <p>a <code class="mono">DispatchPacket</code> whose <code class="mono">context</code> = <code class="mono">{case_map, hypotheses, hints_in_scope, [prior_attempt]}</code> — assembled here, not by agent_recon (which structurally can't: raw-file ban, and hypothesis results don't exist until turn 0).</p>
+          <p class="label">DispatchPacket fields</p>
+          <pre><code>tie_id: str
+attempt: int
+objective: str          # "verify_and_diagnose" | "cross_tie_resolve" | "internal_consistency"
+sheets: list[str]
+guidance: str = ""
+answers: list[dict] = []
+tie: Tie | None = None          # exactly one of tie / targets —
+targets: list[TargetSpec] | None = None   #   enforced at construction
+context: dict = {}
+budgets: Budgets = Budgets()
+produced_by: str = "assembler"
+actor: str = "suba_tie"</code></pre>
+          <p class="label">Tie → SideSpec → Anchor / Selector / Transform</p>
+          <pre><code>Tie:        relationship_type, lhs: SideSpec, rhs: SideSpec,
+            align_on=["period"], grain="day", tolerance_policy="exact",
+            composite_day_match_min: float | None
+SideSpec:   anchor: Anchor, selector: Selector, transform: Transform
+Anchor:     file_sha256, sheet_name, file_name, header_lineage, date_axis
+Selector:   columns, rows={"date_range":[...]}, row_start, row_end, date_column
+Transform:  agg="none"|"sum", combine: list[str] | None   # e.g. ["AL","Z"] = VISA+MASTER
+Budgets:    turns=12, tool_calls=10, reverse_lookups=3     # per-dispatch, not concurrency</code></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HARNESS -->
+  <h2 class="section-title">6 · harness.run_subA — the 6-exit loop</h2>
+  <p class="section-note">Only Exit 1 is success. The model can't end a run on its own terms except by parking — its "final answer" is a request the gate may refuse.</p>
+
+  <div class="rail">
+    <div class="rail-item">
+      <div class="rail-dotcol"><div class="rail-dot"></div></div>
+      <div class="card">
+        <div class="card-head">
+          <h3 class="card-title">run_subA(packet, ...)</h3>
+          <div class="card-file">backend/agents/harness.py:54</div>
+          <div class="card-badges"><span class="badge-llm">llm (per turn, ai backend)</span><span class="pill pill-built">built (heuristic 2-path)</span></div>
+        </div>
+        <div class="card-body">
+          <p class="label">Passed in</p>
+          <pre><code>run_subA(packet: DispatchPacket, *,
+    worker_fn,                    # (packet, cellstore, active_hypotheses) -> Outcome
+    cellstore,
+    active_hypotheses: list[dict],
+    reexecute_fn=None,             # gate's re-execution check, numeric verdicts only
+) -> HarnessResult</code></pre>
+          <p class="label">The 6 exits</p>
+          <table class="spec">
+            <tr><th>exit</th><th>name</th><th>fires when</th></tr>
+            <tr><td class="mono-cell">1</td><td>accepted</td><td>gate passes clean — the only success path</td></tr>
+            <tr><td class="mono-cell">2</td><td>forced_invalid_outcome</td><td>the one repair bounce failed again</td></tr>
+            <tr><td class="mono-cell">3</td><td>parked</td><td>model calls <code class="mono">ask_recon_agent</code> — slot freed</td></tr>
+            <tr><td class="mono-cell">4</td><td>forced_budget_exhausted</td><td>tool-mediation budget runs out mid-loop</td></tr>
+            <tr><td class="mono-cell">5</td><td>turn_cap_budget_exhausted</td><td>12-turn cap reached with no final answer</td></tr>
+            <tr><td class="mono-cell">6</td><td>wall_clock_timeout</td><td>orchestrator kills the thread from outside the loop</td></tr>
+          </table>
+          <p>Gate = 3 parts: <strong>1</strong> schema (verdict-conditional fields present) · <strong>2</strong> evidence (claims cite tools actually called) · <strong>3</strong> re-execution (numbers must reproduce exactly through <code class="mono">verify_tie</code>). Not an iterative partner — two re-execution failures reads as arithmetic confusion, fail fast.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WORKERS -->
+  <h2 class="section-title">7 · The workers</h2>
+  <p class="section-note"><code class="mono">worker_fn(packet, cellstore, active_hypotheses)</code> resolves to one of these by <code class="mono">packet.objective</code>. Both are the heuristic backend today — deterministic code standing in for model judgment, no LLM calls in either file.</p>
+
+  <div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px;">
+    <div class="card">
+      <div class="card-head">
+        <h3 class="card-title">suba_tie.py</h3>
+        <div class="card-badges"><span class="pill pill-built">built</span></div>
+      </div>
+      <div class="card-body">
+        <p>objective: <code class="mono">verify_and_diagnose</code> / <code class="mono">cross_tie_resolve</code></p>
+        <table class="spec">
+          <tr><th>fn</th><th>in → out</th></tr>
+          <tr><td class="mono-cell">diagnose_simple_tie</td><td>tie, both sides' anchors → <code class="mono">Outcome</code></td></tr>
+          <tr><td class="mono-cell">diagnose_composite_tie</td><td>+ sibling_diffs_by_day, reverse_lookup_budget, active_hypotheses → <code class="mono">Outcome</code></td></tr>
+          <tr><td class="mono-cell">discover_swap_netting_hypothesis</td><td>own/sibling diffs by day → hypothesis <code class="mono">dict</code> or None</td></tr>
+          <tr><td class="mono-cell">diagnose_lag_tie</td><td>+ lag_components → <code class="mono">(outcome_stats, hyp)</code></td></tr>
+          <tr><td class="mono-cell">diagnose_cross_tie</td><td>residual_days, cellstore → <code class="mono">Outcome</code></td></tr>
+        </table>
+        <p style="font-size:12.5px; color:var(--ink-soft); margin-top:8px;">Composite-tie path calls <code class="mono">cellstore.reverse_lookup(abs(diff))</code> per divergent day, checking the swap-netting hypothesis first; exhausting <code class="mono">reverse_lookup_budget</code> raises <code class="mono">BudgetExhausted</code> → harness Exit 4.</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <h3 class="card-title">suba_crosstie.py</h3>
+        <div class="card-badges"><span class="pill pill-built">built</span></div>
+      </div>
+      <div class="card-body">
+        <p>objective: mandatory cross-family stage — gets every family's residuals + the full case map. Same raw-access boundary as suba_tie, plus <code class="mono">net_residuals</code>, which suba_tie itself never gets.</p>
+        <pre><code>escalation_candidates(all_family_residuals, *,
+    min_families: int = 3) -> list[Correlation]
+
+run(*, tie_id: str, candidates: list[Correlation],
+    cellstore) -> Outcome</code></pre>
+        <p style="font-size:12.5px; color:var(--ink-soft); margin-top:8px;">Two families netting to zero is the swap-netting hypothesis's job, not an escalation — three-plus independently-sourced families on the same day with a non-zero net is what warrants a client question. Delegates to the same <code class="mono">diagnose_cross_tie</code> logic under a distinct actor name.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="rail" style="margin-top:26px;">
+    <div class="rail-item">
+      <div class="rail-dotcol"><div class="rail-dot"></div></div>
+      <div class="card">
+        <div class="card-head">
+          <h3 class="card-title">Outcome</h3>
+          <div class="card-file">backend/contracts/outcome.py</div>
+          <div class="card-badges"><span class="pill pill-built">built</span></div>
+        </div>
+        <div class="card-body">
+          <p class="label">Verdicts (closed set)</p>
+          <p class="mono">MATCHED · MATCHED_WITH_EXPLANATIONS · GENUINE_VARIANCE · TAXONOMY_GAP · LABEL_MISMATCH_RESOLVED · STRUCTURAL_MISPARSE_RESOLVED · BUDGET_EXHAUSTED · PARKED · INVALID_OUTCOME</p>
+          <p class="label">gate_schema_check(outcome) — verdict-conditional required fields</p>
+          <table class="spec">
+            <tr><td class="mono-cell">MATCHED</td><td class="mono-cell">match, lhs_sum, rhs_sum</td></tr>
+            <tr><td class="mono-cell">MATCHED_WITH_EXPLANATIONS</td><td class="mono-cell">match, explained</td></tr>
+            <tr><td class="mono-cell">GENUINE_VARIANCE</td><td class="mono-cell">residuals</td></tr>
+            <tr><td class="mono-cell">TAXONOMY_GAP</td><td class="mono-cell">scoped_question</td></tr>
+            <tr><td class="mono-cell">PARKED</td><td class="mono-cell">question, state_digest</td></tr>
+            <tr><td class="mono-cell">BUDGET_EXHAUSTED</td><td class="mono-cell">partial_call_log</td></tr>
+            <tr><td class="mono-cell">INVALID_OUTCOME</td><td class="mono-cell">gate_errors</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMMIT -->
+  <h2 class="section-title">8 · Commit path — back to the loop</h2>
+  <p class="section-note">Workers never write shared files or report into anyone's context. A worker <em>returns</em> its outcome; the orchestrator commits a digest, preserving the single-writer rule.</p>
+
+  <div class="rail">
+    <div class="rail-item">
+      <div class="rail-dotcol"><div class="rail-dot"></div></div>
+      <div class="card">
+        <div class="card-head"><h3 class="card-title">Digest, hypothesis, wake-trigger</h3><div class="card-badges"><span class="pill pill-built">built</span></div></div>
+        <div class="card-body">
+          <p>Outcome → a few-hundred-byte digest in <code class="mono">findings_log.jsonl</code> (detail pointers into <code class="mono">work/tie/</code>). <code class="mono">commit_if_supported(hyp, min_support=2)</code>: pending → active once support hits 2 samples; <code class="mono">demote(hyp, reason)</code> re-queues prior auto-resolutions. Code — not the model — auto-runs <code class="mono">net_residuals</code> on every residual-bearing commit and emits <code class="mono">residual_correlation</code> when a day carries unexplained amounts across ≥2 families.</p>
+          <p class="label">Q&A lifecycle (ask → answer, fully recorded)</p>
+          <p><strong>ask:</strong> <code class="mono">pending_questions[]</code> entry + chat card + <code class="mono">question_asked</code> audit event. <strong>answer:</strong> inbox event → <code class="mono">question_answered</code> audit (stale-marked if closed meanwhile) → pending entry updated → chat turn → a <code class="mono">user_answer</code> findings entry → immediate wake. Re-dispatch carries the answer inside the packet, replayable.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="continues">↻ loops back into orchestrator loop step 4 — one more agent_recon wake, until every plan entry is terminal</p>
+
+  <!-- ANSWER -->
+  <h2 class="section-title">9 · Answer-back</h2>
+  <p class="section-note">There's no dedicated "agent_chat narrates recon completion" step. The design routes the answer two different ways depending on what's being answered.</p>
+
+  <div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px;">
+    <div class="card">
+      <div class="card-head"><h3 class="card-title">Routine progress</h3><div class="card-badges"><span class="pill pill-built">built (templated)</span></div></div>
+      <div class="card-body">
+        <p>Templated narration, no LLM — the battery-complete summary, question announcements, and answer confirmations are deterministic strings committed as <code class="mono">agent_recon</code> turns. The model never authors narration for things that just happened; it only writes replies when a human asks something.</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3 class="card-title">A direct question</h3><div class="card-badges"><span class="badge-llm">llm</span><span class="pill pill-stub">digest only</span></div></div>
+      <div class="card-body">
+        <p>Loops back to the <code class="mono">chat</code> branch in §2 — agent_chat answers from a session-state digest (phase, confirmed ties, open questions, findings summary). The designed drill-down reads (<code class="mono">work/tie/tie-004/a1/3_outcome.json</code> on demand) are still follow-up work.</p>
+      </div>
+    </div>
+  </div>
+  <div class="callout" style="margin-top:16px;"><strong>Termination is a state transition, not a chat event:</strong> <code class="mono">phase: "closed"</code> once every plan entry is terminal and the inbox is empty. The user-visible answer is the session snapshot, <code class="mono">findings_log.jsonl</code>, and <code class="mono">audit_log.jsonl</code>/<code class="mono">timeline.md</code> — rendered directly by the UI, never parsed from prose.</div>
+
+  <!-- FRONTEND -->
+  <h2 class="section-title">10 · Frontend contract</h2>
+  <p class="section-note">Everything below already exists in <code class="mono">components/p3recon/</code> — the runtime was shaped so the plan card needs zero new UI.</p>
+
+  <div class="rail">
+    <div class="rail-item">
+      <div class="rail-dotcol"><div class="rail-dot dim"></div></div>
+      <div class="card">
+        <div class="card-head"><h3 class="card-title">How the UI drives this pipeline</h3><div class="card-badges"><span class="pill pill-built">built</span></div></div>
+        <div class="card-body">
+          <table class="spec">
+            <tr><th>surface</th><th>component</th><th>wire format</th></tr>
+            <tr><td>send message</td><td class="mono-cell">mention-composer.tsx</td><td><code class="mono">POST /recon/chat {event_id: "ev-ui-&lt;ms&gt;", ts, raw_text}</code></td></tr>
+            <tr><td>chat rail</td><td class="mono-cell">chat-panel.tsx</td><td>polls <code class="mono">GET /recon/chat</code> every 5s; recon narration arrives as <code class="mono">speaker: "agent_recon"</code>; unhandled inbox rows show <code class="mono">queued</code></td></tr>
+            <tr><td>plan card + Q&amp;A</td><td class="mono-cell">question-card.tsx</td><td>renders for agent rows starting <code class="mono">[q-…]</code> with an open <code class="mono">pending_questions</code> entry; posts <code class="mono">{event_id, ts, question_id, raw_text}</code> — Accept/Decline buttons or free text</td></tr>
+            <tr><td>workspace</td><td class="mono-cell">workspace.tsx</td><td><code class="mono">GET /recon/session · /recon/ties/{id} · /recon/followups</code></td></tr>
+          </table>
+          <p>The three cards a full run produces: <code class="mono">q-plan-1</code> (approve the coverage plan), <code class="mono">q-01</code> (the SUMMARY!E22 park), <code class="mono">q-02</code> (the Feb 5/11 cross-family variance). Answering all three closes the session.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <strong>Where the code sits on this map (2026-07-20):</strong> the pipeline runs live end-to-end — <code class="mono">session_loop.py</code> drains every POST, <code class="mono">agent_intent</code> routes (3-way), <code class="mono">agent_chat</code> answers from a session digest, and <code class="mono">recon_runtime.py</code> drives the full battery (plan draft → q-plan-1 card → accept → 5 waves through assembler/harness/suba_tie/suba_crosstie → real open questions → answer-driven re-dispatch → closed), writing the v2 split layout. Verified over live HTTP against the chua case: 224/224 SS↔SPA, 26/28 TNG lag, TAXONOMY_GAP on Feb 5/11, tie-007 PARK→answer→a2. Still ahead: LLM-backed workers (the battery is heuristic), agent_chat drill-down reads, hint capture/V3 ceremony, plan edits via chat, a detached loop with worker slots + wall-clock timeouts.
+  </div>
+
+</div>
+</div>

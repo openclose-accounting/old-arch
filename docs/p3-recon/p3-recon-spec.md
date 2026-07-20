@@ -154,10 +154,10 @@ cases/   clients/                           # shared state trees — the real ba
 
 | Rule                       | Statement                                                                                                                                                                                                                 |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Naming**                 | prefix-first: `agent_`* = session-time actor (wake/turn/dispatch lifecycle), `suba_*` = dispatched worker; then what it is.                                                                                               |
+| **Naming**                 | prefix-first: `agent_`* = session-time actor (wake/turn/dispatch lifecycle), `suba_`* = dispatched worker; then what it is.                                                                                               |
 | **agents/ vs services/**   | actor vs capability, **not** LLM vs no-LLM. p1 calls an LLM per sheet yet is wholly a service (batch capability). p3's services are additionally all LLM-free by design — that is what makes the verifier trustworthy.    |
 | **Runtime vs definitions** | orchestrator/harness/assembler sit at `agents/` root; `pN/` subfolders hold definitions only. **Mechanism as code, policy as data** — stage policy enters the runtime as registration, never as `if stage == …` branches. |
-| **Tripwire**               | no backend-to-backend HTTP, ever. platform-api and the orchestrator meet at files (`inbox.jsonl` in, jsonl tails out). Load-bearing for single-writer, durability, crash replay.                                     |
+| **Tripwire**               | no backend-to-backend HTTP, ever. platform-api and the orchestrator meet at files (`inbox.jsonl` in, jsonl tails out). Load-bearing for single-writer, durability, crash replay.                                          |
 
 
 The **seven LLM call sites** in the whole design — no more may be added without a
@@ -170,15 +170,15 @@ agent_recon cycles · agent_intent stage-2 · agent_chat turns · subA harness t
 
 **Layout v2.** Two rules organize everything, applied uniformly:
 
-1. **`.jsonl` = append-only, chronological, one row per completed unit.** A row
-   nests its children (a turn nests its intent + reply; a wave nests its
+1. `**.jsonl` = append-only, chronological, one row per completed unit.** A row
+  nests its children (a turn nests its intent + reply; a wave nests its
    attempts) — reading a file top-to-bottom *is* reading history in order.
 2. **"Current state" = the last row** of its own jsonl (`session.jsonl`,
-   `hypotheses.jsonl`, `notes.jsonl`). No separate snapshot tier: history and
+  `hypotheses.jsonl`, `notes.jsonl`). No separate snapshot tier: history and
    its tail live in one file.
 
-The session splits into two trees: **`sessions/session-<n>/` — the conversation**
-(always exists once a case is opened; chat is chat) and **`p3/session-<n>/` — the
+The session splits into two trees: `**sessions/session-<n>/` — the conversation**
+(always exists once a case is opened; chat is chat) and `**p3/session-<n>/` — the
 analysis** (created lazily the first time intent routes an event to recon).
 
 **Pairing rule: the p3 number is COPIED from the active conversation dir's
@@ -237,7 +237,8 @@ The parent-child spine mirrors on both sides: **event → turn (intent, reply)**
 in the conversation; **cycle → wave → attempts** in the analysis.
 
 > **Layout history.** v1 (design.md §5) spread these across `log/` + `snapshot/`
-> + `case-memory/` + `work/<unit>/` dirs of numbered files (`1_dispatch.json`,
+>
+> - `case-memory/` + `work/<unit>/` dirs of numbered files (`1_dispatch.json`,
 > `2.5_gate.json`, …) under a single `recon/` (later `p3/session-<n>/`) tree; the
 > simulation (`recon-SIM/`) predates even that. **The tree above is canonical.**
 > On-disk `session-0` trees written before v2 keep the v1 shape as frozen
@@ -259,6 +260,7 @@ merged into `turns.jsonl` for exactly this reason. "Stuck message" diagnosis is
 one diff: inbox rows whose `event_id` has no `turns.jsonl` row yet.
 
 Three human-event projections — same event, three files:
+
 
 | File          | Answers                                 | Nature                                                                                          |
 | ------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------- |
@@ -315,24 +317,24 @@ a parsing bug can never destroy the evidence of what the model actually said.
 Deterministic components have no llm files.
 
 
-| Component                                  | Writes                                                                                                                                       | LLM captures                                                    |
-| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| **platform-api**                           | appends to `sessions/<n>/inbox.jsonl` (its ONLY session write); `case.json` on `POST /cases`; `manifest.json` entries on upload              | —                                                               |
-| **p1-extraction** (service)                | `clients/<id>/prep/p1/<sha256>/`: `1_fidelity.json`, `2_schema.json`, `3_result.json`, `4_clean.json`                                        | `5_llm_in.json`, `5_llm_out.json`                               |
-| **p2-case-prep** (service)                 | `cases/<id>/p2a2/`* — existing artifacts unchanged                                                                                           | —                                                               |
-| **cellstore**                              | `p3/<n>/value_index.json` (rebuilt at session start; content-hash-stamped)                                                                   | —                                                               |
-| **profiler_scan** (service)                | `p3/<n>/profiles/<file>.json` — deterministic fields; `warning` findings for `ambiguous` parse rules                                         | —                                                               |
-| **profiler annotation** (agent-side)       | merges `semantics.`* into the same profile JSON (never overwrites a deterministic field)                                                     | `llm_calls[]` inlined in the same profile JSON                  |
-| **coverage planner**                       | `p3/<n>/plan.json`: `input` + a `drafts[]` element per attempt; sets `approved` on approval; `edits[]` thereafter via audit-ref'd commits    | inline in each `drafts[]` element (`llm_in`, `llm_out`)         |
-| **agent_recon** (per cycle)                | one `cycles.jsonl` row: `{seq, trigger, input, actions, commit}`                                                                             | `llm_in`, `llm_out` fields in the same row                      |
-| **agent_intent** (per routed event)        | the `intent` object inside that event's `turns.jsonl` row — route taken                                                                      | inline in the `intent` object                                   |
-| **agent_chat** (per turn)                  | the `reply` object inside that event's `turns.jsonl` row                                                                                     | inline in the `reply` object                                    |
-| **assembler**                              | the `dispatch` object inside an attempt (in a `ties.jsonl` wave row) — byte-for-byte what the subA received                                  | —                                                               |
-| **suba_tie / suba_crosstie** (via harness) | same attempt object: `transcript`, `gate`, `outcome`                                                                                         | `llm_in`, `llm_out` fields in the same attempt object (arrays)  |
-| **verifier / residuals** (services)        | no rows of their own — results embed in `outcome` and `gate`; `net_residuals` → `residual_correlation` in `findings.jsonl`                   | —                                                               |
-| **orchestrator**                           | appends to `session.jsonl` + `audit.jsonl` + `turns.jsonl` + every `p3/<n>/` jsonl; sole writer of everything except `inbox.jsonl`           | — (never calls an LLM)                                          |
-| **timeline** (derived)                     | `timeline.md` — regenerated from the jsonl streams                                                                                           | —                                                               |
-| **session close**                          | nothing to archive — sessions are numbered dirs; "new chat" mints `session-<n+1>`; `clients/<id>/memory.json` (later phase)                  | —                                                               |
+| Component                                  | Writes                                                                                                                                    | LLM captures                                                   |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| **platform-api**                           | appends to `sessions/<n>/inbox.jsonl` (its ONLY session write); `case.json` on `POST /cases`; `manifest.json` entries on upload           | —                                                              |
+| **p1-extraction** (service)                | `clients/<id>/prep/p1/<sha256>/`: `1_fidelity.json`, `2_schema.json`, `3_result.json`, `4_clean.json`                                     | `5_llm_in.json`, `5_llm_out.json`                              |
+| **p2-case-prep** (service)                 | `cases/<id>/p2a2/`* — existing artifacts unchanged                                                                                        | —                                                              |
+| **cellstore**                              | `p3/<n>/value_index.json` (rebuilt at session start; content-hash-stamped)                                                                | —                                                              |
+| **profiler_scan** (service)                | `p3/<n>/profiles/<file>.json` — deterministic fields; `warning` findings for `ambiguous` parse rules                                      | —                                                              |
+| **profiler annotation** (agent-side)       | merges `semantics.`* into the same profile JSON (never overwrites a deterministic field)                                                  | `llm_calls[]` inlined in the same profile JSON                 |
+| **coverage planner**                       | `p3/<n>/plan.json`: `input` + a `drafts[]` element per attempt; sets `approved` on approval; `edits[]` thereafter via audit-ref'd commits | inline in each `drafts[]` element (`llm_in`, `llm_out`)        |
+| **agent_recon** (per cycle)                | one `cycles.jsonl` row: `{seq, trigger, input, actions, commit}`                                                                          | `llm_in`, `llm_out` fields in the same row                     |
+| **agent_intent** (per routed event)        | the `intent` object inside that event's `turns.jsonl` row — route taken                                                                   | inline in the `intent` object                                  |
+| **agent_chat** (per turn)                  | the `reply` object inside that event's `turns.jsonl` row                                                                                  | inline in the `reply` object                                   |
+| **assembler**                              | the `dispatch` object inside an attempt (in a `ties.jsonl` wave row) — byte-for-byte what the subA received                               | —                                                              |
+| **suba_tie / suba_crosstie** (via harness) | same attempt object: `transcript`, `gate`, `outcome`                                                                                      | `llm_in`, `llm_out` fields in the same attempt object (arrays) |
+| **verifier / residuals** (services)        | no rows of their own — results embed in `outcome` and `gate`; `net_residuals` → `residual_correlation` in `findings.jsonl`                | —                                                              |
+| **orchestrator**                           | appends to `session.jsonl` + `audit.jsonl` + `turns.jsonl` + every `p3/<n>/` jsonl; sole writer of everything except `inbox.jsonl`        | — (never calls an LLM)                                         |
+| **timeline** (derived)                     | `timeline.md` — regenerated from the jsonl streams                                                                                        | —                                                              |
+| **session close**                          | nothing to archive — sessions are numbered dirs; "new chat" mints `session-<n+1>`; `clients/<id>/memory.json` (later phase)               | —                                                              |
 
 
 **Coverage guarantee:** the seven LLM call sites above each have an
@@ -446,12 +448,12 @@ each, `detail` pointing at a `ties.jsonl` wave/attempt. Types:
 ```
 
 
-| Field                              | Contract note                                                                                                                                                                                                                                                  |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `finding.severity`                 | `blocking · warning · cosmetic` (V5). `surface_policy` decides whether it streams as a card or batches to the report; cosmetic is held back.                                                                                                                   |
-| `finding.dedup_key`                | `[file, cell, defect_class]` — a later `emit_finding` on the same key updates the existing entry, never a new row.                                                                                                                                             |
-| `finding.status`                   | **added by simulation finding 12.** `open → confirmed_defect | explained | fixed_by_client`. Dedup must not swallow a genuine state transition (E22 went `suspect_cross_period_formula` → client-confirmed bug). Updated via the same audit-ref'd commit path. |
-| `residual_correlation` re-emission | **finding 6:** a second `net_residuals` pass on a day already carrying a correlation emits an **explicitly-linked upgrade** (`note` refs the prior seq), never an independent duplicate row. Emitted by *code*, never by an LLM noticing a pattern.            |
+| Field                              | Contract note                                                                                                                                                                                                                                       |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `finding.severity`                 | `blocking · warning · cosmetic` (V5). `surface_policy` decides whether it streams as a card or batches to the report; cosmetic is held back.                                                                                                        |
+| `finding.dedup_key`                | `[file, cell, defect_class]` — a later `emit_finding` on the same key updates the existing entry, never a new row.                                                                                                                                  |
+| `finding.status`                   | **added by simulation finding 12.** `open → confirmed_defect                                                                                                                                                                                        |
+| `residual_correlation` re-emission | **finding 6:** a second `net_residuals` pass on a day already carrying a correlation emits an **explicitly-linked upgrade** (`note` refs the prior seq), never an independent duplicate row. Emitted by *code*, never by an LLM noticing a pattern. |
 
 
 ### 4.4 Session shape
@@ -462,10 +464,10 @@ orchestrator; the last row is the current state. Fields: `revision`, `phase`,
 `pending_questions[]`, `budgets{}`, `findings_summary{}`.
 
 
-| Field                 | Contract note                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `plan_status[id]`     | per-entry terminal state incl. `tied · tied_with_open_exception · waived · missing_document · open_exception`, with `proposal`, `confirmed_at`, and an `exception{days, question_id, client_followup_pending}` block where relevant.                                                                                                                                                                                                                                                 |
-| `pending_questions[]` | `{question_id, text, status, answer_findings_seq, origin?}`; `origin` links a parked proposal + its findings seq.                                                                                                                                                                                                                                                                                                                                                                    |
+| Field                 | Contract note                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `plan_status[id]`     | per-entry terminal state incl. `tied · tied_with_open_exception · waived · missing_document · open_exception`, with `proposal`, `confirmed_at`, and an `exception{days, question_id, client_followup_pending}` block where relevant.                                                                                                                                                                                                                                            |
+| `pending_questions[]` | `{question_id, text, status, answer_findings_seq, origin?}`; `origin` links a parked proposal + its findings seq.                                                                                                                                                                                                                                                                                                                                                               |
 | **derived fields**    | **findings 9 & 11:** `findings_summary`, and the sim-added `wake_count` / `dispatch_count` are *derived* from the jsonl streams. The field list is **illustrative, not a closed schema.** Derived fields must be marked; the orchestrator recomputes-and-compares them on every append and refuses to persist a drifted row (≈10 lines, catches counter drift at write time). Prefer: the state row carries non-recomputable state; platform-api derives counters at read time. |
 
 
@@ -664,3 +666,46 @@ phase-level change, out of scope this iteration (see
   later-phase scaffold; the match key across renamed files (`Feb'26`→`Mar'26`) is
    unspecified.
 
+
+---
+
+## Runtime status (2026-07-20) — live chat→recon pipeline
+
+The event-driven runtime now exists (`backend/agents/session_loop.py` +
+`recon_runtime.py` + `agent_intent.py` + `agent_chat.py` +
+`llm_client.py`), consuming the v2 layout above. Deliberate deltas from
+this spec, all narrowings rather than redesigns:
+
+1. **Drain is synchronous, not a 2s loop.** `POST /recon/chat` and
+   `POST /recon/actions` drain the inbox before returning (202 contract
+   unchanged); `GET /recon/chat` also drains as self-healing retry. A
+   detached polling loop becomes necessary only when work outlives one
+   request (real LLM workers, wall-clock timeouts).
+2. **Intent is 3-way, not 5-way**: `chat` | `recon` | `answer`
+   (`question_id` events and bare accept/decline while a card is open
+   fast-path to `answer` with no LLM). `state_question`/`file_question`
+   collapse into `chat` — agent_chat answers from a session digest;
+   drill-down read tools are follow-up work.
+3. **The plan card IS a question card**: the drafted plan is announced as
+   pending question `q-plan-1`, so the existing frontend QuestionCard
+   renders Accept/Decline/free-text with zero new UI ("ask_user_choice
+   generalizes the plan card"). `plan.json.approved` is set on accept.
+4. **LLM client is OpenAI-backed** (`llm_client.py`, env:
+   `OPENAI_API_KEY`/`OPENAI_BASE_URL`/`OPENAI_MODEL`) — the workers stay
+   heuristic; only intent stage-2 and chat replies call the model.
+
+### Frontend contract (verified against components/p3recon/*)
+
+- Chat rail: `chat-panel.tsx` polls `GET /recon/chat` every 5s; turn rows
+  project to `{speaker, text, ts, event_id}`; unhandled inbox events render
+  as `queued`. Recon narration arrives with `speaker: "agent_recon"`.
+- Send: `mention-composer.tsx` POSTs
+  `{event_id: "ev-ui-<ms>", ts, raw_text}` — server adds `source: chat`.
+- Question cards: agent rows matching `[q-…]` with an open entry in
+  `session.pending_questions` render `question-card.tsx`, which POSTs
+  `{event_id, ts, question_id, raw_text}` to the same chat route. This is
+  the whole approval + Q&A surface: `q-plan-1` (plan), `q-01` (E22 park),
+  `q-02` (cross-family variance).
+- Workspace reads `GET /recon/session` (phase, plan_status, confirmed,
+  pending_questions, findings_summary), `GET /recon/ties/{id}` (ties.jsonl
+  wave attempts), `GET /recon/followups`.

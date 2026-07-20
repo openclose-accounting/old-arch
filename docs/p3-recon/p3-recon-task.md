@@ -227,12 +227,31 @@ acceptance fixture, LLM-free.*
       responses (no live-orchestrator-spawn endpoint exists yet — the
       orchestrator is still a manual `python3 orchestrator.py` run, not
       something platform-api spawns).
-- [ ] `agent_intent.py` / `agent_chat.py` — **not built.** The heuristic
-      orchestrator has no unprompted chat to classify or reply to yet (Phase 3
-      narrates via direct `chat.append()` calls, not a chat-turn agent). Real
-      follow-up work, not a scope simplification: needed once actions/chat POSTs
-      are actually consumed by a running orchestrator loop instead of just
-      accepted into the inbox.
+- [x] `agent_intent.py` / `agent_chat.py` — **built (2026-07-20)** at
+      `backend/agents/agent_intent.py` / `agent_chat.py`, plus the shared LLM
+      wrapper `backend/agents/llm_client.py` (OpenAI SDK — the repo's `.env`
+      carries `OPENAI_API_KEY`/`OPENAI_BASE_URL`/`OPENAI_MODEL`, not Anthropic
+      creds). Intent is a narrowed route set (`chat` | `recon` | `answer`),
+      not the spec's full 5-way taxonomy: stage-1 deterministic fast paths
+      (`question_id` → answer; button source; bare accept/decline while a
+      question card is open) then one LLM call, degrading toward `chat` per
+      the design invariant. agent_chat is a pure LLM reply grounded with a
+      session-state digest — no tools, no drill-down reads yet.
+- [x] `session_loop.py` + `recon_runtime.py` — **built (2026-07-20)**: the
+      live v2 runtime the design's orchestrator loop calls for. Not the 2s
+      polling loop — a synchronous drain on every POST (and self-healing on
+      the GET chat poll), which for a chat-driven session fires exactly when
+      it matters. `recon_runtime.py` is the successor to the legacy one-shot
+      `orchestrator.py`: same heuristic battery, same golden numbers, but
+      event-driven and writing the v2 split layout (sessions/session-<n>/ +
+      p3/session-<n>/ via `p3_session_dir()`). Full lifecycle verified over
+      live HTTP on sessions 5–7: recon request → profiles + plan draft
+      (presented as pending question `q-plan-1`, so the existing frontend
+      QuestionCard is the plan card — zero new UI) → accept → 5 waves
+      (`cycles.jsonl`/`ties.jsonl`/`findings.jsonl`/`hypotheses.jsonl`) →
+      q-01 (E22 PARK) + q-02 (cross-family) as *real* open questions →
+      answers re-dispatch tie-007 a2 with the answer in the packet → phase
+      `closed`. Decline → re-request re-opens the plan card (no dead end).
 - [x] Recon page — `frontend/app/case/[id]/p3recon/page.tsx` (a new route,
       deliberately separate from the existing `/case/[id]` page which reads the
       OLD `/recon/*` routes) + `frontend/components/p3recon/*`: plan status

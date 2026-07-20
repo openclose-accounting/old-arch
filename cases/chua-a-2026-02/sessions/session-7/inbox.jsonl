@@ -1,0 +1,8 @@
+{"event_id": "ev-d1", "ts": "T1", "raw_text": "run the recon", "source": "chat"}
+{"event_id": "ev-d2", "ts": "T2", "question_id": "q-plan-1", "raw_text": "Decline", "source": "chat"}
+{"event_id": "ev-d3", "ts": "T3", "raw_text": "actually, recon the files again", "source": "chat"}
+{"event_id": "ev-d4", "ts": "T4", "question_id": "q-plan-1", "raw_text": "Accept", "source": "chat"}
+{"event_id": "ev-d5", "ts": "T5", "raw_text": "recon the files again", "source": "chat"}
+{"event_id": "ev-d6", "ts": "T6", "question_id": "q-plan-1", "raw_text": "Accept", "source": "chat"}
+{"event_id": "ev-ui-1784530875857", "ts": "2026-07-20T07:01:15.857Z", "question_id": "q-01", "raw_text": "Copy-paste bug \u2014 E13/E22 should reference D12/D20, not D5.", "source": "chat"}
+{"event_id": "ev-ui-1784531512759", "ts": "2026-07-20T07:11:52.759Z", "question_id": "q-02", "raw_text": "Manual keying errors those two days, the acquirer statement is correct.", "source": "chat"}

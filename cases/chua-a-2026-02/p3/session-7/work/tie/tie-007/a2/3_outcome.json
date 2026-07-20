@@ -1,0 +1,6 @@
+{
+  "proposal_id": "tie-007",
+  "attempt": 2,
+  "verdict": "STRUCTURAL_MISPARSE_RESOLVED",
+  "narrative": "Answer applied: Copy-paste bug \u2014 E13/E22 should reference D12/D20, not D5."
+}
