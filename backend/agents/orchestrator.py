@@ -39,12 +39,14 @@ from contracts.dispatch import TargetSpec  # noqa: E402
 
 CASE_ID = "chua-a-2026-02"
 CASE_ROOT = ROOT / "cases" / CASE_ID
-# Session tree lives at cases/<id>/p3/session-<N>/ (one numbered dir per
-# session; platform-api's "New chat" clones the latest forward — see
-# clientapi/recon_session.py's create_new_session). This script only ever
-# writes session-0, the first/original run — it refuses to clobber an
-# existing session-0 rather than silently overwriting real session history;
-# use `make reset-recon` to archive cases/<id>/p3/ out of the way first.
+# LEGACY (layout v1): this script writes the frozen v1 tree at
+# cases/<id>/p3/session-0/ only, and refuses to clobber an existing
+# session-0. The v2 layout (spec §2) splits sessions/session-<n>/
+# (conversation) from p3/session-<n>/ (analysis); any successor runtime
+# loop MUST locate its p3 output via
+# clientapi/recon_session.py:p3_session_dir() — the p3 number is copied
+# from the active sessions/ dir name (session-10 ↔ session-10), never
+# allocated by scanning p3/ for last-N+1.
 RECON_ROOT = CASE_ROOT / "p3" / "session-0"
 INPUT = ROOT / "input"
 

@@ -157,7 +157,7 @@ cases/   clients/                           # shared state trees — the real ba
 | **Naming**                 | prefix-first: `agent_`* = session-time actor (wake/turn/dispatch lifecycle), `suba_*` = dispatched worker; then what it is.                                                                                               |
 | **agents/ vs services/**   | actor vs capability, **not** LLM vs no-LLM. p1 calls an LLM per sheet yet is wholly a service (batch capability). p3's services are additionally all LLM-free by design — that is what makes the verifier trustworthy.    |
 | **Runtime vs definitions** | orchestrator/harness/assembler sit at `agents/` root; `pN/` subfolders hold definitions only. **Mechanism as code, policy as data** — stage policy enters the runtime as registration, never as `if stage == …` branches. |
-| **Tripwire**               | no backend-to-backend HTTP, ever. platform-api and the orchestrator meet at files (`events_inbox.jsonl` in, snapshots out). Load-bearing for single-writer, durability, crash replay.                                     |
+| **Tripwire**               | no backend-to-backend HTTP, ever. platform-api and the orchestrator meet at files (`inbox.jsonl` in, jsonl tails out). Load-bearing for single-writer, durability, crash replay.                                     |
 
 
 The **seven LLM call sites** in the whole design — no more may be added without a
@@ -168,97 +168,103 @@ agent_recon cycles · agent_intent stage-2 · agent_chat turns · subA harness t
 
 ## §2 — The session artifact set (storage layout)
 
-The `recon/` session is organized into **four tiers by lifecycle**, plus one
-derived view. The tier a file lives in — not just its name — declares how it is
-treated. **Folders encode lifecycle and work-unit identity; provenance is carried
-inside each file (§2.1), never in the path** — which is why no directory is named
-after an actor.
+**Layout v2.** Two rules organize everything, applied uniformly:
+
+1. **`.jsonl` = append-only, chronological, one row per completed unit.** A row
+   nests its children (a turn nests its intent + reply; a wave nests its
+   attempts) — reading a file top-to-bottom *is* reading history in order.
+2. **"Current state" = the last row** of its own jsonl (`session.jsonl`,
+   `hypotheses.jsonl`, `notes.jsonl`). No separate snapshot tier: history and
+   its tail live in one file.
+
+The session splits into two trees: **`sessions/session-<n>/` — the conversation**
+(always exists once a case is opened; chat is chat) and **`p3/session-<n>/` — the
+analysis** (created lazily the first time intent routes an event to recon).
+
+**Pairing rule: the p3 number is COPIED from the active conversation dir's
+name, never allocated.** `sessions/session-10` pairs with `p3/session-10`,
+period. No component may number a p3 dir by scanning `p3/` for last-N+1 —
+stray or legacy dirs under `p3/` (a frozen v1 `session-0`, a dir left by a
+crashed run) must never shift where the current session's output lands.
+`clientapi/recon_session.py:p3_session_dir()` is the single implementation of
+this rule; writers (the orchestrator) and readers both go through it.
+Provenance is carried inside each file (§2.1), never in the path.
 
 ```
 clients/<client_id>/
-  files/<file>.xlsx                     # the repo
-  files/manifest.json                   # prep ledger (hash-keyed)
-  prep/p1/<sha256>/                     # cached P1 output per content
-  memory.json                           # cross-case client memory (later phase; human-confirmed only)
+  files/<file>.xlsx                # the repo
+  files/manifest.json              # prep ledger (hash-keyed)
+  prep/p1/<sha256>/                # cached P1 output per content
+  memory.json                      # cross-case client memory (later phase; human-confirmed only)
 
 cases/<case_id>/
-  case.json                             # the selection
-  p1/  p2a2/                            # per-case prep artifacts (existing conventions)
-  recon/                                # the session (named recon/, not p3/ — see landmine)
+  case.json                        # the selection
+  p1/  p2a2/                       # per-case prep artifacts (existing conventions)
 
-    # ── LOG ─ append-only ground truth. Never overwritten. The accrued audit +
-    #         harness-debug corpus: every harness improvement is mined from here.
-    log/
-      audit_log.jsonl                   #   THE decision log: every mutation, actor-ref'd, seq'd (replay source)
-      events_inbox.jsonl                #   mailbox: raw human inputs, pre-validation
-      chat.jsonl                        #   presentation stream: user turns, agent replies, narration
-      findings_log.jsonl                #   the blackboard (§4.3): digests only, cursor-read
-      session_history.jsonl             #   every session revision (snapshot/session.json is its tail)
-      notes_history.jsonl               #   every notes append/consolidation, full-text
-      hypotheses_history.jsonl          #   every hypothesis lifecycle transition
+  sessions/session-<n>/            # ── THE CONVERSATION ─ active session = highest n
+    inbox.jsonl                    #   mailbox: raw human inputs, pre-validation. The ONLY file
+                                   #     platform-api writes; everything below is orchestrator-owned
+    turns.jsonl                    #   one row per handled turn, chrono: the user event + intent
+                                   #     route + reply, llm captures inline. Narration rows: user=null.
+                                   #     An inbox event with no turn row yet = still pending
+    session.jsonl                  #   state revisions (schema §4.4); last row = current state.
+                                   #     File mtime is the UI freshness token
+    audit.jsonl                    #   THE decision log: every mutation, actor-ref'd, seq'd
+                                   #     (replay source; rows ref event_ids / cycle seqs / tie_ids)
+    timeline.md                    #   derived human-readable walkthrough (regenerable)
 
-    # ── SNAPSHOT ─ disposable materialized "latest" views. Rebuildable by replaying log/.
-    #              The ONLY prunable tier (safe to .gitignore / regenerate).
-    snapshot/
-      session.json                      #   current state (schema §4.4)
-      notes.md                          #   agent_recon's current narrative memory
-      hypotheses.json                   #   current executable memory (test_specs, support, hints)
-
-    # ── CASE-MEMORY ─ carries forward: next run loads these as input.
-    case-memory/
-      coverage_plan.json                #   the approved plan (schema §4.5)
-      value_index.json                  #   cellstore lookup, content-hash-stamped against selected files
-      profiles/<file>.json              #   merged profile (deterministic fields + LLM semantics)
-      profiles/_llm/<file>.1_in.json    #   annotation call capture (exact request)
-      profiles/_llm/<file>.2_out.json   #   annotation call capture (raw response)
-
-    # ── WORK ─ immutable evidence bundles, one dir per unit, named by WHAT the unit is.
-    #          Written once at commit, never edited.
-    work/
-      plan/                             #   coverage-plan drafting: 1_input.json, 1.1_llm_in.json,
-                                        #     1.2_llm_out.json (reprompt → *_r2), 2_draft.json
-      recon/<seq>/                      #   one dir per agent_recon CYCLE: 1_input.json (log tail +
-                                        #     session digest + notes rev; the wake trigger is a FIELD here),
-                                        #     1.1_llm_in.json, 1.2_llm_out.json, 2_actions.json,
-                                        #     3_commit_report.json
-      tie/<tie_id>/a<attempt>/          #   one dir per subA dispatch ATTEMPT. tie_id = tie-001…
-                                        #     (crosstie = xtie-001). a1, a2 on re-dispatch — never
-                                        #     overwritten: 1_dispatch.json, 2_transcript.json,
-                                        #     2.1_llm_in.json, 2.2_llm_out.json, 2.5_gate.json, 3_outcome.json
-      chat/<event_id>/                  #   one dir per agent_chat turn: 1_input.json, 1.1_llm_in.json,
-                                        #     1.2_llm_out.json, 2_reply.json
-      intent/<event_id>.json            #   per routed event: fast_path | classified, llm_in/out inline
-
-    # ── DERIVED ─ regenerable convenience views (disposable, like snapshot/).
-    audit_combined.json                 #   log/ + work/ merged into ONE chronological stream (§2.3)
-    timeline.md                         #   phase-grouped human-readable walkthrough, generated from
-                                        #     audit_log.jsonl (+ findings/chat cross-refs) — see §4 finding 14
+  p3/session-<n>/                  # ── THE ANALYSIS ─ lazily created on first route to recon
+    plan.json                      #   {input, drafts[], approved, edits[]} — drafting evidence and
+                                   #     THE approved plan (schema §4.5) in one file; reprompts are
+                                   #     just later drafts[] elements; edits[] are audit-ref'd commits
+    profiles/<file>.json           #   merged profile (deterministic fields + LLM semantics) with
+                                   #     llm_calls[] capture inlined
+    cycles.jsonl                   #   one row per agent_recon CYCLE, chrono: {seq, trigger, input,
+                                   #     llm_in, llm_out, actions, commit}
+    ties.jsonl                     #   one row per dispatch WAVE (the ties one cycle sent out in
+                                   #     parallel): {wave, cycle, ts, attempts[]}; each attempt =
+                                   #     {tie_id, attempt, dispatch, transcript, llm_in, llm_out,
+                                   #     gate, outcome}. Re-dispatch = a later wave; a solo dispatch
+                                   #     is a wave of one. tie_id = tie-001… (crosstie = xtie-001)
+    findings.jsonl                 #   the blackboard (§4.3): digests only, cursor-read
+    hypotheses.jsonl               #   every hypothesis lifecycle transition; last row = current set
+    notes.jsonl                    #   narrative-memory revisions {ts, markdown}; last row = current
+    value_index.json               #   cellstore lookup cache, content-hash-stamped (derived;
+                                   #     rebuilt at session start)
 ```
 
-> **Canonical naming note.** design.md §5 renamed the earlier draft tree —
-> `wakes/` → `work/recon/`, `runs/` → `work/tie/`, top-level logs grouped under
-> `log/`. The simulation on disk (`recon-SIM/`) predates the rename and uses the
-> flat draft names (`wakes/`, `runs/prop-NNN/`, `intents/`, `chat_turns/`) and
-> `prop-NNN` proposal ids; **the tree above is canonical**, the sim is validation
-> of the *shapes*, not the paths. New code targets this layout.
+The parent-child spine mirrors on both sides: **event → turn (intent, reply)**
+in the conversation; **cycle → wave → attempts** in the analysis.
+
+> **Layout history.** v1 (design.md §5) spread these across `log/` + `snapshot/`
+> + `case-memory/` + `work/<unit>/` dirs of numbered files (`1_dispatch.json`,
+> `2.5_gate.json`, …) under a single `recon/` (later `p3/session-<n>/`) tree; the
+> simulation (`recon-SIM/`) predates even that. **The tree above is canonical.**
+> On-disk `session-0` trees written before v2 keep the v1 shape as frozen
+> history — new code writes v2 and does not migrate v1 content. Same-named
+> fields carry the same schemas as v1; only file placement changed.
 
 **The accrual principle (event-sourcing).** Append-only logs are the source of
-truth; every "current state" file is a materialized view rebuildable by replaying
-its history. Anything mutable has *two* homes: its `*_history.jsonl` in `log/`
-(durable — the corpus the harness is improved from) and its snapshot in
-`snapshot/` (disposable — just the tail). `session.json` advancing rev 1→38 must
-never destroy revs 1–37; they live in `session_history.jsonl`. Concretely:
-**durable = `log/` + `work/` + `case-memory/`; disposable = `snapshot/` +
-`audit_combined.json` + `timeline.md`**.
+truth; every "current state" is a materialized view rebuildable by replaying its
+history — it is simply the last row of the same file now. `session.jsonl`
+advancing rev 1→38 must never destroy revs 1–37; they are the earlier rows.
+Rows are written once, at unit commit, never edited (the v1 write-once evidence
+rule, unchanged). Concretely: **durable = every `.jsonl` + `plan.json` +
+`profiles/`; disposable = `timeline.md` + `value_index.json`**.
 
-Three human-event streams, all under `log/` — same event, three projections:
+**Single-writer, preserved.** platform-api appends to `inbox.jsonl` and touches
+nothing else; the orchestrator is the sole writer of every other file. The two
+processes never share an append target — `inbox.jsonl` is deliberately NOT
+merged into `turns.jsonl` for exactly this reason. "Stuck message" diagnosis is
+one diff: inbox rows whose `event_id` has no `turns.jsonl` row yet.
 
+Three human-event projections — same event, three files:
 
-| File                 | Answers                                 | Nature                                                                                          |
-| -------------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `events_inbox.jsonl` | what did the human send, in what order? | mailbox — raw, pre-validation; consumed by cursor, never edited; makes crash recovery a re-read |
-| `audit_log.jsonl`    | what actually happened, and why?        | the decision log — every mutation with `actor` refs back to event ids                           |
-| `chat.jsonl`         | what does the conversation look like?   | rendering for the chat rail                                                                     |
+| File          | Answers                                 | Nature                                                                                          |
+| ------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `inbox.jsonl` | what did the human send, in what order? | mailbox — raw, pre-validation; consumed by cursor, never edited; makes crash recovery a re-read |
+| `audit.jsonl` | what actually happened, and why?        | the decision log — every mutation with `actor` refs back to event ids                           |
+| `turns.jsonl` | what does the conversation look like?   | the handled turn with its intent + reply nested; renders the chat rail                          |
 
 
 ### 2.1 Provenance headers (who produced it, for whom)
@@ -275,9 +281,10 @@ from the path. Three keys, applied uniformly:
 
 
 The "for/from" pairing: `llm_in` → `produced_by: assembler, actor: <the subA/agent it feeds>`; `llm_out` → `produced_by: <that same role>, actor: orchestrator`.
-Bare per-turn arrays (`work/tie/*/2.1_llm_in.json`, `2.2_llm_out.json`) gain a
-wrapping object `{produced_by, actor, model, turns: [...]}`. Deterministic outputs
-(`value_index.json`, `2.5_gate.json`, outcomes) carry `produced_by` only.
+In v2 these are fields inside their unit's row (a turn, cycle, or attempt
+object), each a wrapping object `{produced_by, actor, model, turns: [...]}`.
+Deterministic outputs (`value_index.json`, `gate`, outcomes) carry
+`produced_by` only.
 
 ### 2.2 Sign convention
 
@@ -285,23 +292,15 @@ Residual `diff` values use **positive = statement/counterpart excess over POS**
 throughout, stamped per-file. Cross-family netting code must not mix conventions;
 this sentence is the single source of truth for it (sim finding, below §4).
 
-### 2.3 The combined audit stream (`audit_combined.json`)
+### 2.3 The combined audit stream — retired in v2
 
-For audit review and harness-debugging replay, `log/` and `work/` merge into a
-single chronological array. Each entry is annotated then has its source file
-appended verbatim:
-
-```json
-{ "seq": 48, "ts": "…T09:08:20+08:00",
-  "what": "gate", "produced_by": "verifier", "actor": "orchestrator",
-  "source": "work/tie/tie-001/a1/2.5_gate.json",
-  "content": { "…the entire original file, byte-for-byte…": true } }
-```
-
-`what` ∈ `event · dispatch · llm_in · llm_out · transcript · gate · outcome · wake_input · actions · commit_report · plan_* · intent · chat_*`. Ordering: each
-`work/` unit anchors to its dispatch/cycle timestamp in `audit_log.jsonl`;
-intra-unit order comes from the numeric filename prefix. Derived and disposable —
-regenerated from ground truth, never hand-edited.
+v1 needed a generated `audit_combined.json` because evidence was scattered
+across `log/` + `work/<unit>/` dirs; merging into one chronological stream took
+a build step. In v2 the layout *is* the chronological stream — `turns.jsonl`,
+`cycles.jsonl`, and `ties.jsonl` are already ordered, with children nested in
+their parent row — so the file is gone. Cross-stream review = interleave those
+jsonls (plus `audit.jsonl` as the ordering spine) by `ts`/`seq`; the
+human-readable projection of that interleave is `timeline.md`.
 
 ---
 
@@ -316,34 +315,35 @@ a parsing bug can never destroy the evidence of what the model actually said.
 Deterministic components have no llm files.
 
 
-| Component                                  | Writes                                                                                                                                                                   | LLM captures                                                              |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
-| **platform-api**                           | appends to `events_inbox.jsonl`; `case.json` on `POST /cases`; `manifest.json` entries on upload                                                                         | —                                                                         |
-| **p1-extraction** (service)                | `clients/<id>/prep/p1/<sha256>/`: `1_fidelity.json`, `2_schema.json`, `3_result.json`, `4_clean.json`                                                                    | `5_llm_in.json`, `5_llm_out.json`                                         |
-| **p2-case-prep** (service)                 | `cases/<id>/p2a2/`* — existing artifacts unchanged                                                                                                                       | —                                                                         |
-| **cellstore**                              | `case-memory/value_index.json` (rebuilt at session start; content-hash-stamped)                                                                                          | —                                                                         |
-| **profiler_scan** (service)                | `case-memory/profiles/<file>.json` — deterministic fields; `warning` findings for `ambiguous` parse rules                                                                | —                                                                         |
-| **profiler annotation** (agent-side)       | merges `semantics.`* into the same profile JSON (never overwrites a deterministic field)                                                                                 | `profiles/_llm/<file>.1_in.json`, `.2_out.json` — one pair per file       |
-| **coverage planner**                       | `work/plan/1_input.json`, `2_draft.json`; promoted to `case-memory/coverage_plan.json` on approval; edits thereafter mutate `coverage_plan.json` via audit-ref'd commits | `work/plan/1.1_llm_in.json`, `1.2_llm_out.json`; reprompt adds `_r2` pair |
-| **agent_recon** (per cycle)                | `work/recon/<seq>/`: `1_input.json`, `2_actions.json`, `3_commit_report.json`                                                                                            | `1.1_llm_in.json`, `1.2_llm_out.json`                                     |
-| **agent_intent** (per routed event)        | `work/intent/<event_id>.json` — route taken; stage-2 llm_in/out inline                                                                                                   | inline in the same file                                                   |
-| **agent_chat** (per turn)                  | `work/chat/<event_id>/`: `1_input.json`, `2_reply.json`; the reply row lands in `log/chat.jsonl`                                                                         | `1.1_llm_in.json`, `1.2_llm_out.json`                                     |
-| **assembler**                              | `work/tie/<tie_id>/a<attempt>/1_dispatch.json` — byte-for-byte what the subA received                                                                                    | —                                                                         |
-| **suba_tie / suba_crosstie** (via harness) | same tie dir: `2_transcript.json`, `2.5_gate.json`, `3_outcome.json`                                                                                                     | `2.1_llm_in.json`, `2.2_llm_out.json` (arrays)                            |
-| **verifier / residuals** (services)        | no files of their own — results embed in outcomes and `2.5_gate.json`; `net_residuals` → `residual_correlation` in `findings_log.jsonl`                                  | —                                                                         |
-| **orchestrator**                           | `snapshot/session.json` (atomic) + all of `log/`; sole writer                                                                                                            | — (never calls an LLM)                                                    |
-| **audit_combiner / timeline** (derived)    | `audit_combined.json`, `timeline.md` — regenerated from `log/` + `work/`                                                                                                 | —                                                                         |
-| **session close**                          | archive `recon/` → `recon-<ts>/` on re-run; `clients/<id>/memory.json` (later phase)                                                                                     | —                                                                         |
+| Component                                  | Writes                                                                                                                                       | LLM captures                                                    |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| **platform-api**                           | appends to `sessions/<n>/inbox.jsonl` (its ONLY session write); `case.json` on `POST /cases`; `manifest.json` entries on upload              | —                                                               |
+| **p1-extraction** (service)                | `clients/<id>/prep/p1/<sha256>/`: `1_fidelity.json`, `2_schema.json`, `3_result.json`, `4_clean.json`                                        | `5_llm_in.json`, `5_llm_out.json`                               |
+| **p2-case-prep** (service)                 | `cases/<id>/p2a2/`* — existing artifacts unchanged                                                                                           | —                                                               |
+| **cellstore**                              | `p3/<n>/value_index.json` (rebuilt at session start; content-hash-stamped)                                                                   | —                                                               |
+| **profiler_scan** (service)                | `p3/<n>/profiles/<file>.json` — deterministic fields; `warning` findings for `ambiguous` parse rules                                         | —                                                               |
+| **profiler annotation** (agent-side)       | merges `semantics.`* into the same profile JSON (never overwrites a deterministic field)                                                     | `llm_calls[]` inlined in the same profile JSON                  |
+| **coverage planner**                       | `p3/<n>/plan.json`: `input` + a `drafts[]` element per attempt; sets `approved` on approval; `edits[]` thereafter via audit-ref'd commits    | inline in each `drafts[]` element (`llm_in`, `llm_out`)         |
+| **agent_recon** (per cycle)                | one `cycles.jsonl` row: `{seq, trigger, input, actions, commit}`                                                                             | `llm_in`, `llm_out` fields in the same row                      |
+| **agent_intent** (per routed event)        | the `intent` object inside that event's `turns.jsonl` row — route taken                                                                      | inline in the `intent` object                                   |
+| **agent_chat** (per turn)                  | the `reply` object inside that event's `turns.jsonl` row                                                                                     | inline in the `reply` object                                    |
+| **assembler**                              | the `dispatch` object inside an attempt (in a `ties.jsonl` wave row) — byte-for-byte what the subA received                                  | —                                                               |
+| **suba_tie / suba_crosstie** (via harness) | same attempt object: `transcript`, `gate`, `outcome`                                                                                         | `llm_in`, `llm_out` fields in the same attempt object (arrays)  |
+| **verifier / residuals** (services)        | no rows of their own — results embed in `outcome` and `gate`; `net_residuals` → `residual_correlation` in `findings.jsonl`                   | —                                                               |
+| **orchestrator**                           | appends to `session.jsonl` + `audit.jsonl` + `turns.jsonl` + every `p3/<n>/` jsonl; sole writer of everything except `inbox.jsonl`           | — (never calls an LLM)                                          |
+| **timeline** (derived)                     | `timeline.md` — regenerated from the jsonl streams                                                                                           | —                                                               |
+| **session close**                          | nothing to archive — sessions are numbered dirs; "new chat" mints `session-<n+1>`; `clients/<id>/memory.json` (later phase)                  | —                                                               |
 
 
 **Coverage guarantee:** the seven LLM call sites above each have an
 `llm_in`/`llm_out` home. A new component that calls a model without one should
 fail design review by construction.
 
-**Retention.** Durable tiers (`log/`, `work/`, `case-memory/`) are per-session and
-archived whole with `recon-<ts>/`; nothing is pruned mid-session. Attempt dirs
-(`a1`, `a2`, …) are never overwritten — the sequence "attempt 1 parked on q-07 →
-answered → attempt 2 succeeded" is reconstructible file-by-file.
+**Retention.** Every `.jsonl` + `plan.json` + `profiles/` is durable,
+per-session, kept whole under its numbered dir; nothing is pruned mid-session.
+Rows and attempt objects are never rewritten — the sequence "attempt 1 parked on
+q-07 → answered → attempt 2 succeeded in a later wave" is reconstructible
+row-by-row.
 
 ---
 
@@ -356,7 +356,7 @@ surfaced (see the design doc's *Design findings & resolutions*).
 
 ### 4.1 Dispatch packet
 
-`work/tie/<tie_id>/a<attempt>/1_dispatch.json` — the Assembler's output;
+The `dispatch` object of an attempt (`ties.jsonl`) — the Assembler's output;
 byte-for-byte the subA's first prompt. Two halves:
 `task` (authored by agent_recon = the `subA_tie` tool args) and `context`
 (attached by the Assembler at launch time — because decision time ≠ launch time).
@@ -397,8 +397,8 @@ byte-for-byte the subA's first prompt. Two halves:
 
 ### 4.2 Outcome
 
-`work/tie/<tie_id>/a<attempt>/3_outcome.json`. **Verdicts** (the closed set, in
-`contracts/`):
+The `outcome` object of an attempt (`ties.jsonl`). **Verdicts** (the closed
+set, in `contracts/`):
 
 ```
 MATCHED · MATCHED_WITH_EXPLANATIONS · GENUINE_VARIANCE · TAXONOMY_GAP
@@ -428,8 +428,8 @@ required fields are enforced by the gate (§ design 7.4):
 
 ### 4.3 Findings-log entries
 
-`log/findings_log.jsonl` — the blackboard. Digests only, a few hundred bytes each,
-`detail` pointing into `work/tie/`. Types:
+`p3/<n>/findings.jsonl` — the blackboard. Digests only, a few hundred bytes
+each, `detail` pointing at a `ties.jsonl` wave/attempt. Types:
 `finding` · `tie_outcome` · `hypothesis_proposed` · `residual_correlation` ·
 `question_for_recon` · `user_answer`. Real examples:
 
@@ -437,7 +437,7 @@ required fields are enforced by the gate (§ design 7.4):
 {"seq":7,"type":"tie_outcome","proposal":"tie-004","attempt":"a2","verdict":"MATCHED_WITH_EXPLANATIONS",
  "match":"26/28","residuals":[{"day":"2026-02-05","diff":521.0},{"day":"2026-02-11","diff":947.0}],
  "explained":[{"day":"2026-02-06","diff":118.8,"explained_by":"hyp-card-swap-netting"}],
- "detail":"work/tie/tie-004/a2/3_outcome.json"}
+ "detail":"ties.jsonl#wave-4/tie-004/a2"}
 {"seq":13,"type":"residual_correlation","emitted_by":"residuals.py:net_residuals",
  "days":["2026-02-05","2026-02-11"],"families":["card-credit","card-debit","wallet"],
  "totals":[1736.0,2051.0],"nets_to_zero":false,"note":"upgraded from seq9 — wallet now reported"}
@@ -456,8 +456,8 @@ required fields are enforced by the gate (§ design 7.4):
 
 ### 4.4 Session shape
 
-`snapshot/session.json` (view) + `log/session_history.jsonl` (accrual). Current
-state, atomic-replaced by the orchestrator. Fields: `revision`, `phase`,
+`sessions/<n>/session.jsonl` — one row per revision, appended by the
+orchestrator; the last row is the current state. Fields: `revision`, `phase`,
 `applied_event_ids`, `plan_status{}`, `pool[]`, `confirmed[]`, `rejected[]`,
 `pending_questions[]`, `budgets{}`, `findings_summary{}`.
 
@@ -466,19 +466,20 @@ state, atomic-replaced by the orchestrator. Fields: `revision`, `phase`,
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `plan_status[id]`     | per-entry terminal state incl. `tied · tied_with_open_exception · waived · missing_document · open_exception`, with `proposal`, `confirmed_at`, and an `exception{days, question_id, client_followup_pending}` block where relevant.                                                                                                                                                                                                                                                 |
 | `pending_questions[]` | `{question_id, text, status, answer_findings_seq, origin?}`; `origin` links a parked proposal + its findings seq.                                                                                                                                                                                                                                                                                                                                                                    |
-| **derived fields**    | **findings 9 & 11:** `findings_summary`, and the sim-added `wake_count` / `dispatch_count` are *derived* from `log/` + `work/`. The field list is **illustrative, not a closed schema.** Derived fields must be marked; the orchestrator recomputes-and-compares them on every atomic write and refuses to persist a drifted snapshot (≈10 lines, catches counter drift at write time). Prefer: snapshot carries non-recomputable state; platform-api derives counters at read time. |
+| **derived fields**    | **findings 9 & 11:** `findings_summary`, and the sim-added `wake_count` / `dispatch_count` are *derived* from the jsonl streams. The field list is **illustrative, not a closed schema.** Derived fields must be marked; the orchestrator recomputes-and-compares them on every append and refuses to persist a drifted row (≈10 lines, catches counter drift at write time). Prefer: the state row carries non-recomputable state; platform-api derives counters at read time. |
 
 
 ### 4.5 Coverage-plan entries
 
-`case-memory/coverage_plan.json` — `{revision, approved_at, approved_by, entries[]}`. Each entry:
+`p3/<n>/plan.json`'s `approved` object — `{revision, approved_at, approved_by, entries[]}`. Each entry:
 `{id, family, source, counterpart, status, note?, rationale?, hint_id?}`. `status`
 ∈ the terminal set above (`missing_document` when no counterpart file was
 selected; `waived` for internal/zero-activity families).
 
 ### 4.6 Hypothesis records + hints
 
-`snapshot/hypotheses.json` + `log/hypotheses_history.jsonl`.
+`p3/<n>/hypotheses.jsonl` — one row per lifecycle transition; last row = the
+current set.
 
 ```json
 { "hypotheses": [
@@ -506,7 +507,7 @@ selected; `waived` for internal/zero-activity families).
 
 ### 4.7 Event envelope + audit ordering invariant
 
-`log/events_inbox.jsonl`.
+`sessions/<n>/inbox.jsonl`.
 
 ```jsonl
 {"event_id":"ev-001","ts":"…","source":"chat","focused_entity":"plan-09","raw_text":"…"}
@@ -527,7 +528,7 @@ this invariant is what lets `timeline.md` be trustworthy.
 ## §5 — Process topology + end-to-end flow
 
 Three processes, one shared disk, no message broker. **frontend** (Next.js) →
-HTTP → **platform-api** (FastAPI) → reads snapshots / appends events → **orchestrator**
+HTTP → **platform-api** (FastAPI) → reads jsonl tails / appends inbox events → **orchestrator**
 (the runtime, `make recon case=<id>`), which is the single writer and hosts the
 agents + `suba_`* worker threads (cap 4). Detail in the design doc.
 
@@ -537,7 +538,8 @@ Entrypoint is an explicit **Run recon**, never document arrival:
   content hash.
 2. **Run recon** — select client + files + period → `POST /cases` assembles
   `case.json`, runs P2a2 (case-scoped), spawns the orchestrator. One live
-   session per case (409 if running); re-run archives `recon/` → `recon-<ts>/`.
+   session per case (409 if running); "new chat" mints `session-<n+1>/` — no
+   archiving, numbered dirs are the history.
 3. **Profiling** — `profiler_scan` (deterministic) + one LLM annotation call per
   file (semantic labels only; never overrides a deterministic field). Data is
    **never normalized upstream**; normalization is transient inside the verifier;
@@ -568,7 +570,8 @@ GET  /clients/{id}/files          repo listing + per-file prep status (from the 
 POST /cases                       THE entrypoint: {client_id, period, files[]} → assemble,
                                   prep-check (422 lists unprepped), spawn orchestrator (409 if live)
 POST /cases/{id}/recon/files      add a repo file to a running case (missing_document flow)
-GET  /cases/{id}/recon/session    snapshot + freshness token
+GET  /cases/{id}/recon/session    current state (session.jsonl tail) + freshness token
+POST /cases/{id}/recon/new-session  "new chat": mints sessions/session-<n+1>/ (blank; stays put if current is blank)
 GET  /cases/{id}/recon/plan       coverage plan
 GET  /cases/{id}/recon/ties/{p}   outcome (day grid + cell_refs + narrative)
 GET  /cases/{id}/recon/followups  derived: escalations + variances + findings ≥ warning + missing docs
@@ -608,7 +611,7 @@ class CellStore: ...        # per-case; values + formulas + number_format; Value
 def verify_tie(spec) -> VerifyResult                  # instance loop + tolerance + side resolver
 def net_residuals(outcomes) -> list[Correlation]      # + correlation thresholds
 def profiler_scan(file) -> Profile                    # deterministic profile builder
-# session_store / findings_log / memory_store — atomic snapshot, append-only logs, notes, hypotheses
+# session_store / findings_log / memory_store — append-only jsonl streams; state = last row
 ```
 
 The frontend's door is platform-api (§6). `make recon case=<id>` runs the

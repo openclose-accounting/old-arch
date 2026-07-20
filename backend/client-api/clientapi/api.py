@@ -259,7 +259,7 @@ def get_transaction_journey(case_id: str, txn_id: str):
 # collide on a path.
 #
 # platform-api never writes session state here except appending to
-# events_inbox.jsonl; POST /actions and /chat return 202 always —
+# inbox.jsonl; POST /actions and /chat return 202 always —
 # validation is the orchestrator's job on its next drain.
 # ---------------------------------------------------------------------------
 
@@ -319,10 +319,11 @@ def post_recon_chat(case_id: str, payload: dict):
 
 @app.post("/cases/{case_id}/recon/new-session", status_code=201)
 def post_recon_new_session(case_id: str):
-    """"New chat" — mints a genuinely blank cases/{id}/p3/session-<N+1>/
-    (no plan/ties/case-memory carried over — no reconciliation done at all
-    yet), unless the current session is already blank, in which case it
-    stays on that number. See recon_session.create_new_session."""
+    """"New chat" — mints a genuinely blank cases/{id}/sessions/session-<n+1>/
+    (no plan/ties carried over — no reconciliation done at all yet; the p3/
+    dir appears only when intent routes there), unless the current session
+    is already blank, in which case it stays on that number. See
+    recon_session.create_new_session."""
     _case_dir(case_id)
     try:
         return recon_session.create_new_session(case_id)

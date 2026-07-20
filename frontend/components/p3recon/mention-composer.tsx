@@ -19,7 +19,7 @@ export function MentionComposer({
 }: {
   caseId: string;
   files: CaseFileRow[];
-  onOptimisticSend: (text: string) => void;
+  onOptimisticSend: (text: string, eventId: string) => void;
 }) {
   const [value, setValue] = useState("");
   const [sending, setSending] = useState(false);
@@ -69,14 +69,15 @@ export function MentionComposer({
     const text = value.trim();
     if (!text) return;
     setSending(true);
-    onOptimisticSend(text);
+    const eventId = `ev-ui-${Date.now()}`;
+    onOptimisticSend(text, eventId);
     setValue("");
     setSuggestions([]);
     try {
       await fetch(apiUrl(`/cases/${caseId}/recon/chat`), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ event_id: `ev-ui-${Date.now()}`, ts: new Date().toISOString(), raw_text: text }),
+        body: JSON.stringify({ event_id: eventId, ts: new Date().toISOString(), raw_text: text }),
       });
     } finally {
       setSending(false);

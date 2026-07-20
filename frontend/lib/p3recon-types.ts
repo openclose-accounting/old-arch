@@ -133,5 +133,10 @@ export interface ChatRow {
   ts: string;
   speaker?: string;
   text?: string;
+  event_id?: string;
+  /** server-side: event durably in inbox.jsonl but no turns.jsonl row yet */
+  pending?: boolean;
+  /** client-side only: optimistic echo, POST not yet confirmed by a poll */
+  _pending?: boolean;
   [key: string]: unknown;
 }

@@ -19,10 +19,11 @@ const QUESTION_MARKER = /^\[(q-[\w-]+)\]\s*/;
 // interactive QuestionCard instead of a plain bubble as long as that
 // question is still open in session.pending_questions; answered/stale
 // questions render as normal history. Sending is optimistic — POST
-// /recon/chat appends to events_inbox.jsonl immediately, but the confirmed
-// row only shows up once the orchestrator (not running continuously in
-// this dev setup) drains it into chat.jsonl, so a locally-echoed row is
-// marked pending until then.
+// /recon/chat appends to sessions/<n>/inbox.jsonl immediately, and the next
+// poll returns that event as a `pending: true` row (durably queued, no
+// turns.jsonl row yet — the orchestrator hasn't drained it). The local
+// `_pending` echo lives only until the server row with the same event_id
+// shows up, so "sending…" can't stick past one poll cycle.
 export function ChatPanel({
   caseId,
   initialRows,
@@ -38,20 +39,26 @@ export function ChatPanel({
   const [resolvedIds, setResolvedIds] = useState<Set<string>>(new Set());
   const [creatingSession, setCreatingSession] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
-  const confirmedCountRef = useRef(initialRows.length);
 
+  // Poll the full projection and replace state: rows can change in place
+  // (a pending inbox event becomes a handled turn with a reply inserted
+  // before later rows), so a since= cursor over row counts mis-slices.
+  // The thread is small; refetching whole is the simple correct thing.
+  // Optimistic _pending echoes survive only until the server returns a
+  // row with the same event_id.
   useEffect(() => {
     const interval = setInterval(async () => {
       try {
-        const res = await fetch(apiUrl(`/cases/${caseId}/recon/chat?since=${confirmedCountRef.current}`), {
+        const res = await fetch(apiUrl(`/cases/${caseId}/recon/chat`), {
           cache: "no-store",
         });
         if (!res.ok) return;
         const data: { rows: ChatRow[] } = await res.json();
-        if (data.rows.length > 0) {
-          confirmedCountRef.current += data.rows.length;
-          setRows((prev) => [...prev.filter((r) => !r._pending), ...data.rows]);
-        }
+        const serverIds = new Set(data.rows.map((r) => r.event_id).filter(Boolean));
+        setRows((prev) => [
+          ...data.rows,
+          ...prev.filter((r) => r._pending && !serverIds.has(r.event_id)),
+        ]);
       } catch {
         // network hiccup — try again on the next tick
       }
@@ -79,7 +86,7 @@ export function ChatPanel({
     const match = text?.match(QUESTION_MARKER);
     const questionId = match?.[1];
     const openQuestion = questionId ? openQuestions.get(questionId) : undefined;
-    const isHuman = row.speaker === "human";
+    const isHuman = row.speaker === "user" || row.speaker === "human";
 
     if (openQuestion && text) {
       matchedQuestionIds.add(openQuestion.question_id);
@@ -101,11 +108,15 @@ export function ChatPanel({
           className={cn(
             "max-w-[85%] rounded-lg px-3 py-2 text-sm",
             isHuman ? "bg-foreground text-background" : "bg-muted text-foreground",
-            Boolean(row._pending) && "opacity-60",
+            Boolean(row._pending || row.pending) && "opacity-60",
           )}
         >
           <div className={cn("text-[10px] opacity-70", isHuman && "text-right")}>
-            {row._pending ? "sending…" : `${row.speaker ?? "—"} · ${String(row.ts ?? "").slice(11, 19)}`}
+            {row._pending
+              ? "sending…"
+              : row.pending
+                ? `queued · ${String(row.ts ?? "").slice(11, 19)}`
+                : `${row.speaker ?? "—"} · ${String(row.ts ?? "").slice(11, 19)}`}
           </div>
           <div className="mt-0.5 whitespace-pre-wrap">{text ?? JSON.stringify(row)}</div>
         </div>
@@ -170,8 +181,11 @@ export function ChatPanel({
       <MentionComposer
         caseId={caseId}
         files={files}
-        onOptimisticSend={(text) =>
-          setRows((prev) => [...prev, { speaker: "human", text, ts: new Date().toISOString(), _pending: true }])
+        onOptimisticSend={(text, eventId) =>
+          setRows((prev) => [
+            ...prev,
+            { speaker: "user", text, ts: new Date().toISOString(), event_id: eventId, _pending: true },
+          ])
         }
       />
     </div>
