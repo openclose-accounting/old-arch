@@ -32,7 +32,7 @@ import type {
   PatternsResponse,
   ReconSummary as ReconSummaryData,
 } from "@/lib/types";
-import { hrefTogglingChat, type QueryParams } from "@/lib/url";
+import { hrefTogglingChat, hrefTogglingFilePane, type QueryParams } from "@/lib/url";
 
 export default async function CasePage({
   params,
@@ -86,10 +86,10 @@ export default async function CasePage({
   }
 
   // docs/frontend/specs.md follow-up — the reconciliation view is a plain
-  // flex row of columns (file demo · merged plan/tie workspace · chat, the
-  // last one toggled via ?chat=1). No overlay, no drag-to-resize library —
-  // chat is a normal flex-1 child like the other two, so showing/hiding it
-  // just changes how many ways the row splits; flexbox does the reflow.
+  // flex row of columns (file demo · merged plan/tie workspace · chat), the
+  // first toggled via ?file_pane=0 and the last via ?chat=1. No overlay, no
+  // drag-to-resize library — each is a normal flex-1 child, so showing/hiding
+  // one just changes how many ways the row splits; flexbox does the reflow.
   // Coverage plan and tie workspace are one component (Workspace, which
   // nests each plan entry's tie as a visible child) rather than a separate
   // plan strip above a separate tie list.
@@ -116,9 +116,10 @@ export default async function CasePage({
         )
       ).filter((t): t is P3ReconTie => t !== null);
 
+      const filePaneOpen = sp.file_pane !== "0";
       const reconFile = sp.recon_file ?? filesResp.files[0]?.file;
       let fileDemo: FileDemoResponse | null = null;
-      if (reconFile) {
+      if (filePaneOpen && reconFile) {
         try {
           fileDemo = await apiFetch<FileDemoResponse>(
             `/cases/${id}/files/${encodeURIComponent(reconFile)}/demo`,
@@ -135,7 +136,13 @@ export default async function CasePage({
 
       reconciliationContent = (
         <div className="flex h-full flex-col">
-          <div className="flex items-center justify-end border-b border-border px-3 py-1.5">
+          <div className="flex items-center justify-between border-b border-border px-3 py-1.5">
+            <Link
+              href={hrefTogglingFilePane(sp)}
+              className="rounded-md border border-border px-3 py-1 text-xs hover:bg-muted"
+            >
+              {filePaneOpen ? "Hide files" : "Files"}
+            </Link>
             <Link
               href={hrefTogglingChat(sp)}
               className="rounded-md border border-border px-3 py-1 text-xs hover:bg-muted"
@@ -144,9 +151,11 @@ export default async function CasePage({
             </Link>
           </div>
           <div className="flex flex-1 overflow-hidden">
-            <div className="min-w-0 flex-1 overflow-y-auto border-r border-border p-3">
-              <FilePane files={filesResp.files} selected={reconFile} demo={fileDemo} params={sp} />
-            </div>
+            {filePaneOpen && (
+              <div className="min-w-0 flex-1 overflow-y-auto border-r border-border p-3">
+                <FilePane files={filesResp.files} selected={reconFile} demo={fileDemo} params={sp} />
+              </div>
+            )}
             <div className="min-w-0 flex-1 overflow-y-auto p-3">
               <Workspace session={session} ties={ties} findings={followups.findings} />
             </div>

@@ -199,12 +199,20 @@ export function hrefClosingFindings(params: QueryParams): string {
 }
 
 // --- Reconciliation tab (docs/frontend/specs.md): the file pane's file
-// switcher, and the chat column's show/hide toggle. Chat is a plain
-// conditionally-rendered column (not an overlay), so opening/closing it
-// just changes how many columns share the row — no special positioning.
+// switcher, and the file pane's / chat column's show/hide toggles. Both are
+// plain conditionally-rendered columns (not overlays), so opening/closing
+// either just changes how many columns share the row — no special
+// positioning.
 
 export function hrefSelectingReconFile(params: QueryParams, file: string): string {
   return hrefSettingParam(params, "recon_file", file);
+}
+
+// file pane defaults to open (it's always been on screen), so its param is
+// the inverse of chat's: absent/anything-but-"0" means open, "0" means
+// closed.
+export function hrefTogglingFilePane(params: QueryParams): string {
+  return hrefSettingParam(params, "file_pane", params.file_pane === "0" ? undefined : "0");
 }
 
 export function hrefTogglingChat(params: QueryParams): string {
