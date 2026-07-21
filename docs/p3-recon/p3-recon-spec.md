@@ -691,14 +691,53 @@ this spec, all narrowings rather than redesigns:
    renders Accept/Decline/free-text with zero new UI ("ask_user_choice
    generalizes the plan card"). `plan.json.approved` is set on accept.
 4. **LLM client is OpenAI-backed** (`llm_client.py`, env:
-   `OPENAI_API_KEY`/`OPENAI_BASE_URL`/`OPENAI_MODEL`) — the workers stay
-   heuristic; only intent stage-2 and chat replies call the model.
-5. **Every LLM call logs to its session**: `llm_client.complete()` requires
-   `case_id` + `actor` and appends `{ts, actor, request, response|error}` to
-   that session's own `sessions/session-<n>/llm_calls.jsonl` — one file per
-   session, shared by every agent that ever calls through it (today
-   `agent_intent`/`agent_chat`; suba_tie/agent_recon's wake/a future p4 agent
-   land in the same file under their own actor name once they go LLM-backed).
+   `OPENAI_API_KEY`/`OPENAI_BASE_URL`/`OPENAI_MODEL`).
+5. **Every LLM call logs to its session**: `llm_client.complete()` /
+   `complete_with_tools()` require `case_id` + `actor` and append
+   `{ts, actor, request, response|error}` to that session's own
+   `sessions/session-<n>/llm_calls.jsonl` — one file per session, shared by
+   every agent that calls through it.
+6. **The workers are real LLM tool-loops now, not just intent/chat**
+   (2026-07-21) — `suba_tie_ai.py` implements design.md §7.4's actual
+   decision loop: given a dispatch packet, the model calls
+   `resolve_side`/`verify_tie`/`reverse_lookup`/`read_cell`/`resolve_formula`
+   as tools, then `submit_outcome` (or `ask_recon_agent` to PARK) — every
+   NUMBER still comes from `verifier.py`/`cellstore`, only the *decision*
+   is the model's. `agent_recon.wake()` is a real LLM call too: given a
+   dispatch batch + findings tail + active hypotheses, it authors per-tie
+   guidance (design.md's "input = findings-log tail + session digest;
+   output = actions"). Covers `verify_and_diagnose` (simple + composite
+   ties) and `internal_consistency` (SUMMARY!E22-style checks, including a
+   real PARK/re-dispatch-with-answer cycle). `cross_tie_resolve` (residual
+   correlation across families, tie-002's 8-tender rollup, and tie-006's
+   lag-hypothesis stats) stay on the deterministic path — those are
+   pattern-mining across the pool, not a single dispatch's verdict; a
+   real LLM tool surface for them is follow-up work, not silently dropped.
+   **Consequence: outcomes are no longer perfectly reproducible run to
+   run** — the model can reach MATCHED vs MATCHED_WITH_EXPLANATIONS vs
+   GENUINE_VARIANCE differently across identical inputs, and whether
+   tie-007 needs to ask a question (PARK) or resolves on its own varies
+   too. `recon_runtime.py` was hardened to handle every shape this can
+   produce (a cross-family check that finds nothing to escalate, a
+   verdict that isn't gate-clean requiring a repair bounce, malformed
+   tool-schema residual items) rather than assuming the one fixed
+   narrative the old hardcoded battery always produced.
+7. **Two concurrency bugs found and fixed while building this**, both
+   worth knowing about for anyone else touching this runtime:
+   - `uvicorn --reload`'s default watch scope is only the directory it's
+     run from (`backend/client-api/`) — edits to `backend/agents/` or
+     `backend/services/p3-reconciliation/` are silently invisible to a
+     running dev server until it's restarted. Fixed by starting it with
+     explicit `--reload-dir` flags for all three.
+   - `session_loop.py`'s drain lock was a `threading.Lock` — safe within
+     one process, but does nothing against a *second* process (a second
+     server, a standalone script) draining the same session concurrently.
+     Invisible while the battery was heuristic (sub-second, no real race
+     window); once dispatch started making real multi-second LLM calls,
+     a live server's 5s poll reliably landed mid-battery and re-ran the
+     same event, duplicating confirmed ties and corrupting
+     `pending_questions`. Fixed with a cross-process `fcntl.flock` on a
+     `.drain.lock` file per session, alongside the thread lock.
 
 ### Frontend contract (verified against components/p3recon/*)
 

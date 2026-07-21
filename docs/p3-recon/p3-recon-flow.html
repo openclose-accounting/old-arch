@@ -153,9 +153,9 @@
 <h2 class="sr-only">Diagram of the full designed query-to-answer flow in the p3 reconciliation system, from a user chat message through intent routing, the orchestrator loop, agent_recon, the Assembler, the harness, tie workers, and back to a committed answer, with exact parameters at each stage.</h2>
 <div class="wrap">
 
-  <p class="kicker">docs/p3-recon/p3-recon-design.md · cross-checked against backend/agents/*.py + backend/contracts/*.py · updated 2026-07-20: pipeline is live</p>
+  <p class="kicker">docs/p3-recon/p3-recon-design.md · cross-checked against backend/agents/*.py + backend/contracts/*.py · updated 2026-07-21: real LLM decision layer</p>
   <h1>Query → Answer</h1>
-  <p class="lede">The full path of one chat message through the p3 reconciliation system — every branch point, and exactly what gets passed into the next stage. As of 2026-07-20 this pipeline runs live end-to-end (session_loop → recon_runtime): recon request → plan card → accept → tie waves → Q&amp;A → closed.</p>
+  <p class="lede">The full path of one chat message through the p3 reconciliation system — every branch point, and exactly what gets passed into the next stage. As of 2026-07-21 this runs live end-to-end with a real model deciding both dispatch guidance (agent_recon.wake()) and each tie's verdict (suba_tie_ai's tool-calling loop) — not just chat.</p>
 
   <div class="legend">
     <div class="legend-item"><span class="pill pill-built">built</span> runs in code today</div>
@@ -341,7 +341,7 @@ question_id: str | None</code></pre>
       <div class="card">
         <div class="card-head">
           <h3 class="card-title">The wake itself</h3>
-          <div class="card-badges"><span class="badge-llm">llm (designed)</span><span class="pill pill-stub">heuristic in live runtime</span></div>
+          <div class="card-badges"><span class="badge-llm">llm</span><span class="pill pill-built">built — agent_recon.wake()</span></div>
         </div>
         <div class="card-body">
           <p class="label">In</p>
@@ -355,7 +355,7 @@ subA_tie(tie_spec, sheets, guidance, answers?)           # fire-and-forget</code
           <p class="label">Out</p>
           <p>a queue: dispatch calls, hypothesis commits, parked-question answers, <code class="mono">ask_user</code> calls, plan edits, a notes update — applied through the <em>same</em> validated commit path as a button click.</p>
           <div class="callout"><strong>Hard boundary:</strong> agent_recon has no raw-file or CellStore access, ever — <code class="mono">get_prepared_data</code> is its only window. Nine ties juggled at once; never a raw sheet dump in context.</div>
-          <p class="label">Also (heuristic stand-in)</p>
+          <p class="label">Also — plan drafting stays deterministic (a post-check, not a judgment call)</p>
           <pre><code>draft_coverage_plan(*,
     tender_totals: dict[str, float],
     known_families: dict[str, dict],
@@ -429,7 +429,7 @@ Budgets:    turns=12, tool_calls=10, reverse_lookups=3     # per-dispatch, not c
         <div class="card-head">
           <h3 class="card-title">run_subA(packet, ...)</h3>
           <div class="card-file">backend/agents/harness.py:54</div>
-          <div class="card-badges"><span class="badge-llm">llm (per turn, ai backend)</span><span class="pill pill-built">built (heuristic 2-path)</span></div>
+          <div class="card-badges"><span class="badge-llm">llm (per turn, ai backend)</span><span class="pill pill-built">built</span></div>
         </div>
         <div class="card-body">
           <p class="label">Passed in</p>
@@ -457,25 +457,39 @@ Budgets:    turns=12, tool_calls=10, reverse_lookups=3     # per-dispatch, not c
 
   <!-- WORKERS -->
   <h2 class="section-title">7 · The workers</h2>
-  <p class="section-note"><code class="mono">worker_fn(packet, cellstore, active_hypotheses)</code> resolves to one of these by <code class="mono">packet.objective</code>. Both are the heuristic backend today — deterministic code standing in for model judgment, no LLM calls in either file.</p>
+  <p class="section-note"><code class="mono">worker_fn(packet, cellstore, active_hypotheses)</code> resolves to a real LLM tool-loop for a tie's actual verdict, or one of the heuristic pattern-mining functions below for cross-cutting statistics that aren't a single dispatch's judgment call.</p>
 
+  <div class="card" style="margin-bottom:16px;">
+    <div class="card-head">
+      <h3 class="card-title">suba_tie_ai.py — diagnose_tie_llm</h3>
+      <div class="card-badges"><span class="badge-llm">llm, real tool loop</span><span class="pill pill-built">built</span></div>
+    </div>
+    <div class="card-body">
+      <p>objective: <code class="mono">verify_and_diagnose</code> (simple + composite ties) · <code class="mono">internal_consistency</code>. The model calls tools, deterministic code executes them — it never does arithmetic itself.</p>
+      <pre><code>tools: resolve_side(side) · verify_tie() · reverse_lookup(amount)
+       read_cell(sheet_name, addr) · resolve_formula(sheet_name, addr)
+       ask_recon_agent(question)  → raises ParkRequested (harness EXIT 3)
+       submit_outcome(verdict, ...)  → one repair bounce on a gate-schema failure,
+                                       then harness's own gate forces INVALID_OUTCOME</code></pre>
+      <p style="font-size:12.5px; color:var(--ink-soft); margin-top:8px;">Matches <code class="mono">harness.run_subA</code>'s real <code class="mono">(packet, cellstore, active_hypotheses)</code> worker_fn contract exactly — harness.py needed <strong>zero changes</strong> for this. <code class="mono">reverse_lookup</code> enforces <code class="mono">packet.budgets.reverse_lookups</code> itself, same cap the heuristic path had. Verdicts and whether a dispatch parks now vary run to run — this is real model judgment, not a fixed script.</p>
+    </div>
+  </div>
+
+  <p class="section-note" style="margin-top:0;">Still heuristic — deterministic pattern-mining across the whole pool, not one dispatch's verdict:</p>
   <div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px;">
     <div class="card">
       <div class="card-head">
         <h3 class="card-title">suba_tie.py</h3>
-        <div class="card-badges"><span class="pill pill-built">built</span></div>
+        <div class="card-badges"><span class="pill pill-built">built (narrower scope)</span></div>
       </div>
       <div class="card-body">
-        <p>objective: <code class="mono">verify_and_diagnose</code> / <code class="mono">cross_tie_resolve</code></p>
+        <p>still used for: the SS↔SPA 8-tender rollup (tie-002), the Alipay-lag stats (tie-006), and swap-netting hypothesis <em>discovery</em> (the diffs-by-day scan that proposes the hypothesis <code class="mono">suba_tie_ai</code> is then handed as context).</p>
         <table class="spec">
           <tr><th>fn</th><th>in → out</th></tr>
-          <tr><td class="mono-cell">diagnose_simple_tie</td><td>tie, both sides' anchors → <code class="mono">Outcome</code></td></tr>
-          <tr><td class="mono-cell">diagnose_composite_tie</td><td>+ sibling_diffs_by_day, reverse_lookup_budget, active_hypotheses → <code class="mono">Outcome</code></td></tr>
           <tr><td class="mono-cell">discover_swap_netting_hypothesis</td><td>own/sibling diffs by day → hypothesis <code class="mono">dict</code> or None</td></tr>
           <tr><td class="mono-cell">diagnose_lag_tie</td><td>+ lag_components → <code class="mono">(outcome_stats, hyp)</code></td></tr>
-          <tr><td class="mono-cell">diagnose_cross_tie</td><td>residual_days, cellstore → <code class="mono">Outcome</code></td></tr>
+          <tr><td class="mono-cell">diagnose_simple_tie / diagnose_composite_tie</td><td>superseded by suba_tie_ai for live dispatch; kept for tests/reference</td></tr>
         </table>
-        <p style="font-size:12.5px; color:var(--ink-soft); margin-top:8px;">Composite-tie path calls <code class="mono">cellstore.reverse_lookup(abs(diff))</code> per divergent day, checking the swap-netting hypothesis first; exhausting <code class="mono">reverse_lookup_budget</code> raises <code class="mono">BudgetExhausted</code> → harness Exit 4.</p>
       </div>
     </div>
     <div class="card">
@@ -484,13 +498,12 @@ Budgets:    turns=12, tool_calls=10, reverse_lookups=3     # per-dispatch, not c
         <div class="card-badges"><span class="pill pill-built">built</span></div>
       </div>
       <div class="card-body">
-        <p>objective: mandatory cross-family stage — gets every family's residuals + the full case map. Same raw-access boundary as suba_tie, plus <code class="mono">net_residuals</code>, which suba_tie itself never gets.</p>
+        <p>objective: mandatory cross-family stage — gets every family's residuals + the full case map. Only dispatched when <code class="mono">escalation_candidates</code> actually finds a ≥3-family correlation (an empty result now happens for real, since residuals vary by run — dispatching unconditionally produced a blank client question).</p>
         <pre><code>escalation_candidates(all_family_residuals, *,
     min_families: int = 3) -> list[Correlation]
 
 run(*, tie_id: str, candidates: list[Correlation],
     cellstore) -> Outcome</code></pre>
-        <p style="font-size:12.5px; color:var(--ink-soft); margin-top:8px;">Two families netting to zero is the swap-netting hypothesis's job, not an escalation — three-plus independently-sourced families on the same day with a non-zero net is what warrants a client question. Delegates to the same <code class="mono">diagnose_cross_tie</code> logic under a distinct actor name.</p>
       </div>
     </div>
   </div>
@@ -585,7 +598,7 @@ run(*, tie_id: str, candidates: list[Correlation],
   </div>
 
   <div class="foot">
-    <strong>Where the code sits on this map (2026-07-20):</strong> the pipeline runs live end-to-end — <code class="mono">session_loop.py</code> drains every POST, <code class="mono">agent_intent</code> routes (3-way), <code class="mono">agent_chat</code> answers from a session digest, and <code class="mono">recon_runtime.py</code> drives the full battery (plan draft → q-plan-1 card → accept → 5 waves through assembler/harness/suba_tie/suba_crosstie → real open questions → answer-driven re-dispatch → closed), writing the v2 split layout. Verified over live HTTP against the chua case: 224/224 SS↔SPA, 26/28 TNG lag, TAXONOMY_GAP on Feb 5/11, tie-007 PARK→answer→a2. Still ahead: LLM-backed workers (the battery is heuristic), agent_chat drill-down reads, hint capture/V3 ceremony, plan edits via chat, a detached loop with worker slots + wall-clock timeouts.
+    <strong>Where the code sits on this map (2026-07-21):</strong> the pipeline runs live end-to-end with a real LLM decision layer, not just chat — <code class="mono">agent_intent</code> routes (3-way), <code class="mono">agent_chat</code> answers from a session digest, <code class="mono">agent_recon.wake()</code> authors real per-tie guidance, and <code class="mono">suba_tie_ai.py</code> runs a real multi-turn tool-calling loop to verify each tie (<code class="mono">resolve_side</code>/<code class="mono">verify_tie</code>/<code class="mono">reverse_lookup</code>/<code class="mono">read_cell</code>/<code class="mono">resolve_formula</code> → <code class="mono">submit_outcome</code> or a real PARK) — every number still comes from <code class="mono">verifier.py</code>/<code class="mono">cellstore</code>, only the decision is the model's. <code class="mono">harness.py</code> needed zero changes: the AI worker matches its existing <code class="mono">(packet, cellstore, active_hypotheses)</code> contract exactly. Still heuristic by deliberate scope, not a gap: the SS↔SPA rollup, the lag-hypothesis stats, and cross-family correlation-mining — pattern-mining across the pool, not one dispatch's verdict. <strong>Verdicts are no longer perfectly reproducible</strong> — real model judgment varies run to run, and the runtime was hardened to handle every shape that can produce (no-candidates cross-family check, tie-007 resolving cleanly vs. parking vs. TAXONOMY_GAP, malformed tool-schema items) rather than assuming the one fixed narrative a hardcoded battery guaranteed. Two concurrency bugs surfaced once dispatch took 30-50s instead of milliseconds and got fixed: <code class="mono">uvicorn --reload</code>'s default watch scope excluding <code class="mono">backend/agents/</code>, and <code class="mono">session_loop</code>'s drain lock being in-process-only against a second process's concurrent poll (now a cross-process <code class="mono">fcntl.flock</code>). Still ahead: agent_chat drill-down reads, hint capture/V3 ceremony, plan edits via chat, a detached loop with worker slots + wall-clock timeouts, and a real tool surface for the still-heuristic pattern-mining paths.
   </div>
 
 </div>

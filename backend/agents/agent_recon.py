@@ -9,15 +9,31 @@ digests) hand it, exactly as design.md's raw-file ban requires.
 
 from __future__ import annotations
 
+import json as _json
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from contracts.plan import CoveragePlan, PlanEntry
+import llm_client  # noqa: E402
+from contracts.plan import CoveragePlan, PlanEntry  # noqa: E402
 
 WAKE_TRIGGERS_IMMEDIATE = (
     "question_for_recon", "hypothesis_proposed", "residual_correlation",
     "human_action", "budget_exhausted", "invalid_outcome", "forced_timeout",
+)
+
+_WAKE_SYSTEM = (
+    "You are agent_recon, the decider in a tax reconciliation system. You "
+    "are given a batch of coverage-plan entries that are ready to dispatch "
+    "for verification, plus recent findings and any active hypotheses. "
+    "For EACH entry, write one short guidance sentence for the worker that "
+    "will actually verify it — point out anything from the findings/"
+    "hypotheses that's relevant (e.g. \"check hyp-card-swap-netting before "
+    "concluding a genuine variance\"), or just \"straightforward day-level "
+    "match expected\" if there's nothing special.\n\n"
+    "Reply with ONLY a JSON object mapping tie_id to guidance string, "
+    "nothing else — no markdown fences, no commentary."
 )
 
 
@@ -82,3 +98,30 @@ def evaluate_wake_trigger(*, pending_findings: list[dict], pool_empty: bool,
     if pool_empty:
         return "pool_empty"
     return None
+
+
+def wake(*, batch: list[dict], findings_tail: list[dict], active_hypotheses: list[dict],
+        case_id: str) -> dict[str, str]:
+    """One real LLM decision (design.md's "agent_recon — the event-driven
+    decider": input = findings-log tail + session digest; output = actions).
+    Given a batch of ready-to-dispatch plan entries plus recent findings and
+    committed hypotheses, authors per-tie guidance for the worker that will
+    actually verify each one. Falls back to generic guidance on any
+    call/parse failure — a wake that can't produce useful guidance should
+    degrade, never block dispatch."""
+    fallback = {b["tie_id"]: "Verify per plan entry; no special guidance available."
+               for b in batch}
+    user = _json.dumps({"batch": batch, "recent_findings": findings_tail[-20:],
+                        "active_hypotheses": active_hypotheses}, default=str)
+    try:
+        text = llm_client.complete(_WAKE_SYSTEM, user, case_id=case_id, actor="agent_recon",
+                                   max_tokens=600)
+    except RuntimeError:
+        return fallback
+    try:
+        parsed = _json.loads(text)
+    except _json.JSONDecodeError:
+        return fallback
+    if not isinstance(parsed, dict):
+        return fallback
+    return {**fallback, **{k: v for k, v in parsed.items() if isinstance(v, str)}}

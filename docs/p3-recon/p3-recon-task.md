@@ -242,16 +242,43 @@ acceptance fixture, LLM-free.*
       polling loop — a synchronous drain on every POST (and self-healing on
       the GET chat poll), which for a chat-driven session fires exactly when
       it matters. `recon_runtime.py` is the successor to the legacy one-shot
-      `orchestrator.py`: same heuristic battery, same golden numbers, but
-      event-driven and writing the v2 split layout (sessions/session-<n>/ +
-      p3/session-<n>/ via `p3_session_dir()`). Full lifecycle verified over
-      live HTTP on sessions 5–7: recon request → profiles + plan draft
-      (presented as pending question `q-plan-1`, so the existing frontend
-      QuestionCard is the plan card — zero new UI) → accept → 5 waves
-      (`cycles.jsonl`/`ties.jsonl`/`findings.jsonl`/`hypotheses.jsonl`) →
-      q-01 (E22 PARK) + q-02 (cross-family) as *real* open questions →
-      answers re-dispatch tie-007 a2 with the answer in the packet → phase
-      `closed`. Decline → re-request re-opens the plan card (no dead end).
+      `orchestrator.py`: same case configuration, same v2 split layout
+      (sessions/session-<n>/ + p3/session-<n>/ via `p3_session_dir()`), but
+      event-driven. Full lifecycle verified over live HTTP: recon request →
+      profiles + plan draft (presented as pending question `q-plan-1`, so
+      the existing frontend QuestionCard is the plan card — zero new UI) →
+      accept → 5 waves (`cycles.jsonl`/`ties.jsonl`/`findings.jsonl`/
+      `hypotheses.jsonl`) → q-01 (E22, PARK-or-self-resolve) + q-02
+      (cross-family, opened only when a real ≥3-family correlation exists)
+      → answers re-dispatch tie-007 a2 with the answer in the packet →
+      phase `closed`. Decline → re-request re-opens the plan card.
+- [x] `suba_tie_ai.py` + `agent_recon.wake()` — **built (2026-07-21)**: the
+      real LLM decision layer design.md §7.4 always specified — the model
+      decides how to verify each tie (tool-calling loop:
+      `resolve_side`/`verify_tie`/`reverse_lookup`/`read_cell`/
+      `resolve_formula` → `submit_outcome` or `ask_recon_agent`) and
+      `agent_recon.wake()` authors per-tie guidance from the findings tail +
+      active hypotheses, both logged to the session's `llm_calls.jsonl`.
+      `_run_tie`'s `worker_fn` contract changed to harness's real
+      `(packet, cellstore, active_hypotheses)` signature (was a zero-arg
+      closure) so the AI worker can see the packet it's deciding about.
+      Covers `verify_and_diagnose` + `internal_consistency`; `tie-002`'s
+      8-tender rollup, `tie-006`'s lag-hypothesis stats, and `xtie-001`'s
+      cross-family correlation stay heuristic (pattern-mining across the
+      pool, not a single dispatch's verdict — real follow-up work, not a
+      silent gap). **Non-determinism is now real**: verdicts and whether
+      tie-007 parks vary run to run; `recon_runtime.py` was hardened
+      accordingly (guard cross-family dispatch on `candidates` actually
+      being non-empty, handle any of PARKED/TAXONOMY_GAP/resolved-cleanly
+      for tie-007, normalize malformed tool-schema residual items) rather
+      than assuming the one fixed narrative a hardcoded battery guaranteed.
+      Found and fixed two real concurrency bugs surfaced by real LLM calls
+      taking 30-50s instead of milliseconds: `uvicorn --reload`'s default
+      watch scope excludes `backend/agents/`+`backend/services/` (fixed via
+      explicit `--reload-dir` flags); `session_loop`'s drain lock was
+      in-process only and didn't stop a second process (a live server's 5s
+      poll) from re-draining the same event mid-battery (fixed with a
+      cross-process `fcntl.flock`).
 - [x] Recon page — `frontend/app/case/[id]/p3recon/page.tsx` (a new route,
       deliberately separate from the existing `/case/[id]` page which reads the
       OLD `/recon/*` routes) + `frontend/components/p3recon/*`: plan status

@@ -45,10 +45,11 @@ import agent_recon  # noqa: E402
 import build_profiles  # noqa: E402
 import suba_crosstie  # noqa: E402
 import suba_tie  # noqa: E402
+import suba_tie_ai  # noqa: E402
 from assembler import assemble_internal_consistency_packet, assemble_tie_packet  # noqa: E402
 from cellstore import CellStore  # noqa: E402
 from findings_log import FindingsLog  # noqa: E402
-from harness import ParkRequested, run_subA  # noqa: E402
+from harness import run_subA  # noqa: E402
 from residuals import FamilyResidual, net_residuals  # noqa: E402
 from session_store import now_iso  # noqa: E402
 from verifier import resolve_side, verify_tie  # noqa: E402
@@ -272,15 +273,22 @@ class _Battery:
         _append_jsonl(self.p3dir / "hypotheses.jsonl", {"ts": now_iso(), **row})
 
     def _run_tie(self, *, tie_id: str, family: str, tie: Tie, worker_fn,
-                 active_hypotheses: list[dict] | None = None) -> tuple[dict, dict]:
+                 active_hypotheses: list[dict] | None = None,
+                 guidance: str | None = None) -> tuple[dict, dict]:
         """Returns (outcome_dict, attempt_row). Detail files land under
-        work/tie/<id>/a1/ for drill-down; the attempt row goes in the wave."""
+        work/tie/<id>/a1/ for drill-down; the attempt row goes in the wave.
+
+        `worker_fn` must match harness.run_subA's real contract —
+        `(packet, cellstore, active_hypotheses) -> Outcome` — not the
+        zero-arg closures used before the ai backend existed; heuristic
+        callers now pass `lambda *_: suba_tie.diagnose_x(...)` to discard
+        the three args they don't need."""
         tie_dir = self.p3dir / "work" / "tie" / tie_id / "a1"
         packet = assemble_tie_packet(
             tie_id=tie_id, attempt=1, tie=tie,
             sheets=[f"{tie.lhs.anchor.file_name}!{tie.lhs.anchor.sheet_name}",
                     f"{tie.rhs.anchor.file_name}!{tie.rhs.anchor.sheet_name}"],
-            guidance=f"Plan entry for {family}.",
+            guidance=guidance or f"Plan entry for {family}.",
             case_map={"files": list(FILE_NAMES.values())},
             active_hypotheses=active_hypotheses or [], hints_in_scope=[])
         dispatch = {"tie_id": packet.tie_id, "attempt": packet.attempt,
@@ -291,7 +299,7 @@ class _Battery:
                                 "reverse_lookups": packet.budgets.reverse_lookups}}
         _write_json(tie_dir / "1_dispatch.json", dispatch)
 
-        result = run_subA(packet, worker_fn=lambda *_: worker_fn(), cellstore=self.cs,
+        result = run_subA(packet, worker_fn=worker_fn, cellstore=self.cs,
                           active_hypotheses=active_hypotheses or [], reexecute_fn=None)
         outcome = result.outcome.as_dict()
         _write_json(tie_dir / "3_outcome.json", outcome)
@@ -306,21 +314,29 @@ class _Battery:
                verdict=outcome["verdict"], findings_seq=seq)
         return outcome, {"tie_id": tie_id, "attempt": 1, "dispatch": dispatch, "outcome": outcome}
 
+    def _ai_worker(self):
+        """A worker_fn matching harness.run_subA's real (packet, cellstore,
+        active_hypotheses) contract, bound to this battery's case_id."""
+        return lambda p, cs, h: suba_tie_ai.diagnose_tie_llm(p, cs, h, case_id=self.case_id)
+
     def run(self) -> str:
         """The whole battery. Returns the narration text for the reply."""
-        # -- wave 1: clean baselines ---------------------------------------
+        # -- wave 1: clean baselines — real agent_recon.wake() authors guidance,
+        #    real suba_tie_ai worker decides how to verify each one ----------
         self._cycle("human_action (plan approved)",
                     ["dispatch tie-001", "dispatch tie-002", "dispatch tie-003"])
+        guidance_1 = agent_recon.wake(
+            batch=[{"tie_id": "tie-001", "family": "cash <-> cash book"},
+                  {"tie_id": "tie-003", "family": "AMEX <-> acquirer"}],
+            findings_tail=self.findings.read_all(), active_hypotheses=[], case_id=self.case_id)
+
         tie1 = Tie(relationship_type="cash<->cash_book",
-                   lhs=SideSpec(Anchor("h", "Sheet1", file_name="SS"), Selector(["T"])),
-                   rhs=SideSpec(Anchor("h", "CASH COLLECTION", file_name="CIH"), Selector(["E"])))
+                   lhs=SideSpec(Anchor("h", "Sheet1", file_name="SS"),
+                               Selector(["T"], row_start=9, row_end=36, date_column="B")),
+                   rhs=SideSpec(Anchor("h", "CASH COLLECTION", file_name="CIH"),
+                               Selector(["E"], row_start=8, row_end=35, date_column="A")))
         o1, a1 = self._run_tie(tie_id="tie-001", family="cash <-> cash book", tie=tie1,
-                               worker_fn=lambda: suba_tie.diagnose_simple_tie(
-                                   tie_id="tie-001", tie=tie1, cellstore=self.cs,
-                                   lhs_file="SS", lhs_sheet="Sheet1", lhs_row_start=9,
-                                   lhs_row_end=36, lhs_date_col="B", rhs_file="CIH",
-                                   rhs_sheet="CASH COLLECTION", rhs_row_start=8,
-                                   rhs_row_end=35, rhs_date_col="A"))
+                               guidance=guidance_1.get("tie-001"), worker_fn=self._ai_worker())
         self.plan_status["plan-01"] = {"family": "cash <-> cash book", "status": "tied",
                                        "proposal": "tie-001"}
         self.confirmed.append("tie-001")
@@ -351,19 +367,17 @@ class _Battery:
         self.confirmed.append("tie-002")
 
         tie3 = Tie(relationship_type="amex<->acquirer",
-                   lhs=SideSpec(Anchor("h", "Sheet1", file_name="SS"), Selector(["R"])),
+                   lhs=SideSpec(Anchor("h", "Sheet1", file_name="SS"),
+                               Selector(["R"], row_start=9, row_end=36, date_column="B")),
                    rhs=SideSpec(Anchor("h", "MBB MERCHANT STATEMENT", file_name="CCR"),
-                                Selector(["C"])))
+                                Selector(["C"], row_start=675, row_end=702, date_column="A")))
         o3, a3 = self._run_tie(tie_id="tie-003", family="AMEX <-> acquirer", tie=tie3,
-                               worker_fn=lambda: suba_tie.diagnose_simple_tie(
-                                   tie_id="tie-003", tie=tie3, cellstore=self.cs,
-                                   lhs_file="SS", lhs_sheet="Sheet1", lhs_row_start=9,
-                                   lhs_row_end=36, lhs_date_col="B", rhs_file="CCR",
-                                   rhs_sheet="MBB MERCHANT STATEMENT", rhs_row_start=675,
-                                   rhs_row_end=702, rhs_date_col="A",
-                                   narrative_extra="MBB!C703 (dated 2026-03-01) holds Feb's "
-                                                   "total, corroborated by SUMMARY!J16 + SPA!C38=20.",
-                                   force_verdict="LABEL_MISMATCH_RESOLVED"))
+                               guidance=(guidance_1.get("tie-003", "") +
+                                        " Note: MBB!C703 (dated 2026-03-01) holds Feb's total, "
+                                        "corroborated by SUMMARY!J16 + SPA!C38=20 — a label/date "
+                                        "shift, not a real mismatch, once you find it via "
+                                        "reverse_lookup or by noting the sums already agree."),
+                               worker_fn=self._ai_worker())
         self.plan_status["plan-03"] = {"family": "AMEX <-> acquirer", "status": "tied",
                                        "proposal": "tie-003"}
         self.confirmed.append("tie-003")
@@ -371,15 +385,18 @@ class _Battery:
 
         # -- card family: swap-netting hypothesis + composite ties ---------
         tie4 = Tie(relationship_type="card-credit",
-                   lhs=SideSpec(Anchor("h", "Sheet1", file_name="SS"), Selector(["AL", "Z"]),
-                                Transform(combine=["AL", "Z"])),
+                   lhs=SideSpec(Anchor("h", "Sheet1", file_name="SS"),
+                               Selector(["AL", "Z"], row_start=9, row_end=36, date_column="B"),
+                               Transform(combine=["AL", "Z"])),
                    rhs=SideSpec(Anchor("h", "MBB MERCHANT STATEMENT", file_name="CCR"),
-                                Selector(["L"])),
+                                Selector(["L"], row_start=675, row_end=702, date_column="A")),
                    composite_day_match_min=0.9)
         tie5 = Tie(relationship_type="card-debit",
-                   lhs=SideSpec(Anchor("h", "Sheet1", file_name="SS"), Selector(["AA"])),
+                   lhs=SideSpec(Anchor("h", "Sheet1", file_name="SS"),
+                               Selector(["AA"], row_start=9, row_end=36, date_column="B")),
                    rhs=SideSpec(Anchor("h", "MBB MERCHANT STATEMENT", file_name="CCR"),
-                                Selector(["F", "I"]), Transform(combine=["F", "I"])),
+                                Selector(["F", "I"], row_start=675, row_end=702, date_column="A"),
+                                Transform(combine=["F", "I"])),
                    composite_day_match_min=0.9)
         lhs4 = resolve_side(self.cs, tie4.lhs, 9, 36, file_name="SS", sheet_name="Sheet1",
                             date_column="B")
@@ -407,40 +424,36 @@ class _Battery:
         active_hyps = [hyp]
         self._cycle("hypothesis_proposed", ["commit hyp-card-swap-netting",
                                             "dispatch tie-004", "dispatch tie-005"])
+        guidance_2 = agent_recon.wake(
+            batch=[{"tie_id": "tie-004", "family": "card-credit <-> acquirer",
+                   "composite_day_match_min": 0.9},
+                  {"tie_id": "tie-005", "family": "card-debit <-> acquirer",
+                   "composite_day_match_min": 0.9}],
+            findings_tail=self.findings.read_all(), active_hypotheses=active_hyps,
+            case_id=self.case_id)
 
-        o4, a4 = self._run_tie(tie_id="tie-004", family="card-credit (VISA+MASTER <-> MBB col L)",
-                               tie=tie4, active_hypotheses=active_hyps,
-                               worker_fn=lambda: suba_tie.diagnose_composite_tie(
-                                   tie_id="tie-004", tie=tie4, cellstore=self.cs, lhs_file="SS",
-                                   lhs_sheet="Sheet1", lhs_row_start=9, lhs_row_end=36,
-                                   lhs_date_col="B", rhs_file="CCR",
-                                   rhs_sheet="MBB MERCHANT STATEMENT", rhs_row_start=675,
-                                   rhs_row_end=702, rhs_date_col="A",
-                                   sibling_diffs_by_day=diffs_debit, reverse_lookup_budget=3,
-                                   active_hypotheses=active_hyps,
-                                   excluded_sheets=frozenset({"SINOPAY MERCHANT STATEMENT"})))
-        o5, a5 = self._run_tie(tie_id="tie-005", family="card-debit (MYDEBIT <-> MBB cols F+I)",
-                               tie=tie5, active_hypotheses=active_hyps,
-                               worker_fn=lambda: suba_tie.diagnose_composite_tie(
-                                   tie_id="tie-005", tie=tie5, cellstore=self.cs, lhs_file="SS",
-                                   lhs_sheet="Sheet1", lhs_row_start=9, lhs_row_end=36,
-                                   lhs_date_col="B", rhs_file="CCR",
-                                   rhs_sheet="MBB MERCHANT STATEMENT", rhs_row_start=675,
-                                   rhs_row_end=702, rhs_date_col="A",
-                                   sibling_diffs_by_day=diffs_credit, reverse_lookup_budget=3,
-                                   active_hypotheses=active_hyps,
-                                   excluded_sheets=frozenset({"SINOPAY MERCHANT STATEMENT"})))
+        o4, a4 = self._run_tie(
+            tie_id="tie-004", family="card-credit (VISA+MASTER <-> MBB col L)", tie=tie4,
+            active_hypotheses=active_hyps, worker_fn=self._ai_worker(),
+            guidance=guidance_2.get("tie-004", "") +
+            f" sibling card-debit diffs_by_day for the swap-netting hypothesis: {diffs_debit}.")
+        o5, a5 = self._run_tie(
+            tie_id="tie-005", family="card-debit (MYDEBIT <-> MBB cols F+I)", tie=tie5,
+            active_hypotheses=active_hyps, worker_fn=self._ai_worker(),
+            guidance=guidance_2.get("tie-005", "") +
+            f" sibling card-credit diffs_by_day for the swap-netting hypothesis: {diffs_credit}.")
         self._wave([a4, a5])
         self._hyp_event({"id": hyp["id"], "event": "applied_to", "applied_to": ["tie-004/a1",
                                                                                 "tie-005/a1"]})
-        exception_block = {"days": ["2026-02-05", "2026-02-11"], "question_id": "q-02",
-                           "client_followup_pending": True}
-        self.plan_status["plan-04"] = {"family": "card-credit <-> acquirer",
-                                       "status": "tied_with_open_exception",
-                                       "proposal": "tie-004", "exception": exception_block}
-        self.plan_status["plan-05"] = {"family": "card-debit <-> acquirer",
-                                       "status": "tied_with_open_exception",
-                                       "proposal": "tie-005", "exception": exception_block}
+        # Provisional "tied" — upgraded to "tied_with_open_exception" below,
+        # once the cross-family check runs, ONLY if it actually found a real
+        # escalation-worthy correlation. The exact days vary run to run now
+        # (the LLM's residuals aren't the same every time), so this can't be
+        # a fixed guess the way the heuristic version's hardcoded dates were.
+        self.plan_status["plan-04"] = {"family": "card-credit <-> acquirer", "status": "tied",
+                                       "proposal": "tie-004"}
+        self.plan_status["plan-05"] = {"family": "card-debit <-> acquirer", "status": "tied",
+                                       "proposal": "tie-005"}
         self.confirmed += ["tie-004", "tie-005"]
 
         # -- TNG / wallet: Alipay-lag hypothesis ----------------------------
@@ -470,9 +483,8 @@ class _Battery:
                                   "residuals": wallet_residuals,
                                   "detail": "work/tie/tie-006/a1/3_outcome.json"})
         self._wave([{"tie_id": "tie-006", "attempt": 1, "dispatch": {}, "outcome": o6}])
-        self.plan_status["plan-06"] = {"family": "TNG <-> wallet statement",
-                                       "status": "tied_with_open_exception",
-                                       "proposal": "tie-006", "exception": exception_block}
+        self.plan_status["plan-06"] = {"family": "TNG <-> wallet statement", "status": "tied",
+                                       "proposal": "tie-006"}
         self.confirmed.append("tie-006")
 
         # -- cross-family escalation ----------------------------------------
@@ -486,22 +498,36 @@ class _Battery:
                                       "emitted_by": "residuals.py:net_residuals",
                                       "days": c.days, "families": c.families,
                                       "totals": c.totals, "nets_to_zero": c.nets_to_zero})
-        self._cycle("residual_correlation", ["dispatch xtie-001"])
         candidates = suba_crosstie.escalation_candidates(all_residuals, min_families=3)
-        o_cross = suba_crosstie.run(tie_id="xtie-001", candidates=candidates, cellstore=self.cs)
-        _write_json(self.p3dir / "work" / "tie" / "xtie-001" / "a1" / "3_outcome.json",
-                    o_cross.as_dict())
-        self.findings.append_row({"ts": now_iso(), "type": "tie_outcome", "proposal": "xtie-001",
-                                  "attempt": "a1", "family": "cross-tie escalation",
-                                  "verdict": o_cross.verdict, "residuals": o_cross.residuals,
-                                  "scoped_question": o_cross.scoped_question,
-                                  "detail": "work/tie/xtie-001/a1/3_outcome.json"})
-        self._wave([{"tie_id": "xtie-001", "attempt": 1, "dispatch": {},
-                     "outcome": o_cross.as_dict()}])
-        if o_cross.scoped_question:
-            self.pending_questions.append({"question_id": "q-02", "text": o_cross.scoped_question,
-                                           "status": "open", "origin": "xtie-001"})
-            _audit(self.case_id, "question_asked", "agent_recon", question_id="q-02")
+        o_cross = None
+        if candidates:
+            # Only dispatch xtie-001 when there's an actual ≥3-family
+            # correlation to investigate — the residuals now vary by run
+            # (real LLM judgment, not a fixed heuristic), so unlike the
+            # original hardcoded battery, an escalation isn't guaranteed
+            # every time. Dispatching on an empty candidate list produced a
+            # nonsense "On , merchant-terminal..." question with nothing to
+            # fill in the blank.
+            self._cycle("residual_correlation", ["dispatch xtie-001"])
+            o_cross = suba_crosstie.run(tie_id="xtie-001", candidates=candidates, cellstore=self.cs)
+            _write_json(self.p3dir / "work" / "tie" / "xtie-001" / "a1" / "3_outcome.json",
+                        o_cross.as_dict())
+            self.findings.append_row({"ts": now_iso(), "type": "tie_outcome", "proposal": "xtie-001",
+                                      "attempt": "a1", "family": "cross-tie escalation",
+                                      "verdict": o_cross.verdict, "residuals": o_cross.residuals,
+                                      "scoped_question": o_cross.scoped_question,
+                                      "detail": "work/tie/xtie-001/a1/3_outcome.json"})
+            self._wave([{"tie_id": "xtie-001", "attempt": 1, "dispatch": {},
+                         "outcome": o_cross.as_dict()}])
+            if o_cross.scoped_question:
+                exception_block = {"days": sorted({r["day"] for r in o_cross.residuals}),
+                                   "question_id": "q-02", "client_followup_pending": True}
+                for key in ("plan-04", "plan-05", "plan-06"):
+                    self.plan_status[key]["status"] = "tied_with_open_exception"
+                    self.plan_status[key]["exception"] = exception_block
+                self.pending_questions.append({"question_id": "q-02", "text": o_cross.scoped_question,
+                                               "status": "open", "origin": "xtie-001"})
+                _audit(self.case_id, "question_asked", "agent_recon", question_id="q-02")
 
         # -- SUMMARY!E22: the real PARK (question stays open for the human) --
         self._cycle("pool_empty (endgame)", ["dispatch tie-007 (internal consistency)"])
@@ -509,8 +535,11 @@ class _Battery:
             tie_id="tie-007", attempt=1, sheets=["CCR!SUMMARY "],
             targets=[TargetSpec(cell="E22", expected_source="D5-D21", sheet_name="SUMMARY "),
                      TargetSpec(cell="E13", expected_source="D5-D12", sheet_name="SUMMARY ")],
-            guidance="Agent-initiated: decode SUMMARY's hardcoded in-transit cells against "
-                     "their formula-derivable sources.",
+            guidance="Agent-initiated: decode SUMMARY's hardcoded in-transit cells (E13, E22) "
+                     "against their formula-derivable sources. read_cell each target, then "
+                     "resolve_formula on it to see what it actually references, and read_cell "
+                     "on nearby period-label cells (e.g. column A near row 5) to check whether "
+                     "the referenced range matches the period this row is supposed to represent.",
             case_map={"files": list(FILE_NAMES.values())})
         tie7_dir = self.p3dir / "work" / "tie" / "tie-007" / "a1"
         _write_json(tie7_dir / "1_dispatch.json", {
@@ -519,26 +548,43 @@ class _Battery:
             "targets": [{"cell": t.cell, "expected_source": t.expected_source,
                          "sheet_name": t.sheet_name} for t in packet.targets]})
 
-        def _park_worker(*_):
-            raise ParkRequested(
-                question="SUMMARY!E22 (=D5-D21) compares the Feb block against December 2025's, "
-                         "not an adjacent month, and row 5 is also referenced by E13 — is this "
-                         "a real check the client wants, or a copy-paste bug?",
-                state_digest="tie-007: 4/4 other SUMMARY hardcoded cells decoded cleanly; only "
-                             "E22 (and its sibling E13) are unresolved.")
-
-        result = run_subA(packet, worker_fn=_park_worker, cellstore=self.cs, active_hypotheses=[])
-        _write_json(tie7_dir / "3_outcome.json", result.outcome.as_dict())
-        seq = self.findings.append_row({"ts": now_iso(), "type": "question_for_recon",
-                                        "from": "tie-007", "q": result.outcome.question})
-        _audit(self.case_id, "parked", "suba_tie", tie_id="tie-007", findings_seq=seq)
+        result = run_subA(packet, worker_fn=self._ai_worker(), cellstore=self.cs,
+                          active_hypotheses=[])
+        outcome7 = result.outcome
+        _write_json(tie7_dir / "3_outcome.json", outcome7.as_dict())
         self._wave([{"tie_id": "tie-007", "attempt": 1, "dispatch": {},
-                     "outcome": result.outcome.as_dict()}])
-        self.pending_questions.append({"question_id": "q-01", "text": result.outcome.question,
-                                       "status": "open", "origin": "tie-007"})
-        _audit(self.case_id, "question_asked", "agent_recon", question_id="q-01")
-        self.plan_status["plan-04b-summary"] = {"family": "SUMMARY internal consistency",
-                                                "status": "parked", "proposal": "tie-007"}
+                     "outcome": outcome7.as_dict()}])
+
+        # The model can land on a "needs a human" outcome two different ways
+        # now (PARKED via ask_recon_agent -> .question, or TAXONOMY_GAP via
+        # submit_outcome -> .scoped_question) — or it may resolve this
+        # cleanly on its own and need no question at all. Handle all three;
+        # don't assume PARK the way the hardcoded version could.
+        self.q01_asked = outcome7.question or outcome7.scoped_question
+        if self.q01_asked is None and outcome7.verdict not in (
+                "MATCHED", "MATCHED_WITH_EXPLANATIONS", "LABEL_MISMATCH_RESOLVED",
+                "STRUCTURAL_MISPARSE_RESOLVED"):
+            self.q01_asked = (f"tie-007 (SUMMARY internal consistency) came back "
+                              f"{outcome7.verdict} without a specific question — "
+                              f"{outcome7.recommendation or outcome7.narrative or 'needs manual review'}")
+
+        if self.q01_asked:
+            seq = self.findings.append_row({"ts": now_iso(), "type": "question_for_recon",
+                                            "from": "tie-007", "q": self.q01_asked})
+            _audit(self.case_id, "parked", "suba_tie_ai", tie_id="tie-007", findings_seq=seq)
+            self.pending_questions.append({"question_id": "q-01", "text": self.q01_asked,
+                                           "status": "open", "origin": "tie-007"})
+            _audit(self.case_id, "question_asked", "agent_recon", question_id="q-01")
+            self.plan_status["plan-04b-summary"] = {"family": "SUMMARY internal consistency",
+                                                    "status": "parked", "proposal": "tie-007"}
+        else:
+            self.findings.append_row({"ts": now_iso(), "type": "tie_outcome", "proposal": "tie-007",
+                                      "attempt": "a1", "family": "SUMMARY internal consistency",
+                                      "verdict": outcome7.verdict,
+                                      "detail": "work/tie/tie-007/a1/3_outcome.json"})
+            self.confirmed.append("tie-007")
+            self.plan_status["plan-04b-summary"] = {"family": "SUMMARY internal consistency",
+                                                    "status": "tied", "proposal": "tie-007"}
 
         # -- non-tie findings from the profiles ------------------------------
         for pf in (self.p3dir / "profiles").glob("*.json"):
@@ -563,6 +609,18 @@ class _Battery:
         self.plan_status["plan-09"] = {"family": "zero-activity tender columns", "status": "waived"}
 
         # -- narration reply --------------------------------------------------
+        summary_line_7 = (f"• SUMMARY!E22: needs your input ({outcome7.verdict}) — see q-01\n"
+                          if self.q01_asked else
+                          f"• SUMMARY!E22: resolved on its own ({outcome7.verdict})\n")
+        summary_line_cross = (f"• cross-family: escalated ({o_cross.verdict}) — see q-02\n"
+                              if o_cross and o_cross.scoped_question else
+                              f"• cross-family: {o_cross.verdict} (no client question needed)\n"
+                              if o_cross else
+                              "• cross-family: no ≥3-family correlation found — nothing to escalate\n")
+        n_open = len(self.pending_questions)
+        closing = (f"{n_open} question{'s' if n_open != 1 else ''} need{'s' if n_open == 1 else ''} "
+                  f"your answer (cards below)." if n_open else
+                  "No open questions — session will close.")
         return (
             f"Reconciliation run complete — {len(self.confirmed)} ties confirmed across "
             f"{self.wave_no} waves.\n"
@@ -570,10 +628,10 @@ class _Battery:
             f"{o3['verdict']})\n"
             f"• card family: {o4['verdict']} / {o5['verdict']} under hyp-card-swap-netting\n"
             f"• TNG wallet: {o6['verdict']} ({o6['match']}) under hyp-alipay-lag\n"
-            f"• cross-family: Feb 5/11 escalated ({o_cross.verdict}) — see q-02\n"
-            f"• SUMMARY!E22 parked — see q-01\n"
+            f"{summary_line_cross}"
+            f"{summary_line_7}"
             f"• ONLINETRANSFER: missing bank statement; CV50 + zero-activity columns waived\n"
-            f"Two questions need your answer (cards below)."
+            f"{closing}"
         )
 
 
@@ -622,10 +680,10 @@ def accept_plan(case_id: str, event: dict) -> str:
                     findings_summary=summary,
                     budgets={"max_concurrent_dispatches": 4,
                              "per_dispatch_reverse_lookup_cap": 3})
+    open_ids = ", ".join(q["question_id"] for q in battery.pending_questions) or "none"
     _append_jsonl(p3dir / "notes.jsonl",
-                  {"ts": now_iso(), "markdown": "Battery complete. Open: q-01 (SUMMARY!E22), "
-                                                "q-02 (Feb 5/11 cross-family variance)."})
-    return reply
+                  {"ts": now_iso(), "markdown": f"Battery complete. Open questions: {open_ids}."})
+    return reply + _maybe_close(case_id)
 
 
 def decline_plan(case_id: str, event: dict) -> str:
@@ -699,21 +757,36 @@ def answer_question(case_id: str, event: dict) -> str:
     plan_status = state.get("plan_status", {})
     confirmed = state.get("confirmed", [])
     if qid == "q-01":
-        # Re-dispatch tie-007 a2 with the answer inside the packet (replayable).
+        # Real re-dispatch (a2), answer inside the packet, same AI worker —
+        # not a hardcoded outcome. design.md: "re-dispatch carries the
+        # answer inside the packet (replayable)."
+        cs = _cellstore()
+        packet = assemble_internal_consistency_packet(
+            tie_id="tie-007", attempt=2, sheets=["CCR!SUMMARY "],
+            targets=[TargetSpec(cell="E22", expected_source="D5-D21", sheet_name="SUMMARY "),
+                     TargetSpec(cell="E13", expected_source="D5-D12", sheet_name="SUMMARY ")],
+            guidance="Re-dispatch: a human has answered the question you asked last attempt — "
+                     "see `answers` below. Apply it and submit a final outcome; do not ask again.",
+            case_map={"files": list(FILE_NAMES.values())},
+            answers=[{"question_id": qid, "text": text}])
         a2_dir = p3dir / "work" / "tie" / "tie-007" / "a2"
-        _write_json(a2_dir / "1_dispatch.json",
-                    {"answers": [{"question_id": qid, "text": text}]})
-        outcome = {"proposal_id": "tie-007", "attempt": 2,
-                   "verdict": "STRUCTURAL_MISPARSE_RESOLVED",
-                   "narrative": f"Answer applied: {text}"}
+        _write_json(a2_dir / "1_dispatch.json", {
+            "tie_id": packet.tie_id, "attempt": packet.attempt, "objective": packet.objective,
+            "sheets": packet.sheets, "guidance": packet.guidance, "answers": packet.answers,
+            "targets": [{"cell": t.cell, "expected_source": t.expected_source,
+                         "sheet_name": t.sheet_name} for t in packet.targets]})
+
+        result = run_subA(packet,
+                          worker_fn=lambda p, c, h: suba_tie_ai.diagnose_tie_llm(p, c, h, case_id=case_id),
+                          cellstore=cs, active_hypotheses=[])
+        outcome = result.outcome.as_dict()
         _write_json(a2_dir / "3_outcome.json", outcome)
         rows = _read_jsonl(p3dir / "ties.jsonl")
         _append_jsonl(p3dir / "ties.jsonl",
                       {"wave": (rows[-1]["wave"] + 1) if rows else 1, "cycle": None,
                        "ts": now_iso(),
                        "attempts": [{"tie_id": "tie-007", "attempt": 2,
-                                     "dispatch": {"answers": [{"question_id": qid,
-                                                               "text": text}]},
+                                     "dispatch": {"answers": packet.answers},
                                      "outcome": outcome}]})
         findings.append_row({"ts": now_iso(), "type": "tie_outcome", "proposal": "tie-007",
                              "attempt": "a2", "family": "SUMMARY internal consistency",
@@ -722,9 +795,8 @@ def answer_question(case_id: str, event: dict) -> str:
         if "plan-04b-summary" in plan_status:
             plan_status["plan-04b-summary"]["status"] = "tied"
         confirmed = confirmed + ["tie-007"]
-        reply = ("Answer applied to tie-007 (re-dispatched as a2): "
-                 "STRUCTURAL_MISPARSE_RESOLVED. SUMMARY!E22/E13 recorded as a structural "
-                 "issue per your answer, not a genuine variance.")
+        reply = (f"Answer applied to tie-007 (re-dispatched as a2): {outcome['verdict']}. "
+                f"{outcome.get('narrative', '')}")
     else:  # q-02 — the cross-family client follow-up
         for key in ("plan-04", "plan-05", "plan-06"):
             entry = plan_status.get(key)

@@ -21,6 +21,7 @@ appends inbox.jsonl.
 from __future__ import annotations
 
 import datetime as _dt
+import fcntl
 import json
 import sys
 import threading
@@ -43,9 +44,18 @@ def _now_iso() -> str:
     )
 
 
-# Serializes drains within this process: the frontend's 5s poll and a POST
-# can land together, and without this two threads could both see an event as
-# unhandled and reply to it twice (uvicorn runs sync endpoints in a threadpool).
+# Two layers, because two different kinds of concurrency threaten this:
+# (1) _DRAIN_LOCK — an in-process thread lock; uvicorn runs sync endpoints in
+#     a threadpool, so the frontend's 5s poll and a POST can land on two
+#     threads of the SAME process at once.
+# (2) the flock on .drain.lock — a cross-process file lock. The threading
+#     lock does nothing to stop a SEPARATE process (a standalone script, a
+#     second server instance) from draining the same session concurrently.
+#     This was invisible while the battery was heuristic and finished in
+#     under a second — the race window was too narrow to hit. Once dispatch
+#     started making real, multi-second LLM calls, a live server's 5s poll
+#     reliably landed mid-battery and re-drained the same unhandled event,
+#     running the whole thing twice and corrupting confirmed/pending_questions.
 _DRAIN_LOCK = threading.Lock()
 
 
@@ -53,7 +63,14 @@ def drain_session(case_id: str) -> list[dict]:
     """Processes every inbox event with no turns.jsonl row yet, in order.
     Returns the list of newly-appended turn rows (empty if nothing pending)."""
     with _DRAIN_LOCK:
-        return _drain_locked(case_id)
+        session_dir = _session_dir(case_id)
+        session_dir.mkdir(parents=True, exist_ok=True)
+        with (session_dir / ".drain.lock").open("w") as lock_file:
+            fcntl.flock(lock_file, fcntl.LOCK_EX)
+            try:
+                return _drain_locked(case_id)
+            finally:
+                fcntl.flock(lock_file, fcntl.LOCK_UN)
 
 
 def _drain_locked(case_id: str) -> list[dict]:
@@ -88,6 +105,6 @@ def _drain_locked(case_id: str) -> list[dict]:
     if new_turns:
         with (session_dir / "turns.jsonl").open("a") as f:
             for turn in new_turns:
-                f.write(json.dumps(turn) + "\n")
+                f.write(json.dumps(turn, default=str) + "\n")
 
     return new_turns

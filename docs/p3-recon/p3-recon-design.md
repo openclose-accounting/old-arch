@@ -559,11 +559,37 @@ row-per-transaction record model is a phase-level change ([general-ard.md](../ge
 The orchestrator loop above now has a first live implementation:
 `backend/agents/session_loop.py` (drain + route + commit, synchronous per
 POST instead of the 2s tick) and `backend/agents/recon_runtime.py` (the
-event-driven successor to the legacy one-shot `orchestrator.py` — same
-heuristic battery and golden numbers, v2 split layout, real open questions
-instead of simulated answers). `agent_intent` (3-way: chat/recon/answer)
-and `agent_chat` (digest-grounded LLM reply) exist per the sections above;
-see p3-recon-spec.md "Runtime status" for the precise deltas. Unbuilt and
-still ahead: LLM-backed workers (the battery is heuristic), drill-down read
-tools for agent_chat, hint capture/V3 ceremony, plan edits via chat,
-detached loop + worker slots/timeouts, `timeline.md` for v2 sessions.
+event-driven successor to the legacy one-shot `orchestrator.py` — event-driven,
+v2 split layout, real open questions instead of simulated answers).
+`agent_intent` (3-way: chat/recon/answer) and `agent_chat` (digest-grounded
+LLM reply) exist per the sections above; see p3-recon-spec.md "Runtime
+status" for the precise deltas.
+
+## Implementation note (2026-07-21) — the workers are LLM-backed now
+
+The previous note's "unbuilt: LLM-backed workers, the battery is heuristic"
+is out of date. `backend/agents/suba_tie_ai.py` is the real `ai` backend
+this doc's §7.4 always specified: a model runs the actual multi-turn
+tool-calling loop (`resolve_side`/`verify_tie`/`reverse_lookup`/`read_cell`/
+`resolve_formula` → `submit_outcome` or `ask_recon_agent`) for
+`verify_and_diagnose` + `internal_consistency` dispatches, using
+`harness.run_subA`'s existing worker contract unmodified. `agent_recon.wake()`
+is a real LLM call too — the per-cycle guidance-authoring step this doc's
+"agent_recon — the event-driven decider" section describes, not the
+deterministic stand-in it was. `evaluate_wake_trigger` and
+`draft_coverage_plan` stay deterministic on purpose (post-checks, not
+judgment calls), as does the cross-family correlation-mining
+(`suba_crosstie.py`), the SS↔SPA rollup, and the lag-hypothesis stats
+(`tie-002`/`tie-006`) — pattern-mining across the whole pool, not a single
+dispatch's verdict; a real tool surface for those is follow-up work.
+
+Consequence worth flagging against this doc's own invariants: outcomes are
+no longer perfectly reproducible run to run (real model judgment varies),
+so anyone re-reading the "Worked example" section above should
+treat its exact numbers as illustrative of the *shape* of a run, not a
+guaranteed reproduction.
+
+Still unbuilt and ahead: drill-down read tools for agent_chat, hint
+capture/V3 ceremony, plan edits via chat, a detached loop with worker slots
++ wall-clock timeouts, `timeline.md` for v2 sessions, and a real tool
+surface for the still-heuristic pattern-mining paths.

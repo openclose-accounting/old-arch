@@ -41,12 +41,15 @@ def assemble_tie_packet(*, tie_id: str, attempt: int, tie: Tie, sheets: list[str
 
 
 def assemble_internal_consistency_packet(*, tie_id: str, attempt: int, sheets: list[str],
-                                          targets: list[TargetSpec], guidance: str,
-                                          case_map: dict, budgets: Optional[Budgets] = None) -> DispatchPacket:
+                                          targets: list[TargetSpec], guidance: str, case_map: dict,
+                                          answers: Optional[list] = None,
+                                          budgets: Optional[Budgets] = None) -> DispatchPacket:
     """The sim finding-4 packet shape: a single-file consistency check has
-    no lhs/rhs, so `targets` substitutes for `tie`."""
+    no lhs/rhs, so `targets` substitutes for `tie`. `answers` mirrors
+    `assemble_tie_packet`'s param — a re-dispatch after a PARK carries the
+    human's answer inside the packet, same as a two-sided tie would."""
     return DispatchPacket(
         tie_id=tie_id, attempt=attempt, objective="internal_consistency",
-        sheets=sheets, guidance=guidance, targets=targets,
+        sheets=sheets, guidance=guidance, targets=targets, answers=answers or [],
         context={"case_map": case_map}, budgets=budgets or Budgets(),
     )
