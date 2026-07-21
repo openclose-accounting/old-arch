@@ -1,0 +1,8 @@
+{
+  "proposal_id": "tie-007",
+  "attempt": 1,
+  "verdict": "STRUCTURAL_MISPARSE_RESOLVED",
+  "produced_by": "suba_tie_ai",
+  "match": "2/2",
+  "narrative": "Both hardcoded in-transit cells (E13 and E22) have formulas exactly matching their expected sources. E22 is calculated as =D5-D21 and E13 as =D5-D12; this follows the documented structure. Formula traces confirm both use correct referenced ranges for their purposes. There are no mismatches to explain or taxonomical doubts to raise\u2014targets are internally consistent by structure."
+}

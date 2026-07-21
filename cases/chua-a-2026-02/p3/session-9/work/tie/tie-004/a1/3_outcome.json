@@ -1,0 +1,269 @@
+{
+  "proposal_id": "tie-004",
+  "attempt": 1,
+  "verdict": "MATCHED_WITH_EXPLANATIONS",
+  "produced_by": "suba_tie_ai",
+  "match": "22/28",
+  "lhs_sum": 27993.8,
+  "rhs_sum": 29678.2,
+  "narrative": "Three of the discrepancies (2026-02-06, 2026-02-07, 2026-02-16) are fully accounted for by the hyp-card-swap-netting hypothesis, meaning equal-and-opposite divergences appear in the card-debit tie. Two days (2026-02-05 and 2026-02-11) remain genuine unexplained variances after reverse lookup resources are exhausted.",
+  "residuals": [
+    {
+      "day": "2026-02-05",
+      "diff": -521
+    },
+    {
+      "day": "2026-02-11",
+      "diff": -947
+    }
+  ],
+  "explained": [
+    {
+      "day": "2026-02-06",
+      "diff": 118.8,
+      "explained_by": "Covered by hyp-card-swap-netting: equal-and-opposite explained by card-debit sibling"
+    },
+    {
+      "day": "2026-02-07",
+      "diff": 72.59999999999997,
+      "explained_by": "Covered by hyp-card-swap-netting: equal-and-opposite explained by card-debit sibling"
+    },
+    {
+      "day": "2026-02-16",
+      "diff": 24.0,
+      "explained_by": "Covered by hyp-card-swap-netting: equal-and-opposite explained by card-debit sibling"
+    }
+  ],
+  "cell_refs": {
+    "lhs": [
+      "AL9",
+      "Z9",
+      "AL10",
+      "Z10",
+      "AL11",
+      "Z11",
+      "AL12",
+      "Z12",
+      "AL13",
+      "Z13",
+      "AL14",
+      "Z14",
+      "AL15",
+      "Z15",
+      "AL16",
+      "Z16",
+      "AL17",
+      "Z17",
+      "AL18",
+      "Z18",
+      "AL19",
+      "Z19",
+      "AL20",
+      "Z20",
+      "AL21",
+      "Z21",
+      "AL22",
+      "Z22",
+      "AL23",
+      "Z23",
+      "AL24",
+      "Z24",
+      "AL25",
+      "Z25",
+      "AL26",
+      "Z26",
+      "AL27",
+      "Z27",
+      "AL28",
+      "Z28",
+      "AL29",
+      "Z29",
+      "AL30",
+      "Z30",
+      "AL31",
+      "Z31",
+      "AL32",
+      "Z32",
+      "AL33",
+      "Z33",
+      "AL34",
+      "Z34",
+      "AL35",
+      "Z35",
+      "AL36",
+      "Z36"
+    ],
+    "rhs": [
+      "L675",
+      "L676",
+      "L677",
+      "L678",
+      "L679",
+      "L680",
+      "L681",
+      "L682",
+      "L683",
+      "L684",
+      "L685",
+      "L686",
+      "L687",
+      "L688",
+      "L689",
+      "L690",
+      "L691",
+      "L692",
+      "L693",
+      "L694",
+      "L695",
+      "L696",
+      "L697",
+      "L698",
+      "L699",
+      "L700",
+      "L701",
+      "L702"
+    ]
+  },
+  "day_grid": [
+    {
+      "day": "2026-02-01",
+      "lhs": 1505.9,
+      "rhs": 1505.9
+    },
+    {
+      "day": "2026-02-02",
+      "lhs": 566.4000000000001,
+      "rhs": 566.4
+    },
+    {
+      "day": "2026-02-03",
+      "lhs": 817.15,
+      "rhs": 817.15
+    },
+    {
+      "day": "2026-02-04",
+      "lhs": 613.2,
+      "rhs": 613.2
+    },
+    {
+      "day": "2026-02-05",
+      "lhs": 1838.45,
+      "rhs": 2359.45
+    },
+    {
+      "day": "2026-02-06",
+      "lhs": 1217.9,
+      "rhs": 1336.7
+    },
+    {
+      "day": "2026-02-07",
+      "lhs": 715.7,
+      "rhs": 788.3
+    },
+    {
+      "day": "2026-02-08",
+      "lhs": 1281.6,
+      "rhs": 1281.6
+    },
+    {
+      "day": "2026-02-09",
+      "lhs": 2124.5,
+      "rhs": 2124.5
+    },
+    {
+      "day": "2026-02-10",
+      "lhs": 1158.5,
+      "rhs": 1158.5
+    },
+    {
+      "day": "2026-02-11",
+      "lhs": 901.7,
+      "rhs": 1848.7
+    },
+    {
+      "day": "2026-02-12",
+      "lhs": 1145.6,
+      "rhs": 1145.6
+    },
+    {
+      "day": "2026-02-13",
+      "lhs": 1558.6,
+      "rhs": 1558.6
+    },
+    {
+      "day": "2026-02-14",
+      "lhs": 1171.1,
+      "rhs": 1171.1
+    },
+    {
+      "day": "2026-02-15",
+      "lhs": 1048.1,
+      "rhs": 1048.1
+    },
+    {
+      "day": "2026-02-16",
+      "lhs": 710.2,
+      "rhs": 734.2
+    },
+    {
+      "day": "2026-02-17",
+      "lhs": 805.4,
+      "rhs": 805.4
+    },
+    {
+      "day": "2026-02-18",
+      "lhs": 1613.5,
+      "rhs": 1614.5
+    },
+    {
+      "day": "2026-02-19",
+      "lhs": 738.6,
+      "rhs": 738.6
+    },
+    {
+      "day": "2026-02-20",
+      "lhs": 1047.2,
+      "rhs": 1047.2
+    },
+    {
+      "day": "2026-02-21",
+      "lhs": 727.0,
+      "rhs": 727.0
+    },
+    {
+      "day": "2026-02-22",
+      "lhs": 1314.6000000000001,
+      "rhs": 1314.6
+    },
+    {
+      "day": "2026-02-23",
+      "lhs": 401.7,
+      "rhs": 401.7
+    },
+    {
+      "day": "2026-02-24",
+      "lhs": 456.7,
+      "rhs": 456.7
+    },
+    {
+      "day": "2026-02-25",
+      "lhs": 508.7,
+      "rhs": 508.7
+    },
+    {
+      "day": "2026-02-26",
+      "lhs": 906.4,
+      "rhs": 906.4
+    },
+    {
+      "day": "2026-02-27",
+      "lhs": 448.20000000000005,
+      "rhs": 448.2
+    },
+    {
+      "day": "2026-02-28",
+      "lhs": 651.2,
+      "rhs": 651.2
+    }
+  ]
+}
