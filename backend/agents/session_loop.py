@@ -68,10 +68,10 @@ def _drain_locked(case_id: str) -> list[dict]:
             continue
 
         digest = recon_runtime.session_digest(case_id)
-        route = agent_intent.classify_intent(event=event, session_digest=digest)
+        route = agent_intent.classify_intent(event=event, case_id=case_id, session_digest=digest)
         if route == "chat":
             reply = {"text": agent_chat.reply(event=event, history=turns + new_turns,
-                                              session_digest=digest),
+                                              case_id=case_id, session_digest=digest),
                      "speaker": "agent"}
         else:
             reply = recon_runtime.handle(case_id, event, route)

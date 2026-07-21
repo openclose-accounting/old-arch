@@ -693,6 +693,12 @@ this spec, all narrowings rather than redesigns:
 4. **LLM client is OpenAI-backed** (`llm_client.py`, env:
    `OPENAI_API_KEY`/`OPENAI_BASE_URL`/`OPENAI_MODEL`) — the workers stay
    heuristic; only intent stage-2 and chat replies call the model.
+5. **Every LLM call logs to its session**: `llm_client.complete()` requires
+   `case_id` + `actor` and appends `{ts, actor, request, response|error}` to
+   that session's own `sessions/session-<n>/llm_calls.jsonl` — one file per
+   session, shared by every agent that ever calls through it (today
+   `agent_intent`/`agent_chat`; suba_tie/agent_recon's wake/a future p4 agent
+   land in the same file under their own actor name once they go LLM-backed).
 
 ### Frontend contract (verified against components/p3recon/*)
 

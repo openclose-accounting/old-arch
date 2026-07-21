@@ -40,7 +40,7 @@ _ANSWER_HINT_WORDS = {"accept", "approve", "approved", "yes", "ok", "okay", "lgt
                       "decline", "reject", "rejected", "no"}
 
 
-def classify_intent(*, event: dict, session_digest: dict | None = None) -> str:
+def classify_intent(*, event: dict, case_id: str, session_digest: dict | None = None) -> str:
     """Returns "recon", "answer", or "chat". Stage 1 (deterministic, no LLM)
     covers every case the fast-path can already tell apart — including the
     design's "question_id matching a pending question → immediate wake" rule,
@@ -64,7 +64,8 @@ def classify_intent(*, event: dict, session_digest: dict | None = None) -> str:
         return "answer"
 
     try:
-        verdict = llm_client.complete(_SYSTEM, raw_text, max_tokens=8)
+        verdict = llm_client.complete(_SYSTEM, raw_text, case_id=case_id,
+                                      actor="agent_intent", max_tokens=8)
     except RuntimeError:
         return "chat"
 

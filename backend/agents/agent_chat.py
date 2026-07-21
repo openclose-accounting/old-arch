@@ -40,7 +40,8 @@ def _format_history(history: list[dict]) -> str:
     return "\n".join(lines)
 
 
-def reply(*, event: dict, history: list[dict], session_digest: dict | None = None) -> str:
+def reply(*, event: dict, history: list[dict], case_id: str,
+          session_digest: dict | None = None) -> str:
     """One LLM call. Never raises — any LLM failure degrades to a plain
     error string, since a chat turn must always get some reply committed."""
     raw_text = event.get("raw_text") or ""
@@ -51,6 +52,7 @@ def reply(*, event: dict, history: list[dict], session_digest: dict | None = Non
         system += "\n\nSession state digest:\n" + _json.dumps(session_digest, indent=2)
     user_prompt = f"{context}\nUser: {raw_text}" if context else raw_text
     try:
-        return llm_client.complete(system, user_prompt, max_tokens=1024)
+        return llm_client.complete(system, user_prompt, case_id=case_id,
+                                   actor="agent_chat", max_tokens=1024)
     except RuntimeError as e:
         return f"(chat agent error: {e})"

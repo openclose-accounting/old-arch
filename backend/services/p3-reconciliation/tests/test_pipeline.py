@@ -267,7 +267,7 @@ def test_profiler_finds_all_four_documented_anomalies():
 
 def test_build_profiles_persists_real_case_artifacts():
     """Runs the actual profile build (build_profiles.py) and checks the
-    persisted JSON under cases/chua-a-2026-02/recon/case-memory/profiles/ —
+    persisted JSON under cases/chua-a-2026-02/p3/case-memory/profiles/ —
     the first real (non-simulated) artifacts of the new system."""
     import json
     from build_profiles import PROFILES_DIR, build_and_persist

@@ -3,7 +3,9 @@ of profiler_scan.py itself: which anomaly checks apply to which file/range
 is case knowledge (like p2a2's case.json manifest), not a generic algorithm.
 This is the real (non-simulated) profile build for the case, run once at
 session start (design.md §4 step 3) and persisted under
-`cases/<case_id>/recon/case-memory/profiles/`.
+`cases/<case_id>/p3/case-memory/profiles/` — case-level, not session-scoped
+(one profile build serves every session under p3/session-<n>/, which each
+copy these files rather than re-run the profiler).
 
     python3 build_profiles.py            # writes the four real profile JSONs
 """
@@ -25,7 +27,7 @@ from profiler_scan import (  # noqa: E402
 ROOT = Path(__file__).resolve().parents[3]
 INPUT = ROOT / "input"
 CASE_ID = "chua-a-2026-02"
-PROFILES_DIR = ROOT / "cases" / CASE_ID / "recon" / "case-memory" / "profiles"
+PROFILES_DIR = ROOT / "cases" / CASE_ID / "p3" / "case-memory" / "profiles"
 
 FILES = {
     "SS": INPUT / "chua-a-Sales-Summary-Feb'26.xlsx",

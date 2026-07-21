@@ -1,0 +1,9 @@
+{"event_id": "ev-ui-1784603959057", "ts": "2026-07-21T03:19:19.057Z", "raw_text": "hi", "source": "chat"}
+{"event_id": "ev-ui-1784603975532", "ts": "2026-07-21T03:19:35.532Z", "raw_text": "whats the weather in san fran today?", "source": "chat"}
+{"event_id": "ev-ui-1784604183880", "ts": "2026-07-21T03:23:03.880Z", "raw_text": "ok jeez dont need to sass me", "source": "chat"}
+{"event_id": "ev-ui-1784604194039", "ts": "2026-07-21T03:23:14.039Z", "raw_text": "whats the date today", "source": "chat"}
+{"event_id": "ev-ui-1784604210487", "ts": "2026-07-21T03:23:30.487Z", "raw_text": "fine. can u reconcile all of the chua files", "source": "chat"}
+{"event_id": "ev-ui-1784604417756", "ts": "2026-07-21T03:26:57.756Z", "question_id": "q-plan-1", "raw_text": "Accept", "source": "chat"}
+{"event_id": "ev-ui-1784604506210", "ts": "2026-07-21T03:28:26.210Z", "question_id": "q-01", "raw_text": "explain?", "source": "chat"}
+{"event_id": "ev-ui-1784604616942", "ts": "2026-07-21T03:30:16.942Z", "question_id": "q-02", "raw_text": "explain", "source": "chat"}
+{"event_id": "ev-llmlog-1", "ts": "T1", "raw_text": "what's the capital of France?", "source": "chat"}
