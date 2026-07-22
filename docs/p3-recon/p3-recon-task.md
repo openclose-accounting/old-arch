@@ -339,6 +339,156 @@ run — nothing here is narrated, everything is re-run and re-verified.
 
 ---
 
+## Phase 6 — agent_recon tool-calling redesign ✅ (2026-07-22)
+
+Not a hardening pass on Phase 3/4 — a real behavior change to agent_recon
+and `recon_runtime.handle()`'s routing. Full rationale in
+[design.md's "Design addendum (2026-07-22)"](./p3-recon-design.md#design-addendum-2026-07-22--agent_recon-decision-output-mode--tie_data-planned-not-yet-implemented)
+and the resulting contract deltas in
+[spec.md's "Planned redesign (2026-07-22)"](./p3-recon-spec.md#planned-redesign-2026-07-22--agent_recon-tool-calling-loop-phase-retired).
+Motivating bug this fixes: a chat reply meant as a follow-up question got
+swallowed whole as "the answer" to an already-open question and closed
+the session out from under the user — see design.md's motivating-gap
+paragraph for the transcript.
+
+- [x] `tie_data(tie_id?, family?, sheet?, status?, verdict?, query?, include_history=false)`
+      — read-only query tool over `work/tie/*.json` + `findings.jsonl` +
+      the coverage plan; never touches `CellStore`. One tool, not a
+      separate history call — `include_history` is a flag on the same
+      call. Built at `backend/agents/recon_runtime.py`'s `_ToolContext.tie_data`.
+- [x] `get_plan_status(family?)`, `get_findings_digest(types?, since_seq?)`,
+      `get_open_questions()` — the remaining read tools agent_recon needs
+      to pull its own context on demand, replacing what `wake()` used to
+      get pre-packaged as call arguments (`batch`, `findings_tail`,
+      `active_hypotheses`). `wake()` itself is kept and still called —
+      now from inside `subA_tie`'s dispatch, per-tie, instead of once per
+      battery wave.
+- [x] `amend_plan(entries)` — replaces the `propose_plan`/`draft` split.
+      One `CoveragePlan` per case, mutated in place for the case's whole
+      lifetime; adds/edits/removes entries only while `status: "proposed"`.
+      **One op beyond spec, needed for real:** `resolve_exception` closes a
+      `tied_with_open_exception` entry once the human's answer has settled
+      a cross-family question — applying an answer, not re-verifying, so
+      it doesn't re-dispatch (mirrors the old `q-02` behavior, which never
+      re-ran a worker either).
+- [x] `plan.json` shape migration: `{input, drafts[], approved, edits[]}`
+      → `{entries: [...]}`. `PLAN_STATUSES` (`contracts/plan.py`) gains
+      `"confirmed"`, inserted between `"proposed"` and the existing
+      terminal set. `clientapi/recon_session.py`'s `/recon/plan` route and
+      `get_followups`'s `open_exceptions` (now read from `PlanEntry.exception`
+      directly, not a separate `session.plan_status` dict — that whole
+      dict is retired) updated to match; `test_recon_session.py` fixtures
+      + assertions updated.
+- [x] `subA_tie` generalized + preconditioned: one dispatch tool covering
+      both a brand-new tie and re-verifying an existing one
+      (`attempt = last + 1`, computed for real from `work/tie/<id>.json`'s
+      round count — no more hardcoded `attempt=1`/`attempt=2` literals).
+      **Precondition enforced in code:** a new tie's dispatch is refused
+      unless its linked `PlanEntry.status == "confirmed"`. Re-dispatching
+      an existing tie carries no such precondition (already approved
+      once). **The one piece the design docs didn't specify, built here:**
+      a `TIE_CATALOG` (`recon_runtime.py`) mapping each tie_id to its real
+      `Tie`/`TargetSpec` (cell/sheet/column coordinates) — extracted
+      verbatim from the old `_Battery` script, since nothing else recorded
+      how a plan entry resolves to real cells. This is what makes a
+      *generic* dispatch tool possible instead of a bespoke per-tie script.
+- [x] `ask_user(text, options?)` — merges and retires `ask_user_choice`
+      (which, per a full-repo grep, had no implementation or call site
+      anywhere to migrate — this is a fresh build, not a migration).
+      `options`, when given, render as canned buttons, but the free-text
+      box is **always** present regardless — no pure closed-choice
+      question anywhere. Exclusive to agent_recon; not given to
+      `agent_chat` or `agent_intent`. Mints a real dynamic `question_id`
+      (`q-1`, `q-2`, …) per case session — no more hardcoded `q-plan-1`/
+      `q-01`/`q-02`.
+- [x] `reply(text)` — read-only (mutates nothing): answers a genuinely
+      explanatory question straight from whatever the read tools turned
+      up that turn. Formalizes the "other user query" case from the
+      original four-output list.
+- [x] Subtext vs. core text, implemented as a real distinction, not just
+      a doc note: ordinary model text streamed throughout the loop
+      (interleaved with any tool call) is captured and shown as-is
+      (subtext) — no gating behind a tool. `reply`/`ask_user` calls are
+      **core text**, the turn's official statement, the string that
+      lands in `turns.jsonl`'s `reply.text`. `amend_plan`/`subA_tie` are
+      mid-loop actions, not terminal tools, callable any number of times.
+- [x] agent_recon becomes a real multi-turn tool-calling loop (same shape
+      as `suba_tie_ai.diagnose_tie_llm`) — its tool calls *are* the
+      output; no more `{targets, action, note}` decision-object
+      intermediate. Loop closes with **at least one** `reply`/`ask_user`
+      call — not "exactly one of four equal exits", and never zero; a
+      turn that only calls `amend_plan`/`subA_tie` and stops is invalid,
+      enforced by the loop itself (it keeps prompting the model until a
+      core-text call lands). More than one `ask_user` in a turn is legal.
+      No state persists between turns beyond what's on disk; each inbound
+      event gets a fresh `_ToolContext` instance, not a continued one.
+      Built at `backend/agents/agent_recon.py`'s `run_loop()`.
+- [x] Turn/tool-call budget for agent_recon's loop (`_MAX_TURNS=14`,
+      `_MAX_TOOL_CALLS=48` — generous vs. `suba_tie_ai`'s, since one
+      "accept the plan" event fans out into many `subA_tie` dispatches
+      plus read-tool calls in a single turn).
+- [x] `recon_runtime.handle()`'s condition ladder collapses:
+      `start_recon`/`accept_plan`/`decline_plan`/`answer_question` are
+      replaced by a deterministic bootstrap (profiling + plan draft, first
+      touch only) then one call into the agent_recon loop for everything
+      after. `agent_intent` unchanged beneath this.
+- [x] Retire `phase`: dropped `contracts/session.py`'s `SessionSnapshot.phase`
+      field entirely. `contracts/session.py:aggregate_status()` computes
+      the read-time open/caught-up badge from plan-entry statuses +
+      pending questions instead — never persisted, never routed on.
+- [x] Keep the two existing deterministic bootstraps exactly as
+      deterministic as they are today, explicitly *not* folded into
+      agent_recon's tool loop: profiling (`build_profiles.build_and_persist()`)
+      and the initial coverage-plan tender-claiming post-check.
+      `recon_runtime._bootstrap()` runs both before agent_recon's first
+      real turn for a case that hasn't seen either yet — including one
+      addition, appending a `plan-10` "SUMMARY internal consistency" entry
+      directly (tender-claiming's post-check doesn't cover it, since it
+      isn't a tender column).
+- [x] Frontend: confirmed no changes needed — `question-card.tsx`/
+      `chat-panel.tsx`'s `[q-...]`-marker regex was already fully generic;
+      only `lib/p3recon-types.ts`'s now-stale `phase` field removed.
+
+**Acceptance — verified for real, not narrated:** ran the live v2 runtime
+end-to-end against the real chua workbooks (fresh session, real OpenAI
+calls, no fixtures): `recon this case` → plan drafted with all 10 entries
+including the new `plan-10` → `[q-1]` card → `accept` → agent_recon
+confirmed all entries via `amend_plan` then dispatched tie-001 through
+tie-007 one after another via `subA_tie` in the **same turn** (real golden
+numbers reproduced: 28/28 cash, 224/224 SS↔SPA, 28/28 AMEX,
+hyp-card-swap-netting discovered once and reused across both card ties,
+26/28 TNG) → tie-004 PARKed → `[q-2]` opened with the correct origin
+tracking (fixed a real bug here: origin must accumulate across every
+`subA_tie` call in a turn, not get clobbered by whichever tie dispatches
+last) → human answer applied → `subA_tie` re-dispatched tie-004 at
+`attempt=2` (computed from `work/tie/tie-004.json`'s round count, not a
+hardcoded literal) → swap-netting explained 3 more days, 2 genuine
+residuals left on Feb 5/11 (same dates as the original hardcoded run's
+escalation) → cross-family check correctly did *not* escalate this run,
+because card-debit had no residual left on those two days once explained
+differently than the original heuristic run — a real, expected instance
+of "verdicts vary run to run" (per Phase 4's acceptance note), not a bug:
+`escalation_candidates(min_families=3)` only fires on a genuine ≥3-family
+correlation. `get_followups`/`session_digest`/`/recon/plan` all read the
+new shapes correctly against this live data. One prompt fix landed during
+this pass: the model initially confirmed the plan via `amend_plan` and
+then stopped, narrating "proceeding to the next step" without actually
+dispatching anything — the system prompt now explicitly forbids ending a
+turn on "confirmed" without going on to dispatch. Covered by updated
+`backend/client-api/tests/test_recon_session.py` (all passing except one
+pre-existing, unrelated flake in `test_get_recon_chat_projects_turns_and_pending_inbox`
+that fails identically on the pre-Phase-6 code).
+
+**Explicitly out of scope for this phase, flagged so it isn't assumed
+solved:** the compute-and-answer worker objective (no worker today can
+answer an open-ended derived-number question, e.g. "how much was
+collected excluding the excess amounts" — only decide/dispatch got
+better, not answer); and the async/in-flight execution model for
+`subA_tie` now that dispatch can happen at any arbitrary point rather
+than once inside one big battery run. Both need their own design pass.
+
+---
+
 ## Sim-surfaced work items (fold into the phases above)
 
 Each is a concrete schema/behavior task the simulation proved necessary. Tracked
@@ -381,6 +531,10 @@ golden numbers. Heuristic backend everywhere — no network in the suite.
 3. [ ] Phase 3 — the runtime; heuristic acceptance replay is the milestone.
 4. [ ] Phase 4 — API + intent/chat + UI; the human loop.
 5. [ ] Phase 5 — cross-tie + hardening + timeline + memory scaffold.
+6. [x] Phase 6 — agent_recon tool-calling redesign; retires `phase`,
+   collapses `recon_runtime.handle()`'s ladder. Depends on Phase 3/4/5
+   already being in place (it's a routing/decision-layer rewrite on top
+   of them, not a from-scratch build).
 
 ## Scope fence (do NOT build here)
 

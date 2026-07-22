@@ -792,3 +792,93 @@ this spec, all narrowings rather than redesigns:
 - Workspace reads `GET /recon/session` (phase, plan_status, confirmed,
   pending_questions, findings_summary), `GET /recon/ties/{id}` (ties.jsonl
   wave attempts), `GET /recon/followups`.
+
+---
+
+## Planned redesign (2026-07-22) — agent_recon tool-calling loop; `phase` retired
+
+**Not implemented yet** — full rationale, tool schemas, and the discussion
+that led here live in
+[design.md's "Design addendum (2026-07-22)"](./p3-recon-design.md#design-addendum-2026-07-22--agent_recon-decision-output-mode--tie_data-planned-not-yet-implemented).
+This section only records the resulting deltas to this spec's own
+contracts, so §4/§5/§6 above aren't silently stale once the "Runtime
+status" section above them is updated to match a future implementation.
+
+- **§4.4 (Session shape) — `phase` is dropped.** `session.jsonl` no longer
+  carries a `phase` field; `contracts/session.py`'s `SessionSnapshot.phase`
+  goes away rather than being demoted to a computed property. What replaces
+  it is a read-time aggregate (not persisted, not in any row): **open** if
+  any `plan_status[id]` is `proposed`/`confirmed`/`tied_with_open_exception`/
+  `open_exception`, or any `pending_questions[]` entry is `status: open`;
+  **caught up** otherwise. Nothing routes on it — it exists for the UI
+  badge only.
+- **§4.5 (Coverage-plan entries) — `plan.json` loses the document-level
+  approval split.** The old `{input, drafts[], approved, edits[]}` shape
+  (one whole-document `approved` object, written once) becomes just
+  `{entries: [...]}` — one `CoveragePlan` per case, mutated in place for
+  its whole lifetime, never re-drafted or forked. `PLAN_STATUSES` gains one
+  new value, inserted between `proposed` and the existing terminal set:
+  **`proposed → confirmed → {tied | tied_with_open_exception | waived |
+  missing_document | open_exception}`.** `confirmed` is what a dispatch
+  precondition (below) actually checks.
+- **§1 (Component inventory) — agent_recon's tool list finalizes to:**
+  `tie_data`, `get_plan_status`, `get_findings_digest`, `get_open_questions`,
+  `amend_plan`, `subA_tie`, `ask_user`, `reply` — exclusive to agent_recon,
+  none given to `agent_intent` or `agent_chat`. `ask_user_choice` is
+  retired; `ask_user(text, options?)` covers both, and — new contract
+  detail — the free-text box is **always** rendered regardless of whether
+  `options` is given, never a pure closed-choice card. `reply(text)`
+  answers a genuinely explanatory question, mutating nothing.
+
+  **Two communication channels, not one.** Ordinary model text streamed
+  throughout the loop (interleaved with any tool call, Claude-Code-style)
+  is **subtext** — always visible, never gated behind a tool. `reply` and
+  `ask_user` are **core text** — the turn's official statement of record,
+  the string that actually lands in `turns.jsonl`'s `reply.text`; `ask_user`
+  additionally registers a real `question_id` a later reply can fast-path
+  against, which subtext structurally cannot do. `amend_plan`/`subA_tie`
+  are mid-loop **actions**, callable any number of times, not terminal
+  tools. The loop's real exit condition: it must close with **at least
+  one** `reply`/`ask_user` call (more than one is legal — e.g. two
+  unrelated new asks opening two separate cards) — not "exactly one of
+  four equal exits," and never zero; a turn that only calls
+  `amend_plan`/`subA_tie` and stops is invalid. This is the general fix
+  for "does `amend_plan` tell the user" — it isn't `amend_plan`'s job to
+  notify, no turn is allowed to end without a core-text call. Same budget
+  discipline as `suba_tie_ai` (`_MAX_TURNS`/`_MAX_TOOL_CALLS`) needs to
+  apply here too, now that the loop isn't bounded by exiting on its first
+  terminal call. On the seven-LLM-call-sites list:
+  count is unchanged. The deterministic tender-claiming post-check inside
+  initial coverage-plan drafting stays exactly as deterministic as it is
+  today (unaffected — it's a completeness guarantee, not a judgment call);
+  what were separately "coverage planning" and "agent_recon cycles" calls
+  now both live inside one continuous agent_recon tool-calling loop, same
+  as `suba_tie_ai`'s.
+- **§5 (End-to-end flow), step 4 — "the only blocking gate in the
+  session" is retired.** There is no single whole-plan accept/decline
+  gate anymore. `subA_tie` refuses to dispatch a *new* tie unless its
+  `PlanEntry.status == "confirmed"` — enforced per entry, at any point in
+  the session, as many times as new asks arrive — not once, up front, for
+  the whole plan. Re-dispatching an already-approved (existing) tie has no
+  such precondition. Step 7's "done = every plan entry terminal" stays
+  true as a snapshot, but stops being a session terminus: it's now the
+  **caught-up** read above, always re-evaluated, never a dead end a new
+  ask can't get past.
+- **§6 (platform-api & UI) / Frontend contract — the three fixed question
+  ids retire.** `q-plan-1`/`q-01`/`q-02` were hardcoded special cases of
+  the old one-shot design; under the new model `ask_user` opens however
+  many question cards are actually needed — one per plan entry awaiting
+  confirmation, or per agent-initiated dispute — each with its own
+  generated `question_id`. The QuestionCard mechanism itself
+  (`question-card.tsx`'s Accept/Decline-plus-always-present-textbox) is
+  unchanged and is exactly what made this generalization free — it already
+  matches the `ask_user` contract above verbatim.
+
+**Deliberately still open, not resolved by this pass** (see design.md's
+own closing notes): the execution model for `subA_tie` being
+"fire-and-forget" — is dispatch still synchronous-inside-one-request, or
+does it need real async/in-flight tracking now that a plan entry can be
+confirmed and dispatched at any arbitrary point rather than once, in a
+single big battery run? And the compute-and-answer worker gap — no
+worker objective today can answer an open-ended derived-number question,
+regardless of how well routing/planning improves.

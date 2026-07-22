@@ -50,9 +50,13 @@ class PlanStatus:
 
 @dataclass
 class SessionSnapshot:
+    """`phase` is retired (planned redesign, 2026-07-22) — there is no
+    remaining whole-session state to name once the plan is one persistent
+    object whose entries move independently through `PLAN_STATUSES`. Use
+    `aggregate_status()` below for the read-time open/caught-up badge;
+    nothing routes on it."""
     case_id: str
     revision: int
-    phase: str  # "profiling" | "planning" | "running" | "closed"
     started_at: str
     closed_at: Optional[str] = None
     applied_event_ids: list[str] = field(default_factory=list)
@@ -69,7 +73,7 @@ class SessionSnapshot:
         state on this object — it must be recomputed from log/+work/ every
         write, per finding 11."""
         d = {
-            "case_id": self.case_id, "revision": self.revision, "phase": self.phase,
+            "case_id": self.case_id, "revision": self.revision,
             "started_at": self.started_at, "closed_at": self.closed_at,
             "applied_event_ids": self.applied_event_ids,
             "plan_status": {k: v.as_dict() for k, v in self.plan_status.items()},
@@ -80,3 +84,23 @@ class SessionSnapshot:
         if derived:
             d.update(derived)
         return d
+
+
+_OPEN_PLAN_STATUSES = ("proposed", "confirmed", "tied_with_open_exception", "open_exception")
+
+
+def aggregate_status(*, plan_status: dict, pending_questions: list[dict]) -> str:
+    """Read-time aggregate (planned redesign, 2026-07-22) replacing `phase`.
+    Never persisted, never routed on — UI badge / narration only. `open` if
+    any plan entry is still in flight or any question is open; `caught_up`
+    otherwise (this is a snapshot, always re-evaluated — not a session
+    terminus a new ask can't get past)."""
+    for entry in plan_status.values():
+        status = entry.get("status") if isinstance(entry, dict) else getattr(entry, "status", None)
+        if status in _OPEN_PLAN_STATUSES:
+            return "open"
+    for q in pending_questions:
+        status = q.get("status") if isinstance(q, dict) else getattr(q, "status", None)
+        if status == "open":
+            return "open"
+    return "caught_up"

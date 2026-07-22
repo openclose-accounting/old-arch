@@ -60,11 +60,12 @@ def _build_v2_case(root, *, with_p3=True):
     p3 = case / "p3" / "session-0"
     p3.mkdir(parents=True)
     (p3 / "plan.json").write_text(json.dumps({
-        "input": {}, "drafts": [{"llm_in": {}, "llm_out": {}}],
-        "approved": {"revision": 1, "approved_at": "T2", "approved_by": "shannon",
-                     "entries": [{"id": "plan-01", "family": "cash <-> cash book", "status": "tied"},
-                                 {"id": "plan-02", "family": "card", "status": "missing_document"}]},
-        "edits": [],
+        "entries": [
+            {"id": "plan-01", "family": "cash <-> cash book", "status": "tied", "tie_id": "tie-001"},
+            {"id": "plan-02", "family": "card", "status": "missing_document"},
+            {"id": "plan-04", "family": "card-credit <-> acquirer",
+             "status": "tied_with_open_exception", "tie_id": "tie-004"},
+        ],
     }))
     _jsonl(p3 / "ties.jsonl", [
         {"wave": 1, "cycle": 1, "ts": "T2", "attempts": [
@@ -109,19 +110,19 @@ def test_get_recon_session_404_for_unknown_case(v2_root):
     assert client.get("/cases/nonexistent-case-xyz/recon/session").status_code == 404
 
 
-def test_get_recon_plan_returns_approved(v2_root):
+def test_get_recon_plan_returns_entries(v2_root):
+    """planned redesign (2026-07-22): plan.json is just {entries: [...]} —
+    one CoveragePlan per case, confirmation lives per entry, not on a
+    document-level drafts/approved split."""
     resp = client.get(f"/cases/{CASE}/recon/plan")
     assert resp.status_code == 200
     data = resp.json()
-    assert data["approved_by"] == "shannon"
     assert data["entries"][0]["family"] == "cash <-> cash book"
 
 
-def test_get_recon_plan_404_when_only_drafts(v2_root):
+def test_get_recon_plan_404_when_no_plan_file(v2_root):
     plan_path = v2_root / "cases" / CASE / "p3" / "session-0" / "plan.json"
-    plan = json.loads(plan_path.read_text())
-    plan["approved"] = None
-    plan_path.write_text(json.dumps(plan))
+    plan_path.unlink()
     assert client.get(f"/cases/{CASE}/recon/plan").status_code == 404
 
 
@@ -206,7 +207,6 @@ def test_new_session_is_blank_slate_not_a_clone(v2_root):
     assert (new_dir / "inbox.jsonl").read_text() == ""
     state_rows = [json.loads(l) for l in (new_dir / "session.jsonl").read_text().splitlines()]
     assert len(state_rows) == 1
-    assert state_rows[0]["phase"] == "profiling"
     assert state_rows[0]["plan_status"] == {}
     assert not (v2_root / "cases" / CASE / "p3" / "session-1").exists()
 

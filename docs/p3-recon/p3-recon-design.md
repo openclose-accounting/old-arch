@@ -646,3 +646,298 @@ no v2 code path calls `build_audit_combined`/`build_timeline_md` yet, per
 "still unbuilt" above) now tries the new combined-file shape first and
 falls back to the old per-attempt-folder shape, so it keeps working against
 both `session-0` and the live v2 sessions.
+
+## Design addendum (2026-07-22) — agent_recon: decision-output mode + `tie_data` (planned, not yet implemented)
+
+Everything in this section is agreed design, not shipped code — nothing
+below exists in `backend/agents/agent_recon.py` yet. It's recorded here
+ahead of implementation because it changes agent_recon's tool surface and
+output contract, both of which this doc treats as load-bearing elsewhere.
+This note went through two shapes in one sitting: first a decision-object
+output (below, kept for the record), then a full tool-calling loop that
+supersedes it (the "Revision" subsection after it) — the revision is the
+one to implement; read the decision-object subsection only for the
+motivating gap and how `tie_data` resolves ids, both of which the revision
+reuses unchanged.
+
+**Motivating gap:** `answer_question()`'s `q-02` branch (and its sibling
+for any similarly-scoped question) treats whatever text arrives as *the*
+resolution, unconditionally — it can't recognize that a reply might
+instead (or also) be a dispute ("that tie isn't actually resolved"), a
+request touching a different tie than the one the open question concerns,
+or a question spanning more than one tie at once. Today agent_recon never
+sees these events at all to judge them; giving it a real decision output
+plus a way to look up tie state on demand is the fix.
+
+### New tool: `tie_data`
+
+Added to agent_recon's tool list (final list, superseding the original
+closed set, is in the "Revision" subsection below). Read-only; queries only already-computed artifacts
+(`work/tie/<id>.json`, `findings.jsonl`, `plan_status`) — **never raw
+`CellStore`**, preserving the section above's hard boundary verbatim
+("agent_recon has no raw-file or CellStore access, ever"). One tool, not
+two — a tie library is a superset of tie history, so history is a flag on
+the same call rather than a second tool the model has to choose between.
+
+```
+tie_data(tie_id?, family?, sheet?, status?, verdict?, query?, include_history=false)
+```
+
+- `tie_id` — exact single-tie lookup; omit to filter/search across ties.
+- `family` / `sheet` / `status` / `verdict` — structural filters (e.g.
+  `sheet="CCR"` answers "which ties does this file touch," the mechanism
+  behind resolving a message to more than one tie at once).
+- `query` — free-text fallback when nothing structural applies.
+- `include_history` — `false` (default) returns one current-state row per
+  matched tie (`tie_id, family, sheets, status, latest_verdict,
+  related_hypotheses, related_questions` — a last-row-wins projection,
+  same pattern `session.jsonl` already uses); `true` additionally returns
+  each matched tie's full round-by-round record (`work/tie/<id>.json`'s
+  existing `1_dispatch`/`2.5_gate`/`3_outcome` stages, one entry per
+  round) — no second call needed when the caller already knows it wants
+  the history.
+
+Explicitly **not** given `resolve_side` / `verify_tie` / `reverse_lookup` /
+`read_cell` / `resolve_formula` / `ask_recon_agent` / `submit_outcome` —
+those stay exclusive to the subA workers (`suba_tie_ai`, §7.4). agent_recon
+decides *what* needs (re-)checking and why, from evidence already on
+record; it never re-derives evidence itself. Preserving this split is the
+whole point of giving agent_recon a tool here rather than folding tie
+lookup into `agent_intent` or `agent_chat`.
+
+### New output mode: decision object
+
+`wake()`'s existing output (a guidance map, `{tie_id: guidance_str}`, fed
+to a ready-to-dispatch batch) is unchanged — it's still what runs inside
+the battery. This is an *additional* output shape for the case where
+agent_recon is handed a single ambiguous event to interpret, rather than a
+batch to guide:
+
+```
+{"targets": [tie_id, ...],
+ "action": "reopen" | "new_query" | "apply_answer" | "new_plan_entry",
+ "note": str}
+```
+
+- `targets` — one or more tie ids the event concerns, resolved via
+  `tie_data` (structural filters first — e.g. an open question's own
+  `plan_status[...].exception.question_id` linkage, §"agent_recon — the
+  event-driven decider" above already relies on this same linkage today
+  for `q-02` — falling back to `query`/free-text search only when nothing
+  structural applies). A single event may resolve to more than one target.
+- `action` — `reopen` (dispute an already-terminal tie — re-dispatch at
+  `attempt = last + 1`, same `run_subA` path as any other attempt);
+  `new_query` (targets exist and are relevant, but the ask needs a
+  capability no worker currently has — see "still unbuilt" below);
+  `apply_answer` (today's `q-01`/`q-02` behavior, generalized: resolve the
+  targeted question/exception directly, no re-dispatch); `new_plan_entry`
+  (the ask doesn't match any existing tie — propose a new one, mirroring
+  `draft_coverage_plan`'s post-check that every tender ends up claimed).
+- `note` — free text for the audit trail (`_audit(...)`) and for surfacing
+  back to the user as a question card before anything with real cost
+  (a re-dispatch, a new plan entry) actually fires — per this doc's own
+  "classification failure degrades toward answering, never acting"
+  invariant, an uncertain decision here should default to asking, not
+  acting.
+
+**Still unbuilt, called out explicitly so this addendum isn't mistaken for
+a complete fix:** no worker today has a compute-and-answer exit — every
+`suba_tie_ai` dispatch is forced through `submit_outcome`'s closed verdict
+enum (§ outcome contract). Naming a `new_query` case (above) doesn't close
+that gap by itself, and the revision below doesn't either — see its own
+closing note.
+
+### Revision (same sitting) — agent_recon becomes a full tool-calling loop
+
+Supersedes the decision-object shape above: instead of agent_recon
+returning one `{targets, action, note}` struct that `recon_runtime` then
+interprets, agent_recon runs the same kind of multi-turn tool-calling loop
+`suba_tie_ai.diagnose_tie_llm` already runs (§7.4) — its **tool calls are
+the output**, directly. This is also, not coincidentally, what this doc's
+original "agent_recon — the event-driven decider" section always
+specified (wake's stated output was *"actions (dispatch queue, hypothesis
+commits, answers to parked questions, `ask_user*` calls, plan edits, notes
+update)"*, with `ask_user`/`ask_user_choice`/`subA_tie` already named as
+its tools) — `recon_runtime.py` narrowed this into hardcoded
+`start_recon`/`accept_plan`/`decline_plan`/`answer_question` functions
+instead of building the generic decider. This revision un-narrows it.
+
+**Final tool list — agent_recon only, nobody else:**
+
+- `tie_data(...)` — as specified above, unchanged.
+- `get_plan_status(family?)` — the live plan, including entries with no
+  dispatched tie yet (`proposed`/`waived`/`missing_document`) that
+  `tie_data` can't surface since there's no tie to key off.
+- `get_findings_digest(types?, since_seq?)` — a broader blackboard read
+  than `tie_data`'s per-tie `related_hypotheses`/`related_questions`
+  summary, for "what's happened recently" with no specific tie in mind.
+- `get_open_questions()` — currently open `pending_questions`, so
+  agent_recon can check "is this already covered" before opening a
+  duplicate.
+- `amend_plan(entries)` — **one plan tool, not two; there is no separate
+  `propose_plan`.** There is exactly one `CoveragePlan` per case, mutated
+  in place for the case's whole lifetime — not spawned fresh per ask, not
+  forked into parallel revisions. `amend_plan` adds new entries
+  (`status: "proposed"`) or edits/removes existing ones, but **only while
+  they're still `status: "proposed"`** — once an entry has moved past that
+  (see the new `confirmed` status below, and anything past it), touching
+  it again isn't a plan edit anymore, it's a dispute on real work, which
+  goes through `subA_tie`'s `reopen` path instead (§ consent/blast-radius
+  below), not a rewrite of the plan's history. `plan.json`'s shape
+  simplifies accordingly: the old `{drafts: [...], approved: {...}}` split
+  (built for one whole-document approval) goes away — confirmation now
+  lives per entry, not on the document, so the file is just
+  `{entries: [...]}`.
+- `subA_tie(tie_id | tie_spec, sheets, guidance, answers?)` — fire-and-
+  forget dispatch, generalized to cover both a brand-new tie and
+  continuing/re-verifying an existing one (attempt = last + 1, identical
+  `run_subA` path either way). **Precondition, enforced in code, not by
+  system prompt:** dispatching a *new* tie (one with no prior `work/tie/
+  <id>.json`) is refused unless its `PlanEntry.status == "confirmed"`.
+  Re-dispatching an *existing* tie carries no such precondition — it was
+  already approved once. This is the deterministic backstop for the plan
+  step; the system prompt's job is judgment (*when* to pause and propose),
+  the tool's job is the guarantee (*that* dispatching new work can't skip
+  it) — matching how the harness's `gate_schema_check` backstops the model
+  rather than trusting the prompt alone.
+- `ask_user(text, options?)` — **one tool, not two; `ask_user_choice` is
+  removed.** `options`, if given, renders as canned buttons (e.g. Accept /
+  Decline) — but the free-text box is **always** present regardless of
+  whether `options` is given; there is no pure closed-choice question
+  anywhere in this design. This generalizes the plan card's existing
+  Accept/Decline-plus-textbox pattern (`question-card.tsx`) to every
+  question agent_recon opens, not just the plan card.
+- `reply(text)` — formalizes the "other user query" case from the
+  original four-output list this whole redesign started from (make a
+  plan / assign subA / ask a question / answer a user query). Answers a
+  genuinely explanatory question ("why didn't Feb 5 match," "what does
+  tied_with_open_exception mean") straight from whatever the read tools
+  above turned up this turn. **Mutates nothing.**
+
+**Two channels, not one — subtext vs. core text.** This corrects two
+passes of this note in a row: first, `reply`/`ask_user` were the *only*
+things that talked (silent `amend_plan`/`subA_tie` bolted-on-notification
+problem); then, briefly, `reply` was considered redundant on the theory
+that plain narration text already covers it. Neither is right. There are
+two genuinely different channels:
+
+- **Subtext** — ordinary model text streamed throughout the loop,
+  interleaved with any tool call, the same way Claude Code narrates
+  while it edits files ("checking the current plan... not covered...
+  this needs a new entry"). Always visible, never gated behind a tool
+  call, no special handling needed as new tools get added later.
+- **Core text** — `reply` and `ask_user` specifically. This is the
+  turn's official, structured statement of record: the string that
+  actually lands in `turns.jsonl`'s `reply.text`, what a chat-history
+  summary or audit view treats as "the answer," distinct from the
+  ambient narration around it. `ask_user` additionally registers a real
+  `question_id`/`pending_questions` row a later reply can fast-path
+  against (§ `agent_intent`'s `question_id` check) — narration text
+  can't do that; it's structurally different from a question card, not
+  just a style choice.
+
+**The loop's actual exit condition:** `amend_plan` and `subA_tie` are
+mid-loop **actions** — callable any number of times, in any order,
+subtext narrated around each — not terminal tools. The loop is only
+required to close with **at least one** `reply`/`ask_user` call (not
+"exactly one of four equally-weighted exits," and not zero — a turn that
+only calls `amend_plan`/`subA_tie` and stops is invalid, which is the
+general, non-hardcoded fix for "does `amend_plan` tell the user": it
+isn't `amend_plan`'s job to notify, it's that *no turn* is allowed to end
+without a core-text call). More than one `ask_user` is legal in a single
+turn — e.g. two unrelated new asks opening two separate cards. Same
+budget discipline as `suba_tie_ai` (`_MAX_TURNS`/`_MAX_TOOL_CALLS`, §7.4)
+needs to apply here too, now that the loop isn't bounded by exiting on
+its first terminal call — without it, nothing stops an ordinary turn
+from narrating/tool-calling indefinitely.
+
+Nothing about agent_recon persists between turns beyond what's on disk;
+the next inbound event spins up a fresh loop instance that re-derives
+whatever context it needs through the read tools, rather than continuing
+a long-lived in-memory session.
+
+**Exclusivity, unchanged from earlier discussion:** none of the above eight
+tools are given to `agent_chat` or `agent_intent`. `agent_chat` keeps its
+original scope from the section above — non-recon-relevant chat only
+(greetings, small talk, genuinely out-of-scope asks) — no tools, cannot
+mutate state. `agent_intent`'s existing structural fast paths (button
+source, `question_id`) and its one cheap LLM call stay exactly as they
+are; that call's only remaining job is the same binary it already does —
+*is this recon-relevant at all, or plainly not* — never routing to a
+specific handler.
+
+**Routing collapses as a consequence, not a separate change:**
+`recon_runtime.handle()`'s condition ladder (`start_recon` /
+`accept_plan` / `decline_plan` / `answer_question` / `recon_status`,
+picked apart by phase and event shape) is replaced by one call: every
+event `agent_intent` doesn't route to `chat` goes to agent_recon's tool
+loop, full stop — including what used to be the separately-fast-pathed
+`answer` route, since `get_open_questions` + the loop's own reasoning
+already subsumes "is this resolving something open."
+
+**`phase` is retired — `PlanEntry.status` is the only tracked axis, at
+any granularity.** This took two passes to land on. First pass: keep
+`phase` but demote it from a routing gate to a derived display value.
+Second pass (this one, superseding it): there's nothing left for a
+`phase` field to mean, at *any* scope — not session (one case runs
+indefinitely, never has one terminal state), and not "one plan revision"
+either (a live proposal to spawn a separate revision-tracking object was
+raised and dropped in favor of the single cumulative `CoveragePlan`
+above). Once the plan is one persistent object whose entries move
+independently through `PLAN_STATUSES` — now `proposed → confirmed →
+{tied | tied_with_open_exception | waived | missing_document |
+open_exception}`, `confirmed` being the one new value, inserted for
+exactly the gate `subA_tie`'s precondition needs — there is no remaining
+whole-plan or whole-session state left to name. `contracts/session.py`'s
+`SessionSnapshot.phase: str` field is dropped, not demoted to a computed
+property with the old four values — those values described a plan
+lifecycle that no longer exists as a single thing. What replaces it is a
+plain aggregate, computed fresh on every read, never stored, never
+routed on: **open** if any `PlanEntry.status` is `proposed`, `confirmed`,
+`tied_with_open_exception`, or `open_exception`, or any
+`pending_questions` entry is `status: open`; **caught up** otherwise. Also
+removed for the same reason: the profiling-as-a-phase-value idea from two
+passes ago. Whether a case has been profiled yet was never a
+conversational state to begin with — it's a one-time precondition
+`recon_runtime` checks deterministically (no profiles on disk yet → run
+`build_profiles.build_and_persist()`) before agent_recon's first real
+turn for that case; it was only ever folded into `phase` because the old
+`SessionSnapshot.phase` enum needed *some* value to start at.
+
+**Still unbuilt, unaffected by this revision:** the compute-and-answer
+worker gap from the paragraph above this one stands exactly as stated —
+`subA_tie` still only ever reaches `suba_tie_ai`'s closed
+`submit_outcome` verdict enum. Deciding *to* dispatch something now works
+far better; workers still can't answer an open-ended derived-number
+question once dispatched. That remains separate follow-up work.
+
+**Three loose ends from the surrounding discussion, resolved here so
+nothing is left implicit:**
+
+- **Consent / blast radius.** The rule isn't "`reopen` always confirms,
+  `apply_answer` never does" — it's sharper than that: **an explicit user
+  instruction is its own consent; an agent-initiated action is not.** If
+  the user's message directly asks for it ("recheck tie-004," "actually
+  that's wrong"), `subA_tie` re-dispatches immediately — no extra
+  `ask_user` round-trip, same as today's `q-01` re-dispatch already fires
+  the moment an answer arrives. If agent_recon itself *notices* something
+  worth reopening that the user didn't ask about (e.g. while resolving one
+  dispute it spots a second tie that looks affected), that path goes
+  through `ask_user` first. `amend_plan` adding a brand-new entry always
+  needs it to reach `confirmed` before `subA_tie` will act on it,
+  regardless of how the entry was triggered, per the `subA_tie`
+  precondition above — proposing new scope is exactly the case that
+  precondition exists for.
+- **Multiplicity.** When `tie_data` resolves a message to more than one
+  tie (e.g. `sheet="CCR"` matching three), `subA_tie` is called once per
+  target, independently — ties are independently-resolvable units in this
+  schema (§ the aggregate-root discussion above), so there's no combined
+  "batch dispatch" call to design; it's N ordinary dispatch calls in the
+  same turn.
+- **Planning-phase coverage.** No special-casing needed — this falls out
+  of the routing collapse above for free. There's no `phase == "planning"`
+  ladder branch left to worry about; a message arriving while the plan
+  card is still open reaches agent_recon exactly like any other message,
+  and it sees the open card via `get_open_questions()` like it would see
+  any other open question, deciding whether to answer it, amend the plan
+  via `amend_plan`, or something else entirely.

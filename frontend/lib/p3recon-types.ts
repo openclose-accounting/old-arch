@@ -35,7 +35,6 @@ export interface FindingsSummary {
 export interface P3ReconSession {
   case_id: string;
   revision: number;
-  phase: "profiling" | "planning" | "running" | "closed";
   started_at: string;
   closed_at: string | null;
   plan_status: Record<string, PlanStatusEntry>;

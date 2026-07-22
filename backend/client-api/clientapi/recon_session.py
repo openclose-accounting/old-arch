@@ -112,12 +112,11 @@ def _read_plan(case_id: str) -> dict:
 
 
 def get_plan(case_id: str) -> dict:
-    """The approved coverage plan (plan.json's `approved` object). 404s until
-    the planner has run AND the plan was approved — drafts are not the plan."""
-    approved = _read_plan(case_id).get("approved")
-    if not approved:
-        raise FileNotFoundError(f"no approved coverage plan for {case_id!r}")
-    return approved
+    """The coverage plan (planned redesign, 2026-07-22: `plan.json` is just
+    `{entries: [...]}` — one `CoveragePlan` per case, mutated in place;
+    confirmation lives per entry (`status`), not on the document). 404s
+    until the planner has run at all."""
+    return _read_plan(case_id)
 
 
 def _iter_attempts(case_id: str, proposal_id: str) -> list[tuple[dict, dict]]:
@@ -168,8 +167,8 @@ def get_followups(case_id: str) -> dict:
 
     escalations = [q for q in session.get("pending_questions", []) if q.get("status") == "open"]
     missing_docs = [e for e in plan_entries if e.get("status") == "missing_document"]
-    open_exceptions = [{"plan_id": k, **v} for k, v in session.get("plan_status", {}).items()
-                      if v.get("status") == "tied_with_open_exception"]
+    open_exceptions = [{"plan_id": e["id"], **e} for e in plan_entries
+                      if e.get("status") == "tied_with_open_exception"]
     return {
         "escalations": escalations, "missing_documents": missing_docs,
         "open_exceptions": open_exceptions, "findings": findings,
@@ -244,7 +243,7 @@ def _is_blank(session_dir: Path) -> bool:
 def _initial_state(case_id: str) -> dict:
     now = _dt.datetime.now().astimezone().isoformat()
     return {
-        "case_id": case_id, "revision": 0, "phase": "profiling",
+        "case_id": case_id, "revision": 0,
         "started_at": now, "closed_at": None,
         "applied_event_ids": [], "plan_status": {}, "pool": [],
         "confirmed": [], "rejected": [], "pending_questions": [],
