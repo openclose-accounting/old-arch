@@ -1,0 +1,29 @@
+[
+  {
+    "round": 1,
+    "dispatched_to": "suba_tie",
+    "2.5_gate": {
+      "gate_function": "agents.harness.run_subA (design.md sec 7.4's mediated exit loop)",
+      "exit": "not_gated",
+      "exit_code": null,
+      "checks": [],
+      "note": "this outcome was built directly by a deterministic heuristic (suba_tie) without going through harness.run_subA, so there is no gate check to report"
+    },
+    "3_outcome": {
+      "proposal_id": "tie-006",
+      "attempt": 1,
+      "verdict": "MATCHED_WITH_EXPLANATIONS",
+      "match": "26/28",
+      "residuals": [
+        {
+          "day": "2026-02-05",
+          "diff": -962.0
+        },
+        {
+          "day": "2026-02-11",
+          "diff": -829.0
+        }
+      ]
+    }
+  }
+]

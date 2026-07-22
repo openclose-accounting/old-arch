@@ -1,0 +1,238 @@
+[
+  {
+    "round": 1,
+    "dispatched_to": "suba_tie",
+    "1_dispatch": {
+      "tie_id": "tie-003",
+      "attempt": 1,
+      "objective": "verify_and_diagnose",
+      "sheets": [
+        "SS!Sheet1",
+        "CCR!MBB MERCHANT STATEMENT"
+      ],
+      "guidance": "Plan entry for AMEX <-> acquirer.",
+      "context": {
+        "case_map": {
+          "files": [
+            "chua-a-Sales-Summary-Feb'26.xlsx",
+            "chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+            "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+            "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx"
+          ]
+        },
+        "hypotheses": [],
+        "hints_in_scope": []
+      },
+      "budgets": {
+        "turns": 12,
+        "tool_calls": 10,
+        "reverse_lookups": 3
+      }
+    },
+    "2.5_gate": {
+      "gate_function": "agents.harness.run_subA (design.md sec 7.4's mediated exit loop)",
+      "exit": "accepted",
+      "checks": [],
+      "note": "historical round migrated from the old work/tie/<id>/a<n>/2.5_gate.json layout \u2014 only the terse exit name was persisted at run time, so the detailed schema/re-execution checks aren't available for this round."
+    },
+    "3_outcome": {
+      "proposal_id": "tie-003",
+      "attempt": 1,
+      "verdict": "LABEL_MISMATCH_RESOLVED",
+      "produced_by": "suba_tie",
+      "match": "28/28",
+      "lhs_sum": 1478.6,
+      "rhs_sum": 1478.6,
+      "narrative": "28/28 exact day-level match, sums 1478.6/1478.6. MBB!C703 (dated 2026-03-01) holds Feb's total, corroborated by SUMMARY!J16 + SPA!C38=20.",
+      "cell_refs": {
+        "lhs": [
+          "R9",
+          "R10",
+          "R11",
+          "R12",
+          "R13",
+          "R14",
+          "R15",
+          "R16",
+          "R17",
+          "R18",
+          "R19",
+          "R20",
+          "R21",
+          "R22",
+          "R23",
+          "R24",
+          "R25",
+          "R26",
+          "R27",
+          "R28",
+          "R29",
+          "R30",
+          "R31",
+          "R32",
+          "R33",
+          "R34",
+          "R35",
+          "R36"
+        ],
+        "rhs": [
+          "C675",
+          "C676",
+          "C677",
+          "C680",
+          "C682",
+          "C683",
+          "C688",
+          "C689",
+          "C691",
+          "C692",
+          "C700",
+          "C701",
+          "C702"
+        ]
+      },
+      "day_grid": [
+        {
+          "day": "2026-02-01",
+          "lhs": 116.6,
+          "rhs": 116.6
+        },
+        {
+          "day": "2026-02-02",
+          "lhs": 101.2,
+          "rhs": 101.2
+        },
+        {
+          "day": "2026-02-03",
+          "lhs": 80.3,
+          "rhs": 80.3
+        },
+        {
+          "day": "2026-02-04",
+          "lhs": 0.0,
+          "rhs": 0.0
+        },
+        {
+          "day": "2026-02-05",
+          "lhs": 0.0,
+          "rhs": 0.0
+        },
+        {
+          "day": "2026-02-06",
+          "lhs": 112.2,
+          "rhs": 112.2
+        },
+        {
+          "day": "2026-02-07",
+          "lhs": 0.0,
+          "rhs": 0.0
+        },
+        {
+          "day": "2026-02-08",
+          "lhs": 112.1,
+          "rhs": 112.1
+        },
+        {
+          "day": "2026-02-09",
+          "lhs": 120.0,
+          "rhs": 120.0
+        },
+        {
+          "day": "2026-02-10",
+          "lhs": 0.0,
+          "rhs": 0.0
+        },
+        {
+          "day": "2026-02-11",
+          "lhs": 0.0,
+          "rhs": 0.0
+        },
+        {
+          "day": "2026-02-12",
+          "lhs": 0.0,
+          "rhs": 0.0
+        },
+        {
+          "day": "2026-02-13",
+          "lhs": 0.0,
+          "rhs": 0.0
+        },
+        {
+          "day": "2026-02-14",
+          "lhs": 196.2,
+          "rhs": 196.2
+        },
+        {
+          "day": "2026-02-15",
+          "lhs": 72.6,
+          "rhs": 72.6
+        },
+        {
+          "day": "2026-02-16",
+          "lhs": 0.0,
+          "rhs": 0.0
+        },
+        {
+          "day": "2026-02-17",
+          "lhs": 50.6,
+          "rhs": 50.6
+        },
+        {
+          "day": "2026-02-18",
+          "lhs": 30.8,
+          "rhs": 30.8
+        },
+        {
+          "day": "2026-02-19",
+          "lhs": 0.0,
+          "rhs": 0.0
+        },
+        {
+          "day": "2026-02-20",
+          "lhs": 0.0,
+          "rhs": 0.0
+        },
+        {
+          "day": "2026-02-21",
+          "lhs": 0.0,
+          "rhs": 0.0
+        },
+        {
+          "day": "2026-02-22",
+          "lhs": 0.0,
+          "rhs": 0.0
+        },
+        {
+          "day": "2026-02-23",
+          "lhs": 0.0,
+          "rhs": 0.0
+        },
+        {
+          "day": "2026-02-24",
+          "lhs": 0.0,
+          "rhs": 0.0
+        },
+        {
+          "day": "2026-02-25",
+          "lhs": 0.0,
+          "rhs": 0.0
+        },
+        {
+          "day": "2026-02-26",
+          "lhs": 273.8,
+          "rhs": 273.8
+        },
+        {
+          "day": "2026-02-27",
+          "lhs": 150.6,
+          "rhs": 150.6
+        },
+        {
+          "day": "2026-02-28",
+          "lhs": 61.6,
+          "rhs": 61.6
+        }
+      ]
+    }
+  }
+]

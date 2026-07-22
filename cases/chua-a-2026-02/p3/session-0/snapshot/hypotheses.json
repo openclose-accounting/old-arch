@@ -4,13 +4,13 @@
       "id": "hyp-card-swap-netting",
       "status": "active",
       "proposed_by": "tie-005",
-      "proposed_at": "2026-07-19T00:57:34.189911+08:00",
+      "proposed_at": "2026-07-22T12:41:37.294298+08:00",
       "committed_at": null,
       "statement": "On days where the two card families diverge by equal-and-opposite amounts, the POS tender type was mis-keyed at the terminal; the true settlement lands in the other MBB column.",
       "test_spec": "for day d in pool: card_credit_diff(d) + card_debit_diff(d) == 0",
       "support_history": [
         {
-          "at": "2026-07-19T00:57:34.189918+08:00",
+          "at": "2026-07-22T12:41:37.294303+08:00",
           "support": "3/3",
           "days": [
             "2026-02-06",
@@ -19,7 +19,7 @@
           ]
         },
         {
-          "at": "2026-07-19T00:57:34.190065+08:00",
+          "at": "2026-07-22T12:41:37.294594+08:00",
           "support": "3/3",
           "days": [
             "2026-02-06",
@@ -39,18 +39,18 @@
       "id": "hyp-alipay-lag",
       "status": "active",
       "proposed_by": "tie-006",
-      "proposed_at": "2026-07-19T00:57:34.194776+08:00",
+      "proposed_at": "2026-07-22T12:41:37.305059+08:00",
       "committed_at": null,
       "statement": "POS sales rung under this tender on a given day settle partly same-day and partly one day later in a related wallet column (processing lag); a smaller residual settles same-day via a third wallet.",
       "test_spec": "lhs(d) == sum(rhs[col](d+offset) for col,offset in [{'column': 'F', 'offset_days': 0}, {'column': 'C', 'offset_days': 1}, {'column': 'O', 'offset_days': 0}])",
       "support_history": [
         {
-          "at": "2026-07-19T00:57:34.194780+08:00",
+          "at": "2026-07-22T12:41:37.305062+08:00",
           "support": "26/28",
           "days": "all pool days except 2026-02-05, 2026-02-11"
         },
         {
-          "at": "2026-07-19T00:57:34.194958+08:00",
+          "at": "2026-07-22T12:41:37.305202+08:00",
           "support": "26/28",
           "days": null
         }

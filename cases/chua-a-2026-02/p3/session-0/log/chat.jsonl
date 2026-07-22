@@ -1,3 +1,6 @@
 {"row": "chat-001", "ts": "2026-07-19T00:57:34.161634+08:00", "speaker": "agent_recon", "text": "Coverage plan drafted: 9 entries. Accept / Modify / Decline?"}
 {"row": "chat-010", "ts": "2026-07-19T00:57:34.204766+08:00", "speaker": "agent_recon", "text": "[q-01] SUMMARY!E22 (=D5-D21) compares the Feb block against December 2025's, not an adjacent month, and row 5 is also referenced by E13 \u2014 is this a real check the client wants, or a copy-paste bug?"}
 {"row": "chat-011", "ts": "2026-07-19T00:57:34.205118+08:00", "speaker": "human", "text": "Copy-paste bug \u2014 E13/E22 should reference the block directly above (D12/D20), not D5."}
+{"row": "chat-001", "ts": "2026-07-22T12:41:37.262922+08:00", "speaker": "agent_recon", "text": "Coverage plan drafted: 9 entries. Accept / Modify / Decline?"}
+{"row": "chat-010", "ts": "2026-07-22T12:41:37.335048+08:00", "speaker": "agent_recon", "text": "[q-01] SUMMARY!E22 (=D5-D21) compares the Feb block against December 2025's, not an adjacent month, and row 5 is also referenced by E13 \u2014 is this a real check the client wants, or a copy-paste bug?"}
+{"row": "chat-011", "ts": "2026-07-22T12:41:37.335566+08:00", "speaker": "human", "text": "Copy-paste bug \u2014 E13/E22 should reference the block directly above (D12/D20), not D5."}

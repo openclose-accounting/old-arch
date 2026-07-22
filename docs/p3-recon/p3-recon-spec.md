@@ -245,6 +245,44 @@ in the conversation; **cycle → wave → attempts** in the analysis.
 > history — new code writes v2 and does not migrate v1 content. Same-named
 > fields carry the same schemas as v1; only file placement changed.
 
+`ties.jsonl` is the live read path (dispatch/gate/outcome embedded per wave
+attempt), but every dispatch also lands a full-detail copy under
+`work/tie/<tie_id>.json` for drill-down (`findings.jsonl`'s `detail` pointers
+resolve there) — one combined file per tie, not a directory. It's a
+**round-major** JSON array: each entry's own header is `round` and
+`dispatched_to`, with the three stage bodies (`1_dispatch`, `2.5_gate`,
+`3_outcome`) nested underneath, e.g.:
+
+```json
+[
+  {
+    "round": 1,
+    "dispatched_to": "suba_tie_ai",
+    "1_dispatch": {"tie_id": "tie-004", ...},
+    "2.5_gate": {
+      "gate_function": "agents.harness.run_subA (design.md sec 7.4's mediated exit loop)",
+      "exit": "accepted",
+      "checks": [{"check": "schema", "verdict_checked": "MATCHED_WITH_EXPLANATIONS", "required_fields": ["match", "explained"], "result": "pass"}]
+    },
+    "3_outcome": {"verdict": "MATCHED_WITH_EXPLANATIONS", ...}
+  }
+]
+```
+
+`round` (1, 2, …) replaces the old `a1`/`a2` folder-per-attempt convention;
+`dispatched_to` is the worker module id that actually produced that round
+(`suba_tie` = deterministic heuristic, `suba_tie_ai` = the LLM worker — same
+value as the round's own `3_outcome.produced_by`). A re-dispatch (e.g.
+tie-007's answered-PARK round 2) appends a second round entry to the array
+rather than opening a new file. Rounds built by a heuristic that never calls
+`harness.run_subA` (tie-006, xtie-001) get an `"exit": "not_gated"` `2.5_gate`
+instead of a missing key — there genuinely is no gate check to report for
+those, and the entry says so rather than leaving the reader to guess whether
+it just hadn't run yet. This supersedes the
+`work/tie/<tie_id>/a<attempt>/{1_dispatch,2.5_gate,3_outcome}.json`
+per-attempt-folder layout described above for v1 — that layout is kept only
+as `session-0`'s frozen fixture (`orchestrator.py`, untouched).
+
 **The accrual principle (event-sourcing).** Append-only logs are the source of
 truth; every "current state" is a materialized view rebuildable by replaying its
 history — it is simply the last row of the same file now. `session.jsonl`

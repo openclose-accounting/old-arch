@@ -1,0 +1,65 @@
+[
+  {
+    "round": 1,
+    "dispatched_to": "suba_tie",
+    "1_dispatch": {
+      "tie_id": "tie-007",
+      "attempt": 1,
+      "objective": "internal_consistency",
+      "sheets": [
+        "CCR!SUMMARY "
+      ],
+      "guidance": "Agent-initiated: decode SUMMARY's hardcoded in-transit cells against their formula-derivable sources.",
+      "targets": [
+        {
+          "cell": "E22",
+          "expected_source": "D5-D21",
+          "sheet_name": "SUMMARY "
+        },
+        {
+          "cell": "E13",
+          "expected_source": "D5-D12",
+          "sheet_name": "SUMMARY "
+        }
+      ]
+    },
+    "2.5_gate": {
+      "gate_function": "agents.harness.run_subA (design.md sec 7.4's mediated exit loop)",
+      "exit": null,
+      "checks": [],
+      "note": "no 2.5_gate.json was persisted for this historical round (a pre-existing gap in the old per-attempt-folder writer, now fixed) \u2014 the gate check ran in-process at dispatch time but its result wasn't saved to disk."
+    },
+    "3_outcome": {
+      "proposal_id": "tie-007",
+      "attempt": 1,
+      "verdict": "PARKED",
+      "produced_by": "suba_tie",
+      "question": "SUMMARY!E22 (=D5-D21) compares the Feb block against December 2025's, not an adjacent month, and row 5 is also referenced by E13 \u2014 is this a real check the client wants, or a copy-paste bug?",
+      "state_digest": "tie-007: 4/4 other SUMMARY hardcoded cells decoded cleanly; only E22 (and its sibling E13) are unresolved."
+    }
+  },
+  {
+    "round": 2,
+    "dispatched_to": "suba_tie",
+    "1_dispatch": {
+      "answers": [
+        {
+          "question_id": "q-01",
+          "text": "explain?"
+        }
+      ]
+    },
+    "2.5_gate": {
+      "gate_function": "agents.harness.run_subA (design.md sec 7.4's mediated exit loop)",
+      "exit": null,
+      "checks": [],
+      "note": "no 2.5_gate.json was persisted for this historical round (a pre-existing gap in the old per-attempt-folder writer, now fixed) \u2014 the gate check ran in-process at dispatch time but its result wasn't saved to disk."
+    },
+    "3_outcome": {
+      "proposal_id": "tie-007",
+      "attempt": 2,
+      "verdict": "STRUCTURAL_MISPARSE_RESOLVED",
+      "narrative": "Answer applied: explain?"
+    }
+  }
+]

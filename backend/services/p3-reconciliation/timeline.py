@@ -32,14 +32,30 @@ _WHAT_LABELS = {
 }
 
 
-def _tie_source_path(recon_dir: Path, entry: dict) -> Optional[Path]:
-    """Infers which work/tie/<id>/a<n>/3_outcome.json an audit entry
-    refers to, from its own `tie_id` field — entries don't carry an
-    explicit `source` path (the orchestrator writes `tie_id`, not a path),
-    so this is real inference, not a lookup."""
+def _tie_outcome(recon_dir: Path, entry: dict) -> Optional[tuple[Path, dict]]:
+    """Infers which tie's outcome an audit entry refers to, from its own
+    `tie_id` field — entries don't carry an explicit `source` path (the
+    orchestrator writes `tie_id`, not a path), so this is real inference,
+    not a lookup.
+
+    v2 layout (live recon_runtime.py): one combined `work/tie/<id>.json`
+    per tie — a round-major JSON array (each entry's own `round` +
+    `dispatched_to` header, `3_outcome` nested inside) — this reads the
+    highest `round`'s `3_outcome`. Falls back to v1's `work/tie/<id>/a<n>/
+    3_outcome.json` per-attempt-folder layout for the frozen session-0
+    fixture (orchestrator.py), which still uses it verbatim."""
     tie_id = entry.get("tie_id")
     if not tie_id:
         return None
+    combined_path = recon_dir / "work" / "tie" / f"{tie_id}.json"
+    if combined_path.exists():
+        rounds = json.loads(combined_path.read_text())
+        rounds = [r for r in rounds if "3_outcome" in r]
+        if not rounds:
+            return None
+        latest = max(rounds, key=lambda r: r.get("round", 0))
+        return combined_path, latest["3_outcome"]
+
     tie_dir = recon_dir / "work" / "tie" / tie_id
     if not tie_dir.exists():
         return None
@@ -48,7 +64,9 @@ def _tie_source_path(recon_dir: Path, entry: dict) -> Optional[Path]:
     if not attempts:
         return None
     outcome_path = tie_dir / attempts[-1] / "3_outcome.json"
-    return outcome_path if outcome_path.exists() else None
+    if not outcome_path.exists():
+        return None
+    return outcome_path, json.loads(outcome_path.read_text())
 
 
 def build_audit_combined(recon_dir: Path) -> list[dict]:
@@ -65,10 +83,11 @@ def build_audit_combined(recon_dir: Path) -> list[dict]:
                "produced_by": entry["produced_by"]}
         if "actor" in entry:
             item["actor"] = entry["actor"]
-        source_path = _tie_source_path(recon_dir, entry)
-        if source_path is not None:
+        result = _tie_outcome(recon_dir, entry)
+        if result is not None:
+            source_path, outcome_content = result
             item["source"] = str(source_path.relative_to(recon_dir))
-            item["content"] = json.loads(source_path.read_text())
+            item["content"] = outcome_content
         else:
             item["content"] = {k: v for k, v in entry.items()
                               if k not in ("seq", "ts", "what", "produced_by", "actor")}

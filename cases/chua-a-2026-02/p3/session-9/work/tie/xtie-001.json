@@ -1,0 +1,30 @@
+[
+  {
+    "round": 1,
+    "dispatched_to": "suba_tie",
+    "2.5_gate": {
+      "gate_function": "agents.harness.run_subA (design.md sec 7.4's mediated exit loop)",
+      "exit": "not_gated",
+      "exit_code": null,
+      "checks": [],
+      "note": "this outcome was built directly by a deterministic heuristic (suba_tie) without going through harness.run_subA, so there is no gate check to report"
+    },
+    "3_outcome": {
+      "proposal_id": "xtie-001",
+      "attempt": 1,
+      "verdict": "TAXONOMY_GAP",
+      "produced_by": "suba_tie",
+      "scoped_question": "On 2026-02-05 (+1,736.00) / 2026-02-11 (+2,051.00), merchant-terminal settlements exceed everything the POS itself recorded across every known tender. Were there takings on those days not rung through this POS?",
+      "residuals": [
+        {
+          "day": "2026-02-05",
+          "diff": -1736.0
+        },
+        {
+          "day": "2026-02-11",
+          "diff": -2051.0
+        }
+      ]
+    }
+  }
+]

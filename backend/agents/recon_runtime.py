@@ -40,6 +40,7 @@ sys.path.insert(0, str(ROOT / "backend" / "agents"))
 sys.path.insert(0, str(ROOT / "backend" / "client-api"))
 
 from contracts.dispatch import Anchor, Selector, SideSpec, TargetSpec, Tie, Transform  # noqa: E402
+from contracts.outcome import VERDICT_REQUIRED_FIELDS  # noqa: E402
 
 import agent_recon  # noqa: E402
 import build_profiles  # noqa: E402
@@ -88,6 +89,76 @@ def _append_jsonl(path: Path, row: dict) -> None:
 def _write_json(path: Path, data) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, indent=2, default=str))
+
+
+def _write_tie_stage(work_tie_dir: Path, tie_id: str, round_no: int, stage: str,
+                      dispatched_to: str, payload: dict) -> None:
+    """Persists one stage of one dispatch round into the tie's single
+    combined `work/tie/<tie_id>.json` file — a JSON array of round entries,
+    round-major: each entry's own header is `round` (1, 2, … — replaces the
+    old `a1`/`a2` folder name) and `dispatched_to` (the worker module's own
+    id, e.g. `suba_tie_ai`, that actually ran this round), with the three
+    stage bodies (`1_dispatch`, `2.5_gate`, `3_outcome`) nested underneath.
+    Re-writing an existing round (crash-recovery replay) updates just that
+    round's entry in place."""
+    path = work_tie_dir / f"{tie_id}.json"
+    rounds = json.loads(path.read_text()) if path.exists() else []
+    entry = next((r for r in rounds if r.get("round") == round_no), None)
+    if entry is None:
+        entry = {"round": round_no, "dispatched_to": dispatched_to}
+        rounds.append(entry)
+    entry["dispatched_to"] = dispatched_to
+    entry[stage] = payload
+    rounds.sort(key=lambda r: r["round"])
+    _write_json(path, rounds)
+
+
+def _gate_detail(result) -> dict:
+    """Expands harness.run_subA's terse exit_name into what the gate
+    actually checked and why, derived from the HarnessResult transcript it
+    already produces (harness.py's EXIT 1/2 schema + re-execution check) —
+    nothing here is fabricated after the fact."""
+    proposed = next((t["proposed_outcome"] for t in result.transcript if "proposed_outcome" in t), None)
+    detail = {"gate_function": "agents.harness.run_subA (design.md sec 7.4's mediated exit loop)",
+              "exit": result.exit_name, "exit_code": result.exit_code, "checks": []}
+    if proposed is None:
+        detail["checks"].append({
+            "check": "schema", "result": "skipped",
+            "note": f"worker exited via {result.exit_name!r} before proposing an outcome — the "
+                    "gate's schema check only runs once a worker returns a proposed outcome"})
+        return detail
+
+    verdict = proposed["verdict"]
+    rejected = any(t.get("exit") == "gate_rejected" for t in result.transcript)
+    schema_check = {
+        "check": "schema",
+        "description": "verdict-conditional required fields present (contracts/outcome.py VERDICT_REQUIRED_FIELDS)",
+        "verdict_checked": verdict,
+        "required_fields": list(VERDICT_REQUIRED_FIELDS.get(verdict, ())),
+        "result": "fail" if rejected else "pass"}
+    if rejected:
+        schema_check["errors"] = next(t["errors"] for t in result.transcript if t.get("exit") == "gate_rejected")
+    detail["checks"].append(schema_check)
+
+    numeric_verdicts = ("MATCHED", "MATCHED_WITH_EXPLANATIONS", "LABEL_MISMATCH_RESOLVED",
+                        "STRUCTURAL_MISPARSE_RESOLVED")
+    if not rejected and verdict in numeric_verdicts:
+        detail["checks"].append({
+            "check": "reexecution",
+            "description": "re-run reported numbers against source cells (harness.py's reexecute_fn), "
+                            "numeric verdicts only",
+            "result": "not_configured",
+            "note": "recon_runtime passes reexecute_fn=None to run_subA — no outcome has actually "
+                    "been re-executed by the gate yet"})
+    return detail
+
+
+def _gate_not_run(reason: str) -> dict:
+    """For outcomes a deterministic heuristic builds directly (tie-006,
+    xtie-001) without ever calling harness.run_subA — there is no gate to
+    report, and saying so explicitly beats a silently-missing file."""
+    return {"gate_function": "agents.harness.run_subA (design.md sec 7.4's mediated exit loop)",
+            "exit": "not_gated", "exit_code": None, "checks": [], "note": reason}
 
 
 def _session_state(case_id: str) -> dict:
@@ -275,15 +346,16 @@ class _Battery:
     def _run_tie(self, *, tie_id: str, family: str, tie: Tie, worker_fn,
                  active_hypotheses: list[dict] | None = None,
                  guidance: str | None = None) -> tuple[dict, dict]:
-        """Returns (outcome_dict, attempt_row). Detail files land under
-        work/tie/<id>/a1/ for drill-down; the attempt row goes in the wave.
+        """Returns (outcome_dict, attempt_row). Detail lands in the tie's
+        single combined work/tie/<id>.json for drill-down; the attempt row
+        also goes in the wave.
 
         `worker_fn` must match harness.run_subA's real contract —
         `(packet, cellstore, active_hypotheses) -> Outcome` — not the
         zero-arg closures used before the ai backend existed; heuristic
         callers now pass `lambda *_: suba_tie.diagnose_x(...)` to discard
         the three args they don't need."""
-        tie_dir = self.p3dir / "work" / "tie" / tie_id / "a1"
+        work_tie_dir = self.p3dir / "work" / "tie"
         packet = assemble_tie_packet(
             tie_id=tie_id, attempt=1, tie=tie,
             sheets=[f"{tie.lhs.anchor.file_name}!{tie.lhs.anchor.sheet_name}",
@@ -297,20 +369,21 @@ class _Battery:
                     "budgets": {"turns": packet.budgets.turns,
                                 "tool_calls": packet.budgets.tool_calls,
                                 "reverse_lookups": packet.budgets.reverse_lookups}}
-        _write_json(tie_dir / "1_dispatch.json", dispatch)
 
         result = run_subA(packet, worker_fn=worker_fn, cellstore=self.cs,
                           active_hypotheses=active_hypotheses or [], reexecute_fn=None)
         outcome = result.outcome.as_dict()
-        _write_json(tie_dir / "3_outcome.json", outcome)
-        _write_json(tie_dir / "2.5_gate.json", {"exit": result.exit_name})
+        dispatched_to = outcome.get("produced_by", "suba_tie")
+        _write_tie_stage(work_tie_dir, tie_id, 1, "1_dispatch", dispatched_to, dispatch)
+        _write_tie_stage(work_tie_dir, tie_id, 1, "3_outcome", dispatched_to, outcome)
+        _write_tie_stage(work_tie_dir, tie_id, 1, "2.5_gate", dispatched_to, _gate_detail(result))
 
         seq = self.findings.append_row({
             "ts": now_iso(), "type": "tie_outcome", "proposal": tie_id, "attempt": "a1",
             "family": family, "verdict": outcome["verdict"], "match": outcome.get("match"),
             "residuals": outcome.get("residuals", []), "explained": outcome.get("explained", []),
-            "detail": f"work/tie/{tie_id}/a1/3_outcome.json"})
-        _audit(self.case_id, "outcome", "suba_tie", tie_id=tie_id,
+            "detail": f"work/tie/{tie_id}.json#round=1.3_outcome"})
+        _audit(self.case_id, "outcome", dispatched_to, tie_id=tie_id,
                verdict=outcome["verdict"], findings_seq=seq)
         return outcome, {"tie_id": tie_id, "attempt": 1, "dispatch": dispatch, "outcome": outcome}
 
@@ -475,13 +548,17 @@ class _Battery:
                             for r in tng_stats["residuals"]]
         o6 = {"proposal_id": "tie-006", "attempt": 1, "verdict": "MATCHED_WITH_EXPLANATIONS",
               "match": f"{tng_stats['lag_matched']}/{tng_stats['n']}",
-              "residuals": wallet_residuals}
-        _write_json(self.p3dir / "work" / "tie" / "tie-006" / "a1" / "3_outcome.json", o6)
+              "residuals": wallet_residuals, "produced_by": "suba_tie"}
+        _write_tie_stage(self.p3dir / "work" / "tie", "tie-006", 1, "3_outcome", "suba_tie", o6)
+        _write_tie_stage(self.p3dir / "work" / "tie", "tie-006", 1, "2.5_gate", "suba_tie",
+                         _gate_not_run("suba_tie.diagnose_lag_tie built this outcome directly — it "
+                                        "never goes through harness.run_subA, so there is no gate "
+                                        "check to report"))
         self.findings.append_row({"ts": now_iso(), "type": "tie_outcome", "proposal": "tie-006",
                                   "attempt": "a1", "family": "TNG / wallet (SS <-> SINOPAY)",
                                   "verdict": o6["verdict"], "match": o6["match"],
                                   "residuals": wallet_residuals,
-                                  "detail": "work/tie/tie-006/a1/3_outcome.json"})
+                                  "detail": "work/tie/tie-006.json#round=1.3_outcome"})
         self._wave([{"tie_id": "tie-006", "attempt": 1, "dispatch": {}, "outcome": o6}])
         self.plan_status["plan-06"] = {"family": "TNG <-> wallet statement", "status": "tied",
                                        "proposal": "tie-006"}
@@ -510,15 +587,22 @@ class _Battery:
             # fill in the blank.
             self._cycle("residual_correlation", ["dispatch xtie-001"])
             o_cross = suba_crosstie.run(tie_id="xtie-001", candidates=candidates, cellstore=self.cs)
-            _write_json(self.p3dir / "work" / "tie" / "xtie-001" / "a1" / "3_outcome.json",
-                        o_cross.as_dict())
+            outcome_cross = o_cross.as_dict()
+            dispatched_to_cross = outcome_cross.get("produced_by", "suba_tie")
+            _write_tie_stage(self.p3dir / "work" / "tie", "xtie-001", 1, "3_outcome",
+                             dispatched_to_cross, outcome_cross)
+            _write_tie_stage(self.p3dir / "work" / "tie", "xtie-001", 1, "2.5_gate",
+                             dispatched_to_cross,
+                             _gate_not_run("suba_crosstie.run built this outcome directly — it never "
+                                            "goes through harness.run_subA, so there is no gate check "
+                                            "to report"))
             self.findings.append_row({"ts": now_iso(), "type": "tie_outcome", "proposal": "xtie-001",
                                       "attempt": "a1", "family": "cross-tie escalation",
                                       "verdict": o_cross.verdict, "residuals": o_cross.residuals,
                                       "scoped_question": o_cross.scoped_question,
-                                      "detail": "work/tie/xtie-001/a1/3_outcome.json"})
+                                      "detail": "work/tie/xtie-001.json#round=1.3_outcome"})
             self._wave([{"tie_id": "xtie-001", "attempt": 1, "dispatch": {},
-                         "outcome": o_cross.as_dict()}])
+                         "outcome": outcome_cross}])
             if o_cross.scoped_question:
                 exception_block = {"days": sorted({r["day"] for r in o_cross.residuals}),
                                    "question_id": "q-02", "client_followup_pending": True}
@@ -541,19 +625,22 @@ class _Battery:
                      "on nearby period-label cells (e.g. column A near row 5) to check whether "
                      "the referenced range matches the period this row is supposed to represent.",
             case_map={"files": list(FILE_NAMES.values())})
-        tie7_dir = self.p3dir / "work" / "tie" / "tie-007" / "a1"
-        _write_json(tie7_dir / "1_dispatch.json", {
-            "tie_id": packet.tie_id, "attempt": packet.attempt, "objective": packet.objective,
-            "sheets": packet.sheets, "guidance": packet.guidance,
-            "targets": [{"cell": t.cell, "expected_source": t.expected_source,
-                         "sheet_name": t.sheet_name} for t in packet.targets]})
+        dispatch7 = {"tie_id": packet.tie_id, "attempt": packet.attempt, "objective": packet.objective,
+                     "sheets": packet.sheets, "guidance": packet.guidance,
+                     "targets": [{"cell": t.cell, "expected_source": t.expected_source,
+                                  "sheet_name": t.sheet_name} for t in packet.targets]}
 
         result = run_subA(packet, worker_fn=self._ai_worker(), cellstore=self.cs,
                           active_hypotheses=[])
         outcome7 = result.outcome
-        _write_json(tie7_dir / "3_outcome.json", outcome7.as_dict())
+        outcome7_dict = outcome7.as_dict()
+        dispatched_to7 = outcome7_dict.get("produced_by", "suba_tie")
+        work_tie_dir = self.p3dir / "work" / "tie"
+        _write_tie_stage(work_tie_dir, "tie-007", 1, "1_dispatch", dispatched_to7, dispatch7)
+        _write_tie_stage(work_tie_dir, "tie-007", 1, "3_outcome", dispatched_to7, outcome7_dict)
+        _write_tie_stage(work_tie_dir, "tie-007", 1, "2.5_gate", dispatched_to7, _gate_detail(result))
         self._wave([{"tie_id": "tie-007", "attempt": 1, "dispatch": {},
-                     "outcome": outcome7.as_dict()}])
+                     "outcome": outcome7_dict}])
 
         # The model can land on a "needs a human" outcome two different ways
         # now (PARKED via ask_recon_agent -> .question, or TAXONOMY_GAP via
@@ -581,7 +668,7 @@ class _Battery:
             self.findings.append_row({"ts": now_iso(), "type": "tie_outcome", "proposal": "tie-007",
                                       "attempt": "a1", "family": "SUMMARY internal consistency",
                                       "verdict": outcome7.verdict,
-                                      "detail": "work/tie/tie-007/a1/3_outcome.json"})
+                                      "detail": "work/tie/tie-007.json#round=1.3_outcome"})
             self.confirmed.append("tie-007")
             self.plan_status["plan-04b-summary"] = {"family": "SUMMARY internal consistency",
                                                     "status": "tied", "proposal": "tie-007"}
@@ -769,18 +856,20 @@ def answer_question(case_id: str, event: dict) -> str:
                      "see `answers` below. Apply it and submit a final outcome; do not ask again.",
             case_map={"files": list(FILE_NAMES.values())},
             answers=[{"question_id": qid, "text": text}])
-        a2_dir = p3dir / "work" / "tie" / "tie-007" / "a2"
-        _write_json(a2_dir / "1_dispatch.json", {
-            "tie_id": packet.tie_id, "attempt": packet.attempt, "objective": packet.objective,
-            "sheets": packet.sheets, "guidance": packet.guidance, "answers": packet.answers,
-            "targets": [{"cell": t.cell, "expected_source": t.expected_source,
-                         "sheet_name": t.sheet_name} for t in packet.targets]})
+        dispatch_a2 = {"tie_id": packet.tie_id, "attempt": packet.attempt, "objective": packet.objective,
+                       "sheets": packet.sheets, "guidance": packet.guidance, "answers": packet.answers,
+                       "targets": [{"cell": t.cell, "expected_source": t.expected_source,
+                                    "sheet_name": t.sheet_name} for t in packet.targets]}
 
         result = run_subA(packet,
                           worker_fn=lambda p, c, h: suba_tie_ai.diagnose_tie_llm(p, c, h, case_id=case_id),
                           cellstore=cs, active_hypotheses=[])
         outcome = result.outcome.as_dict()
-        _write_json(a2_dir / "3_outcome.json", outcome)
+        dispatched_to_a2 = outcome.get("produced_by", "suba_tie")
+        work_tie_dir = p3dir / "work" / "tie"
+        _write_tie_stage(work_tie_dir, "tie-007", 2, "1_dispatch", dispatched_to_a2, dispatch_a2)
+        _write_tie_stage(work_tie_dir, "tie-007", 2, "3_outcome", dispatched_to_a2, outcome)
+        _write_tie_stage(work_tie_dir, "tie-007", 2, "2.5_gate", dispatched_to_a2, _gate_detail(result))
         rows = _read_jsonl(p3dir / "ties.jsonl")
         _append_jsonl(p3dir / "ties.jsonl",
                       {"wave": (rows[-1]["wave"] + 1) if rows else 1, "cycle": None,
@@ -791,7 +880,7 @@ def answer_question(case_id: str, event: dict) -> str:
         findings.append_row({"ts": now_iso(), "type": "tie_outcome", "proposal": "tie-007",
                              "attempt": "a2", "family": "SUMMARY internal consistency",
                              "verdict": outcome["verdict"],
-                             "detail": "work/tie/tie-007/a2/3_outcome.json"})
+                             "detail": "work/tie/tie-007.json#round=2.3_outcome"})
         if "plan-04b-summary" in plan_status:
             plan_status["plan-04b-summary"]["status"] = "tied"
         confirmed = confirmed + ["tie-007"]

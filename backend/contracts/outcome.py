@@ -1,6 +1,9 @@
-"""Outcome — `work/tie/<tie_id>/a<attempt>/3_outcome.json` (p3-recon-spec.md
-§4.2). The closed verdict set + the verdict-conditional fields the gate
-enforces before an outcome is accepted (design.md §7.4's schema check)."""
+"""Outcome — one round entry in `work/tie/<tie_id>.json`'s `3_outcome`
+list (p3-recon-spec.md §4.2; the frozen v1 session-0 fixture still uses
+the older `work/tie/<tie_id>/a<attempt>/3_outcome.json` per-attempt-folder
+layout verbatim). The closed verdict set + the verdict-conditional fields
+the gate enforces before an outcome is accepted (design.md §7.4's schema
+check)."""
 
 from __future__ import annotations
 

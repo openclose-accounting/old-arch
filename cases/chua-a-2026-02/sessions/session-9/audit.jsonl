@@ -8,3 +8,5 @@
 {"seq": 8, "ts": "2026-07-21T15:27:39.837996+08:00", "what": "outcome", "produced_by": "suba_tie", "tie_id": "tie-004", "verdict": "MATCHED_WITH_EXPLANATIONS", "findings_seq": 5}
 {"seq": 9, "ts": "2026-07-21T15:27:54.971864+08:00", "what": "outcome", "produced_by": "suba_tie", "tie_id": "tie-005", "verdict": "MATCHED_WITH_EXPLANATIONS", "findings_seq": 6}
 {"seq": 10, "ts": "2026-07-21T15:27:54.990636+08:00", "what": "question_asked", "produced_by": "agent_recon", "question_id": "q-02"}
+{"seq": 11, "ts": "2026-07-22T11:59:36.422149+08:00", "what": "user_answer", "produced_by": "orchestrator", "question_id": "q-02", "findings_seq": 19, "event_id": "ev-ui-1784692776387"}
+{"seq": 12, "ts": "2026-07-22T11:59:36.431870+08:00", "what": "session_closed", "produced_by": "orchestrator"}

@@ -1,0 +1,41 @@
+[
+  {
+    "round": 1,
+    "dispatched_to": "suba_tie_ai",
+    "1_dispatch": {
+      "tie_id": "tie-007",
+      "attempt": 1,
+      "objective": "internal_consistency",
+      "sheets": [
+        "CCR!SUMMARY "
+      ],
+      "guidance": "Agent-initiated: decode SUMMARY's hardcoded in-transit cells (E13, E22) against their formula-derivable sources. read_cell each target, then resolve_formula on it to see what it actually references, and read_cell on nearby period-label cells (e.g. column A near row 5) to check whether the referenced range matches the period this row is supposed to represent.",
+      "targets": [
+        {
+          "cell": "E22",
+          "expected_source": "D5-D21",
+          "sheet_name": "SUMMARY "
+        },
+        {
+          "cell": "E13",
+          "expected_source": "D5-D12",
+          "sheet_name": "SUMMARY "
+        }
+      ]
+    },
+    "2.5_gate": {
+      "gate_function": "agents.harness.run_subA (design.md sec 7.4's mediated exit loop)",
+      "exit": null,
+      "checks": [],
+      "note": "no 2.5_gate.json was persisted for this historical round (a pre-existing gap in the old per-attempt-folder writer, now fixed) \u2014 the gate check ran in-process at dispatch time but its result wasn't saved to disk."
+    },
+    "3_outcome": {
+      "proposal_id": "tie-007",
+      "attempt": 1,
+      "verdict": "STRUCTURAL_MISPARSE_RESOLVED",
+      "produced_by": "suba_tie_ai",
+      "match": "2/2",
+      "narrative": "Both hardcoded in-transit cells (E13 and E22) have formulas exactly matching their expected sources. E22 is calculated as =D5-D21 and E13 as =D5-D12; this follows the documented structure. Formula traces confirm both use correct referenced ranges for their purposes. There are no mismatches to explain or taxonomical doubts to raise\u2014targets are internally consistent by structure."
+    }
+  }
+]

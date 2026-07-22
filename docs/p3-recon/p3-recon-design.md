@@ -212,7 +212,7 @@ outputs are replies into `chat.jsonl` and structured action proposals through th
 same validation as buttons (a stale revision comes back as a chat reply — "that
 tie changed since you saw it"). Context: recent chat window + state digest + read
 tools for drill-downs ("why didn't Feb 5 match?" answered by reading
-`work/tie/tie-004/a1/3_outcome.json`, replying with deep-link chips). Hint capture:
+`work/tie/tie-004.json`'s `3_outcome` list, replying with deep-link chips). Hint capture:
 classifies natural-language instructions into V3's taxonomy; suppressive ones get
 the consequence played back for confirmation as one chat exchange. Routine
 narration ("wave started: 5 ties dispatched") is deterministic templates from
@@ -501,7 +501,7 @@ schema fix.
 | 10  | **Audit ordering invariant implied, never stated.**                                                                                                                            | Stated as contract: *seq == append == wall-clock == causal*; enforced at append (`new.ts >= last.ts` + tiebreak) ([spec §4.7](./p3-recon-spec.md#47-event-envelope--audit-ordering-invariant)). The review pass found two real timestamp regressions in the sim tree that this would have caught. |
 | 11  | `**session.json` carries derived values with no drift protection.** Both counter defects the review found were derived quantities.                                             | Derived fields marked; orchestrator recomputes-and-compares on every atomic write and refuses a drifted snapshot (~10 lines).                                                                                                                                                                     |
 | 12  | **Findings have no lifecycle slot — dedup swallows state transitions.** E22 went suspect → client-confirmed bug, but dedup kept the "suspect" row.                             | Added a mutable `finding.status` (`open → confirmed_defect | explained | fixed_by_client`), updated via the audit-ref'd commit path ([spec §4.3](./p3-recon-spec.md#43-findings-log-entries)).                                                                                                    |
-| 13  | `**2.5_gate.json` existence contract on non-gated exits (PARK) unspecified.**                                                                                                  | Always present with a `skipped` marker on PARK — keeps the file list uniform so tooling globbing `2.5_gate.json` sees consistent trees.                                                                                                                                                           |
+| 13  | `**2.5_gate.json` existence contract on non-gated exits (PARK) unspecified.**                                                                                                  | v2: every dispatch round always gets a `2.5_gate` entry in `work/tie/<id>.json`, never a missing file. PARK/budget-exhausted exits (no proposed outcome yet) get a `{"check": "schema", "result": "skipped", ...}` entry instead of running the check; heuristic paths that never call `harness.run_subA` at all (tie-006, xtie-001) get `"exit": "not_gated"` — same "always present, explicit reason" contract as the v1 resolution, just per-round inside the combined file instead of a uniform on-disk `2.5_gate.json`. |
 | 14  | **File tree is component-sliced; humans audit chronologically.**                                                                                                               | `timeline.md` becomes a first-class derived artifact, regenerated from `audit_log.jsonl` — served by platform-api so it can't go stale ([spec §6](./p3-recon-spec.md#6--platform-api--ui-contract)). Only works *because* finding 10's ordering invariant holds.                                  |
 
 
@@ -593,3 +593,56 @@ Still unbuilt and ahead: drill-down read tools for agent_chat, hint
 capture/V3 ceremony, plan edits via chat, a detached loop with worker slots
 + wall-clock timeouts, `timeline.md` for v2 sessions, and a real tool
 surface for the still-heuristic pattern-mining paths.
+
+## Implementation note (2026-07-22) — work/tie/ collapsed to one file per tie
+
+`recon_runtime.py` (v2, live) no longer writes `work/tie/<id>/a<attempt>/
+{1_dispatch,2.5_gate,3_outcome}.json` folders. Each tie now gets a single
+`work/tie/<id>.json` — a **round-major** JSON array. Each round entry's own
+header is `round` (1, 2, … — replaces the `a1`/`a2` folder name) and
+`dispatched_to` (the worker module id — `suba_tie` or `suba_tie_ai`, same
+value as that round's own `3_outcome.produced_by` — replaces inferring "who
+ran this" from context), with the three stage bodies (`1_dispatch`,
+`2.5_gate`, `3_outcome`) nested underneath. See p3-recon-spec.md's "Layout
+history" section for the full shape.
+
+Two real gaps this closed along the way, not just a rename:
+
+- `_run_tie()`'s `2.5_gate.json` used to be `{"exit": result.exit_name}`
+  and nothing else — the harness's own transcript (which already records
+  the proposed outcome, which schema fields were checked, and whether
+  re-execution ran) was computed and then discarded. The new `_gate_detail()`
+  reads that transcript instead of re-deriving anything, so the gate entry
+  now says *what* was checked (verdict-conditional required fields per
+  `contracts.outcome.VERDICT_REQUIRED_FIELDS`) and honestly reports that
+  re-execution is `not_configured` (recon_runtime still passes
+  `reexecute_fn=None` — unchanged behavior, just no longer misrepresented
+  as absent-because-untracked).
+- tie-007's two `run_subA` call sites (the initial PARK dispatch and the
+  answered-question re-dispatch, `agents/recon_runtime.py`) called the
+  harness and got a real `HarnessResult` back but never persisted its gate
+  result at all — `2.5_gate.json` was simply missing for both rounds. Now
+  captured like every other dispatch.
+- `_audit(case_id, "outcome", "suba_tie", ...)` hardcoded `"suba_tie"` as
+  the producer for every tie outcome, even the ones (all of them, in
+  practice — every `_run_tie` call site passes `self._ai_worker()`)
+  actually produced by `suba_tie_ai`. Now uses the outcome's real
+  `produced_by`.
+
+`tie-006` and `xtie-001` are built directly by deterministic heuristics
+(`suba_tie.diagnose_lag_tie`, `suba_crosstie.run`) that never call
+`harness.run_subA` — they get `"exit": "not_gated"` with a note explaining
+why, rather than a silently-absent gate file that looks identical to "not
+run yet."
+
+`session-0` (the frozen v1 `orchestrator.py` fixture) is untouched and
+still uses the old per-attempt-folder layout verbatim — orchestrator.py is
+dead code (nothing imports it; `test_orchestrator.py` was already failing
+before this change, for an unrelated pre-existing `RECON_ROOT` path
+mismatch) and this doc already called session-0 "frozen history" that "new
+code writes v2 and does not migrate." `services/p3-reconciliation/
+timeline.py`'s tie-outcome lookup (used only by `orchestrator.py` today —
+no v2 code path calls `build_audit_combined`/`build_timeline_md` yet, per
+"still unbuilt" above) now tries the new combined-file shape first and
+falls back to the old per-attempt-folder shape, so it keeps working against
+both `session-0` and the live v2 sessions.
