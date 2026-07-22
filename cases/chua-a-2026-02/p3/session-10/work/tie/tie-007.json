@@ -1,0 +1,51 @@
+[
+  {
+    "round": 1,
+    "dispatched_to": "suba_tie",
+    "1_dispatch": {
+      "tie_id": "tie-007",
+      "attempt": 1,
+      "objective": "internal_consistency",
+      "sheets": [
+        "CCR!SUMMARY "
+      ],
+      "guidance": "Please verify CCR/SUMMARY internal consistency per plan-10.",
+      "answers": [],
+      "targets": [
+        {
+          "cell": "E22",
+          "expected_source": "D5-D21",
+          "sheet_name": "SUMMARY "
+        },
+        {
+          "cell": "E13",
+          "expected_source": "D5-D12",
+          "sheet_name": "SUMMARY "
+        }
+      ]
+    },
+    "3_outcome": {
+      "proposal_id": "tie-007",
+      "attempt": 1,
+      "verdict": "BUDGET_EXHAUSTED",
+      "produced_by": "suba_tie",
+      "partial_call_log": {
+        "turn": 6,
+        "tool_calls": 19
+      },
+      "recommendation": "tool-call budget exceeded"
+    },
+    "2.5_gate": {
+      "gate_function": "agents.harness.run_subA (design.md sec 7.4's mediated exit loop)",
+      "exit": "forced_budget_exhausted",
+      "exit_code": 4,
+      "checks": [
+        {
+          "check": "schema",
+          "result": "skipped",
+          "note": "worker exited via 'forced_budget_exhausted' before proposing an outcome \u2014 the gate's schema check only runs once a worker returns a proposed outcome"
+        }
+      ]
+    }
+  }
+]

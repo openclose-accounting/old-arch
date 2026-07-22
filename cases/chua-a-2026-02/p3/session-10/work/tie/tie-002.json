@@ -1,0 +1,20 @@
+[
+  {
+    "round": 1,
+    "dispatched_to": "suba_tie",
+    "3_outcome": {
+      "proposal_id": "tie-002",
+      "attempt": 1,
+      "verdict": "MATCHED",
+      "match": "224/224",
+      "produced_by": "suba_tie"
+    },
+    "2.5_gate": {
+      "gate_function": "agents.harness.run_subA (design.md sec 7.4's mediated exit loop)",
+      "exit": "not_gated",
+      "exit_code": null,
+      "checks": [],
+      "note": "per-tender deterministic loop \u2014 never goes through harness.run_subA"
+    }
+  }
+]
