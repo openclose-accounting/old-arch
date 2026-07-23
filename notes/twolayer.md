@@ -1,0 +1,257 @@
+# Two-layer goal-oriented orchestrator — design notes
+
+## Future / revisit (not now)
+
+Running list of items deliberately deferred. Not in scope for the current build.
+
+1. **Workspace-aware planning (needs the DB we don't have yet).** The orchestrator
+   should plan gaps *relative to the workspace* — its files and past reconciliation
+   data — not from a blank slate each query. If recon history already exists for
+   something (a tie/family already reconciled in a prior session), it should recognize
+   that and NOT re-deploy a task for it; a gap is only a gap if the workspace doesn't
+   already answer it. Depends on a persistent store (no database yet). Revisit once that
+   exists.
+
+---
+
+Status: design, not yet built. Supersedes the current stateless `agent_recon.run_loop`
+(`backend/agents/agent_recon.py`), whose exit condition is structural
+(`closed_with_core_text` — one `reply`/`ask_user` fired) rather than goal-based.
+
+## The problem we're fixing
+
+Today's `agent_recon` answers and dies regardless of whether the user's goal was
+actually solved. Root cause is in `run_loop`: it `break`s the instant one
+`reply`/`ask_user` fires (`agent_recon.py:295-312`). For a multi-part query it
+replies to part 1 and abandons the rest. There is no goal representation, no
+decompose step, and no per-part completion check.
+
+The fix is not "more agents." It's changing **who decides done** and **where the
+goal lives**.
+
+## Architecture: 2 LLM layers + 1 typed tool + 1 blackboard
+
+```
+Orchestrator   — whole-query goal owner; blackboard reader; re-plans on new findings;
+                 quarantined from raw data. Exits on plan-satisfied / converged / budget.
+   ↓ spawn(task)   [only across a capability boundary — else replies inline]
+agent-recon    — one scoped sub-goal; recursive mini-lead; writes findings tagged by task
+   ↓ subA_tie(...) [typed leaf tool]
+subA_tie       — rigid numeric diagnostician; sole raw-CellStore path
+```
+
+This is a **blackboard + plan-and-execute-with-replanning** controller. It maps onto
+primitives we already have: the shared DB is `FindingsLog` + `SessionStore`; the
+"thought-parallel-turned-out-related" signal is `residual_correlation` /
+`net_residuals` (`orchestrator.py:384-392`).
+
+### Why 2 agent layers is justified here (and not a redundant relay)
+
+Each layer makes a distinct decision across a real boundary:
+
+- **Orchestrator** decides *whole-query* planning: what are the parts, are we done,
+  what to reassign. Never touches `CellStore`.
+- **agent-recon** decides *single-task* execution: how to pursue one scoped sub-goal,
+  which `subA_tie` dispatches to fire. Owns the raw capability + tool budget + the
+  context noise that would otherwise swamp the orchestrator.
+
+Different decisions + a capability boundary = the layer pays for itself. Collapse it
+only if agent-recon ever becomes a pure pass-through.
+
+### subA_tie is a typed TOOL, not a sub-agent — keep it rigid
+
+Input is a `Tie` (structured lhs/rhs numeric spec); output is an `Outcome` (verdict +
+residuals + day_grid). Its rigidity is the feature: a *flexible* numeric verifier is a
+*hallucinating* one. Do NOT try to route explanation/clarification through it — that's
+the "forced into the recon frame → hallucination" failure from
+`docs/p3-recon/p3-agent-recon.md`.
+
+## Decision rules
+
+### Spawn a sub-agent vs. handle inline — capability boundary, not question flavor
+
+Spawn agent-recon only when the part needs a capability the orchestrator structurally
+lacks:
+1. **Capability boundary** — raw `CellStore` access (the raw-file ban is enforced by
+   construction in `agent_recon.py:1-18`; only a subA crosses it).
+2. **Budget to isolate** — `reverse_lookup` caps, turn caps.
+3. **Context to quarantine** — day-grids / cell dumps that would swamp the decider.
+
+If the part is instead **read-existing-state + synthesize/judge**, the orchestrator does
+it **inline** via `reply` (it already has `tie_data`, `get_plan_status`,
+`get_findings_digest`, `get_open_questions`).
+
+| Part (from the 3-in-one example) | Needs raw access / budget / isolation? | Route |
+|---|---|---|
+| "reconcile something" (new numeric check) | Yes | spawn agent-recon → `subA_tie` |
+| "an analysis question" | No | orchestrator `reply` inline |
+| "clarify the 3-files issue" | No (profiles/findings pre-computed) | orchestrator `reply` inline |
+
+**Do NOT build `subA_explain`.** Explanation has no typed contract and no capability
+boundary — wrapping it in a subA rebuilds the lossy hop. New subA ⇔ new raw capability
++ new typed I/O contract. A new question *flavor* does not qualify.
+
+### Series vs parallel — inter-task dependency
+
+Orchestrator decides. Series when a task is context-dependent on another in the same
+query (e.g. "clarify the 3-files issue" feeds "analyze ..."); parallel when unrelated.
+Store the dependency (`depends_on`); the round number is the *output* of resolving it.
+A `residual_correlation` finding is a **re-plan trigger**: it adds a `depends_on` edge
+and merges two independent gaps into one synthesis gap.
+
+### agent-recon can itself be a mini-lead
+
+If a scoped task is goal-shaped ("reconcile the whole card family" → many `subA_tie`
+calls + its own are-we-done check), agent-recon runs its own small loop over `subA_tie`.
+The lead role recurses; `subA_tie` is the typed leaf.
+
+## Making it goal-oriented
+
+Two separable jobs. Don't let one mechanism do both.
+
+- **Job A — force the reasoning shape.** Structured scratchpad is fine, but enforce it
+  via a **schema-validated tool call** (tool layer rejects+retries malformed output)
+  rather than freeform JSON parsing. Shape it as **gap-oriented + evidence-bound**:
+  `{objective, open_parts[], resolved_parts[](each cites the finding that resolved it),
+  gap}` — not a bare boolean.
+- **Job B — decide termination.** Move it OFF a model-set flag. `query_objective_achieved`
+  is a **deterministic predicate computed by code** over the blackboard:
+
+  > For each objective: every gap is `resolved` (with a `finding_seq` cited) OR
+  > `blocked_on_user`. All objectives met-or-blocked AND every reply claim is
+  > evidence-bound ⇒ achieved.
+
+  The model *populates* gaps/tasks/evidence; **code computes done.** One `critic`
+  refute-it pass only for the parts code can't judge (was the explanation responsive?),
+  run once before final synthesis — not every turn.
+
+- **Guards (the counterweight to the original under-termination bug — a re-plan loop's
+  risk is the opposite: never terminating):**
+  - **Convergence (loop-until-dry):** track new findings since last round; N rounds with
+    no new info ⇒ converged.
+  - **Hard budget cap** as backstop, not exit condition.
+  - Exit = `predicate_true OR converged OR budget_hit`.
+
+## Orchestrator state shape
+
+Three distinct things — keep them separate:
+1. **Persistent state** — `goal`, `gaps`, `tasks`, `working_notes` (carries across rounds).
+2. **Per-round input** — `chat_history` + `user_source_query` + `findings_delta`
+   (rebuilt each turn from the blackboard).
+3. **Terminal output** — `synthesis` (written once, on exit).
+
+The model mutates (1); code computes the exit and, on exit, the model writes (3).
+
+### ID graph
+
+Chain is `obj → gap → task → finding-seq`; termination walks it upward.
+
+- `obj-01` — objectives
+- `gap-01` — knowledge gaps; carry `objective_id`
+- `task-001` — tasks; carry `gap_id` + `round` + `entity`
+- `round` = plain int = **one orchestrator loop turn** (tasks *within* a round run
+  parallel; *across* rounds run series)
+- `entity` = `agent-recon-001` / `suba-recon-001` — the worker instance
+- **evidence = `findings_log` seq numbers** — reuse them, don't invent a parallel id
+  space (`findings.append_row` already returns a seq, `orchestrator.py:207`)
+
+### Schema
+
+```jsonc
+{
+  // ---- INPUT: rebuilt each round, not persisted here ----
+  "chat_history": [...],            // compaction later
+  "user_source_query": "...",       // this round's query
+  "findings_delta": [...],          // NEW findings since last round (drives convergence + re-plan)
+
+  // ---- GOAL: set round 1, rarely changes ----
+  "goal": {
+    "user_intent": "free text — what she's trying to accomplish",
+    "objectives": [
+      { "id": "obj-01", "text": "...", "status": "open|met|blocked" }   // status COMPUTED
+    ]
+  },
+
+  // ---- WORK: linked by id ----
+  "gaps": [{
+    "id": "gap-01",
+    "objective_id": "obj-01",        // which objective it serves
+    "description": "tie between SS.VISA and MBB!L",
+    "depends_on": [],                // gap ids that must resolve first (drives series vs parallel)
+    "resolution_plan": "agent-recon reconciles tie a<->b",
+    "status": "queued|assigned|resolved|blocked_on_user|abandoned",
+    "resolved_by": { "finding_seq": 42, "verdict": "..." },          // EVIDENCE binding
+    "blocked_on": null               // question_id (e.g. "q-02") if awaiting human
+  }],
+  "tasks": [{
+    "id": "task-001",
+    "gap_id": "gap-01",              // what it addresses
+    "round": 1,
+    "entity": "agent-recon-001",
+    "dispatch": "guidance text",
+    "status": "dispatched|returned|failed",
+    "result_ref": "work/tie/tie-004/a1/3_outcome.json"  // pointer into the blackboard
+  }],
+
+  // ---- REASONING: append-only ----
+  "working_notes": [
+    { "round": 1, "type": "observation|decision|replan", "ref": "gap-01", "content": "..." }
+  ],
+
+  // ---- LOOP CONTROL: computed by code, not asserted ----
+  "convergence": { "rounds_without_new_findings": 0, "last_findings_seq": 42 },
+  "budget": { "rounds_used": 1, "max_rounds": 8, "dispatches_used": 2 },
+
+  // ---- EXIT: computed rollup ----
+  "query_objective_achieved": false,   // = all objectives met-or-blocked AND claims evidence-bound
+
+  // ---- OUTPUT: only when exiting ----
+  "synthesis": {
+    "draft_reply": "...",
+    "claims": [ { "text": "...", "evidence": ["finding-42"] } ],  // evidence-bound
+    "critic_checked": false
+  }
+}
+```
+
+### What the non-obvious fields buy
+
+- **`findings_delta` + `convergence`** — the loop-until-dry guard; without a "new findings
+  since last round" cursor the re-plan loop can spin forever.
+- **`depends_on`** — store the dependency, not just the resulting round; lets a re-plan
+  reorder. Where "parallel turned out related" gets recorded.
+- **`blocked_on_user` + `blocked_on: question_id`** — "blocked on a human" is a *terminal*
+  state for termination (system already has `q-01`/`q-02` + `tied_with_open_exception`).
+- **`resolved_by`** — makes `goal_met()` mechanically checkable; kills declared-done-with-
+  hallucinated-support.
+- **`result_ref`** — orchestrator reads results *by task id* from the blackboard.
+- **`synthesis.claims[].evidence`** — final reply's claims trace to finding seqs; auditable
+  by the critic pass.
+- **`working_notes.type: "replan"`** — every reassignment leaves a trail; a loop that keeps
+  re-planning is diagnosable.
+
+## Above the orchestrator: intent classification
+
+`classify_intent` → **chat** vs **orchestrator**. Single deciding factor: *is this project
+related* (e.g. the chua project). Project-related → orchestrator; everything else → chat.
+
+## Loop, end to end
+
+1. Intent classify → orchestrator (if project-related).
+2. Inject initial context: session digest + findings tail + plan status (fixes the
+   blind-agent asymmetry, shortfall #6 in `p3-agent-recon.md`). Orchestrator starts
+   oriented.
+3. Decompose query → `objectives` → `gaps` (with `depends_on`).
+4. Each round: dispatch independent gaps' tasks (parallel within round); handle
+   read+synthesize gaps inline.
+5. Read `findings_delta`; update gap `status` + `resolved_by`; append `working_notes`.
+   New `residual_correlation` ⇒ re-plan (merge gaps, add `depends_on`).
+6. Compute exit: `goal_met(state) OR converged OR budget_hit`.
+7. On exit: one critic refute-it pass, then synthesize evidence-bound `draft_reply`.
+
+## Open / next
+
+- Build the typed contract: `contracts/orchestrator_state.py` dataclasses + the
+  `goal_met(state) -> bool` predicate (exit is code, not vibes).
+- Orchestrator system prompt + initial-context injection.
+- Chat-history compaction (deferred).
