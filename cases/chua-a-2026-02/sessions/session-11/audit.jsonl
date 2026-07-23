@@ -1,0 +1,4 @@
+{"seq": 1, "ts": "2026-07-22T20:31:20.961306+08:00", "what": "profiling_complete", "produced_by": "profiler_scan", "files": 4}
+{"seq": 2, "ts": "2026-07-22T20:31:22.022129+08:00", "what": "plan_drafted", "produced_by": "coverage_planner", "entries": 10}
+{"seq": 3, "ts": "2026-07-22T20:31:25.708926+08:00", "what": "question_asked", "produced_by": "agent_recon", "question_id": "q-1"}
+{"seq": 4, "ts": "2026-07-22T20:35:19.960810+08:00", "what": "question_asked", "produced_by": "agent_recon", "question_id": "q-2"}

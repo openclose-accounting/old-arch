@@ -1,0 +1,29 @@
+{
+  "tender_totals": {
+    "AIRASIA": 0,
+    "ALIPAY": 0,
+    "AMEX": 1478.6,
+    "BEEPIT": 0,
+    "CASH": 8637.45,
+    "CREDIT": 0,
+    "CV50": 2135,
+    "CXMPOINT": 0,
+    "CXMWALLET": 0,
+    "DIANPING": 0,
+    "MASTER": 10290.7,
+    "MYDEBIT": 5895.25,
+    "OC": 0,
+    "ONLINETRANSFER": 12234.2,
+    "OTHER": 0,
+    "PREPAID": 0,
+    "SHOPEEPAY": 0,
+    "STAFF": 0,
+    "TNG": 5557.85,
+    "UNION": 0,
+    "UNIONPAY": 0,
+    "UPI": 0,
+    "VISA": 17703.1,
+    "VOUCHER": 0,
+    "WECHATPAY": 0
+  }
+}
