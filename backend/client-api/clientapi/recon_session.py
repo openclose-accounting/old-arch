@@ -101,7 +101,16 @@ def get_session(case_id: str) -> dict:
     state = _last_row(_session_dir(case_id) / "session.jsonl")
     if state is None:
         raise FileNotFoundError(f"no recon session for {case_id!r}")
-    return {**state, "token": freshness_token(case_id)}
+    # session.jsonl rows are append-only diffs (recon_runtime._commit_session
+    # writes prior-row + updates), so an early row — e.g. the first
+    # planning-phase commit, which only carries phase/pending_questions —
+    # can be missing contract fields the typed frontend requires
+    # (confirmed/rejected/plan_status/findings_summary/...). Merge over the
+    # canonical initial shape so /recon/session always returns a complete
+    # P3ReconSession instead of a partial row.
+    base = _initial_state(case_id)
+    base.update(state)
+    return {**base, "token": freshness_token(case_id)}
 
 
 def _read_plan(case_id: str) -> dict:

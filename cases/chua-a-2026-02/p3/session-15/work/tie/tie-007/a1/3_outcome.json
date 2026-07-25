@@ -1,0 +1,8 @@
+{
+  "proposal_id": "tie-007",
+  "attempt": 1,
+  "verdict": "STRUCTURAL_MISPARSE_RESOLVED",
+  "produced_by": "suba_tie_ai",
+  "match": "2/2",
+  "narrative": "Both hardcoded cells E13 and E22 on the 'SUMMARY ' sheet are derived exactly as expected by the provided formulas (E13 = D5-D12, E22 = D5-D21), and those in turn come directly from local SUM operations over their stated ranges. No discrepancies or labeling ambiguities were found. The tie is structurally sound and internally consistent."
+}

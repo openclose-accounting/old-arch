@@ -1,0 +1,8 @@
+{
+  "proposal_id": "tie-007",
+  "attempt": 1,
+  "verdict": "STRUCTURAL_MISPARSE_RESOLVED",
+  "produced_by": "suba_tie_ai",
+  "match": "2/2",
+  "narrative": "Both 'in-transit' targets (E13, E22) in SUMMARY are internally consistent, each implementing their expected formulas: E13 = D5-D12, and E22 = D5-D21. Formula resolution verifies no period or range mismatches or structural flaws: all intermediate links align with expected aggregations, confirming integrity of these cells."
+}

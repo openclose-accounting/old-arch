@@ -1,0 +1,8 @@
+{
+  "proposal_id": "tie-004",
+  "attempt": 1,
+  "verdict": "PARKED",
+  "produced_by": "suba_tie",
+  "question": "For the February 2026 tie, most card-credit vs statement variances are explained by card swap netting (corresponding card-debit differences). However, three days remain unexplained: -521.00 (2026-02-05), -947.00 (2026-02-11), and -1.00 (2026-02-18). No clear sum in the workbook explains the first two; the -1.00 on 2026-02-18 aligns with CCR!SINOPAY MERCHANT STATEMENT!D693 but I cannot check the source due to a worksheet access issue. Are these residuals intentional, or do you have further explanation for them?",
+  "state_digest": "tie-004: parked mid-verification by suba_tie_ai"
+}

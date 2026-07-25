@@ -1,0 +1,21 @@
+{
+  "tie_id": "tie-007",
+  "attempt": 1,
+  "objective": "internal_consistency",
+  "sheets": [
+    "CCR!SUMMARY "
+  ],
+  "guidance": "Agent-initiated: decode SUMMARY's hardcoded in-transit cells (E13, E22) against their formula-derivable sources. read_cell each target, then resolve_formula on it to see what it actually references, and read_cell on nearby period-label cells (e.g. column A near row 5) to check whether the referenced range matches the period this row is supposed to represent.",
+  "targets": [
+    {
+      "cell": "E22",
+      "expected_source": "D5-D21",
+      "sheet_name": "SUMMARY "
+    },
+    {
+      "cell": "E13",
+      "expected_source": "D5-D12",
+      "sheet_name": "SUMMARY "
+    }
+  ]
+}

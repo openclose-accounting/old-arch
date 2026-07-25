@@ -1,0 +1,10 @@
+{"seq": 1, "ts": "2026-07-24T22:45:39.897932+08:00", "what": "profiling_complete", "produced_by": "profiler_scan", "files": 4}
+{"seq": 2, "ts": "2026-07-24T22:45:40.966707+08:00", "what": "plan_drafted", "produced_by": "coverage_planner", "entries": 9}
+{"seq": 3, "ts": "2026-07-24T22:45:40.969837+08:00", "what": "question_asked", "produced_by": "agent_recon", "question_id": "q-plan-1"}
+{"seq": 4, "ts": "2026-07-24T22:46:17.659982+08:00", "what": "plan_approved", "produced_by": "orchestrator", "event_id": "ev-ui-1784904377625"}
+{"seq": 5, "ts": "2026-07-24T22:46:23.848906+08:00", "what": "outcome", "produced_by": "suba_tie", "tie_id": "tie-001", "verdict": "MATCHED", "findings_seq": 1}
+{"seq": 6, "ts": "2026-07-24T22:46:28.109946+08:00", "what": "outcome", "produced_by": "suba_tie", "tie_id": "tie-003", "verdict": "MATCHED", "findings_seq": 3}
+{"seq": 7, "ts": "2026-07-24T22:46:28.130545+08:00", "what": "hypothesis_committed", "produced_by": "orchestrator", "hyp_id": "hyp-card-swap-netting", "support": "3/3"}
+{"seq": 8, "ts": "2026-07-24T22:46:35.735186+08:00", "what": "outcome", "produced_by": "suba_tie", "tie_id": "tie-004", "verdict": "MATCHED_WITH_EXPLANATIONS", "findings_seq": 5}
+{"seq": 9, "ts": "2026-07-24T22:46:41.200322+08:00", "what": "outcome", "produced_by": "suba_tie", "tie_id": "tie-005", "verdict": "MATCHED_WITH_EXPLANATIONS", "findings_seq": 6}
+{"seq": 10, "ts": "2026-07-24T22:46:41.225175+08:00", "what": "question_asked", "produced_by": "agent_recon", "question_id": "q-02"}

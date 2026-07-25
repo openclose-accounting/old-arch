@@ -1,0 +1,4 @@
+{"seq": 1, "ts": "2026-07-24T22:44:19.994217+08:00", "trigger": "human_action (plan approved)", "actions": ["dispatch tie-001", "dispatch tie-002", "dispatch tie-003"], "commit": {"by": "orchestrator"}}
+{"seq": 2, "ts": "2026-07-24T22:44:28.484585+08:00", "trigger": "hypothesis_proposed", "actions": ["commit hyp-card-swap-netting", "dispatch tie-004", "dispatch tie-005"], "commit": {"by": "orchestrator"}}
+{"seq": 3, "ts": "2026-07-24T22:44:48.287831+08:00", "trigger": "batch_done (card family)", "actions": ["dispatch tie-006"], "commit": {"by": "orchestrator"}}
+{"seq": 4, "ts": "2026-07-24T22:44:48.299513+08:00", "trigger": "pool_empty (endgame)", "actions": ["dispatch tie-007 (internal consistency)"], "commit": {"by": "orchestrator"}}

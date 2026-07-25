@@ -1,0 +1,2 @@
+{"seq": 1, "ts": "2026-07-24T22:45:03.285882+08:00", "what": "parked", "produced_by": "suba_tie_ai", "tie_id": "tie-007", "findings_seq": 11}
+{"seq": 2, "ts": "2026-07-24T22:45:03.288652+08:00", "what": "question_asked", "produced_by": "agent_recon", "question_id": "q-01"}
