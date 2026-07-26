@@ -1,145 +1,3 @@
-## Data Struct
-
-Canonical terms shared across this doc — reference these instead of redefining inline.
-(Proposed set; confirm / trim.)
-
-### Entity
-
-The actors that produce data, events, or annotations. The `by_entity` field (everywhere)
-draws from this enum. Instances append a number where more than one can exist
-(`agent-recon-001`); singletons-per-turn don't need one.
-
-
-| Entity              | Layer / role                                                                          | Instance id?        |
-| ------------------- | ------------------------------------------------------------------------------------- | ------------------- |
-| `intent-classifier` | router above the orchestrator — chat vs orchestrator                                  | no                  |
-| `chat`              | non-project branch — toolless chat agent                                              | no                  |
-| `orchestrator`      | layer 1 — whole-query goal owner; quarantined from raw data                           | no                  |
-| `agent-recon`       | layer 2 — one scoped sub-goal; recursive mini-lead                                    | `agent-recon-NNN`   |
-| `subA-tie`          | typed leaf tool — numeric diagnostician; sole raw-CellStore path                      | `subA-tie-NNN`      |
-| `subA-crosstie`     | typed leaf tool — cross-family escalation (`suba_crosstie.py`)                        | `subA-crosstie-NNN` |
-| `critic`            | verify phase — refute-it pass before submit                                           | no                  |
-| `human`             | the user — answers, approvals (`user_answer`, `plan_accept`)                          | no                  |
-| `system`            | deterministic code — `net_residuals`, `goal_met`, harness (non-LLM emitters)          | no                  |
-| `profiler`          | p1/p2 pipeline — `build_profiles` / `profiler_scan`; emits case data + `finding` rows | no                  |
-
-
-🚩 OPEN: confirm whether `system` and `profiler` count as first-class entities (vs. just a
-`source` string), and whether `critic` is its own entity or a mode of the orchestrator.
-
-### Reference
-
-The canonical way any json points at something elsewhere: a `{ ref_type, ref_id }` pair. Used
-by working-notes `pointed_id`, `user_reply.references`, `software_improvements.other_involved_id`,
-annotation `appended_to`, and assembler-details `ref`.
-
-
-| ref_type               | ref_id format                       |
-| ---------------------- | ----------------------------------- |
-| `recon`                | `recon-NNN` / `recon-xNN`           |
-| `recon-plan`           | `plan-NN`                           |
-| `transaction`          | 8-char hash (`3f66dd6b`)            |
-| `transaction-group`    | `tg-NNN`                            |
-| `working-note`         | `wn-NNN`                            |
-| `append-note`          | `note-NNN`                          |
-| `defect`               | `def-NNN`                           |
-| `file`                 | file key (`SS` `SPA` `CIH` `CCR`)   |
-| `column`               | `file!sheet!col` (`SS!Sheet1!AL`)   |
-| `cell`                 | `file!sheet!addr` (`SS!Sheet1!T14`) |
-| `tender`               | tender name (`VISA`)                |
-| `measure`              | measure path (`clearing.card.visa`) |
-| `objective`            | `obj-NN`                            |
-| `gap`                  | `gap-NN`                            |
-| `task`                 | `task-NNN`                          |
-| `question`             | `q-NN`                              |
-| `turn`                 | `turn-NNN`                          |
-| `reply`                | `reply-NNN`                         |
-| `software-improvement` | `imp-NNN`                           |
-| `date`                 | ISO date (`2026-02-05`)             |
-| `case`                 | case_id (`chua-a-2026-02`)          |
-
-
-Extend as new artifacts appear.
-
-### Annotation (the append-note)
-
-Append-only note attached to immutable case data (see Case, Bucket 2). Never mutate the
-thing it points at; append one of these. **Dual storage:** (1) inline — an `append_note`
-field on the data item itself (a list of these, or `null`); (2) case-wide — a single
-`append_note.json` pooling every note for the case (which is why `appended_to` is required:
-it's the anchor back to what the note is about).
-
-```jsonc
-{
-  "append_note_id": "note-001",        // stable — referenceable, status-flippable   [essential]
-  "created_at": "2026-07-26T...",      // when added                                 [essential]
-  "by_entity": "human",                // Entity enum (human when it's user-supplied) [essential]
-  "session_id": "session-12",          // which conversation added it                [essential]
-  "appended_to": [                     // LIST of References — what the note is attached to   [essential]
-    { "ref_type": "transaction", "ref_id": "3f66dd6b" }
-  ],
-  "type": "user_input",                // question_queued | user_input | correction | general_note  [essential]
-  "message": "client says Feb 5 was a fire-drill day; takings ran low",
-  "empirical_evidence": [              // what you actually FOUND that justifies the note  [essential]
-    "client statement (2026-07-26 chat); corroborated by SS!T13 = 65.80, below the daily mean"
-  ],
-  "status": "current"                  // current | superseded-or-inaccurate         [essential]
-}
-```
-
-> `**empirical_evidence` rule (important).** Every entry must be **empirically grounded** —
-> a concrete thing observed in the data (a cell value, a sum, a document fact, a dated client
-> statement). It must NOT be derived reasoning or inference whose basis isn't itself shown.
-> If you can't point at what you saw, it doesn't belong here.
-
-**Where an `appended_to` ref attaches** (by its `ref_type`; inline on that json + the case-wide
-`append_note.json` pool):
-
-
-| `ref_type`                 | inline home                                                                    |
-| -------------------------- | ------------------------------------------------------------------------------ |
-| `file` / `column` / `cell` | `file_profiles/<file>.json`                                                    |
-| `transaction`              | `case_all_transactions.json` (record has `transaction_id` + `note`/`edit_log`) |
-| `tender`                   | the tender's column in its `file_profile`                                      |
-| `recon`                    | `recon_data.json` entry                                                        |
-| `date`                     | *no host* — pool only (`append_note.json`)                                     |
-| `case`                     | `case_metadata.json`                                                           |
-
-
-User-supplied context (about a file / date / transaction / payment method) is exactly an
-Annotation — mostly attaching to case data derived; `date`/`case` ones live only in the pool.
-
-### Shared enums & naming
-
-Defined once here; referenced everywhere else.
-
-- **naming** — timestamps use `created_at` (never `ts`); entity attribution uses
-`by_entity` from the Entity enum (never `updated_by` / `added_by`). Current disk uses
-`ts` / `updated_by`; standardize on the new names.
-- **id prefixes** — `obj-` objectives · `gap-` gaps · `task-` tasks · `recon-` recons ·
-`wn-` case-state working-notes · `note-` append-notes (`append_note_id`) · `tg-` transaction
-groups · `imp-` software improvements · `q-` questions · `turn-` turns · `reply-` user replies ·
-`transaction_id` = 8-char hash (`3f66dd6b`)
-- **verdict** (recon result) — `MATCHED` · `GENUINE_VARIANCE` · `MATCHED_WITH_EXPLANATIONS`
-· `LABEL_MISMATCH_RESOLVED` · `STRUCTURAL_MISPARSE_RESOLVED` · `TAXONOMY_GAP` · `PARKED`
-· `BUDGET_EXHAUSTED` · `INVALID_OUTCOME`
-- **phase** (recon_plan entry) — `proposed` · `confirmed` · `tied` ·
-`tied_with_open_exception` · `waived` · `missing_document` · `open_exception`
-- **annotation.type** — `question_queued` (queued, not yet asked) · `user_input` (a queued
-question once answered, or volunteered user info) · `correction` · `general_note`
-- **annotation.status** — `current` · `superseded-or-inaccurate`
-- **recon_type** (recon_data entry) — `primary-recon` (sides point to sheets) · `cross-recon`
-(sides point to other recon_ids)
-- **case_state_working_notes.note_type** — `hypothesis` · `user_question`
-- **session.phase** (session_metadata) — `active-last-24-hr` · `inactive` · `deleted`
-(we never hard-delete — mark as `deleted`)
-- **arithmetic_operations** (transaction_group.arithmetic_done) — `sum` only for now (a `diff`
-is just a signed `sum`); extensible later (e.g. tax). Keep to `sum`.
-- ✅ `ref_type` / `ref_id` values are enumerated in the **Reference** table above (this resolves
-the earlier `pointed_id` id-type TODO).
-
----
-
 ## Case Database
 
 State/data taxonomy for a case. **Six buckets** (case data raw, case data derived,
@@ -158,7 +16,7 @@ the next phase (orch + agents) so artifacts don't land in the wrong bucket.
 | Bucket                     | Files                                                                                                                                                       | Belongs here when… (placement test)                                                                                         |
 | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | **1 — Case data: raw**     | the 4 workbooks (`input/`)                                                                                                                                  | it's an original source file; the system never writes it                                                                    |
-| **2 — Case data: derived** | `case_metadata` · `client_metadata` · `file_profiles/` · `case_all_transactions` · `recon_data` · `recon_data_report` · `transaction_group` · `append_note` | it's a **fact computed from raw**, immutable / append-only, recomputable; never edited in place                             |
+| **2 — Case data: derived** | `case_metadata` · `client_metadata` · `file_profiles/` · `case_all_transactions` · `recon_data` · `recon_data_report` · `transaction_group` · `append_note_accrued` | it's a **fact computed from raw**, immutable / append-only, recomputable; never edited in place                             |
 | **3 — Case state**         | `recon_plan` · `case_state_working_notes`                                                                                                                   | it's **evolving reasoning or status** that changes as the analysis proceeds (a projection, or an append-only reasoning log) |
 | **4 — Session memory**     | `turns` · `session_metadata`                                                                                                                                | it's scoped to **this conversation** and irrelevant outside it                                                              |
 | **5 — Audit trail**        | `llm_calls` · `software_improvements`                                                                                                                       | a **raw trace / meta-log not reconstructable** from the other buckets                                                       |
@@ -223,7 +81,7 @@ are dropped here — that knowledge is managed in Buckets 2/3 (hypotheses in
 learns something *appends an Annotation* (see Data Struct) instead of mutating. Applies to
 `file_profiles/` **and** `case_all_transactions.json`. **Dual storage:** (1) inline
 `append_note` field on the data item (a list, or `null`); (2) a case-wide
-`append_note.json` pooling every note for the case. **User-supplied context** (info about a
+`append_note_accrued.json` pooling every note for the case. **User-supplied context** (info about a
 file / date / transaction / payment method) is an Annotation too — see the
 `appended_to` mapping (by `ref_type`) in Data Struct.
   - ✅ transactions carry a stable `transaction_id` (e.g. `3f66dd6b`) and already have
@@ -232,7 +90,7 @@ file / date / transaction / payment method) is an Annotation too — see the
 primary or cross, in the SAME file**, discriminated by `recon_type`. Definition immutable;
 `results` is an append-only time series ("time is the independent variable for the result").
 Replaces `ties.jsonl` + `work/tie/*.json`; `cycles.jsonl` (round log) stays.
-  Keys:
+Keys:
   - `id` — `recon-001` (primary) / `recon-x01` (cross)
   - `recon_type` — `primary-recon` (sides point to **sheets**) | `cross-recon` (sides point to
   **other recon_ids**)
@@ -490,7 +348,7 @@ item, tagged by `kind`, covering all query shapes:
         "data": { "file": "chua-a-Sales-Summary-Feb'26.xlsx", "sheets": ["Sheet1"],
                   "money_columns": ["T", "R", "AL"], "anomaly_notes": [ "…" ],
                   "annotations": [ { "append_note_id": "note-003", "type": "correction", "message": "…" } ] },
-        "source": "file_profiles/ + append_note.json" },
+        "source": "file_profiles/ + append_note_accrued.json" },
 
       // 3 — Transaction (user asked about a specific transaction)
       { "kind": "transaction", "ref": { "ref_type": "transaction", "ref_id": "3f66dd6b" },
@@ -498,7 +356,7 @@ item, tagged by `kind`, covering all query shapes:
                   "dims": { "period": "2026-02-01", "outlet": "PAV" },
                   "annotations": [ { "append_note_id": "note-007", "type": "user_input",
                                      "message": "client: fire-drill day, low takings" } ] },
-        "source": "case_all_transactions.json + append_note.json" },
+        "source": "case_all_transactions.json + append_note_accrued.json" },
 
       // 4 — Calculation (user asked for a sum / amount)
       { "kind": "calculation", "ref": { "ref_type": "transaction_group", "ref_id": "tg-001" },
@@ -553,3 +411,144 @@ item, tagged by `kind`, covering all query shapes:
    (b) **canonical data + separate annotation layer** — the append-note pattern (Bucket 2);
    (c) **knowledge model** folded into `case_metadata` (registry + catalogue) + `client_metadata`.
 
+---
+
+## Data Struct
+
+Canonical terms shared across this doc — reference these instead of redefining inline.
+(Proposed set; confirm / trim.)
+
+### Entity
+
+The actors that produce data, events, or annotations. The `by_entity` field (everywhere)
+draws from this enum. Instances append a number where more than one can exist
+(`agent-recon-001`); singletons-per-turn don't need one.
+
+
+| Entity              | Layer / role                                                                          | Instance id?        |
+| ------------------- | ------------------------------------------------------------------------------------- | ------------------- |
+| `intent-classifier` | router above the orchestrator — chat vs orchestrator                                  | no                  |
+| `chat`              | non-project branch — toolless chat agent                                              | no                  |
+| `orchestrator`      | layer 1 — whole-query goal owner; quarantined from raw data                           | no                  |
+| `agent-recon`       | layer 2 — one scoped sub-goal; recursive mini-lead                                    | `agent-recon-NNN`   |
+| `subA-tie`          | typed leaf tool — numeric diagnostician; sole raw-CellStore path                      | `subA-tie-NNN`      |
+| `subA-crosstie`     | typed leaf tool — cross-family escalation (`suba_crosstie.py`)                        | `subA-crosstie-NNN` |
+| `critic`            | verify phase — refute-it pass before submit                                           | no                  |
+| `human`             | the user — answers, approvals (`user_answer`, `plan_accept`)                          | no                  |
+| `system`            | deterministic code — `net_residuals`, `goal_met`, harness (non-LLM emitters)          | no                  |
+| `profiler`          | p1/p2 pipeline — `build_profiles` / `profiler_scan`; emits case data + `finding` rows | no                  |
+
+
+🚩 OPEN: confirm whether `system` and `profiler` count as first-class entities (vs. just a
+`source` string), and whether `critic` is its own entity or a mode of the orchestrator.
+
+### Reference
+
+The canonical way any json points at something elsewhere: a `{ ref_type, ref_id }` pair. Used
+by working-notes `pointed_id`, `user_reply.references`, `software_improvements.other_involved_id`,
+annotation `appended_to`, and assembler-details `ref`.
+
+
+| ref_type               | ref_id format                       |
+| ---------------------- | ----------------------------------- |
+| `recon`                | `recon-NNN` / `recon-xNN`           |
+| `recon-plan`           | `plan-NN`                           |
+| `transaction`          | 8-char hash (`3f66dd6b`)            |
+| `transaction-group`    | `tg-NNN`                            |
+| `working-note`         | `wn-NNN`                            |
+| `append-note`          | `note-NNN`                          |
+| `defect`               | `def-NNN`                           |
+| `file`                 | file key (`SS` `SPA` `CIH` `CCR`)   |
+| `column`               | `file!sheet!col` (`SS!Sheet1!AL`)   |
+| `cell`                 | `file!sheet!addr` (`SS!Sheet1!T14`) |
+| `tender`               | tender name (`VISA`)                |
+| `measure`              | measure path (`clearing.card.visa`) |
+| `objective`            | `obj-NN`                            |
+| `gap`                  | `gap-NN`                            |
+| `task`                 | `task-NNN`                          |
+| `question`             | `q-NN`                              |
+| `turn`                 | `turn-NNN`                          |
+| `reply`                | `reply-NNN`                         |
+| `software-improvement` | `imp-NNN`                           |
+| `date`                 | ISO date (`2026-02-05`)             |
+| `case`                 | case_id (`chua-a-2026-02`)          |
+
+
+Extend as new artifacts appear.
+
+### Annotation (the append-note)
+
+Append-only note attached to immutable case data (see Case, Bucket 2). Never mutate the
+thing it points at; append one of these. **Dual storage:** (1) inline — an `append_note`
+field on the data item itself (a list of these, or `null`); (2) case-wide — a single
+`append_note_accrued.json` pooling every note for the case (which is why `appended_to` is required:
+it's the anchor back to what the note is about).
+
+```jsonc
+{
+  "append_note_id": "note-001",        // stable — referenceable, status-flippable   [essential]
+  "created_at": "2026-07-26T...",      // when added                                 [essential]
+  "by_entity": "human",                // Entity enum (human when it's user-supplied) [essential]
+  "session_id": "session-12",          // which conversation added it                [essential]
+  "appended_to": [                     // LIST of References — what the note is attached to   [essential]
+    { "ref_type": "transaction", "ref_id": "3f66dd6b" }
+  ],
+  "type": "user_input",                // question_queued | user_input | correction | general_note  [essential]
+  "message": "client says Feb 5 was a fire-drill day; takings ran low",
+  "empirical_evidence": [              // what you actually FOUND that justifies the note  [essential]
+    "client statement (2026-07-26 chat); corroborated by SS!T13 = 65.80, below the daily mean"
+  ],
+  "status": "current"                  // current | superseded-or-inaccurate         [essential]
+}
+```
+
+> `**empirical_evidence` rule (important).** Every entry must be **empirically grounded** —
+> a concrete thing observed in the data (a cell value, a sum, a document fact, a dated client
+> statement). It must NOT be derived reasoning or inference whose basis isn't itself shown.
+> If you can't point at what you saw, it doesn't belong here.
+
+**Where an `appended_to` ref attaches** (by its `ref_type`; inline on that json + the case-wide
+`append_note_accrued.json` pool):
+
+
+| `ref_type`                 | inline home                                                                    |
+| -------------------------- | ------------------------------------------------------------------------------ |
+| `file` / `column` / `cell` | `file_profiles/<file>.json`                                                    |
+| `transaction`              | `case_all_transactions.json` (record has `transaction_id` + `note`/`edit_log`) |
+| `tender`                   | the tender's column in its `file_profile`                                      |
+| `recon`                    | `recon_data.json` entry                                                        |
+| `date`                     | *no host* — pool only (`append_note_accrued.json`)                                     |
+| `case`                     | `case_metadata.json`                                                           |
+
+
+User-supplied context (about a file / date / transaction / payment method) is exactly an
+Annotation — mostly attaching to case data derived; `date`/`case` ones live only in the pool.
+
+### Shared enums & naming
+
+Defined once here; referenced everywhere else.
+
+- **naming** — timestamps use `created_at` (never `ts`); entity attribution uses
+`by_entity` from the Entity enum (never `updated_by` / `added_by`). Current disk uses
+`ts` / `updated_by`; standardize on the new names.
+- **id prefixes** — `obj-` objectives · `gap-` gaps · `task-` tasks · `recon-` recons ·
+`wn-` case-state working-notes · `note-` append-notes (`append_note_id`) · `tg-` transaction
+groups · `imp-` software improvements · `q-` questions · `turn-` turns · `reply-` user replies ·
+`transaction_id` = 8-char hash (`3f66dd6b`)
+- **verdict** (recon result) — `MATCHED` · `GENUINE_VARIANCE` · `MATCHED_WITH_EXPLANATIONS`
+· `LABEL_MISMATCH_RESOLVED` · `STRUCTURAL_MISPARSE_RESOLVED` · `TAXONOMY_GAP` · `PARKED`
+· `BUDGET_EXHAUSTED` · `INVALID_OUTCOME`
+- **phase** (recon_plan entry) — `proposed` · `confirmed` · `tied` ·
+`tied_with_open_exception` · `waived` · `missing_document` · `open_exception`
+- **annotation.type** — `question_queued` (queued, not yet asked) · `user_input` (a queued
+question once answered, or volunteered user info) · `correction` · `general_note`
+- **annotation.status** — `current` · `superseded-or-inaccurate`
+- **recon_type** (recon_data entry) — `primary-recon` (sides point to sheets) · `cross-recon`
+(sides point to other recon_ids)
+- **case_state_working_notes.note_type** — `hypothesis` · `user_question`
+- **session.phase** (session_metadata) — `active-last-24-hr` · `inactive` · `deleted`
+(we never hard-delete — mark as `deleted`)
+- **arithmetic_operations** (transaction_group.arithmetic_done) — `sum` only for now (a `diff`
+is just a signed `sum`); extensible later (e.g. tax). Keep to `sum`.
+- ✅ `ref_type` / `ref_id` values are enumerated in the **Reference** table above (this resolves
+the earlier `pointed_id` id-type TODO).
