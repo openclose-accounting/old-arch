@@ -1,0 +1,16 @@
+{
+  "proposal_id": "tie-006",
+  "attempt": 1,
+  "verdict": "MATCHED_WITH_EXPLANATIONS",
+  "match": "26/28",
+  "residuals": [
+    {
+      "day": "2026-02-05",
+      "diff": -962.0
+    },
+    {
+      "day": "2026-02-11",
+      "diff": -829.0
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "proposal_id": "tie-007",
+  "attempt": 1,
+  "verdict": "STRUCTURAL_MISPARSE_RESOLVED",
+  "produced_by": "suba_tie_ai",
+  "match": "2/2",
+  "narrative": "The hardcoded cells E13 and E22 in SUMMARY are calculated exactly as their described sources: E13 uses =D5-D12, with D5 and D12 themselves being layer sums, and E22 as =D5-D21, with D21 similarly a sum. Both ranges and all formula hops were examined and match the mapping described in the objective. There are no period label mismatches, nor evidence of a formula/copy-paste error, and all component cells exist and populate expectedly. This is a clear-cut structural translation: the derived formulas match the target hardcodes as per the packet's instructions."
+}
