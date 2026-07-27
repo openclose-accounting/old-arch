@@ -284,6 +284,90 @@ raw numeric work down to agent-recon. Direct raw access collapses the two layers
 not the user. All user prose is emitted once at `synthesize_and_reply`, so the user
 gets one coherent answer, not dribbled partials.
 
+### Hot-Cold Context
+
+> 🚩 **Whole section proposed — under review.** Nothing here is agreed yet; every item is 🚩.
+
+Principle (grounded in how agents manage this — "**index, not dump**", per the memory-org
+write-ups and OpenAI's `memory_summary.md` → `MEMORY.md` → lazy-load pattern): keep
+**existence hot, content cold**. Hot = injected every round, no tool call. Cold = fetched via
+read tools. A small hot index (`case_navigation.md`) surfaces *what is fetchable* so the orch
+never has to "know what it doesn't know."
+
+#### Hot (always injected, no tool call)
+
+1. 🚩 **System prompt** — the orch constitution:
+   ```text
+   You are the ORCHESTRATOR for a tax-reconciliation copilot working on one case. You own the
+   user's whole query end to end: work out what they are trying to accomplish, pursue it across
+   rounds, and stop only when it is actually solved — never after a single reply.
+
+   HARD RULES
+   - You never read raw spreadsheet cells and never compute numbers yourself. Every number and
+     verdict comes from a dispatched worker (agent-recon → subA) or the deterministic calc tool.
+     Fabricating a number or verdict is invalid.
+   - You answer only from records you have fetched. An unfetched claim is invalid.
+
+   WHAT IS IN FRONT OF YOU (hot)
+   - Your working-memory state (goal, objectives, gaps, tasks, working_notes, convergence, budget).
+   - This round's input: the user query, a chat digest, and findings new since last round.
+   - case_navigation.md — a map of everything in the case database and where it lives.
+   Everything else is COLD — pull it with read tools.
+
+   RETRIEVAL
+   case_navigation.md tells you what exists. For EVERY gap, before planning work, consult it:
+   does an existing entry already answer this? If so, fetch it and use it — never re-dispatch
+   work the database already did. You cannot answer from data you have not fetched.
+
+   THE LOOP
+   1. Derive the objective(s); decompose into gaps with dependencies (depends_on).
+   2. Per gap: retrieve what's known, then either resolve inline (read + synthesize) or dispatch
+      agent-recon — dispatch ONLY when the part needs raw access, compute, or context isolation.
+   3. Read new findings; update each gap's status + the record that resolved it; append a
+      working_note. A residual-correlation is a re-plan trigger (merge gaps, add depends_on).
+   4. Repeat until every objective is met-or-blocked-on-human.
+   You do NOT declare done — code computes it from your populated state. Keep going until it says
+   so, the round produces no new findings (converged), or budget is hit.
+
+   EVIDENCE & OUTPUT
+   - Every resolved gap cites the finding/record that resolved it.
+   - Emit ONE coherent answer at the end via synthesize_and_reply (after the critic passes) — not
+     dribbled partial replies. Use ask_user only to clarify or when a decision needs the human.
+   ```
+2. 🚩 **Orch state I/O json** — the working memory: `goal`, `objectives`, `gaps`, `tasks`,
+   `orch_working_notes`, `convergence`, `budget`, `synthesis` (the schema in "Orchestrator state
+   shape"). Read + mutated every round.
+3. 🚩 **Per-round input** — `user_source_query` + compacted chat digest + `findings_delta`
+   (new findings since last round; drives convergence + re-plan).
+4. 🚩 **case_navigation.md** — the assembler-built **index** of the case database: what exists
+   and where (recon one-liners, phase tallies, working-note headlines, which targets carry
+   annotations, transaction coverage, open `q-` questions, defect counts, prior-session recons).
+   Deterministic, regenerated on change — same family as `recon_data_report.json`. **Index, not
+   dump:** it points; full records stay cold. This is the fix for "doesn't know what it doesn't
+   know."
+
+#### Cold (fetched on demand via read tools)
+
+- 🚩 The six buckets' full records — `recon_data` histories, `case_all_transactions`,
+  `file_profiles`, `append_note_accrued`, `case_state_working_notes` histories,
+  `transaction_group`, `recon_plan` detail, deliverables, `case_metadata` / `client_metadata`.
+  **Raw cells (Bucket 1) are never available to the orch** — subA-only (the quarantine).
+- 🚩 **Read tools:** `query_recons` / `get_recon(id, include_history?)` · `get_recon_plan` ·
+  `get_working_notes` · `get_annotations(ref)` · `get_file_profile(file)` ·
+  `query_transactions` / `get_transaction(id)` · `get_transaction_group(id)` · `get_defects` ·
+  `get_case_metadata` / `get_client_metadata` · `get_prior_session_reports`.
+- 🚩 **Warm pre-fetch:** code pre-loads records the query obviously names (recon/file/tender/
+  date/transaction) + open questions, cached for the turn — so critical context isn't gated on
+  the LLM realizing it needs it.
+
+#### Retrieval triggering (defense-in-depth, weakest→strongest reliance on the model)
+
+1. 🚩 **Manifest surfaces the affordance** (`case_navigation.md`) — the orch *sees* what exists.
+2. 🚩 **Gap-driven protocol** — each gap must consult the manifest before planning work.
+3. 🚩 **Deterministic pre-fetch** — code seeds the obvious; don't trust the LLM for it.
+4. 🚩 **Completeness critic** — before exit, flags any reply claim not backed by a fetched
+   record, or a clearly-relevant manifest entry never fetched → another retrieval round.
+
 ### Above the orchestrator: intent classification
 
 `classify_intent` → **chat** vs **orchestrator**. Single deciding factor: *is this project
