@@ -1,0 +1,11 @@
+{
+  "proposal_id": "tie-007",
+  "attempt": 1,
+  "verdict": "BUDGET_EXHAUSTED",
+  "produced_by": "suba_tie",
+  "partial_call_log": {
+    "turn": 4,
+    "tool_calls": 19
+  },
+  "recommendation": "tool-call budget exceeded"
+}

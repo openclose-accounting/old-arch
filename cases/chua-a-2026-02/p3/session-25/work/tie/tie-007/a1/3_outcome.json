@@ -1,0 +1,8 @@
+{
+  "proposal_id": "tie-007",
+  "attempt": 1,
+  "verdict": "STRUCTURAL_MISPARSE_RESOLVED",
+  "produced_by": "suba_tie_ai",
+  "match": "2/2",
+  "narrative": "The hardcoded in-transit cells E13 and E22 on the SUMMARY sheet directly use references that match their expected formula-derivable source ranges: E13 uses =D5-D12, which matches D5 minus D12 (and internally D5 and D12 are sums over respective source ranges), and E22 uses =D5-D21, which matches D5 minus D21. Formula tracing confirms these cells are structurally consistent with what they're supposed to represent."
+}

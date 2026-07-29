@@ -1,0 +1,256 @@
+{
+  "proposal_id": "tie-005",
+  "attempt": 1,
+  "verdict": "MATCHED_WITH_EXPLANATIONS",
+  "produced_by": "suba_tie_ai",
+  "match": "22/28",
+  "lhs_sum": 5895.25,
+  "rhs_sum": 6217.85,
+  "narrative": "Residuals on 2026-02-06, 2026-02-07, and 2026-02-16 are fully explained by the hyp-card-swap-netting hypothesis, which is supported for those dates. However, unexplained variances remain on 2026-02-05 (-253), 2026-02-11 (-275), and 2026-02-14 (-10), with no further reverse_lookup budget available or direct evidence found for these gaps.",
+  "residuals": [
+    {
+      "day": "2026-02-05",
+      "diff": -253
+    },
+    {
+      "day": "2026-02-11",
+      "diff": -275
+    },
+    {
+      "day": "2026-02-14",
+      "diff": -10
+    }
+  ],
+  "explained": [
+    {
+      "day": "2026-02-06",
+      "diff": 118.8,
+      "explained_by": "hyp-card-swap-netting: tender type mis-key at POS swapped settlement to other column; supported on 2026-02-06"
+    },
+    {
+      "day": "2026-02-07",
+      "diff": 72.6,
+      "explained_by": "hyp-card-swap-netting: tender type mis-key at POS swapped settlement to other column; supported on 2026-02-07"
+    },
+    {
+      "day": "2026-02-16",
+      "diff": 24,
+      "explained_by": "hyp-card-swap-netting: tender type mis-key at POS swapped settlement to other column; supported on 2026-02-16"
+    }
+  ],
+  "cell_refs": {
+    "lhs": [
+      "AA9",
+      "AA10",
+      "AA11",
+      "AA12",
+      "AA13",
+      "AA14",
+      "AA15",
+      "AA16",
+      "AA17",
+      "AA18",
+      "AA19",
+      "AA20",
+      "AA21",
+      "AA22",
+      "AA23",
+      "AA24",
+      "AA25",
+      "AA26",
+      "AA27",
+      "AA28",
+      "AA29",
+      "AA30",
+      "AA31",
+      "AA32",
+      "AA33",
+      "AA34",
+      "AA35",
+      "AA36"
+    ],
+    "rhs": [
+      "F675",
+      "F676",
+      "F678",
+      "F679",
+      "I679",
+      "F681",
+      "F682",
+      "I682",
+      "F683",
+      "I683",
+      "F684",
+      "I684",
+      "F685",
+      "I685",
+      "F686",
+      "I686",
+      "F687",
+      "F688",
+      "I688",
+      "F689",
+      "F690",
+      "I690",
+      "F691",
+      "I691",
+      "F692",
+      "I692",
+      "F693",
+      "I693",
+      "F694",
+      "I694",
+      "F695",
+      "F696",
+      "I696",
+      "F697",
+      "F698",
+      "F699",
+      "F700",
+      "F701",
+      "F702"
+    ]
+  },
+  "day_grid": [
+    {
+      "day": "2026-02-01",
+      "lhs": 106.4,
+      "rhs": 106.4
+    },
+    {
+      "day": "2026-02-02",
+      "lhs": 55.0,
+      "rhs": 55.0
+    },
+    {
+      "day": "2026-02-03",
+      "lhs": 0.0,
+      "rhs": 0.0
+    },
+    {
+      "day": "2026-02-04",
+      "lhs": 39.6,
+      "rhs": 39.6
+    },
+    {
+      "day": "2026-02-05",
+      "lhs": 241.35,
+      "rhs": 494.35
+    },
+    {
+      "day": "2026-02-06",
+      "lhs": 118.8,
+      "rhs": 0.0
+    },
+    {
+      "day": "2026-02-07",
+      "lhs": 357.7,
+      "rhs": 285.1
+    },
+    {
+      "day": "2026-02-08",
+      "lhs": 100.0,
+      "rhs": 100.0
+    },
+    {
+      "day": "2026-02-09",
+      "lhs": 660.1,
+      "rhs": 660.1
+    },
+    {
+      "day": "2026-02-10",
+      "lhs": 435.0,
+      "rhs": 435.0
+    },
+    {
+      "day": "2026-02-11",
+      "lhs": 446.5,
+      "rhs": 721.5
+    },
+    {
+      "day": "2026-02-12",
+      "lhs": 264.0,
+      "rhs": 264.0
+    },
+    {
+      "day": "2026-02-13",
+      "lhs": 72.6,
+      "rhs": 72.6
+    },
+    {
+      "day": "2026-02-14",
+      "lhs": 777.8,
+      "rhs": 787.8000000000001
+    },
+    {
+      "day": "2026-02-15",
+      "lhs": 145.2,
+      "rhs": 145.2
+    },
+    {
+      "day": "2026-02-16",
+      "lhs": 437.1,
+      "rhs": 413.1
+    },
+    {
+      "day": "2026-02-17",
+      "lhs": 526.2,
+      "rhs": 526.2
+    },
+    {
+      "day": "2026-02-18",
+      "lhs": 222.1,
+      "rhs": 222.1
+    },
+    {
+      "day": "2026-02-19",
+      "lhs": 61.6,
+      "rhs": 61.599999999999994
+    },
+    {
+      "day": "2026-02-20",
+      "lhs": 114.4,
+      "rhs": 114.39999999999999
+    },
+    {
+      "day": "2026-02-21",
+      "lhs": 41.8,
+      "rhs": 41.8
+    },
+    {
+      "day": "2026-02-22",
+      "lhs": 129.4,
+      "rhs": 129.4
+    },
+    {
+      "day": "2026-02-23",
+      "lhs": 63.8,
+      "rhs": 63.8
+    },
+    {
+      "day": "2026-02-24",
+      "lhs": 167.2,
+      "rhs": 167.2
+    },
+    {
+      "day": "2026-02-25",
+      "lhs": 53.4,
+      "rhs": 53.4
+    },
+    {
+      "day": "2026-02-26",
+      "lhs": 123.2,
+      "rhs": 123.2
+    },
+    {
+      "day": "2026-02-27",
+      "lhs": 22.0,
+      "rhs": 22.0
+    },
+    {
+      "day": "2026-02-28",
+      "lhs": 113.0,
+      "rhs": 113.0
+    }
+  ]
+}
