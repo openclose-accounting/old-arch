@@ -1,0 +1,1 @@
+{"seq": 1, "ts": "2026-07-30T20:45:52.891560+08:00", "type": "tie_outcome", "proposal": "tie-003", "attempt": "a1", "family": "AMEX <-> acquirer", "verdict": "MATCHED", "match": "28/28", "residuals": [], "explained": [], "detail": "work/tie/tie-003.json#round=1.3_outcome"}
