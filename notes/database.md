@@ -4,6 +4,10 @@ State/data taxonomy for a case. **Six buckets** (case data raw, case data derive
 case state, session memory, audit trail, deliverables) plus the versioned config source
 (`input/registry`, `input/tie_catalogue`) that sits outside them.
 
+**Scope discipline:** this doc owns the buckets and the `Data Struct` vocabulary (`Entity`,
+`Reference`, `append_note`). `assembler.md` owns **resolution** — how a `Reference` becomes a record.
+`orch-memory.md` · `tools.md` · `reAct.md` consume both and never redefine either. `dashboard.md` tracks who *produces* Buckets 1–2, and where reality differs.
+
 > **Legend.** ✅ = decided · 🚩 = open. (All Case decisions are now resolved — see the
 > Open-decisions list at the end.)
 
@@ -17,10 +21,10 @@ the next phase (orch + agents) so artifacts don't land in the wrong bucket.
 | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | **1 — Case data: raw**     | the 4 workbooks (`input/`)                                                                                                                                  | it's an original source file; the system never writes it                                                                    |
 | **2 — Case data: derived** | `case_metadata` · `client_metadata` · `file_profiles/` · `case_all_transactions` · `recon_data` · `recon_data_report` · `transaction_group` · `append_note_accrued` | it's a **fact computed from raw**, immutable / append-only, recomputable; never edited in place                             |
-| **3 — Case state**         | `recon_plan` · `case_state_working_notes`                                                                                                                   | it's **evolving reasoning or status** that changes as the analysis proceeds (a projection, or an append-only reasoning log) |
-| **4 — Session memory**     | `turns` · `session_metadata`                                                                                                                                | it's scoped to **this conversation** and irrelevant outside it                                                              |
-| **5 — Audit trail**        | `llm_calls` · `software_improvements`                                                                                                                       | a **raw trace / meta-log not reconstructable** from the other buckets                                                       |
-| **6 — Deliverables**       | `defects` · `user_reply` · `user_reply_assembler_details`                                                                                                   | it's a **human-facing output**, a projection regenerated from the buckets (read-only downstream)                            |
+| **3 — Case state**         | `recon_plan` · `case_state_working_notes` · `questions`                                                                                                                   | it's **evolving reasoning or status** that changes as the analysis proceeds (a projection, or an append-only reasoning log) |
+| **4 — Session memory**     | `turns` · `session_metadata` · `chat_compaction` · `recon_agent_submitTo_orch` · `orch_state` · `orch_state_accrued`                                                                                                                                | it's scoped to **this conversation** and irrelevant outside it                                                              |
+| **5 — Audit trail**        | `llm_calls` · `software_improvements`                                                                                                                     | a **raw trace / meta-log not reconstructable** from the other buckets                                                       |
+| **6 — Deliverables**       | `defects` · `orch_submitTo_user` · `orch_submitTo_user_assembler_details`                                                                                                   | it's a **human-facing output**, a projection regenerated from the buckets (read-only downstream)                            |
 | **Outside**                | `input/registry` · `input/tie_catalogue`                                                                                                                    | it's standalone / config, not case-scoped                                                                                   |
 
 
@@ -41,7 +45,7 @@ the next phase (orch + agents) so artifacts don't land in the wrong bucket.
 - **Source vs projection** — append-only sources are truth (`recon_data`,
 `case_state_working_notes`); anything regenerated (`recon_data_report`, deliverables, the
 audit trail) is a projection — never hand-edit a projection.
-- **Canonical vs annotation** — canonical data never mutates; things *learned about* it append
+- **Canonical vs append-note** — canonical data never mutates; things *learned about* it append
 as `append_note` References, keyed to what they point at.
 - **Scope** — case (B1–3, B5–6) vs conversation (B4) vs client / config (Outside). If it
 outlives the session, it's not B4.
@@ -76,13 +80,62 @@ are dropped here — that knowledge is managed in Buckets 2/3 (hypotheses in
   { "client_id": "chua-a", "updated_at": "…" }
   ```
   (Cross-case hint inheritance stays deferred — see Future item #1, workspace-aware planning.)
-- ✅ **file_profiles/** (Previously profiles/) — canonical, one profile per file, lives here
+- ✅ **file_profiles/** (Previously profiles/) — canonical, one profile per file, lives here.
+  🚩 **Files are artifacts and carry a stable `file_id`.** Until now a file was identified by
+  its mnemonic key (`SS`, `SPA`, `CIH`, `CCR`), which is a *label*, not an identity. That breaks in
+  one specific and important way: if a client re-sends a corrected workbook, the new file inherits
+  the same key — and **every historical `recon_data` result silently starts referring to a different
+  file.** `recon_data.side_a` is `{ file, sheet, columns, rows }`, so without a stable id there is no
+  way to say which version of the workbook a reconciliation actually ran against. That is an audit
+  hole, not a naming preference.
+  ```jsonc
+  // file_profiles/<file_id>.json
+  {
+    "file_id": "file-001",              // stable identity — never reused
+    "key": "SS",                        // short mnemonic LABEL, unique within a case at a time
+    "filename": "chua-a-Sales-Summary-Feb'26.xlsx",
+    "content_hash": "9f2c…",            // detects a re-upload of byte-identical content
+    "uploaded_at": "…",
+    "by_entity": "human",
+    "supersedes":    null,              // file_id of the version this replaces
+    "superseded_by": null,              // set when a corrected file arrives
+    "sheets": ["Sheet1"],
+    "money_columns": ["T", "R", "AL"]
+  }
+  ```
+  - `key` stays for readability; `file_id` is what anything durable points at.
+  - `supersedes` / `superseded_by` make the version chain explicit, so a recon result can be read
+  against the exact file it ran on.
+  ✅ **`column` / `cell` ref_ids use `file_id`, not the mnemonic: `file-001!Sheet1!AL`.** The mnemonic
+  is a *label* — a re-sent corrected workbook inherits key `SS`, so a key-based reference silently
+  starts pointing at a different file. That is the same audit hole `file_id` exists to close, one
+  level down; half-closing it leaves exactly the failure this section describes.
+
+  ✅ **The ref_id stays a delimited string; the structure lives in what `resolve()` returns.** A
+  structured `ref_id` object was considered and rejected: a `Reference` must be **comparable and
+  hashable as a unit** — it is deduped, used as a key in `fetched[]`, compared for equality, and
+  stored in `produced[]` and `blocks[]`. A string does that natively; an object needs canonical key
+  ordering before two equal refs compare equal, and every consumer would branch on string-or-object.
+
+  ```jsonc
+  // the reference — opaque, uniform, hashable
+  { "ref_type": "column", "ref_id": "file-001!Sheet1!AL" }
+
+  // what resolve() returns — structured, and where structure is actually useful
+  { "file_id": "file-001", "key": "SS", "sheet": "Sheet1", "column": "AL",
+    "column_header": "VISA", "measure": "clearing.card.visa" }
+  ```
+
+  This is the references-not-payloads rule applied to itself: **the pointer is opaque, the structure is
+  what you get when you follow it.** Readability is preserved where it matters — the assembler already
+  templates human labels from structured fields (`"sum · VISA (SS!Sheet1!AL) · 2026-02"`), so the
+  mnemonic survives in display while storage uses the stable id.
 - ✅ **Append-note pattern (your call):** canonical data never mutates; a session that
-learns something *appends an Annotation* (see Data Struct) instead of mutating. Applies to
+learns something *appends an append-note* (see Data Struct) instead of mutating. Applies to
 `file_profiles/` **and** `case_all_transactions.json`. **Dual storage:** (1) inline
 `append_note` field on the data item (a list, or `null`); (2) a case-wide
 `append_note_accrued.json` pooling every note for the case. **User-supplied context** (info about a
-file / date / transaction / payment method) is an Annotation too — see the
+file / date / transaction / payment method) is an append-note too — see the
 `appended_to` mapping (by `ref_type`) in Data Struct.
   - ✅ transactions carry a stable `transaction_id` (e.g. `3f66dd6b`) and already have
   `note` + `edit_log` fields — the inline anchor exists. (Open decision #4 resolved.)
@@ -99,10 +152,36 @@ Keys:
     - primary-recon side → sheet locator: `{ file, sheet, columns[], rows }`
     - cross-recon side → recon ref: `{ recon_ids[], measure, days[] }`
   - `results[]` — append-only measurements; each carries `created_at`, `session_id`,
-  `by_entity` (Entity enum), `verdict` (enum), plus type-specific fields:
+  `by_entity` (Entity enum), `attempt` (int), `verdict` (enum), `gate` (below), plus type-specific fields:
     - primary-recon result → `matched`, `lhs_sum`, `rhs_sum`, `residuals[]`
     (`cell_refs` / `day_grid` optional, bulky)
     - cross-recon result → `net` (`{day: amount}`), `nets_to_zero`
+  - **`exit` / `exit_code` enum** — how the worker left the harness. Defined here because it is a
+  **stored field**; `harness._EXIT_NAMES` implements it.
+
+    | code | `exit` | Meaning |
+    | ---- | ------ | ------- |
+    | 1 | `accepted` | gate passed — the outcome stands |
+    | 2 | `forced_invalid_outcome` | the outcome broke the `Outcome` contract → `INVALID_OUTCOME`; fails up to the orch, no local retry (`reAct.md` `R-45`) |
+    | 3 | `parked` | needs a human before it can continue → becomes a `questions.json` entry |
+    | 4 | `forced_budget_exhausted` | hit the tool-call cap → `BUDGET_EXHAUSTED`; one re-dispatch with a larger budget, carrying `partial_call_log` |
+    | 5 | `turn_cap_budget_exhausted` | hit the turn cap — same route as 4 |
+    | — | `not_gated` | produced by deterministic code, never entered the harness. Nothing for a gate to verify |
+
+    ✅ **6 · `wall_clock_timeout` is deliberately absent.** The two budget caps already bound a
+    worker's work, and a clock adds a second, **non-deterministic** way for a run to end — an outcome
+    that depends on how fast the provider replied does not belong in an audit trail. A genuinely hung
+    request is an infrastructure concern for the HTTP client, not a verdict.
+
+    🚩 **4 and 5 are badly balanced today** — `_MAX_TOOL_CALLS = 18` fires at turn 6 of 14, so exit 5
+    is effectively unreachable. Two fuses, one decorative.
+
+  - ✅ **`gate` — the `suba-recon-gate`'s verdict on *this* measurement, inline.** A gate result
+  attaches to the record of the thing it judged, never to a separate artifact. The three gates judge
+  three different things and so never share a record: `suba-recon-gate` → this field;
+  `agent-recon-gate` → `orch_state.tasks[].gate`; `orch-gate` → `orch_state_accrued.rounds[]`, which
+  already works this way (`reAct.md` `R-11`). Written by **code only** — a gate is never an LLM.
+  `attempt` exists so a re-dispatch appends a second entry rather than overwriting the first.
   ```jsonc
   // Example 1 — primary-recon (sides are sheets)
   {
@@ -112,9 +191,20 @@ Keys:
     "side_a": { "file": "SS",  "sheet": "Sheet1",          "columns": ["T"], "rows": "9-36" },
     "side_b": { "file": "CIH", "sheet": "CASH COLLECTION", "columns": ["E"], "rows": "8-35" },
     "results": [
-      { "created_at": "2026-07-21T...", "session_id": "session-8", "by_entity": "subA-tie",
+      { "created_at": "2026-07-21T...", "session_id": "session-8", "by_entity": "subA-recon",
+        "attempt": 1,
         "verdict": "MATCHED", "matched": "28/28", "lhs_sum": 8637.45, "rhs_sum": 8637.45,
-        "residuals": [], "cell_refs": null, "day_grid": null }
+        "residuals": [], "cell_refs": null, "day_grid": null,
+        "gate": { "exit": "accepted", "exit_code": 1,          // enum below
+                  "checks": [ { "check": "schema",      "result": "pass" },
+                              { "check": "reexecution", "result": "pass" } ] } }
+      // on failure — `checks[].result` is pass | fail | skipped | not_applicable:
+      //   "verdict": "BUDGET_EXHAUSTED", "partial_call_log": { "turn": 6, "tool_calls": 19 },
+      //   "gate": { "exit": "forced_budget_exhausted", "exit_code": 4,
+      //             "checks": [ { "check": "schema", "result": "skipped",
+      //                           "note": "worker exited before proposing an outcome" } ] }
+      // deterministic kinds never reach the harness — `_gate_not_run()` writes:
+      //   "gate": { "exit": "not_gated", "exit_code": null, "checks": [], "note": "…" }
     ]
   }
 
@@ -221,9 +311,8 @@ types carry `residual_gap` (continuity quality — what is still unexplained).
           "findings":  ["Feb 6/7/16 net to zero across card-credit & card-debit"],
           "residual_gap": "Feb 5/11 still unexplained (RM1,736 / RM2,051 sticking out)"
         }
-        // note_type = user_question entry instead:
-        // { "question": "Is SUMMARY!E22 a real check or a copy-paste bug?",
-        //   "user_answer": "copy-paste bug — should reference D12/D20",
+        // note_type = user_question entry instead — ✅ POINTS at questions.json:
+        // { "question_id": "q-02",     // text + answer live in questions.json, not here
         //   "interpretation": "apply STRUCTURAL_MISPARSE_RESOLVED to recon-007",
         //   "residual_gap": "E22 resolved; sibling E13 still unverified" }
       ]
@@ -232,17 +321,71 @@ types carry `residual_gap` (continuity quality — what is still unexplained).
   ```
   What dissolves (no overlap):
   - `tie_outcome` → recon_data (Bucket 2); tie status → recon_plan (Bucket 3). ✓
-  - standalone `findings` → a finding is evidence *inside* a note, an annotation on case
+  - standalone `findings` → a finding is evidence *inside* a note, an append-note on case
   data, or a recon result. ✓
   - `residual_correlation` → the netting **computation** is a `primary-recon` result
   (`nets_to_zero`); the leftover is the note's `residual_gap`. Not its own item. ✓
-  - profiler data-quality findings (E22 bug) → **annotations** (`correction` / `general_note`)
+  - profiler data-quality findings (E22 bug) → **append-notes** (`correction` / `general_note`)
   on the case-data artifact. ✓
   - freeform narrative → session memory (`orch_working_notes`), not a note type. ✓
-  - ✅ **question double-home resolved** by attach-vs-reference: an Annotation is *appended
+  - ✅ **Ownership rule (who writes which log).** `case_state_working_notes` is **case-scoped and
+  shared** — every entity writes here, and it holds knowledge *about the data*. `orch_working_notes`
+  (orch memory) is **orch-only and run-scoped** — narrative about the run itself. So: agent-recon
+  and the profiler document into `case_state_working_notes`; the orchestrator documents into
+  `orch_working_notes`. A hypothesis about the numbers is case knowledge; "why I dispatched task-004"
+  is run narrative.
+  - ✅ **question double-home resolved** by attach-vs-reference: an append-note is *appended
   to* a data item (`appended_to`); a working-note *points at* items (`pointed_id`). A
-  volunteered fact about a specific transaction/date → annotation; a question that is part
+  volunteered fact about a specific transaction/date → append-note; a question that is part
   of an investigation → `user_question` working-note. Different relationship, different home.
+
+- ✅ **questions.json** — **canonical record of every question raised.** Added because `q-NN` was
+in the Reference table and pointed at by `recon_plan.exception.question_id` and the orchestrator's
+`gaps.blocked_on`, but **no artifact stored it** — the id was dangling. This is *not* a third home:
+it is the canonical one, and the two existing homes become pointers (see "What changes" below).
+  ```jsonc
+  // questions.json — CASE STATE, one entry per question ever raised on this case.
+  { "questions": [
+    {
+      "id": "q-02",
+      "created_at": "2026-07-26T...",
+      "by_entity": "agent-recon",          // Entity enum — WHO raised it
+      "session_id": "session-11",          // where it was raised
+      "question": "Is SUMMARY!E22 a real check or a copy-paste bug?",
+      "kind": "fact",                      // fact | decision  (a decision needs a choice, not a fact)
+      "status": "open",                    // open | answered | withdrawn
+      "asked_at": null,                    // null while queued but not yet surfaced to the human
+      // ✅ What is held up — References to DURABLE records only. A `gap` ref was removed:
+      //    questions.json is case-scoped and outlives sessions, while a gap lives in the
+      //    orch's thread-scoped, round-overwritten state. A later query decomposes into
+      //    different gaps, so the pointer would dangle and mean nothing. The recon is the
+      //    durable thing a question actually blocks.
+      "blocks": [ { "ref_type": "recon", "ref_id": "recon-007" } ],
+      "answer": null                       // until answered:
+      // "answer": { "text": "copy-paste bug — should reference D12/D20",
+      //             "answered_at": "...", "by_entity": "human" }
+    }
+  ] }
+  ```
+  - **Why Bucket 3** — it is not computed from raw (so not B2) and it **mutates as the analysis
+  proceeds** (`open` -> `answered`), while outliving any one session (so not B4). A question raised
+  in `session-11` can block a recon answered in `session-14`.
+  - `by_entity` records **who asked**, so questions from the profiler, agent-recon and the
+  orchestrator pool in one place rather than one store per entity. The only query that matters —
+  *what is outstanding on this case* — is then a single filtered read, not a union across entities.
+  - `withdrawn` mirrors a gap's `abandoned`: a re-plan can make a question moot without it ever
+  being answered.
+  - `kind: decision` covers "treat this as waived?" — `recon_plan.phase` already has `waived` /
+  `tied_with_open_exception`, so decisions are real and need a route.
+
+  **What changes elsewhere** (✅ — consequences of adding this artifact):
+  - `case_state_working_notes.note_type = user_question` — keeps `interpretation` / `residual_gap`
+  (the *investigative* context) but now carries `question_id` instead of duplicating the text.
+  - `append_note_accrued` type `question_queued` — carries `question_id` instead of the text; its
+  job stays *attachment* (which data item the question is about).
+  - `recon_plan.exception.question_id` — unchanged; it was already a pointer, and now it resolves.
+  - The attach-vs-reference distinction from Open decision #5 is **preserved**: append-note = attached
+  to a data item, working-note = points at an investigation. Only the duplicated *text* goes away.
 
 ### Bucket 4 — Session memory (`sessions/session-<n>/`)
 
@@ -253,6 +396,30 @@ types carry `residual_gap` (continuity quality — what is still unexplained).
 never read back. Case data is continuous; the useful bit — the tender-total orientation — is
 **recomputed on demand and injected into the orchestrator's initial context**, not persisted.
 Raw input *files* stay in Bucket 1 — unrelated.
+- ✅ **chat_compaction.json** — the compacted conversation, structured into buckets rather than
+prose. A **read-time projection over `turns.jsonl`**, re-derived from the raw log and never from the
+previous compaction (recursive summaries cascade: each pass discards a little more, and the loss is
+invisible). Lives here because it is scoped to one conversation and is useful to any consumer of it,
+not only the orchestrator.
+  ```jsonc
+  {
+    "compaction_id": "comp-003",
+    "created_at": "…",
+    "covers_turns": ["turn-001", "turn-039"],   // turn-040+ stay verbatim
+    "decisions":        [ "user confirmed Feb 5 was a fire-drill day" ],
+    "open_questions":   [ { "ref_type": "question", "ref_id": "q-02" } ],
+    "user_constraints": [ "report in RM, not USD" ],
+    // ✅ Values are RE-RESOLVED at regeneration, not copied forward out of the turn text.
+    //    The id is already here; use it. Compaction is a view, so it MAY carry the number
+    //    (it saves the orch a fetch when orienting) — but it is re-derived from turns.jsonl,
+    //    not from the fact's home, so copying forward means a corrected tg-001 leaves this
+    //    asserting the old figure forever. Resolve through the registry (assembler.md § 1).
+    "facts":            [ "VISA Feb total = 17703.1 (tg-001)" ],
+    "next_step":        "reconcile the card family"
+  }
+  ```
+  Structured buckets, not prose: prose erases the provenance that lets an agent revisit its own
+  reasoning, and drops exact ids/numbers whose importance only shows up later.
 - ✅ `**session_metadata.json`** (Previously session.json) — slim manifest for the frontend
 (conversation listing). State fields (`plan_status`, `pending_questions`, `confirmed`,
 `budgets`, `wake_count`) are gone — they're case/orch state now.
@@ -265,6 +432,63 @@ Raw input *files* stay in Bucket 1 — unrelated.
     "phase": "active-last-24-hr"   // active-last-24-hr | inactive | deleted (never hard-deleted)
   }
   ```
+
+- ✅ **orch_state.json** (A1) + **orch_state_accrued.json** (A2) — the orchestrator's own state.
+Shapes and ownership are defined in `orch-memory.md` § A and **not restated here**; they are listed in
+this bucket because three `ref_type`s resolve into them — `gap` (`orch_plan[]`), `objective`
+(`goal.objectives[]`) and `task` (`tasks[]`). A1 is the current snapshot, overwritten each round; A2 is
+the append-only per-round log and the source A1 folds from (`M-15`). Scoped to a **query thread**, so a
+Reference from case-scoped data into A1 only stays resolvable via A2 or the fold.
+
+- ✅ **recon_agent_submitTo_orch.json** — **agent-recon's output**, and the upward half of the
+orch↔agent-recon boundary. Written once at SUBMIT, append-only, immutable. The orch reads it; the
+**write itself is what wakes the orch** (`reAct.md` § 2.1 — database-first applies upward too).
+  ```jsonc
+  { "submissions": [
+    {
+      "task_id": "task-001",                 // the Reference — `task` is already a ref_type
+      "created_at": "…",
+      "by_entity": "agent-recon-001",        // Entity enum + instance
+      "session_id": "session-12",
+
+      "gate": {                              // the agent-recon-gate. CODE, never an LLM
+        "passed": false,
+        "checks": [ { "check": "all_requested_returned", "result": "fail",
+                      "errors": [ "recon-007 returned INVALID_OUTCOME" ] } ]
+      },
+
+      "produced": [                          // ASSEMBLED BY CODE — never LLM-written
+        { "ref_type": "recon",        "ref_id": "recon-004" },
+        { "ref_type": "recon",        "ref_id": "recon-005" },
+        { "ref_type": "question",     "ref_id": "q-02"      },
+        { "ref_type": "working-note", "ref_id": "wn-013"    },
+        { "ref_type": "defect",       "ref_id": "def-002"   }
+      ]
+    }
+  ] }
+  ```
+  **Mirrors `orch_submitTo_user` (B6), minus the two things the orch does not need:**
+
+  | | `orch_submitTo_user` (orch → user) | `recon_agent_submitTo_orch` (agent-recon → orch) |
+  | --- | -------------------------- | ------------------------------------------------ |
+  | prose | ✅ `reply`, LLM-authored | ❌ none — `reAct.md` § 12.1: *"a record plus an id"*; `R-22`: thoughts do not cross layers |
+  | references | ✅ `references[]` | ✅ `produced[]` — same rule, code-assembled |
+  | expanded payloads | ✅ `orch_submitTo_user_assembler_details` | ❌ none — see below |
+
+  - **Why no `_assembler_details`** (`assembler.md` `R-54`): the **user cannot fetch**, so their
+  references must be PUSHed with payloads attached. The **orch can** — it is an LLM loop with read
+  tools and a budget — so it PULLs whatever it needs from `produced[]`. Same reference list, opposite
+  binding mode, decided by what sits on the receiving end.
+  - **`produced[]` is derived by observation, not by asking the model.** It is every record the task's
+  tools wrote — `recon_data` entries appended, questions opened, notes promoted, defects raised. That
+  is what makes *"never LLM-written"* enforceable rather than aspirational, exactly as with
+  `orch_submitTo_user.references`.
+  - **`gate` lives here, not on `orch_state.tasks[]`.** The `agent-recon-gate` judges a **task**, and
+  this is the task's record of completion. Putting it in `orch_state` would have agent-recon writing an
+  artifact the orch owns (`orch-memory.md` A1).
+  - The orch does not need a summary: the `findings_log` slice already carries headlines for everything
+  that landed, and `R-24` makes `produced[]` an **index** it can pull behind.
+
 
 ### Bucket 5 — Audit trail (`sessions/session-<n>/audit/`)
 
@@ -301,8 +525,8 @@ Human-facing outputs, per-case. `exports/` folder **deleted**; `audit_findings` 
 Bucket 5's `audit.json`**. Two files:
 
 - ✅ `**defects.json**` (Previously `bugs.json`) — data-quality defects surfaced (E22-style),
-projected from profiler findings + `correction` annotations.
-- ✅ `**user_reply.json**` (Previously `case_summary.json`) — the final answer to a query.
+projected from profiler findings + `correction` append-notes.
+- ✅ `**orch_submitTo_user.json**` (Previously `case_summary.json`) — the final answer to a query.
 Orch drafts (`orch` state `synthesis.draft_reply`) → critic checks → the finalized answer
 lands here. **Two-part** (prose + assembled refs):
   ```jsonc
@@ -326,7 +550,7 @@ lands here. **Two-part** (prose + assembled refs):
   citations: prose + a structured "all sources" list); prevents citation hallucination. Because
   the system is Cursor-like — it edits the workspace (Buckets 1–3) and the user inspects it
   directly — the prose should **summarize + deep-link**, not reproduce bucket data.
-- ✅ **user_reply_assembler_details.json** — the expanded data behind a reply's `references`,
+- ✅ **orch_submitTo_user_assembler_details.json** — the expanded data behind a reply's `references`,
 so the frontend renders evidence widgets and every claim is traceable. One block per assembled
 item, tagged by `kind`, covering all query shapes:
   ```jsonc
@@ -340,21 +564,22 @@ item, tagged by `kind`, covering all query shapes:
                   "latest": { "verdict": "MATCHED_WITH_EXPLANATIONS", "matched": "25/28",
                               "lhs_sum": 27993.8, "rhs_sum": 29678.2,
                               "residuals": [ { "day": "2026-02-05", "diff": -521.0 } ],
-                              "explained": [ { "day": "2026-02-06", "by": "hyp-card-swap-netting" } ] } },
+                              "explained": [ { "day": "2026-02-06",
+                                               "by": { "ref_type": "working-note", "ref_id": "wn-001" } } ] } },
         "source": "recon_data.json / recon_data_report.json" },
 
       // 2 — File explanation (user wanted an explanation about a file)
       { "kind": "file_explanation", "ref": { "ref_type": "file", "ref_id": "SS" },
         "data": { "file": "chua-a-Sales-Summary-Feb'26.xlsx", "sheets": ["Sheet1"],
                   "money_columns": ["T", "R", "AL"], "anomaly_notes": [ "…" ],
-                  "annotations": [ { "append_note_id": "note-003", "type": "correction", "message": "…" } ] },
+                  "append_notes": [ { "append_note_id": "note-003", "type": "correction", "message": "…" } ] },
         "source": "file_profiles/ + append_note_accrued.json" },
 
       // 3 — Transaction (user asked about a specific transaction)
       { "kind": "transaction", "ref": { "ref_type": "transaction", "ref_id": "3f66dd6b" },
         "data": { "value": 30, "source_cell": "C9", "measure": "clearing.cash",
                   "dims": { "period": "2026-02-01", "outlet": "PAV" },
-                  "annotations": [ { "append_note_id": "note-007", "type": "user_input",
+                  "append_notes": [ { "append_note_id": "note-007", "type": "user_input",
                                      "message": "client: fire-drill day, low takings" } ] },
         "source": "case_all_transactions.json + append_note_accrued.json" },
 
@@ -408,7 +633,7 @@ item, tagged by `kind`, covering all query shapes:
   (a) **event-sourcing** — append-only sources (`recon_data`, `case_state_working_notes`) are the
    truth; `recon_plan.phase`, `recon_data_report`, and the (derived) audit trail are projections
    (no `findings.jsonl` — it dissolved into `case_state_working_notes`);
-   (b) **canonical data + separate annotation layer** — the append-note pattern (Bucket 2);
+   (b) **canonical data + separate append-note layer** — the append-note pattern (Bucket 2);
    (c) **knowledge model** folded into `case_metadata` (registry + catalogue) + `client_metadata`.
 
 ---
@@ -420,7 +645,7 @@ Canonical terms shared across this doc — reference these instead of redefining
 
 ### Entity
 
-The actors that produce data, events, or annotations. The `by_entity` field (everywhere)
+The actors that produce data, events, or append-notes. The `by_entity` field (everywhere)
 draws from this enum. Instances append a number where more than one can exist
 (`agent-recon-001`); singletons-per-turn don't need one.
 
@@ -431,7 +656,7 @@ draws from this enum. Instances append a number where more than one can exist
 | `chat`              | non-project branch — toolless chat agent                                              | no                  |
 | `orchestrator`      | layer 1 — whole-query goal owner; quarantined from raw data                           | no                  |
 | `agent-recon`       | layer 2 — one scoped sub-goal; recursive mini-lead                                    | `agent-recon-NNN`   |
-| `subA-tie`          | typed leaf tool — numeric diagnostician; sole raw-CellStore path                      | `subA-tie-NNN`      |
+| `subA-recon`        | typed leaf tool — numeric diagnostician; sole raw-CellStore path                      | `subA-recon-NNN`      |
 | `subA-crosstie`     | typed leaf tool — cross-family escalation (`suba_crosstie.py`)                        | `subA-crosstie-NNN` |
 | `critic`            | verify phase — refute-it pass before submit                                           | no                  |
 | `human`             | the user — answers, approvals (`user_answer`, `plan_accept`)                          | no                  |
@@ -439,14 +664,19 @@ draws from this enum. Instances append a number where more than one can exist
 | `profiler`          | p1/p2 pipeline — `build_profiles` / `profiler_scan`; emits case data + `finding` rows | no                  |
 
 
-🚩 OPEN: confirm whether `system` and `profiler` count as first-class entities (vs. just a
+✅ CONFIRMED as specified: `system` and `profiler` are first-class entities, and `critic` is its
+own entity. (Previously open: whether `system`/`profiler` were merely a
 `source` string), and whether `critic` is its own entity or a mode of the orchestrator.
 
 ### Reference
 
 The canonical way any json points at something elsewhere: a `{ ref_type, ref_id }` pair. Used
-by working-notes `pointed_id`, `user_reply.references`, `software_improvements.other_involved_id`,
-annotation `appended_to`, and assembler-details `ref`.
+by working-notes `pointed_id`, `orch_submitTo_user.references`, `software_improvements.other_involved_id`,
+append-note `appended_to`, and assembler-details `ref`.
+
+**This table defines what a Reference *is*; `assembler.md` defines how one is *resolved*.** The two
+are kept closed over each other: every row here must have a registered resolver, and every id prefix
+in use must have a row here (`assembler.md` § 1).
 
 
 | ref_type               | ref_id format                       |
@@ -458,11 +688,9 @@ annotation `appended_to`, and assembler-details `ref`.
 | `working-note`         | `wn-NNN`                            |
 | `append-note`          | `note-NNN`                          |
 | `defect`               | `def-NNN`                           |
-| `file`                 | file key (`SS` `SPA` `CIH` `CCR`)   |
-| `column`               | `file!sheet!col` (`SS!Sheet1!AL`)   |
-| `cell`                 | `file!sheet!addr` (`SS!Sheet1!T14`) |
-| `tender`               | tender name (`VISA`)                |
-| `measure`              | measure path (`clearing.card.visa`) |
+| `file`                 | `file-NNN` (key `SS` is a label)    |
+| `column`               | `file_id!sheet!col` (`file-001!Sheet1!AL`) |
+| `cell`                 | `file_id!sheet!addr` (`file-001!Sheet1!T14`) |
 | `objective`            | `obj-NN`                            |
 | `gap`                  | `gap-NN`                            |
 | `task`                 | `task-NNN`                          |
@@ -470,13 +698,39 @@ annotation `appended_to`, and assembler-details `ref`.
 | `turn`                 | `turn-NNN`                          |
 | `reply`                | `reply-NNN`                         |
 | `software-improvement` | `imp-NNN`                           |
-| `date`                 | ISO date (`2026-02-05`)             |
 | `case`                 | case_id (`chua-a-2026-02`)          |
+
+✅ **Tags — same `{ref_type, ref_id}` shape, but they are typed *values*, not records.** There is
+nothing to fetch: the id **is** the value. They are exempt from `assembler.md` `R-53`'s closure test,
+which asserts that every *Reference* has a resolver.
+
+| tag type   | value format                        |
+| ---------- | ----------------------------------- |
+| `date`     | ISO date (`2026-02-05`)             |
+| `tender`   | tender name (`VISA`)                |
+| `measure`  | measure path (`clearing.card.visa`) |
 
 
 Extend as new artifacts appear.
 
-### Annotation (the append-note)
+✅ **This table is the authority; ids in code that are not here are migration debt, not missing rows.**
+`tie-NNN` and `hyp-*` were briefly added and then removed — both are pre-`database.md` ids with no
+place in this architecture:
+
+| Legacy id (code) | Legacy home | Canonical here |
+| ---------------- | ----------- | -------------- |
+| `tie-NNN` / `xtie-NNN` | `TIE_CATALOG`, `work/tie/*.json` | `recon` — `recon-NNN` / `recon-xNN` (B2 `recon_data`, which *replaces* both) |
+| `hyp-<slug>`     | `hypotheses.jsonl` | `working-note` — `wn-NNN` (B3 `case_state_working_notes`, `note_type: hypothesis`) |
+
+The direction matters: a code id with no row here means **the code has not migrated**, and the fix is
+the migration, never a new row. Adding rows to accommodate legacy ids would cement the old
+architecture into the new mechanism — see `assembler.md` § 1.
+
+### Append-note
+
+✅ **One name only: `append_note`.** This was previously called both "Annotation" (the concept)
+and `append_note` (the fields) — two names for one thing. The record name wins, so fields read
+consistently: `append_note_id`, `append_note_accrued.json`, `append_note.type`, `with_append_note`.
 
 Append-only note attached to immutable case data (see Case, Bucket 2). Never mutate the
 thing it points at; append one of these. **Dual storage:** (1) inline — an `append_note`
@@ -513,7 +767,7 @@ it's the anchor back to what the note is about).
 
 | `ref_type`                 | inline home                                                                    |
 | -------------------------- | ------------------------------------------------------------------------------ |
-| `file` / `column` / `cell` | `file_profiles/<file>.json`                                                    |
+| `file` / `column` / `cell` | `file_profiles/<file_id>.json`                                                 |
 | `transaction`              | `case_all_transactions.json` (record has `transaction_id` + `note`/`edit_log`) |
 | `tender`                   | the tender's column in its `file_profile`                                      |
 | `recon`                    | `recon_data.json` entry                                                        |
@@ -522,7 +776,7 @@ it's the anchor back to what the note is about).
 
 
 User-supplied context (about a file / date / transaction / payment method) is exactly an
-Annotation — mostly attaching to case data derived; `date`/`case` ones live only in the pool.
+append-note — mostly attaching to case data derived; `date`/`case` ones live only in the pool.
 
 ### Shared enums & naming
 
@@ -531,7 +785,7 @@ Defined once here; referenced everywhere else.
 - **naming** — timestamps use `created_at` (never `ts`); entity attribution uses
 `by_entity` from the Entity enum (never `updated_by` / `added_by`). Current disk uses
 `ts` / `updated_by`; standardize on the new names.
-- **id prefixes** — `obj-` objectives · `gap-` gaps · `task-` tasks · `recon-` recons ·
+- **id prefixes** — `obj-` objectives · `gap-` gaps · `task-` tasks · `recon-` recons · `file-` files ·
 `wn-` case-state working-notes · `note-` append-notes (`append_note_id`) · `tg-` transaction
 groups · `imp-` software improvements · `q-` questions · `turn-` turns · `reply-` user replies ·
 `transaction_id` = 8-char hash (`3f66dd6b`)
@@ -540,12 +794,15 @@ groups · `imp-` software improvements · `q-` questions · `turn-` turns · `re
 · `BUDGET_EXHAUSTED` · `INVALID_OUTCOME`
 - **phase** (recon_plan entry) — `proposed` · `confirmed` · `tied` ·
 `tied_with_open_exception` · `waived` · `missing_document` · `open_exception`
-- **annotation.type** — `question_queued` (queued, not yet asked) · `user_input` (a queued
-question once answered, or volunteered user info) · `correction` · `general_note`
-- **annotation.status** — `current` · `superseded-or-inaccurate`
+- **append_note.type** — `question_queued` (queued, not yet asked — ✅ carries `question_id`, not
+the text) · `user_input` (a queued question once answered, or volunteered user info) · `correction`
+· `general_note`
+- **append_note.status** — `current` · `superseded-or-inaccurate`
 - **recon_type** (recon_data entry) — `primary-recon` (sides point to sheets) · `cross-recon`
 (sides point to other recon_ids)
 - **case_state_working_notes.note_type** — `hypothesis` · `user_question`
+- ✅ **question.kind** — `fact` · `decision`
+- ✅ **question.status** — `open` · `answered` · `withdrawn`
 - **session.phase** (session_metadata) — `active-last-24-hr` · `inactive` · `deleted`
 (we never hard-delete — mark as `deleted`)
 - **arithmetic_operations** (transaction_group.arithmetic_done) — `sum` only for now (a `diff`

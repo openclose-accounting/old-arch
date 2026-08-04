@@ -1,0 +1,1497 @@
+# ReAct loops — agent architecture
+
+Control flow **and context injection**: what runs when, and what is in front of the model at each
+phase.
+
+**Scope discipline:**
+
+- **This doc** — the loops (phases, ordering, enforcement, exits) and **what gets injected where**.
+- `orch-memory.md` — a straight reference for orch-owned artifacts. Definitions only, no plan.
+- `database.md` — case/session data. Facts live there; never redefined here.
+- `tools.md` — the tool catalogue: every tool the orch can call.
+- `assembler.md` — how a `Reference` becomes a record: the registry, PUSH/PULL, the boundary register.
+- `dashboard.md` — what is **not yet true**: provisioning, code-behind-spec, and deferred decisions.
+
+> **Legend.** ✅ = decided · 🚩 = open, **each carries an ID** (`R-nn`) — full index at the end.
+
+Every phase section splits two ways:
+
+- **Hot** — always injected, no tool call. The model has it whether it asks or not.
+- **Tools** — everything else. A tool either *fetches* something not injected, or *does* something.
+
+Every table groups its rows into **buckets** — the same vocabulary across all phases:
+
+| Bucket           | Holds                                                              |
+| ---------------- | ------------------------------------------------------------------ |
+| **system**       | the constitution and the ask — static framing                      |
+| **tools**        | tool schemas (the affordance layer; payloads are never here)       |
+| **navigation**   | `case_overview()` — what exists, as counts                        |
+| **conversation** | `chat_compaction`, `questions`                                     |
+| **case**         | what is true about the case — records, findings (never hot)        |
+| **case state**   | evolving case reasoning (`recon_plan`, working notes)              |
+| **progress**     | the plan and how far it has got — gaps, tasks, budget, ledger      |
+| **gate**         | verdict + outstanding manifest                                     |
+| **output**       | what reaches the user                                              |
+
+✅ **`R-28` — "cold" collapses into "tools".** Everything not injected is reachable only by calling
+something, so a separate *cold* axis added nothing: **read tools** (`tools.md` § 2) fetch what
+is not hot, **action tools** (`tools.md` § 4) fetch nothing and instead mutate state or dispatch work. The
+asymmetry that makes this work: **tool *schemas* are hot, their *payloads* are not.** The model
+always knows what it *could* fetch; it never has the contents until it asks — "index, not dump",
+applied to the tool layer.
+
+---
+
+## 1 · Why ReAct, and where it applies
+
+ReAct (Yao et al., [2210.03629](https://arxiv.org/abs/2210.03629)) interleaves
+`Thought → Action → Observation` in one trajectory. Its finding: reasoning-only (CoT) hallucinates
+because nothing grounds it; action-only can't decompose or handle exceptions; interleaving beats
+both. The thought is **free-form language**, emitted immediately before each action, conditioned on
+the observation just received.
+
+✅ **`R-01` — ReAct applies wherever decisions are *sequential*; the split is retrieval vs dispatch,
+not outer vs inner.** Each ReAct thought conditions on the immediately preceding observation, so the
+pattern fits anywhere one step's result changes the next step's choice — and does not fit where
+several results arrive at once.
+
+| Where                            | Sequential?                                  | Pattern                          |
+| -------------------------------- | -------------------------------------------- | -------------------------------- |
+| orch **retrieval** (THINK, `R-39`) | yes — each read decides the next read       | **true ReAct**                   |
+| orch **dispatch** (COMMIT)       | no — tasks fire in parallel within a round    | plan-and-execute-with-replanning |
+| agent-recon → `subA` calls       | yes — each verdict decides the next tie       | **true ReAct**                   |
+
+So the orch is *both*, in different phases: it reasons its way through reading, then dispatches a
+batch. Forcing strict ReAct on dispatch would cost within-round parallelism for nothing; abandoning
+it during retrieval would mean fetching blind.
+
+ReAct's documented failure mode is **repeating the same thought/action** — exactly what a convergence
+guard catches. The guard is not a bolt-on fuse; it is the counterweight to this reasoning style's
+specific failure.
+
+---
+
+## 2 · Waking the orch — write the query to the database first, then trigger the orch ✅
+
+The query is **written to `turns.jsonl` (`database.md` B4) before the orch is started**, and the orch
+is then started with the turn's **id**, not its text:
+
+```
+user query ──▶ turns.jsonl  (durable, database.md B4)
+                    │
+                    └──▶ trigger(turn-042) ──▶ orch fetches turn-042 and starts
+```
+
+The two rejected alternatives, named explicitly:
+
+- **Agent-first** — hand the query text straight to the orch, and let the orch write it to
+  `turns.jsonl` afterwards.
+- **Both-at-once** — write to `turns.jsonl` and start the orch in parallel, neither waiting on the
+  other.
+
+Why database-first beats both:
+
+- **Durability.** If the orch dies mid-run, the query is already in `turns.jsonl` and can be started
+  again. Under agent-first, a crash before the orch's own write loses the user's message with no
+  record that it ever arrived.
+- **`database.md` already assumes it.** B4 defines `turns.jsonl` as the unified inbound log and says
+  *"Orchestrator triggers on unhandled turns."* An unhandled turn can only exist if the turn was
+  written first — so the queue-based trigger it describes requires database-first.
+- **Audit.** For an accounting product, *what the user actually asked* must be on record before any
+  work is done on it, not reconstructed afterwards.
+- **Scale.** Unhandled rows in `turns.jsonl` are a work queue any worker can pick up, across many
+  customers' cases. Passing the text to an in-process orch ties the work to one process on one
+  machine.
+
+✅ **`R-36` — the start signal carries the string `turn-042`; the orch then calls a read tool to
+get that turn's text.** The query text is never passed as an argument. Two consequences: the text has
+exactly one home (`turns.jsonl`), and starting the orch twice on `turn-042` reads the same row twice
+instead of processing two copies of a message.
+
+✅ **`R-37` — at-least-once delivery, made safe by `answers_turn`.** If a turn is re-triggered
+after a crash, the orch finds existing state keyed to that same `answers_turn` and **resumes the
+thread** rather than starting duplicate work (`orch-memory.md` M-03). So the turn can be marked
+handled at close-out rather than at start, and a crash costs a resume, not a dropped query.
+✅ **Resolved — no status field.** Both wakes are pushes on database writes (§ 2.3), and the orch
+holds nothing between them, so there is no claim to make and nothing a crash can orphan. A dead
+invocation leaves the work looking exactly like work that never started, and invocation N+1 loads the
+same `orch_state.json` and continues — N is irrelevant and may not exist. Recording *"N owns this"*
+**is** a claim, and it is claims, not crashes, that create orphans. Limits in `R-58`.
+
+✅ **Turn routing — is this message an answer, or a new ask?** A thread can span several turns: the
+orch blocks on a question, closes out, and resumes when the human replies at a later turn
+(`orch-memory.md` `M-02a` — `answers_turn` is the originating turn, `resumed_by[]` records the rest).
+Routing runs **turn → question → recon → thread**, and four cases need a stated rule:
+
+| Case | Rule |
+| ---- | ---- |
+| **Free-text answer with no `question_id`** — the human types "it's a copy-paste bug" as a plain message | The `intent-classifier` (`database.md` Entity — *"router above the orchestrator"*) binds it: exactly one open question on the case → bind to it; more than one → ask which. **The common case** |
+| **New query while a thread is blocked** | Starts a **new thread**, with its own `orch_state` keyed to its own `answers_turn`. Several live threads per case are allowed |
+| **One question blocks work in two threads** | Not a routing conflict. `questions.json` is **case-scoped**, so the answer is stored once and both threads read the same record — wake both, route to neither |
+| **An answer arrives after its thread was abandoned** | Abandoning a gap **withdraws** any question no other live gap blocks on. `withdrawn` already exists in the status enum for exactly this |
+
+The first two collapse into one decision — *is this an answer or a new ask?* — so one test covers both,
+and it is the `intent-classifier`'s job, not the orch's.
+
+The run ends by writing two records: `orch_submitTo_user` (`database.md` B6, the answer plus its assembled
+references) and an assistant-type turn appended to `turns.jsonl`. The second is what lets the *next*
+query's `chat_compaction` cover this exchange — without it, compaction would see the user's questions
+and none of the answers.
+
+---
+
+### 2.1 · Database-first, everywhere ✅
+
+Generalise the rule above: **every component writes to the database before it tells any other
+component anything, and the database is the only thing the frontend reads.** No agent talks to the
+frontend, and no agent talks to another agent except by writing a record and passing an id.
+
+```
+orch / agent-recon / subA ──write──▶  database  ◀──read── frontend
+                                          │
+                                          └──trigger(id)──▶ the next component
+```
+
+What it buys:
+
+- **The frontend never knows agents exist.** It reads `turns`, `orch_submitTo_user`, `questions`,
+  `recon_data`. Its contract is the schema, not an agent's output format.
+- **Nothing happens that is not recorded.** Every side effect has a row behind it — which is the
+  audit property an accounting product needs, obtained by construction rather than by discipline.
+- **Any component can crash.** State is in the database, not in a process, so work resumes rather
+  than restarts.
+- **Inter-agent messages carry ids, not payloads.** One home per fact (`R-36`).
+
+✅ **`R-41` — streaming is wanted, and it does not need a second channel.** Two kinds of streaming,
+and only one needs new machinery:
+
+**Progress streaming is already free.** Because every component writes to the database before doing
+anything else, the work *is* a stream of writes: a recon result appends, a question appears, a round
+record lands. The frontend subscribes to those and shows live progress with no new mechanism and no
+agent-to-frontend path.
+
+**Reply prose needs token-level streaming.** CLOSE-OUT generates it in one LLM call, so write it to
+`orch_submitTo_user` as **append-only chunks as they arrive**, and let the frontend subscribe to the same feed
+it already uses. Database-first still holds: the chunk is written, then read.
+
+The rule that must not bend: **never a channel the database does not also contain.** A stream that
+bypasses the record can disagree with it, and in an audit product the record has to be exactly what the
+user saw.
+
+✅ **`R-48` — a change feed, on a relational database.** Polling adds latency on every update and load
+on every idle session. The database exposes a change feed; components subscribe to it.
+
+**Storage is the real decision here, and it is made: a relational database.** JSON files cannot notify
+anyone — filesystem watching does not work across machines — so on files "the write is the trigger"
+could only ever be an in-process function call wearing the write as a side effect. A relational store
+gives real notification, which is what § 2.3 requires.
+
+**One feed, typed events.**
+
+| `event_type` | Emitted when | Rate |
+| ------------ | ------------ | ---- |
+| `record` | any record lands — a `recon_data` result, a question, a `recon_agent_submitTo_orch` submission | ~20 per run |
+| `chunk` | one append to `orch_submitTo_user.reply_chunks[]` | **~200 in ten seconds, for a single reply** |
+
+```jsonc
+// a feed event — a POINTER for records, the thing itself for chunks
+{ "event_type": "record",
+  "scope":  { "case_id": "chua-a-2026-02", "thread": "turn-042" },
+  "ref":    { "ref_type": "recon", "ref_id": "recon-004" },
+  "seq":    14 }
+```
+
+✅ **What a chunk is, precisely.** CLOSE-OUT writes the reply prose in one LLM call, and the tokens
+arrive progressively. Rather than holding the whole reply until it is finished, each fragment is
+appended to `orch_submitTo_user.reply_chunks[]` so the frontend can render text as it appears. The
+`reply` field is then the **fold** of those chunks — append-only source, derived projection, the same
+shape as A2 → A1 and `findings_log` over its sources. Nothing is mutated in place.
+
+✅ **Why the split matters — the orch would otherwise be woken 200 times by text.** The orch subscribes
+to be woken by task completions. Undifferentiated, a single reply's chunk-writes drown that signal
+entirely. So consumers subscribe by type:
+
+| Consumer | Subscription |
+| -------- | ------------ |
+| orch, waiting on its own tasks | `thread : turn-042` · `record` |
+| frontend, showing a case | `case : chua-a-2026-02` · `record` + `chunk` |
+| worker pool, looking for work | `global : unhandled_turns` · `record` |
+
+Thread scope for the orch is the load-bearing one — otherwise an unrelated case's activity wakes it.
+
+✅ **A `chunk` event carries its text inline, and that is not a payload copy.** A `record` event says
+*"recon-004 changed, go read it"*; the subscriber resolves it. A chunk **is** the record — a few tokens
+whose only home is that append — so delivering it inline is delivering the record, not duplicating one.
+Resolving per-chunk would be 200 round-trips to fetch what the event already is.
+
+**This is the substrate, not a frontend preference.** It was briefly parked as "transport only". That
+was wrong: the change feed is **how every component is woken** (§ 2.3), not just how the UI refreshes.
+Because the write is the trigger, there is no separate signal to lose — which is exactly what lets
+`R-37` need no claim, no lease and no poll. `R-41`'s rule holds throughout: chunks are **written, then
+read**, never a channel the database does not also contain.
+
+---
+
+### 2.2 · References, not payloads → `assembler.md`
+
+`R-36` (the trigger carries `turn-042`) and `R-43` (the dispatch carries `recon_id`) are one rule at
+two boundaries:
+
+> **A message carries references. Code resolves them.**
+
+The mechanism — the resolver registry, PUSH/PULL binding, the view test, and the register of where the
+rule is currently broken — moved to **`assembler.md`** so it has one home instead of being re-derived
+per boundary. Flags `R-53` `R-54` `R-55` moved with it and kept their ids.
+
+What stays here is only the loop-level consequence: **no phase of either loop passes a payload to
+another component.** OBSERVE injects ids and headline views; COMMIT writes records and hands back
+`result_ref`; SUBMIT returns *"a record plus an id"* (§ 12.1). A phase that needs a fact fetches it.
+
+---
+
+### 2.3 · Downstream and upstream — every boundary ✅
+
+§ 2.1 states the rule once; this is it applied in both directions, at every hop. The asymmetry worth
+holding onto: **downstream carries an id, upstream writes a record** — and in both cases the thing
+that moves is never the payload.
+
+#### The rules, restated in direction form
+
+| | **Downstream** (a component asks for work) | **Upstream** (a component reports work) |
+| --- | ------------------------------------------ | ---------------------------------------- |
+| what moves | an **id** — `turn-042`, `recon-004`, `tie-004` | a **record** — written to the database first |
+| what triggers the next step | the write of the request | **the write of the record itself** |
+| who resolves | the receiver, if it can fetch (`assembler.md` `R-54`) | the reader, same rule |
+| separate signal? | no | **no — there is nothing to lose** |
+
+✅ **The write *is* the trigger.** No component sends a notification alongside a write. A change feed
+over the database is what wakes the next component, so there is no second step that can fail
+independently of the first. This is why `R-37` needs no claim, no lease and no poll — and it is why
+`R-48` is the **substrate**, not a frontend preference.
+
+#### Boundary by boundary
+
+| # | Boundary | Direction | Carries | Trigger |
+| - | -------- | --------- | ------- | ------- |
+| 1 | user → orch | down | `turn-042` — never the query text (`R-36`) | write to `turns.jsonl` (B4) |
+| 1' | orch → user | up | `orch_submitTo_user` + `_assembler_details` (B6), plus an assistant turn | the write; frontend subscribes |
+| 2 | orch → agent-recon | down | a `tasks` entry carrying `recon_id` (`R-43`) | write to `orch_state.json` (A1) |
+| 2' | agent-recon → orch | up | `recon_agent_submitTo_orch` (B4) — `gate` + `produced` | the write |
+| 3 | agent-recon → `subA_recon` | down | `tie_id` + `answer_ids`; the packet is assembled at launch | **none — a function call** |
+| 3' | `subA_recon` → agent-recon | up | an `Outcome` — a return value | **none — a function return** |
+| 4 | agent-recon → profiler | down | `file_id`, via `ensure_file_profiled` (§ 10.1.1) | **none — a function call** |
+| 4' | profiler → agent-recon | up | a status; the *records* land in Bucket 2 under `by_entity: profiler` | **none — a function return** |
+
+✅ **Boundary 3 is not a component boundary, and that is why it has no trigger.** `subA_recon` is a
+pure function called in-process (`R-20`), so its result returns rather than being published. The
+record it produces is written by agent-recon, one level up, as a `recon_data.results` entry with the
+`suba-recon-gate`'s verdict attached. Boundaries 1 and 2 are real component boundaries and therefore
+both write-and-wake.
+
+✅ **Binding mode differs by direction at boundary 3, and `R-54` says why.** Downstream is **PUSH** —
+`subA_recon` has no tools and cannot fetch, so `assemble_tie_packet` resolves everything at launch.
+Everywhere else both directions are **PULL**, because the consumer is an LLM loop that can decide what
+it needs. Boundary 1' is the other PUSH: the *user* cannot fetch, which is why
+`orch_submitTo_user_assembler_details` exists and `recon_agent_submitTo_orch` needs no equivalent.
+
+#### The full cycle
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as user
+    participant DB as database
+    participant O as orch
+    participant AR as agent-recon
+    participant SA as subA_recon
+
+    rect rgb(238, 245, 255)
+    Note over U,AR: DOWNSTREAM — the ask travels as an id
+    U->>DB: write turn-042 to turns.jsonl
+    DB-->>O: wake — the write is the trigger
+    O->>DB: read turn-042, then case_overview and reads
+    O->>DB: assign_task — task entry carries recon_id
+    DB-->>AR: wake
+    end
+
+    rect rgb(240, 240, 240)
+    Note over AR,SA: in-process — no triggers at this layer
+    AR->>DB: get_recon recon-004
+    AR->>SA: subA_recon tie_id — packet assembled at launch
+    SA-->>AR: Outcome — a function return
+    AR->>DB: append recon_data.results entry with gate
+    end
+
+    rect rgb(240, 250, 240)
+    Note over AR,U: UPSTREAM — write first, the write wakes
+    AR->>DB: write recon_agent_submitTo_orch — gate plus produced refs
+    DB-->>O: wake — proceed only if every task this round has returned
+    O->>DB: resolve produced refs through read tools
+    O->>DB: write orch_submitTo_user and an assistant turn
+    DB-->>U: change feed
+    end
+```
+
+#### The wake guard
+
+An orch invocation holds nothing between wakes — `orch_state.json` is harness-owned and external
+(`orch-memory.md` A1), so **any** invocation can continue any thread. There is no live process to
+route a wake back to, which is what makes `R-37`'s answer *no claim* rather than *claim carefully*.
+
+When a round dispatches more than one task, each completion wakes; all but the last exit immediately:
+
+```
+on wake:
+    load orch_state.json
+    round_tasks = tasks for the current round
+    if any is not returned or failed:  exit      # another wake is coming
+    else:                              run the round
+```
+
+A **counting barrier**, not a timer — no TTL, no clock. It is code at wake time, the same class as
+every other gate here.
+
+🚩 **`R-58` — two limits of the no-claim design, recorded so they are not rediscovered.**
+(a) If the last two tasks of a round complete in the same instant, both wakes see "all returned" and
+both run the round. Impossible while a round dispatches one task; it arrives with orch-level
+concurrency (§ 10.3 level 1) and needs either an atomic check-and-claim or idempotent rounds.
+(b) If an invocation dies having written nothing, no wake re-fires and the work simply stalls — with a
+single process that is visible, in a distributed one it is silent. **That is the only case where a
+lease would earn its keep**, and it is the escape hatch, not the design.
+
+---
+
+
+## 3 · Orch Agent Arch
+
+Five phases per round. Code owns 1 and 4; the model owns 2 and 3; phase 5 is both.
+
+```
+Round N:
+  1. OBSERVE    code assembles the round's input — deterministic, idempotent
+  2. THINK      read-only reasoning loop: what changed, what else to fetch
+  3. COMMIT     typed tool calls that mutate state / dispatch work
+  4. GATE       code routes: another round, or close out
+  5. CLOSE-OUT  only when the gate says so — draft → critic → assemble → reply
+```
+
+### 3.1 · What actually happens in a round
+
+✅ **`R-39` — THINK loops.** It is not a single prompt. The orch cannot know what to fetch until it
+has fetched something: `case_overview()` returns counts, the counts decide which records matter,
+those records change what else is worth reading. So THINK is a **read-only ReAct sub-loop** inside the
+round:
+
+```
+Round N:
+  OBSERVE    code assembles context                      no LLM call
+  ┌─ THINK ─────────────────────────────────────────────────────────┐
+  │  LLM call → thought + read tool call(s)                          │
+  │  ← tool results appended to the transcript                       │
+  │  repeat while the model keeps calling READ tools                  │
+  └──────────────────────────────────────────────────────────────────┘
+  COMMIT     the LLM call whose tool_calls are ACTION tools — ends THINK
+  GATE       code                                        no LLM call
+  CLOSE-OUT  only if the gate says so
+```
+
+So a round is **one code step + N LLM calls (N ≥ 1) + one code step**. Phases 2 and 3 are not two
+API calls; they are one loop that transitions.
+
+✅ **The phase boundary is the tool class, not a signal.** Read tools keep you in THINK; the first
+action tool moves you to COMMIT. Code can detect the transition with no extra machinery and no
+model-set flag — the same principle as the gate.
+
+Nothing in THINK mutates state. That is what makes the loop safe to run several times: it is
+read-only, so an extra iteration costs tokens and nothing else.
+
+---
+
+## 4 · Orch Context Eng & Read Tools
+
+Phases 1–2: everything that gets information *in front of* the orch, whether injected or fetched.
+
+### 4.1 · Phase 1 — OBSERVE
+
+Assembled **by code**, never fetched by the model. Same state ⇒ same observation, so the loop is
+debuggable and resumable.
+
+✅ **`R-02` — three sources.**
+
+| Source    | What it answers                       | Origin                                |
+| --------- | ------------------------------------- | ------------------------------------- |
+| **World** | what is true about the case           | database — **read tools only**        |
+| **Self**  | what the plan is and how far it's got | orch memory (the plan render)         |
+| **Gate**  | why we are still looping              | code — last round's verdict + manifest |
+
+✅ **`R-03` — the gate verdict is the outer loop's Observation.**
+
+In ReAct, `Thought → Action → Observation`, and the **Observation is the environment's response to
+the action just taken**. That response is what makes the next thought *grounded* rather than
+speculative — it is the entire mechanism.
+
+The orch's outer loop dispatches in parallel, so it cannot be strictly ReAct (`R-01`). But each
+round's thinking still has to be grounded in something that came back. Two things do: findings from
+dispatched tasks, and **the gate's judgement of where the plan now stands**.
+
+The second is easy to miss, because the gate is *code* rather than a tool. But from the model's side
+that distinction does not exist — code is part of the environment, and the gate is the part that
+answers "am I done?". So the gate is not merely a control-flow branch; it is the observation that
+grounds the next round.
+
+Which is why a bare `false` is useless: the model learns nothing from it and has to re-derive the
+deficit by rescanning the whole plan. Reporting *why* hands it a grounded statement of what is
+missing:
+
+```
+verdict = converged
+  require_user_action:            gap-05 → q-02
+  remaining_require_user_action:  gap-03 (no task resolved it)
+  satisfied:                      obj-01 (2/2 gaps resolved)
+```
+
+Now THINK opens from a fact about the world — *gap-05 is waiting on q-02, gap-03 was never
+attempted* — instead of a re-derivation. Second-order benefit: every round has a **recorded reason
+for continuing**, so a loop that will not terminate is diagnosable after the fact rather than only
+observable while it spins.
+
+✅ **`R-04` — round 1 orients, rounds 2+ deliver deltas.** Never re-dump what was already observed;
+that is what keeps the transcript append-only and cost flat across rounds.
+
+#### Hot — round 1 (orientation)
+
+| Group            | Artifacts                                                                          | Defined in                 |
+| ---------------- | ----------------------------------------------------------------------------------- | -------------------------- |
+| **system**       | system prompt, `user_query`                                                        | `orch-memory.md` § C1 · `database.md` B4          |
+| **tools**        | tool schemas                                                                       | `tools.md`                    |
+| **conversation** | `chat_compaction`                                                                  | `database.md` B4                        |
+| **progress**     | `orch_state.json` (inherited plan), `fetched[]`                                    | `orch-memory.md` § A1                   |
+
+`user_query` is the **most recent** user turn, verbatim; everything earlier is in `chat_compaction`.
+
+✅ **`R-26` — retired: there is no pre-fetch, and no case data is hot.** `recon_data_report` and
+pre-fetched records both moved to tools. Round 1 now injects **nothing about the case** — the orch
+opens with the prompt, the query, the conversation, its own plan, and the tool schemas. Everything
+it learns about this case, it asks for.
+
+Consequences, stated plainly:
+
+- ✅ **The tool catalogue becomes the index.** With `case_navigation.md` deleted and nothing
+  case-shaped injected, the *only* thing telling the orch what kind of thing exists is the schema
+  list — which is always hot. That is the `R-28` asymmetry carrying the whole load, and it resolves
+  the reopened index question (`orch-memory.md` M-06) by taking the third option: **no manifest,
+  rely on tools.**
+- ✅ **`R-38` — resolved by `case_overview()`, a navigation *tool* rather than an artifact.**
+  Schemas alone say what *kinds* of thing exist, not what *is* there — so the orch would have had to
+  probe speculatively, and a defect nobody thought to look for would stay invisible. One tool
+  returning **counts only** closes that: every non-zero count points at something worth fetching,
+  every zero says do not bother. See `tools.md` § 1.
+
+  Why a tool and not a hot artifact — the reasoning generalises:
+
+  - Live counts in tool *descriptions* would sit in the `tools` array, the **first** cache block, so
+    every case edit would invalidate the whole prefix including the system prompt. Worst possible
+    placement for the most volatile data.
+  - A tool *result* lands at the tail, append-only — cache-safe, and fresh by construction because it
+    is computed per call.
+  - This holds **even though the orch calls it every run**: same bytes, better position. Injecting it
+    would cost an invalidation above; fetching it costs a cache write below.
+
+  Counts are what make it affordable. Rows were the reason `case_navigation.md` was too heavy; a
+  count is one integer, and `defects: 1` is exactly the signal that was missing.
+
+#### Hot — round N (delta)
+
+| Group            | Artifacts                                            | Defined in |
+| ---------------- | ------------------------------------------------------ | ---------- |
+| **system**       | *(unchanged — never re-sent)*                        | —          |
+| **tools**        | *(unchanged)*                                        | —          |
+| **conversation** | `questions` answered since cursor                    | `database.md` B3     |
+| **case**         | `findings_log` entries **since the cursor**        | `orch-memory.md` § B    |
+| **progress**     | plan render, `fetched[]`, convergence, budget        | `orch-memory.md` § A1   |
+| **gate**         | `orch_gate`                                       | `orch-memory.md` § B    |
+
+✅ **`R-29` — a dispatched task's result is HOT, not cold.** It arrives through `findings_log`.
+Gating it behind a fetch would be wrong twice over: the orch *asked* for it, so there is no case
+where it does not want the outcome; and in ReAct terms the result **is the observation for the
+action the orch just took** — if the consequence of dispatching is not in context, the loop is
+broken. What stays cold is *granularity*, not the record: the headline (verdict, sums, matched
+count) is injected; `day_grid` / `cell_refs` are pulled only if needed. `database.md` already marks
+those two "optional, bulky."
+
+✅ **`R-30` — reads return the LATEST result by default.** `recon_data.results[]` is an append-only
+time series; the default read is its newest entry, history opt-in via `include_history`
+(`recon_data_report.latest_verdict` already assumes this). A run never reasons over a stale result
+because it fetched an older one.
+
+✅ **`R-31` — resolved by making the log immutable rather than by detecting supersession.** The
+problem: the orch pulled recon-004 in round 2, a task updated it in round 4, and the round-2 copy is
+still in the transcript. My earlier fix was to mark the older reading superseded. That was wrong on
+two counts:
+
+- It requires code to decide which reading is *correct*, and code has no basis for that. A later
+  reading may itself be the error.
+- Marking the earlier one superseded **discards the disagreement**, which is often the most
+  interesting thing in the round.
+
+So `findings_log` (`orch-memory.md` M-08) is append-only and never edited. When a later entry concerns
+a `ref` that appeared earlier, code sets `restates: <earlier seq>` — a **factual** pointer (same ref,
+later reading), carrying no correctness claim. The rule the orch is given: *later entries restate
+earlier ones for the same ref, so the newest is current; if two disagree, that is a finding — say so,
+do not silently pick one.*
+
+✅ **`R-27` — the retrieval ledger must be injected, not just recorded.** Without seeing `fetched[]`
+the orch re-pulls records it already has, and the completeness check at close-out cannot tell a
+never-fetched entry from a fetched one. Pointers only, so it stays cheap.
+
+✅ **`R-05` — the cursor is a per-source tuple, not a single `seq`.** `findings_log` is a **view** over
+three append-only sources (`recon_data.results`, `case_state_working_notes`, `append_note_accrued`), so
+a `seq` assigned when the view is built is not durable across rebuilds. The cursor records the last
+position **in each source**:
+
+```jsonc
+"last_seen": { "recon_data.results":        { "recon-004": 3, "recon-005": 1 },
+               "case_state_working_notes":  "wn-014",
+               "append_note_accrued":       "note-007" }
+```
+
+Exact, survives a rebuild, and well-defined because every source is append-only. Rejected: a
+**timestamp** cursor — clocks collide and skew across processes, and under `R-50` several results
+commit in the same instant. This matters more than it looks: `entries.length == 0` is the convergence
+signal that ends the loop, so a wrong cursor either never converges or converges early and reports an
+incomplete answer as complete.
+
+---
+
+### 4.2 · Phase 2 — THINK: a read-only loop, not one call
+
+Mechanics are in **Orch Agent Arch → What actually happens in a round** (`R-39`): THINK is a
+read-only ReAct sub-loop, and the first action tool ends it.
+
+✅ **`R-40` — THINK needs a read budget, and it is a flat constant: `_MAX_READS = 40` per round.**
+Otherwise the orch can read forever without ever committing.
+
+**A scaling formula was proposed and rejected.** The proposal was
+`floor + (per_gap × open gaps)` capped at a ceiling, sized from `case_overview()`. Two reasons it lost:
+
+- **Every other budget in the system is a flat constant** — `_MAX_TURNS = 14` / `_MAX_TOOL_CALLS = 48`
+  (`agent_recon.py:146`), `_MAX_TURNS = 10` / `_MAX_TOOL_CALLS = 18` (`suba_tie_ai.py:43`),
+  `max_rounds = 8` (`orch-memory.md` A1). A single scaled budget among flat ones is inconsistency
+  bought for nothing.
+- **A fuse does not need to scale.** It must sit above the ceiling of normal operation and below
+  runaway. If a small case normally reads 8 and a large one 30, a constant of 40 is a correct fuse for
+  both — it never binds in normal use either way. The formula would only win if the *runaway
+  threshold itself* scaled with case size, which is unknowable without telemetry we do not have.
+
+It also removes a flaw in the formula: `open gaps` is set by the **model**, so the orch could widen its
+own budget by decomposing into more gaps. A fuse the fused thing controls is not a fuse.
+
+The budget is a **fuse, not an optimiser** — it should never bind in normal operation, only stop a
+runaway. Revisit only if telemetry shows one number cannot separate normal from runaway.
+
+**Exhaustion forces COMMIT; it does not abort the round.** Aborting throws away reads already paid
+for. Forcing a commit makes the orch act on what it has, which degrades gracefully and leaves a
+recorded round. Reuse the existing pattern from `agent_recon.py:283`, which returns the budget message
+*as the tool result* rather than raising:
+
+```python
+{"error": "read budget exhausted for this round — commit with what you have"}
+```
+
+
+Content-wise, THINK is plain assistant text: what changed, what it implies, which gaps are now
+resolvable inline, what is still unknown, what to dispatch next.
+
+✅ **`R-06` — `assess_progress` is deleted outright, not demoted.** Reasoning must not happen inside
+a JSON schema: JSON-mode measurably degrades reasoning, and *"think first, format later"* recovers
+most of the loss. So the schema belongs on the COMMIT, never on the thinking.
+
+Nothing is lost, because every field it was going to force is already carried better elsewhere:
+
+| `assess_progress` field | Now carried by                                          |
+| ----------------------- | ------------------------------------------------------- |
+| `objective_restatement` | the hot plan render — it restates goal + objectives every round |
+| `gaps_open` / `gaps_resolved` | `orch_plan` gap statuses, mutated via `update_gap`  |
+| evidence per resolved gap | `resolved_by`, which the orch-gate already requires   |
+| `next_action`           | the COMMIT calls themselves — `assign_task` *is* the next action |
+
+And the reason to delete rather than demote: it would be a **parallel self-report of progress that
+can disagree with the actual state**. The gate reads `orch_plan`; `assess_progress` would say
+something *about* `orch_plan`. Two sources of truth for the same question, one of them model-authored
+— exactly the divergence the code-computed gate exists to prevent.
+
+#### Hot
+
+Nothing new. THINK reasons over what OBSERVE already placed in context.
+
+#### Tools — read
+
+Everything below is reachable **only** by calling a read tool (`tools.md` § 2). Each call
+appends to the retrieval ledger.
+
+| Group            | Artifacts                                                                                                               | Defined in |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| **navigation**   | `case_overview()` — counts across every bucket; call this first                                                          | `tools.md` § 1 |
+| **case**         | `recon_data`, `recon_data_report`, `case_all_transactions`, `transaction_group`, `file_profiles/`, `append_note_accrued` | `database.md` B2     |
+| **case state**   | `recon_plan`, `case_state_working_notes`                                                                                | `database.md` B3     |
+| **deliverables** | `defects`, `orch_submitTo_user`                                                                                                 | `database.md` B6     |
+| **progress**     | full gap detail, `orch_working_notes` history, prior-round records                                                      | `tools.md` § 3 |
+| **quarantine**   | raw cells — **no tool exists**                                                                                          | `database.md` B1     |
+
+✅ **`R-35` — the orch's own state is tool-gated too, not just the database.** The hot plan
+render is deliberately terse (it is *recitation* — it keeps the goal in recent attention). Detail
+behind it — a gap's `resolution_plan`, its full evidence list, working notes older than the last few,
+anything from a previous round — is fetched, not injected. Same "index, not dump" rule the orch
+applies to the case, applied to itself.
+
+---
+
+---
+
+## 5 · Orch Action
+
+Phase 3: the only phase that changes anything.
+
+### 5.1 · Phase 3 — COMMIT: typed calls only
+
+The state mutations and dispatches that follow from THINK. Schema-validated; malformed output is
+rejected and retried at the tool layer.
+
+✅ **The model never sees `orch_state.json`, and never rewrites it.** It emits typed patches and
+reads back a *rendered plan* (§ OBSERVE, round N). The store exists for `goal_met(state)` — a code
+predicate needs structure — not for the model. This is the split that replaced the old
+"state JSON lives in the prompt" design; see `orch-memory.md § A`.
+
+✅ **`R-07` — separation of concerns: THINK is unvalidated prose, COMMIT is validated structure.**
+One round produces both, in that order.
+
+#### Tools — action, not data
+
+These fetch nothing; they are effects. Full catalogue: `tools.md` § 4.
+
+| Group            | Calls                                                                                        | Mutates                            |
+| ---------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------- |
+| **progress**     | `set_objectives`, `amend_gaps`, `update_gap`, `assign_task`, `cancel_task`, `orch_working_notes` | `orch_state.json` (`orch-memory.md` § A1)       |
+| **conversation** | `ask_user`                                                                                   | `questions` (`database.md` B3), `orch_plan` |
+
+---
+
+### 5.2 · Enforcing think-before-commit
+
+✅ **`R-19`** — mechanical, using machinery `agent_recon.run_loop` already has. It currently rejects
+turns producing no terminal call (`agent_recon.py:268`); invert the same check:
+
+```python
+if tool_calls and not assistant_msg.get("content"):
+    messages.append({"role": "user", "content":
+        "State what changed and why before mutating state — a bare tool call is invalid."})
+    continue
+```
+
+`assistant_msg["content"]` is already captured ("subtext — always shown"); it just isn't *required*.
+Requiring it is what makes the loop ReAct-shaped.
+
+---
+
+---
+
+## 6 · Orch Gate
+
+Phase 4: code decides whether the round repeats or the run closes out.
+
+### 6.1 · Phase 4 — GATE: a router, not an exit ✅
+
+The gate does **not** end the run. It routes, and *both* destinations eventually produce output:
+
+```
+        ┌─ not satisfied ──────────────────────────────→ another round (back to OBSERVE)
+GATE ───┤
+        └─ satisfied (any verdict below) ──────────────→ CLOSE-OUT (phase 5)
+```
+
+No `declare_goal_achieved` tool. The model *populates* state; code *reads* it.
+
+✅ **No silent exit — every terminating path emits an `orch_submitTo_user`.** An invariant, not a choice: the
+original bug was *answered too early*; the opposite failure is *worked and said nothing*.
+
+✅ **`R-08` — two orthogonal axes; do not collapse them into one field.**
+
+**Axis 1 · verdict** — *why the loop stopped.* Exactly one:
+
+| Verdict                    | Predicate state                                       | Reply must be                            |
+| -------------------------- | ----------------------------------------------------- | ---------------------------------------- |
+| `goal_met`                 | every gap resolved-with-evidence, nothing outstanding | the complete answer                      |
+| `goal_met_with_exceptions` | predicate passed, but items outstanding               | the answer **+ the exceptions**          |
+| `converged`                | rounds produced nothing new, gaps still open          | partial **+ what remains unexplained**   |
+| `budget_hit`               | fuse blew                                             | partial **+ explicit truncation notice** |
+
+**Axis 2 · outstanding manifest** — *what is unfinished.* Independent of verdict; items co-occur:
+
+| Field                          | Meaning                                                      | Needs the user to… |
+| ------------------------------ | ------------------------------------------------------------ | ------------------ |
+| `require_user_action`          | gaps blocked on a human answer/decision (+ their `q-` ids)   | **answer**, to unblock this run |
+| `remaining_require_user_action`| gaps the run could not resolve — handed over unfinished      | **investigate**, out of run scope |
+| `flags`                        | References to defects / append-notes worth surfacing          | nothing — FYI      |
+
+✅ **`R-09` — confirmed.** `remaining_require_user_action` = unresolved gaps handed to the user
+("I couldn't reconcile this, it's yours"), distinct from `require_user_action` (blocked *pending* an
+answer).
+
+✅ **The manifest is therefore mechanically derivable from `gap.status` — no judgement, no overlap.**
+The two fields partition cleanly because a gap has exactly one status:
+
+| `gap.status`           | Manifest field                  | Why                                    |
+| ---------------------- | ------------------------------- | -------------------------------------- |
+| `blocked_on_user`      | `require_user_action`           | waiting on an answer to proceed        |
+| `queued` · `assigned`  | `remaining_require_user_action` | never resolved before the run stopped  |
+| `resolved`             | — *(cited as evidence in the reply)* | done                             |
+| `abandoned`            | — *(merged or superseded during re-plan)* | deliberately dropped        |
+
+`flags` is **not** derived from gaps at all — it comes from `defects` / append-notes written during
+the run. That is the structural reason it is a third field rather than a gap state (`R-15`).
+
+Note the interaction, which is correct rather than a problem: `converged` and `budget_hit` will
+almost always carry a non-empty `remaining_require_user_action` — that is precisely what those
+verdicts mean. The axes are doing their job.
+
+Why the axes stay separate: **`converged` and `budget_hit` can also carry all three manifest
+fields.** A converged run might hold 2 resolved, 1 blocked, 1 unresolved, plus a defect to report.
+One verdict column cannot express that — which is what produced the earlier duplicate `goal_met` row.
+
+✅ **`R-32` — gates are named by entity:** `orch-gate` · `agent-recon-gate` · `suba-recon-gate`.
+The run-level record is `orch_gate`, which removes the collision with `recon_data`'s
+recon-level `verdict` enum (`MATCHED`, `GENUINE_VARIANCE`, …) — two different things had one word.
+
+✅ **`tie-gate` was considered and rejected.** Naming the gate after the *artifact* it judges rather
+than the *entity* that owns it reads as a second tool sitting inside `subA_recon` — a call embedded in a
+call. `R-32`'s rule is right as written: **name it by the entity.** One entity, one gate,
+`suba-recon-gate`. It holds under the `subA_recon` rename too: the gate belongs to the subA layer,
+not to the tie it happens to be judging.
+
+✅ **`R-33` — `gaps` renamed to `orch_plan`.** It is the orchestrator's **high-level** plan;
+`recon_plan` (`database.md` B3) is agent-recon's **detailed per-recon todo**. Two plans at two
+altitudes, now named so. Entries keep the `gap-` id prefix — a plan is a list of gaps to close, and
+`plan-NN` is already taken by `recon_plan` entries.
+
+✅ **`R-34` — closed: `phase` is already scoped by its owner, same as the gates.** The three uses are
+`recon_plan.phase`, `session_metadata.phase`, and this doc's loop phases. The first two are always
+written with their artifact prefix, so they cannot be confused; the loop phases are prose and now
+carry explicit numbers (§ 4.1–7.1). This is `R-32`'s rule — **name it by the entity or artifact that
+owns it** — applied to a field instead of a gate, so no separate fix is needed.
+
+✅ **`R-10` — naming.** `goal_met_with_exceptions` mirrors the existing
+`recon_plan.phase: tied_with_open_exception` — same concept one level up, so the vocabulary rhymes.
+**Not** `blocked_on_user`: that is already a *gap status*, and reusing it as a run-level verdict
+overloads one term across two scopes.
+
+✅ **`R-11` — store the verdict per round in `orch_state_accrued.json`, until the fold exists.**
+
+The verdict is derived from the manifest, which is derived from gap statuses, so it is always
+recomputable from `orch_plan` — *except* that `orch_state.json` is overwritten every round. After round
+5, the gap statuses that produced round 3's verdict are gone, so round 3's verdict is unrecoverable
+unless it was written down at the time. For a product where "why did the system stop here?" may be
+asked months later, that history is worth one enum and a small manifest per round.
+
+It becomes redundant once `M-15` (`A1 = fold(A2)`) is built: A2 would then hold the patches, any round
+could be replayed, and the verdict recomputed. So this is a **decision with an expiry** — store it now,
+drop the stored copy when the fold lands, and never treat the stored value as authoritative over a
+replay.
+
+| Group        | Reads                                          | Writes                                    |
+| ------------ | ------------------------------------------------ | ----------------------------------------- |
+| **progress** | `orch_plan`, `tasks`, `objectives`, convergence, budget | convergence, budget (`orch-memory.md` § A1)     |
+| **gate**     | —                                              | round record, `orch_gate` (`orch-memory.md` § A2, `R-11`) |
+
+---
+
+---
+
+## 7 · Orch Submit
+
+Phase 5: the only phase that produces user-facing output.
+
+### 7.1 · Phase 5 — CLOSE-OUT: the only phase that speaks
+
+Reached only via the gate. Same THINK→COMMIT discipline, different job.
+
+✅ **`R-12` — the close-out sequence:**
+
+```
+THINK      how do the resolved gaps actually answer the question?   prose synthesis
+COMMIT     draft_reply, claims bound to evidence
+CRITIC     one refute-it pass — every claim evidence-bound? responsive?
+ASSEMBLE   code builds references[] deterministically
+EMIT       orch_submitTo_user
+```
+
+✅ **`R-13` — a critic rejection re-opens a gap; it does not spawn a revision loop.** Unsupported
+claim or unresponsive answer ⇒ `amend_gaps` ⇒ the verdict flips ⇒ back to phase 1. The critic needs
+no control flow of its own; it feeds the existing gate. This also keeps it honest: it cannot approve
+its way to done, only add work.
+
+✅ **`R-14` — `synthesize_and_reply` is a terminal tool, the exact pattern behind the original bug**
+(`agent_recon`'s `closed_with_core_text`). Guard it in **code**: reject the call unless the gate has
+fired *and* the critic passed. Keep it in the static `tools` array — gate at the dispatch layer so
+the tool list never churns and the model cannot argue its way into submitting early.
+
+| Group        | Reads                            | Writes                                                                     |
+| ------------ | ---------------------------------- | -------------------------------------------------------------------------- |
+| **gate**     | `orch_gate`                   | —                                                                          |
+| **progress** | `orch_plan`, `resolved_by`       | `synthesis` (`orch-memory.md` § A1)                                                     |
+| **tools**    | —                                | `submit_to_critic`, `synthesize_and_reply` (`tools.md` § 4)                      |
+| **output**   | —                                | `orch_submitTo_user`, `orch_submitTo_user_assembler_details`, `defects`, `append_note_accrued` (`database.md` B6, B2) |
+
+#### Speaking to the user — two mechanisms, one gate concern ✅
+
+| Kind                  | Needs an answer? | Effect on the gate                               | Home                          |
+| --------------------- | ---------------- | ------------------------------------------------ | ----------------------------- |
+| **Blocking question** | yes              | gap → `blocked_on_user` (counts as not-open)      | question record; `require_user_action` |
+| **Non-blocking flag** | no               | **none** — output, not state                      | `defects` (B6) / append-note (B2); `flags` |
+
+✅ **`R-15` — do not model flags as blocked gaps.** A reportable defect (the `SUMMARY!E22`
+copy-paste-bug class) blocks nothing; as a blocked gap the gate would wait forever on an answer that
+never comes. Flags are reply *content* plus a DB write; questions are plan *state*.
+
+✅ **`R-16` — implemented.** A blocking question may be a *decision*, not a fact ("treat this as
+waived?"), and `questions.json` now carries `kind: fact | decision` (`database.md` B3) — so decisions
+have a route. `recon_plan.phase` already had `waived` / `tied_with_open_exception`.
+
+✅ **`R-17` — `ask_user` is a state-setter; the run never suspends.** Confirmed, and it is just
+database-first (§ 2.1) applied to questions. The full cycle:
+
+```
+ask_user  ──▶ writes questions.json (B3) + marks the gap blocked_on_user
+              │
+              └──▶ frontend reads questions.json, shows the question
+                      │
+                      user answers ──▶ written to turns.jsonl + questions.answer
+                                          │
+                                          └──▶ trigger(turn-NNN) ──▶ orch starts again
+```
+
+The orch that starts again is **not a fresh run** — `answers_turn` still points at the original query,
+so `orch_state.json` is found and the thread **resumes** with its plan and evidence intact
+(`orch-memory.md` M-03). The answer arrives as an ordinary `findings_log` entry; the blocked gap
+unblocks; THINK proceeds. No pause primitive, no suspended process, no timeout to manage.
+
+Note the symmetry: an answer enters the system by exactly the same path as the original query — write
+to the database, then trigger with an id. One mechanism, not two.
+
+✅ **`R-18` — the reply surfaces what is outstanding, and hides how the work was done.**
+
+The answer first, then up to three labelled sections drawn straight from the manifest:
+
+| Section                 | From                            | Present when |
+| ----------------------- | ------------------------------- | ------------ |
+| **I need from you**     | `require_user_action`           | non-empty    |
+| **Left unresolved**     | `remaining_require_user_action` | non-empty    |
+| **Worth flagging**      | `flags`                         | non-empty    |
+
+**Not included:** rounds used, hypotheses tested, tools called, which gate fired, why the loop
+stopped. All of that lives in `orch_state_accrued.json` for audit — it is not the user's problem.
+
+Worked example — card family reconciled, Feb 5/11 unexplained, `q-02` blocking recon-007, one defect:
+
+> The card family ties for February except Feb 5 and Feb 11 (RM1,736 and RM2,051 outstanding).
+>
+> **I need from you:** is `SUMMARY!E22` a real check or a copy-paste bug? This blocks recon-007.
+> **Left unresolved:** Feb 5 and Feb 11 card residuals — swap-netting explains Feb 6/7/16 but not these.
+> **Worth flagging:** `SUMMARY!E22` is a hardcoded value where a formula is expected (def-002).
+
+Rejected: **answer-only** is dishonest by omission — "except Feb 5 and Feb 11" inside a sentence does
+not convey *unexplained* as opposed to *explained and small*. **Answer-plus-workings** leaks the
+machinery and invites a conversation about the agent rather than about the books.
+
+🚩 **`R-47` — the cost of this choice: every partial answer reads as a failure report.** Three
+bolded sections under a one-line answer looks like "mostly didn't work" even on a good run. The fix is
+presentational — collapse the sections in the UI, show counts by default — not to drop the content.
+Needs a UI decision, not a content one.
+
+⏸ **Parked deliberately.** The *content* decision is settled — `R-18` Option B, and the worked example
+above fixes the shape. What is left is how a UI renders three sections, and no backend artifact depends
+on the answer: `orch_gate.manifest` produces the same three lists either way. Deciding it now would be
+guessing at a frontend that does not exist yet, and the guess would be worth nothing when it does.
+Nothing in the dependency chain runs through this.
+
+---
+
+## 8 · Recon Agent Arch
+
+Same five-phase shape as the orch, different owner and a much narrower remit. One scoped sub-goal per
+dispatch; a recursive mini-lead over a typed leaf.
+
+```
+Task task-004:
+  1. OBSERVE   code assembles the dispatch — the recon definition and what is already known
+  2. THINK     read-only reasoning loop: which tie next, and why
+  3. ACT       subA_recon(...) — typed; N concurrent when independent
+  4. GATE      agent-recon-gate: did every requested tie return a verdict?
+  5. SUBMIT    append the working note, return the typed result to the orch
+```
+
+### 8.1 · What actually happens in a task ✅ `R-21`
+
+**This layer is true ReAct**, and unlike the orch it is ReAct in its *acting* phase too: tie selection
+is sequential — each verdict changes which tie is worth firing next.
+
+```
+  OBSERVE   code assembles the dispatch                    no LLM call
+  ┌─ THINK / ACT ───────────────────────────────────────────────────────┐
+  │  LLM call → thought + subA_recon call(s)                               │
+  │  ← verdict + residuals appended                                      │
+  │  repeat: each observation decides the next tie                        │
+  └──────────────────────────────────────────────────────────────────────┘
+  GATE      code                                           no LLM call
+  SUBMIT    working note + typed return
+```
+
+✅ **`R-21` — think-before-act is enforced here too**, by the same mechanism as the orch (§ 5.2):
+reject an assistant message that carries `subA_recon` calls with no `content`. A numeric check fired
+without a stated reason is exactly the "forced into the recon frame" failure from
+`docs/p3-recon/p3-agent-recon.md` — the model reaching for the tool it has rather than the tie the
+data calls for.
+
+✅ **`R-42` — agent-recon cannot read raw cells either.** The quarantine sits at **subA**, not at
+agent-recon: the raw-file ban is enforced by construction (`agent_recon.py:1-18`) and only a subA
+crosses it. So this layer's justification is *not* "it has raw access" — it is:
+
+- **it absorbs the bulk** — `day_grid`s and cell dumps land in *its* transcript, never the orch's;
+- **it owns the subA budget** — dispatch caps live here, isolated per task;
+- **it makes sequential numeric decisions** — which tie next, given the last residual.
+
+Worth stating plainly because it is the actual answer to "why two layers": context quarantine and
+budget isolation, not capability. If a task ever needs none of those three, it belongs inline in the
+orch.
+
+---
+
+## 9 · Recon Context Eng & Read Tools
+
+Phases 1–2. Same hot/tools split as the orch.
+
+### 9.1 · Phase 1 — OBSERVE
+
+| Group          | Artifacts                                                          | Defined in            |
+| -------------- | ------------------------------------------------------------------ | --------------------- |
+| **system**     | recon system prompt, the dispatch (`tasks[]` entry)                | `orch-memory.md` § A1 |
+| **tools**      | tool schemas                                                       | `tools.md`            |
+| **case**       | the recon definition — `side_a`, `side_b`, `recon_type`, `about`     | `database.md` B2      |
+| **case state** | this recon's `phase` and any open exception                         | `database.md` B3      |
+| **progress**   | which ties have fired this task, and their verdicts                | task-local            |
+
+🚩 **`R-43`** *(tracked in `assembler.md` § 5.1)* **— the dispatch carries a `recon_id`, not a copy of
+the recon definition.** Same
+index-not-dump rule as `R-36`. agent-recon fetches the definition, so there is one home for it and a
+re-dispatched task reads the same row.
+
+### 9.2 · Phase 2 — THINK
+
+Read-only, and interleaved with ACT rather than preceding it (§ 8.1).
+
+| Group          | Artifacts                                                     | Via              |
+| -------------- | ------------------------------------------------------------- | ---------------- |
+| **case**       | `recon_data` history, `file_profiles/`, `transaction_group`     | `tools.md` § 2   |
+| **case state** | `case_state_working_notes`, `recon_plan`                       | `tools.md` § 2   |
+| **quarantine** | raw cells — **no tool exists at this layer** (`R-42`)           | `database.md` B1 |
+
+✅ **`R-44` — agent-recon gets its own read budget: a flat `_MAX_READS = 15` per task**
+(`R-40` is the orch's). A task scoped to one recon family should not be able to read the whole case.
+Same reasoning as `R-40` — constant, not scaled.
+
+**It is a sub-budget, not a new pool.** `agent_recon._MAX_TOOL_CALLS = 48` already caps *all* tool
+calls for an event — reads and dispatches together. `_MAX_READS` partitions that: reads are capped at
+15 so a task cannot spend its whole allowance orienting and leave nothing for the work it was
+dispatched to do. Exhausting reads does not end the task; it forces the next call to be an action,
+the same shape as `R-40`.
+
+---
+
+## 10 · Recon Action
+
+### 10.1 · Phase 3 — ACT: typed numeric calls only
+
+| Tool                       | Effect                                                    | Writes                        |
+| -------------------------- | --------------------------------------------------------- | ----------------------------- |
+| `subA_recon(...)`          | one numeric check; input `Tie`, output `Outcome`           | `recon_data.results[]` append |
+| `subA_crosstie(...)`       | cross-family escalation                                   | `recon_data.results[]` append |
+| `ensure_file_profiled(id)` | run p1/p2 on a file if its profile is stale               | Bucket 2 (by the profiler)    |
+
+### 10.1.1 · `ensure_file_profiled` — the p1/p2 pipeline as a tool ✅
+
+Bucket 2 (`file_profiles/`, `case_all_transactions`, …) is produced by the p1/p2 pipeline, which today
+exists only as CLIs — `backend/p1-sheet-extractor`, `p2a-shape-board`, `p2a2-case-prep`, driven by the
+root `run.py`. Nothing an agent can call. So if a client re-sends a corrected workbook mid-session, no
+agent can process it and every downstream read is against stale derived data.
+
+✅ **One idempotent tool, owned by agent-recon.** `ensure_file_profiled(file_id)` checks freshness and
+runs the pipeline **only if stale**. Not two tools (check, then run): a single idempotent call cannot be
+issued in the wrong order and removes a decision the model would otherwise have to get right.
+
+✅ **Freshness is a deterministic check, not a judgement.** `file_profiles/<file_id>.json` already
+carries `content_hash` — *"detects a re-upload of byte-identical content"* — plus
+`supersedes` / `superseded_by` for the version chain. Stale = the file's current hash does not match
+its profile's. Code decides; the model only asks.
+
+✅ **This does not breach the raw-data quarantine (`R-42`).** p1 reads Bucket 1, but the **tool returns
+a status, never cell data**. Exactly the `subA_recon` shape: agent-recon dispatches something that
+touches raw data and receives a typed result back. The quarantine is about what crosses *back*, not
+about what may be triggered.
+
+✅ **`by_entity` on everything it writes is `profiler`, not `agent-recon`.** The tool dispatches the
+profiler; agent-recon only triggers it. Same as a `subA_recon` result carrying `by_entity: subA-recon`.
+This is what keeps `get_open_questions()`'s rule meaningful — a profiler data-quality question is
+attributable to the profiler even though agent-recon caused the run.
+
+✅ **Synchronous, like `subA_recon`.** agent-recon needs the profile before it can proceed, so there is
+no useful work to overlap, and making it async would require agent-recon to be resumable mid-task,
+which it is not.
+
+✅ **`R-59` — profiling gets its own budget line.** p1 is **one LLM call per sheet**, so this tool
+costs orders of magnitude more than any other call agent-recon can make. Sharing
+`_MAX_TOOL_CALLS` with reads and dispatches would let a single profiling run consume a task's entire
+allowance — and worse, the allowance would be spent differently depending on whether a file happened
+to be stale, which makes the budget unpredictable rather than a fuse.
+
+```
+_MAX_TOOL_CALLS  = 48   # reads + subA dispatches + amend_plan
+_MAX_READS       = 15   # sub-budget of the above (R-44)
+_MAX_PROFILE_RUNS = 2   # SEPARATE pool — not drawn from _MAX_TOOL_CALLS
+```
+
+Exhausting the profile budget does not end the task; it returns *"profiling budget spent — the
+remaining files are stale"* as the tool result, and agent-recon reports that upward so the **orch**
+decides whether the work is worth another task. Same shape as `R-40`'s read exhaustion: the fuse
+redirects, it does not abort.
+
+✅ **`subA_recon` stays a typed tool, not a sub-agent.** Rigidity is the feature — a *flexible* numeric
+verifier is a *hallucinating* one (`docs/p3-recon/p3-agent-recon.md`). It decides nothing; it is a
+pure function from a `Tie` to an `Outcome`.
+
+✅ **`R-49` — closed, rejected. `subA` stays.** The proposal was to rename `subA_*` to something
+tool-shaped (`check_tie()`) on the grounds that "subA" reads as *sub-Agent*. Rejected: the agenthood
+question is settled by the design itself — Principle 3, `R-20`, `R-25` — and settling it by renaming
+would leave the argument to be re-had every time someone reads the code without the docs. The name is
+not what makes it a pure function; the absence of a loop, a context window and a reasoning step is.
+
+✅ **What did change is the *layer* name, for consistency: `subA_tie` → `subA_recon`.** The layer is
+named for what it is — the subA-level recon worker — matching `agent-recon` above it and
+`suba-recon-gate` beside it. `subA_crosstie` keeps its name: it is a different job (cross-family
+escalation), not the same worker under another label.
+
+Ripple, pending: the `Entity` enum value `subA-tie` → `subA-recon` (`database.md § Data Struct`, done),
+every `by_entity` on a recon result, and the `suba_tie.py` → `suba_recon.py` filename (with
+`suba_tie_ai.py`; `suba_crosstie.py` unaffected). **Docs updated; code not yet.**
+
+🚩 **`R-20` — parallelism is a property of the dispatch, not the dispatchee.** To run N checks at
+once you need N concurrent *calls*, not N *agents*. An agent is a loop plus a context window plus a
+reasoning step; a tool call is a function invocation. Ten `subA_recon` calls can fire concurrently from
+one agent-recon with no agent loop, no context, no reasoning, and therefore no hallucination surface.
+Making them agents adds an LLM to the numeric path — the documented failure — and buys no parallelism
+that concurrent calls do not already give. (This is the substance of `R-25`, Principle 3.)
+
+✅ **So the only thing actually missing is the concurrency, and it is a dispatcher feature.** When
+THINK emits several independent `subA_recon` calls in one assistant message, the dispatcher runs them
+concurrently and appends all results before the next LLM call. Nothing about the tool changes; nothing
+becomes an agent. Independence is structural — two ties are independent when neither's `Tie` spec
+depends on the other's `Outcome`, which the model expresses simply by emitting them together.
+
+### 10.2 · Concurrent dispatch — the design
+
+**The LLM call is the reason to want this, not the reason it is hard.** A `subA_recon` of kind
+`ai_simple` runs a worker LLM inside `run_subA` (`harness.py:54`, `recon_runtime.py:653`), so ten ties
+cost ten serial model round-trips today. That is the whole prize. But nothing about the LLM blocks
+concurrency — `llm_client.complete_with_tools` is an ordinary blocking HTTP call
+(`llm_client.py:101-113`), and blocking I/O is the easiest thing there is to overlap.
+
+**What actually blocks it is shared mutable state, and all of it is ours.** Ten places, every one a
+read-modify-write with no lock anywhere in the backend:
+
+| # | Where | What breaks |
+| - | ------ | ----------- |
+| 1 | `agent_recon.py:276` — `for tc in tool_calls:` | dispatch is serial by construction; this is the loop to replace |
+| 2 | `findings_log.py:28-32` — `seq = _last_seq() + 1`, then `open("a")` | two appends read the same tail ⇒ **duplicate `seq`** |
+| 3 | `recon_runtime.py:407-412` — `_plan()` / `_plan_write()` | whole-file RMW of `plan.json` ⇒ lost status updates |
+| 4 | `_write_tie_stage` → `work/tie/{id}.json` | same RMW over the rounds list |
+| 5 | `_session_state()` / `_commit_session()` | same RMW; `confirmed[]` entries vanish |
+| 6 | `recon_runtime.py:565` — `_next_attempt` reads existing rounds | two re-dispatches of one tie get the **same attempt number** and clobber each other |
+| 7 | `recon_runtime.py:604-608` — `_check_cross_family_escalation()` | reads the latest outcome of *every* cross-family tie: whether it fires depends on **which dispatches have landed** |
+| 8 | `recon_runtime.py:578` — `_ensure_swap_netting_hypothesis()` | check-then-act on the findings log ⇒ duplicate `hypothesis_proposed` rows |
+| 9 | `recon_runtime.py:398, 602, 618` — `_pending_origins` + `pop()` | completion order decides which tie a question is attributed to |
+| 10 | `agent_recon.py:284` — budget checked mid-loop | N workers all pass the cap check before any of them decrements it |
+
+Items 7 and 9 are the interesting ones, because they do not merely corrupt state — they make the run
+**nondeterministic**. And that is the constraint a naive `asyncio.gather` misses.
+
+✅ **`R-50` — parallel execute, ordered commit.** The dispatcher runs a batch in three phases, and only
+the middle one is concurrent:
+
+```
+  ADMIT    serial, code   validate every call in the batch; allocate `attempt` and
+                          findings `seq` UP FRONT in EMISSION order; reserve budget
+                          for the whole batch; compute write-sets and serialise
+                          any pair that collides
+  EXECUTE  CONCURRENT     pure compute + the worker LLM, against an immutable
+                          cellstore snapshot. Reads anything. Writes NOTHING.
+  COMMIT   serial, code   apply each result's writes in EMISSION order — never
+                          completion order
+  EPILOGUE once per batch cross-family escalation, hypothesis prework (§ R-52)
+                          — SKIPPED if any tie in the batch failed
+```
+
+**Allocating `seq` and `attempt` at ADMIT is the move that makes this work.** It is what lets the
+writes be deterministic even though the work is not: the same batch on the same inputs produces the
+same log in the same order, whichever worker happens to finish first. That matters here more than in
+a normal service — `M-15` proposes `A1 = fold(A2)`, and `R-11` stores a per-round verdict *because*
+state is overwritten. Both assume a replay reproduces the original run. Commit in completion order and
+a replay yields different `seq` numbers, so neither the fold nor the stored verdict can be checked
+against it. **Concurrency must not be observable in the record** — only in the wall clock.
+
+✅ **`R-51` — every shared store needs a single-writer commit path.** Items 2–6 are the same bug five
+times: load, mutate in memory, write the whole file back. Under concurrency each needs one of —
+(a) an append-only log with code-allocated sequence (findings, tie rounds), or (b) a serialised
+commit through one writer (plan, session state). Since COMMIT is already serial under `R-50`, (b) is
+nearly free: move the writes out of the dispatch functions and into the commit step. `_next_attempt`
+stops being a read-then-guess and becomes an ADMIT-time allocation.
+
+✅ **`R-52` — the batch-level checks move to an epilogue.** `_check_cross_family_escalation()` asks a
+question about *the whole family* but currently runs inside each dispatch (`recon_runtime.py:604`), so
+it fires once per card/wallet tie and sees a different world each time. It belongs after the batch
+commits, run once, over a settled state — which is both correct under concurrency and *more* correct
+today. `_ensure_swap_netting_hypothesis()` likewise hoists to batch prework, matching what
+`harness.py` already calls "deterministic hypothesis prework" at turn 0. `_pending_origins` then stops
+being a stack to pop and becomes what it should have been: an explicit `origin` on the result being
+committed.
+
+✅ **The epilogue is skipped when any tie in the batch failed.** Cross-family escalation nets residuals
+across a family; a tie that never returned contributes none, so the check sees a family that looks
+balanced when it is merely incomplete — and can fire a spurious *"these net to zero"*. A conclusion
+drawn from a partial family is worse than no conclusion. `R-45` already routes the failure up, so the
+orch re-plans and the escalation runs later against complete data.
+
+**Threads, not asyncio.** The entire stack is synchronous — `agent_recon.run_loop`, `run_subA`,
+`complete_with_tools`, the cellstore. The work is I/O-bound on the model call, so a bounded
+`ThreadPoolExecutor` sized to the subA budget gives real wall-clock parallelism with no change to any
+signature. Going async would mean colouring the whole call stack, for no gain on I/O-bound work.
+
+**Budget under concurrency is a reservation, not a countdown** (`R-44`). ADMIT reserves N slots for the
+batch or rejects the batch; a mid-flight decrement (`agent_recon.py:284`) cannot hold a cap that N
+workers race past.
+
+**Interaction with streaming (`R-41`).** Progress events stream in *completion* order — that is honest,
+the work really is concurrent, and the frontend already subscribes to writes. Committed records still
+land in *emission* order. Two different orders, deliberately: one is a liveness signal, the other is
+the record.
+
+### 10.3 · Scope of `R-50/51/52` — what is and is not covered ✅
+
+**Decided for one layer only: the `subA_recon` fan-out.** Three levels of parallelism exist in this
+architecture and only the third is in scope here.
+
+| Level | What would run at once | Status | Why |
+| ----- | ---------------------- | ------ | --- |
+| **1 · orch → agent-recon** | several tasks in one orch round | ❌ **not covered** | § 1 already says orch dispatch is not sequential, but the orch loop is unbuilt — `orchestrator.py` is a simulation. Needs its own spec |
+| **2 · agent-recon's ReAct loop** | batch → LLM → batch | ❌ **not covered, and never will be** | sequential *by design* (§ 8.1) — turn N+1 conditions on turn N. Not a gap |
+| **3 · `subA_recon` fan-out** | N ties inside one assistant message | ✅ **this spec** | ties independent at one decision point |
+
+Level 1 is likely the larger win, because it *multiplies* with level 3 — three tasks × three ties is
+nine concurrent workers, where this spec alone gives three. It is deferred because there is no orch to
+build it into, not because it was judged unnecessary.
+
+**Two things `R-50` needs that are easy to miss:**
+
+✅ **`R-50a` — the system prompt must be rewritten, or `R-50` delivers nothing.** `agent_recon.py:168` instructs the
+model to *"call subA_tie for every newly-confirmed entry … **one dispatch call after another**"* and to
+*"narrate progress with plain text **between dispatches**"*. Both push toward one tool call per
+assistant message — and `R-50` fans out whatever is in **one** message. A perfect dispatcher under this
+prompt yields a **1× speedup**. So `R-50` is two changes: the dispatcher, and a prompt that tells the
+model to emit independent ties together. The prompt is the cheaper half and the one that unlocks it.
+
+The replacement instruction: **emit every independent tie together in one message**, and stop to look
+only when the next choice genuinely depends on a result not yet in hand. The existing *"do not stop
+before the work is done"* rule stays — unrelated, and doing real work. Two ties are independent when
+neither's `Tie` depends on the other's `Outcome`, which the model expresses by emitting them together
+(§ 10.2).
+
+✅ **No wall-clock timeout.** `harness._EXIT_NAMES` reserves exit **6 · `wall_clock_timeout`** and
+`run_subA` never implements it. It stays unimplemented: the two budget fuses (`_MAX_TURNS`,
+`_MAX_TOOL_CALLS`) already bound a worker's work, and a clock would add a second, non-deterministic
+way for a run to end — an outcome that depends on how fast the provider replied is not something an
+audit trail should contain. A genuinely hung HTTP call is an infrastructure problem, handled by the
+HTTP client, not by the gate.
+
+**Realistic gain, stated honestly.** § 8.1 makes agent-recon's ACT *"true ReAct — tie selection is
+sequential"*, which is correct and stays. So parallelism only applies to ties independent at one
+decision point:
+
+| Phase | Gain |
+| ----- | ---- |
+| "accept the plan" — fire every confirmed tie | **large** — the case `_MAX_TOOL_CALLS = 48` was sized for (*"can fan out into ~10 dispatches"*) |
+| investigative — residual points at Feb 5, fire one, look, choose next | **none, by design** |
+
+Not a flat 10×.
+
+---
+
+## 11 · Recon Gate
+
+### 11.1 · Phase 4 — GATE: `agent-recon-gate`
+
+Code, not the model. Mechanically: **did every tie this task requested return a valid `Outcome`?**
+
+| Reads                                            | Writes                          |
+| ------------------------------------------------ | ------------------------------- |
+| requested ties vs `recon_data.results[]` entries | `recon_plan.phase` (`database.md` B3) |
+
+Not *"do the numbers match"* — that is the `suba-recon-gate`, one level down, and a `GENUINE_VARIANCE`
+verdict is a perfectly good task completion. This gate only asks whether the work was **done**.
+
+✅ **`R-45` — the two failure verdicts are routed differently, because they are different failures.**
+The gate cannot pass on either, but treating them alike is wrong: budget exhaustion is circumstantial,
+an invalid outcome is a **contract violation**, and retrying a contract violation is superstition.
+
+| Verdict | Route | Why |
+| ------- | ----- | --- |
+| `BUDGET_EXHAUSTED` | **one** re-dispatch with a larger budget, carrying the prior attempt's `partial_call_log`. Exhaust twice → fail up | the work was not wrong, it was unfinished. `partial_call_log` is *where it got to*, so attempt 2 resumes rather than restarts |
+| `INVALID_OUTCOME` | **fail up immediately.** No local retry | the worker broke the `Outcome` contract. The same packet through the same worker reproduces it |
+
+**Failing up means the task returns to the orch as `failed` with `gate_errors` attached, and the orch
+re-plans** — the same principle as a critic rejection re-opening a gap (`R-13`) rather than spawning a
+local retry loop.
+
+✅ **A local retry and an orch re-dispatch are not the same thing, and only the first is banned.**
+agent-recon retrying by itself sends the same packet to the same worker with the same inputs. The orch
+re-dispatching after a re-plan sends *different* guidance, or a different decomposition, or asks the
+user first. That is new information, not a retry.
+
+✅ **Exhaustion is warned before it is enforced.** A hard cap with no warning forces the worker to be
+cut off mid-thought, and an answer extracted from unfinished reasoning is worse than no answer. So the
+loop injects a wrap-up notice — *"2 turns left"* — before the cap bites, letting the worker land
+deliberately and fill `recommendation` with what it would do next. `BUDGET_EXHAUSTED` then means
+*"I stopped on purpose, here is where I was"*, not *"I was guillotined"*.
+
+Real example — `work/tie/tie-007.json` round 1: `BUDGET_EXHAUSTED`,
+`partial_call_log: {turn: 6, tool_calls: 19}`, and the gate's schema check recorded `"skipped — worker
+exited before proposing an outcome"`. The design already refuses to bless a half-formed outcome; what
+it lacks is the warning that would have let the worker choose its own stopping point.
+
+✅ **One fuse, not two: tool calls only.** `tie-007` died at 19 tool calls on **turn 6 of 14** —
+`_MAX_TOOL_CALLS` did all the cutting while `_MAX_TURNS` never bound. The two measure the same thing
+(how much work a worker did), tool calls is the finer-grained one, and a second fuse that never fires
+is complexity with no coverage. **`_MAX_TURNS` is removed; `_MAX_TOOL_CALLS` rises to ~30** and we
+watch whether it binds. This also retires exit **5 · `turn_cap_budget_exhausted`** — everything routes
+through 4.
+
+---
+
+## 12 · Recon Submit
+
+### 12.1 · Phase 5 — SUBMIT: back to the orch, never to the user
+
+| Group          | Writes                                                       | Defined in       |
+| -------------- | ------------------------------------------------------------ | ---------------- |
+| **case**       | `recon_data.results[]` — already appended by `subA` in ACT     | `database.md` B2 |
+| **case state** | `case_state_working_notes` — the hypothesis and residual gap  | `database.md` B3 |
+| **output**     | `recon_agent_submitTo_orch` — the SUBMIT record               | `database.md` B4 |
+
+✅ **agent-recon never speaks to the user.** Only the orch's CLOSE-OUT does (§ 7.1). This layer's
+output is a record plus an id.
+
+✅ **That record is `recon_agent_submitTo_orch` (`database.md` B4)** — `produced[]` (a code-assembled
+`Reference` list of everything the task wrote) plus the `agent-recon-gate`'s verdict. **No prose**, by
+`R-22`; **no expanded payloads**, because the orch is a PULL consumer and resolves what it needs
+(`assembler.md` `R-54`). It mirrors `orch_submitTo_user` minus exactly the parts a fetching consumer does not
+need.
+
+✅ **The write is the upward trigger.** § 2.1's database-first rule applies in both directions: writing
+this record is what tells the orch the task is done. There is no separate signal to lose, and no poll.
+
+✅ **`R-22` — thoughts do not cross layer boundaries.** ReAct thoughts are context-local. Orch
+thoughts flowing down cause the decision conflicts Cognition warns about; agent-recon thoughts flowing
+up would swamp the decider and break the context quarantine that justifies the layer (`R-42`). Each
+layer reasons in its own transcript; only typed results and ids cross.
+
+✅ **`R-46` — agent-recon gets `recon_working_notes`, and promotes from it at task end.** Its
+*run* narrative ("I fired these four ties because the residual pointed at Feb 5") previously had no
+home: the orch has `orch_working_notes`, agent-recon had nothing equivalent.
+
+Two artifacts, written in sequence:
+
+| | `recon_working_notes` | `case_state_working_notes` |
+| --- | --------------------- | -------------------------- |
+| **scope** | one task, run-scoped | the case (`database.md` B3) |
+| **holds** | run narrative — order, why this tie next, what a residual suggested | case knowledge — hypotheses, residual findings |
+| **written** | continuously, during the task | **once, at SUBMIT — a mandatory step** |
+| **lifetime** | discardable after promotion | permanent |
+
+**Promotion is a filter, not a copy.** `orch-memory.md` draws the line this must respect: case
+knowledge is shared and case-scoped; run narrative is not. So *"card-swap netting explains the Feb
+6/7/16 divergences"* promotes; *"I fired tie-004 before tie-005 because the residual pointed at Feb 5"*
+stays in `recon_working_notes` and is not promoted. Copying the whole narrative up would put per-run
+chatter into shared case state, which is exactly what the ownership rule exists to prevent.
+
+Making promotion **mandatory at SUBMIT** is what stops knowledge being stranded: a task cannot return
+without having decided what of its reasoning was case knowledge.
+
+✅ **Promotion is a filter, confirmed.** Everything does *not* promote — the run narrative is
+deliberately discarded at task end. What survives is what a later session would need to know about the
+books; how this particular run got there is not case knowledge.
+
+---
+
+## 13 · Gates — three levels, all programmatic ✅
+
+| Level           | Gate                                                        | Decided by | Basis               |
+| --------------- | ----------------------------------------------------------- | ---------- | ------------------- |
+| **subA**        | **`suba-recon-gate`** — do the numbers reconcile?                   | code       | a real oracle       |
+| **agent-recon** | **`agent-recon-gate`** — did every requested recon return a verdict?  | code       | mechanical          |
+| **orch**        | **`orch-gate`** — every gap resolved-with-evidence or blocked? | code       | composes task gates |
+
+**Every one of them judges an output.** That is what makes them oracles, and it is also their limit:
+none of them can see whether the *input* was faithful. `R-56` is where that bites.
+
+🚩 **`R-56` — the `suba-recon-gate` runs, but only its weaker half.** To be exact about what exists, because
+"there is no gate" would be wrong:
+
+| Dispatch kind | Who produces the numbers | `run_subA`? | schema check | re-execution |
+| ------------- | ------------------------ | ----------- | ------------ | ------------ |
+| `ai_simple` / `ai_composite_paired` | **an LLM worker** | yes (`:653`) | ✅ runs | ❌ `reexecute_fn=None` |
+| `internal_consistency` | **an LLM worker** | yes (`:774`) | ✅ runs | ❌ arg omitted ⇒ `None` |
+| `per_tender` (tie-002) | `verify_tie`, code | no — `_gate_not_run` | — | — |
+| `lag` (tie-006) | code | no — `_gate_not_run` | — | — |
+| `crosstie` (xtie-001) | code | no — `_gate_not_run` | — | — |
+
+**The gate is real and it rejects.** `gate_schema_check` (`contracts/outcome.py:96`) runs on both LLM
+paths and returns `INVALID_OUTCOME` / exit-code 2 when a verdict's required fields are missing
+(`VERDICT_REQUIRED_FIELDS`). That is a genuine check and it is wired up.
+
+**The bottom three rows are correct, not a gap.** `reexecute` means *re-run `verify_tie` and diff*
+(`verifier.py:230`). On a path where `verify_tie` **is** the producer, re-running it is a tautology —
+code checking itself. There is no LLM claim there to verify, so `_gate_not_run` is the right answer.
+
+**The gap is precisely the top two rows: on both paths where an LLM produces the numbers, the check
+that verifies those numbers is switched off.** The gate detail says so in as many words —
+`"result": "not_configured"`, *"no outcome has actually been re-executed by the gate yet"*
+(`recon_runtime.py:150-159`).
+
+That matters for the taxonomy claim, not just for coverage. § 13.1 places this design in the
+**program-verifier** row *because a program judges the numbers against an oracle*. Field-presence is a
+program judging **shape**, which is the **checklist-invariant** row — the one whose listed failure mode
+is *"marks things done that aren't."* Re-execution on the two LLM paths is what earns the row the
+design already claims.
+
+#### 13.2 · Fixing it without moving it ✅
+
+**No new module, and nothing renamed.** The gate already has exactly one home — `harness.run_subA`,
+which `_gate_detail` already names as `"gate_function": "agents.harness.run_subA"`. It stays there.
+A separate gate module would read as a second tool nested inside `subA_recon`, which is the same
+confusion that sank `tie-gate` as a name (`R-32`).
+
+**The reason the check is off is one line, and it is the default value.** `run_subA`'s signature is
+`reexecute_fn=None` (`harness.py:55`). A gate part you have to remember to inject is one that will
+eventually be `None` — and it is, at both call sites (`recon_runtime.py:654`, `:774`).
+
+✅ **The fix is to delete the default, not to add a module.** `reexecute_fn` becomes **required**, so
+every caller has to say what it wants — the two LLM paths pass the real check, and the deterministic
+kinds pass an explicit "not applicable" rather than falling into it silently. `_gate_not_run` already
+records that intent for the paths that skip the harness entirely; this makes the same thing explicit
+for the paths that go through it. Forgetting becomes a `TypeError` instead of a silent pass.
+
+**Nothing else moves.** `gate_schema_check` stays in `contracts/outcome.py`, `reexecute` stays in
+`verifier.py`, `verify_tie` stays the arithmetic primitive that the gate calls a second time. Two
+checks, one composer, same layout as today.
+
+✅ **`R-56` — a gate result lives on the record of the thing it judged. No separate artifact.**
+Previously the only record was an undocumented `2.5_gate` stage inside `work/tie/*.json` — a file
+`database.md` B2 already supersedes, so the gate's own output had nowhere to live. The fix is a key,
+not a file:
+
+| Gate | Judges | Home |
+| ---- | ------ | ---- |
+| `suba-recon-gate`  | one measurement | `recon_data.results[].gate` (`database.md` B2) |
+| `agent-recon-gate` | one task        | `recon_agent_submitTo_orch[].gate` (`database.md` B4) |
+| `orch-gate`        | one round       | `orch_state_accrued.rounds[]` — **already works this way** (`R-11`) |
+
+**A parallel `gate_<entity>` family was specced and rejected.** Two arguments for it did not survive:
+that a gate result is *what code decided* while `recon_data` is *measurement* — but a `results[]` entry
+already carries `created_at` / `session_id` / `by_entity`, so it is already a record of a run; and that
+different gates need different check shapes — but the three gates judge three **different** things and
+therefore never share a record, so no union type was ever at risk. Meanwhile `orch-gate` already stored
+its verdict on the round record, so a new family would have made the existing case the exception.
+
+One read now returns the result **and** why it passed or failed, which is the actual query. The cost is
+that *"every gate failure on this case"* becomes three reads instead of one — not a query anyone makes.
+
+That is also what makes `R-45`'s failure route carry information: `tasks[].gate.gate_errors` tells the
+orch *why* before it re-plans, instead of a bare `failed`.
+
+**And there is no "report mode".** An earlier draft proposed computing the diff without changing the exit
+code so a human could inspect it first — that is a one-afternoon rollout tactic, not an architectural
+option, and pairing it with "enforce" as if they were peers was wrong. With `R-45` deciding the route
+and the inline `gate` key recording the reason, the behaviour is already fully specified: re-execution fails
+→ `INVALID_OUTCOME` → fail up → orch observes and re-plans.
+
+**One operational note that is not a design branch.** This check has never executed once, so the first
+run against the known-good case may produce a burst of `INVALID_OUTCOME`. The system now handles that
+correctly, but it will *look* like a regression and will burn orch rounds. Run it once deliberately
+rather than discovering it mid-session.
+
+**`goal_met` bottoms out in oracles, not opinions.** No LLM asserts done at any level. That makes
+this a *program-verifier* exit — the strongest of the six patterns below, same class as "loop until
+tests pass." Not a novel bet; a well-trodden one applied one level higher than usual.
+
+### 13.1 · Exit-condition taxonomy (reference)
+
+| Mechanism             | What ends the loop              | Failure mode                           |
+| --------------------- | ------------------------------- | -------------------------------------- |
+| no-tool-call (native) | model emits prose               | stops when it *feels* done             |
+| terminal tool         | a designated tool fires         | premature firing ⇒ **the original bug** |
+| checklist invariant   | no pending items, prose-enforced | marks things done that aren't          |
+| **program verifier**  | **a program judges**            | **needs an oracle — we have one**      |
+| model verifier        | second LLM grades               | self-grading optimism; a call/round    |
+| budget                | turns / tokens / clock          | a fuse, not an exit                    |
+
+Always ≥2: one semantic, one fuse.
+
+---
+
+## 14 · Who decides what ✅
+
+| Layer           | The LLM decides                                                        | The LLM never decides                    |
+| --------------- | ---------------------------------------------------------------------- | ---------------------------------------- |
+| **orch**        | decomposition, routing (dispatch vs inline), dependencies, final prose | whether a gap is resolved; whether the goal is met |
+| **agent-recon** | which ties to test, order, how to read a residual                      | whether a tie matched                    |
+| **subA**        | *nothing* — pure function                                              | —                                        |
+
+---
+
+## 15 · Retained principles, and open challenges
+
+1. ✅ **The orch layer owns the achievement decision.** ✅ **`R-23`** *Sharpen:* the orch **layer**,
+   not the orch **LLM**. Code inside the layer evaluates the gate. If the LLM decides, this rebuilds
+   the self-graded exam that excluding `declare_goal_achieved` was meant to prevent.
+2. ✅ **Two layers (orch + agent-recon).** ✅ **`R-24`** The standing objection is Cognition's *"share
+   full traces, not distilled summaries."* Our answer: the blackboard plus `result_ref` lets the orch
+   **pull the full record** when it matters, so the summary is an **index, not a replacement**. Worth
+   stating as a requirement rather than leaving implicit.
+3. 🚩 **`R-25` — CHALLENGED: "agent-recon's sub-agents handle the recon for parallelism."**
+   Contradicts the existing finding that `subA_recon` is a typed tool whose rigidity is the feature.
+   Parallelism does not require agenthood (see `R-20`). Recommendation: keep them pure functions,
+   parallelise the *calls*. **Unresolved.**
+4. ✅ **The recon-done gate is programmatic, not LLM.** Endorsed and generalised into the three-gate
+   hierarchy above. The strongest idea in the design.
+
+---
+
+## 16 · Flag index — open items only
+
+Decisions already made are marked ✅ **inline** at the point they apply; they are not listed here.
+This table is the remaining work.
+
+| ID     | Where       | Open question                                                             |
+| ------ | ----------- | ------------------------------------------------------------------------- |
+| `R-47` | § 7.1       | ⏸ **parked** — UI rendering only; content settled by `R-18`, nothing depends on it |
+| `R-25` | Principle 3 | **CHALLENGED** — closes on evidence once `R-50` lands, not by argument    |
+| `R-58` | § 2.3       | Two limits of no-claim: simultaneous last-task wakes; a silent dead invocation |
+
+Tracked elsewhere: `R-05` → `orch-memory.md` M-08 (same question). `R-43` `R-53` `R-54` `R-55` →
+`assembler.md` (kept their ids).
