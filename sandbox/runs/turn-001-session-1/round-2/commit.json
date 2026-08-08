@@ -1,0 +1,31 @@
+[
+  {
+    "tool": "amend_gaps",
+    "args": {
+      "add": [
+        {
+          "objective_id": "obj-01",
+          "description": "Confirm and resolve AMEX recon (recon-003) as fully matched for February."
+        },
+        {
+          "objective_id": "obj-01",
+          "description": "Investigate and resolve unexplained card-debit to acquirer residuals for 2026-02-05, 2026-02-11, 2026-02-14 (recon-005)."
+        },
+        {
+          "objective_id": "obj-01",
+          "description": "Restore or re-run card-credit to acquirer recon (recon-004) to obtain a valid February result."
+        }
+      ]
+    },
+    "result": {
+      "added": [
+        "gap-01",
+        "gap-02",
+        "gap-03"
+      ],
+      "edited": [],
+      "removed": [],
+      "merged": []
+    }
+  }
+]

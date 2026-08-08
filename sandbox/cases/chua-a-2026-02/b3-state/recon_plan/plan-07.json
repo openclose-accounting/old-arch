@@ -1,0 +1,13 @@
+{
+  "id": "plan-07",
+  "about": "ONLINETRANSFER <-> bank statement",
+  "phase": "missing_document",
+  "source": "SS.ONLINETRANSFER(AC)",
+  "counterpart": null,
+  "recon_id": null,
+  "rationale": "RM12,234.20 for Feb 2026; no bank statement among the four uploaded files",
+  "exception": null,
+  "_legacy_id": "plan-07",
+  "created_at": "2026-07-21T15:27:21.566227+08:00",
+  "by_entity": "orchestrator"
+}

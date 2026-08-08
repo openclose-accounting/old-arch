@@ -1,4 +1,4 @@
-.PHONY: run list test install clean help client-api client-web client reset-recon
+.PHONY: run list test test-acceptance install clean help client-api client-web client reset-recon
 
 # Edit run-config.txt (file / backend / sheet / process / client / year / entity / state),
 # then: make run
@@ -19,6 +19,14 @@ test:
 	@python3 -m pytest backend/p4-reconciliation/tests/test_pipeline.py -q
 	@python3 -m pytest backend/services/p3-reconciliation/tests/ -q
 	@python3 -m pytest backend/agents/tests/ -q
+	@python3 -m pytest backend/store/tests -q
+	@python3 -m pytest backend/orch/tests -q -m "not acceptance"
+
+# Real OpenAI spend — one full turn against the golden case, asserted against
+# sandbox/golden/chua-a-2026-02/expected_manifest.json (agent-task.md ⑩.3).
+# Deliberately excluded from `make test`.
+test-acceptance:
+	@python3 -m pytest backend/orch/tests -q -m acceptance
 
 install:
 	@pip install -r backend/p1-sheet-extractor/requirements.txt

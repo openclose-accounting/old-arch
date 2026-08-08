@@ -1,0 +1,13 @@
+{
+  "id": "plan-08",
+  "about": "CV50 (internal voucher)",
+  "phase": "waived",
+  "source": "SS.CV50(V)",
+  "counterpart": null,
+  "recon_id": null,
+  "rationale": "internal RM50 cash-voucher scheme, not a settlement instrument",
+  "exception": null,
+  "_legacy_id": "plan-08",
+  "created_at": "2026-07-21T15:27:21.566227+08:00",
+  "by_entity": "orchestrator"
+}

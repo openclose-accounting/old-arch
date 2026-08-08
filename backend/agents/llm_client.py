@@ -22,12 +22,26 @@ import datetime as _dt
 import json
 import os
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "client-api"))
 from clientapi.recon_session import _session_dir  # noqa: E402
 
 _ENV_LOADED = False
+
+# Optional second destination for the audit row, set by the orch harness so
+# calls also land in the sandbox's Bucket 5 (`b5-audit/<session>/llm_calls.jsonl`)
+# rather than only in the legacy cases/ tree. A hook rather than a parameter
+# because every existing caller would otherwise have to thread it through, and
+# rather than a second client because there must only ever be one.
+# Signature: fn(row: dict) -> None. Failures here must never break a call.
+AUDIT_SINK = None
+
+
+def set_audit_sink(fn) -> None:
+    global AUDIT_SINK
+    AUDIT_SINK = fn
 
 
 def _log_call(*, case_id: str, actor: str, request: dict,
@@ -36,6 +50,11 @@ def _log_call(*, case_id: str, actor: str, request: dict,
         "ts": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="milliseconds"),
         "actor": actor, "request": request, "response": response, "error": error,
     }
+    if AUDIT_SINK is not None:
+        try:
+            AUDIT_SINK(row)
+        except Exception:
+            pass  # logging must never break the actual call
     try:
         log_path = _session_dir(case_id) / "llm_calls.jsonl"
         log_path.parent.mkdir(parents=True, exist_ok=True)
@@ -77,6 +96,39 @@ def _openai_client():
     return openai.OpenAI()  # reads OPENAI_API_KEY / OPENAI_BASE_URL
 
 
+_MAX_RETRIES = 5  # transient-error backoff only — never a second (mock) code path
+
+
+def _create_with_retry(client, request: dict):
+    """Retries the SAME real call on a transient failure (429 rate limit, or
+    a 5xx from the provider) with exponential backoff honoring `Retry-After`
+    when the SDK surfaces one. This is not a fallback in the sense the build
+    forbids — it never changes what is called or fabricates a response, it
+    just re-issues the identical request. A tight per-account TPM cap (seen
+    live: 30000 TPM on gpt-4.1) makes 429s routine on any multi-call run, not
+    an edge case worth crashing the whole turn over."""
+    import openai
+
+    delay = 1.0
+    for attempt in range(_MAX_RETRIES + 1):
+        try:
+            return client.chat.completions.create(**request)
+        except (openai.RateLimitError, openai.InternalServerError, openai.APIConnectionError) as e:
+            if attempt >= _MAX_RETRIES:
+                raise
+            wait = delay
+            retry_after = getattr(getattr(e, "response", None), "headers", {}).get("retry-after") \
+                if getattr(e, "response", None) is not None else None
+            if retry_after:
+                try:
+                    wait = max(wait, float(retry_after))
+                except ValueError:
+                    pass
+            time.sleep(wait)
+            delay = min(delay * 2, 30.0)
+    raise AssertionError("unreachable")  # pragma: no cover
+
+
 def complete(system: str, user: str, *, case_id: str, actor: str, max_tokens: int = 1024) -> str:
     """One single-turn OpenAI chat-completion call, logged to
     `<case_id>`'s active session under `actor`'s name. Always raises
@@ -89,7 +141,7 @@ def complete(system: str, user: str, *, case_id: str, actor: str, max_tokens: in
                            {"role": "user", "content": user}]}
     try:
         client = _openai_client()
-        resp = client.chat.completions.create(**request)
+        resp = _create_with_retry(client, request)
         text = resp.choices[0].message.content or ""
         _log_call(case_id=case_id, actor=actor, request=request, response=text)
         return text
@@ -112,7 +164,7 @@ def complete_with_tools(messages: list[dict], tools: list[dict], *, case_id: str
     request = {"model": model, "max_tokens": max_tokens, "messages": messages, "tools": tools}
     try:
         client = _openai_client()
-        resp = client.chat.completions.create(**request)
+        resp = _create_with_retry(client, request)
         msg = resp.choices[0].message
         turn = {
             "role": "assistant",

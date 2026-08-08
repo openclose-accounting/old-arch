@@ -40,8 +40,19 @@ from contracts.outcome import VERDICTS, DayGridRow, Outcome, gate_schema_check  
 from harness import BudgetExhausted, ParkRequested  # noqa: E402
 from verifier import resolve_side, verify_tie  # noqa: E402
 
-_MAX_TURNS = 10
-_MAX_TOOL_CALLS = 18
+# R-49/⑧: one fuse, not two. tie-007 died at 19 tool calls on turn 6 of 14 —
+# the turn cap never bound, so it was measuring nothing while looking like a
+# safeguard. _MAX_TOOL_CALLS is the real fuse for normal operation.
+#
+# OPEN: agent-task.md ⑧ says "drop _MAX_TURNS" outright, but it is not
+# literally redundant — a model turn with NO tool call doesn't increment
+# tool_call_count at all (see the loop below), so a model that just talks
+# without ever calling a tool would spin unbounded without some turn-level
+# backstop. Kept as exactly that: a backstop against the zero-tool-call
+# degenerate case, not a second normal-operation fuse. Flagging the
+# deviation rather than silently keeping it.
+_MAX_TURNS = 40          # backstop only — see OPEN above; _MAX_TOOL_CALLS binds first in practice
+_MAX_TOOL_CALLS = 30
 _MAX_REPAIR_BOUNCES = 1  # design.md §7.4: "exactly ONE repair bounce" before forcing INVALID_OUTCOME
 
 _SYSTEM = """You are a tie-verification worker in a tax reconciliation system. You are handed ONE dispatch packet: either a two-sided tie (lhs vs rhs) to verify, or a set of hardcoded-cell "targets" to check against their formula-derivable sources (no lhs/rhs — internal consistency only).
@@ -111,6 +122,19 @@ _TOOLS = [
                              "required": ["day", "diff", "explained_by"]}},
             "narrative": {"type": "string"},
             "scoped_question": {"type": "string"},
+            "recon_working_notes": {"type": "array", "description":
+                         "Case knowledge worth keeping beyond this run (a hypothesis, a "
+                         "confirmed data-quality quirk) — NOT run narrative ('I checked X then Y'), "
+                         "which is discarded. Only scope: 'case' items are promoted; omit this "
+                         "entirely if you have nothing case-level to add.",
+                         "items": {"type": "object", "properties": {
+                             "scope": {"type": "string", "enum": ["case", "run"]},
+                             "note_type": {"type": "string", "enum": ["hypothesis", "general_note"]},
+                             "pointed_id": {"type": "string", "description":
+                                           "what this note is about, e.g. a recon or cell ref_id"},
+                             "content": {"type": "string"},
+                             "residual_gap": {"type": "string"}},
+                             "required": ["scope", "content"]}},
         }, "required": ["verdict", "narrative"]}}},
 ]
 
@@ -213,7 +237,8 @@ def _run_tool(name: str, args: dict, *, packet, cellstore, resolved: dict):
             return ({"error": f"invalid verdict {verdict!r}; choose one of "
                               f"{sorted(_SUBMITTABLE_VERDICTS)}"}, None, None)
         kwargs = {k: args[k] for k in ("match", "lhs_sum", "rhs_sum", "residuals", "explained",
-                                       "narrative", "scoped_question") if args.get(k) is not None}
+                                       "narrative", "scoped_question", "recon_working_notes")
+                 if args.get(k) is not None}
         # Defensive: the tool schema asks for exactly {day, diff[, explained_by]}, but a model
         # can still return extra/missing keys — drop malformed items rather than let a KeyError
         # in some later consumer (e.g. cross-family residual correlation) take the whole run down.
@@ -226,6 +251,9 @@ def _run_tool(name: str, args: dict, *, packet, cellstore, resolved: dict):
                                     "explained_by": r.get("explained_by", "")}
                                    for r in kwargs["explained"]
                                    if isinstance(r, dict) and "day" in r and "diff" in r]
+        if "recon_working_notes" in kwargs:
+            kwargs["recon_working_notes"] = [n for n in kwargs["recon_working_notes"]
+                                             if isinstance(n, dict) and n.get("content")]
         vr = resolved.get("_verify_result")
         if vr is not None:
             kwargs.setdefault("lhs_sum", vr.lhs_sum)

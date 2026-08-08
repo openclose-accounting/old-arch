@@ -1,0 +1,54 @@
+[
+  {
+    "tool": "update_gap",
+    "args": {
+      "gap_id": "gap-01",
+      "status": "resolved",
+      "resolved_by": [
+        {
+          "ref_type": "recon",
+          "ref_id": "recon-003"
+        }
+      ]
+    },
+    "result": {
+      "ok": true,
+      "gap": "gap-01",
+      "status": "resolved"
+    }
+  },
+  {
+    "tool": "assign_task",
+    "args": {
+      "gap_id": "gap-02",
+      "recon_ids": [
+        "recon-005"
+      ],
+      "dispatch": "Analyze corrections, append notes, and transaction detail for 2026-02-05, 2026-02-11, and 2026-02-14 to establish causes for residuals and enable full reconciliation."
+    },
+    "result": {
+      "ok": true,
+      "task": "task-001",
+      "recons": [
+        "recon-005"
+      ]
+    }
+  },
+  {
+    "tool": "assign_task",
+    "args": {
+      "gap_id": "gap-03",
+      "recon_ids": [
+        "recon-004"
+      ],
+      "dispatch": "Re-run or restore the card-credit to acquirer recon to obtain a valid February result and explain or clear any issues or blockers."
+    },
+    "result": {
+      "ok": true,
+      "task": "task-002",
+      "recons": [
+        "recon-004"
+      ]
+    }
+  }
+]

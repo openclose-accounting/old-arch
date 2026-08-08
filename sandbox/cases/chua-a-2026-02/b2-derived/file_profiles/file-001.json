@@ -1,0 +1,46 @@
+{
+  "file_id": "file-001",
+  "key": "SS",
+  "file_name": "chua-a-Sales-Summary-Feb'26.xlsx",
+  "outlet": "PAV",
+  "content_hash": "89b8584ea7cbef3d3e8b21234de5ad0b824fe65940eb24bc7cb8261557917ced",
+  "uploaded_at": null,
+  "supersedes": null,
+  "superseded_by": null,
+  "money_columns": [
+    "AA",
+    "AL",
+    "R",
+    "T",
+    "Z"
+  ],
+  "sheets": {
+    "Sheet1": {
+      "header_row": 7,
+      "data_row_start": 9,
+      "data_row_end": 36,
+      "date_axis": {
+        "column": "B",
+        "stored_as": "datetime",
+        "presents_as": "native date",
+        "parse_rule": "native",
+        "parse_confidence": "not_applicable"
+      },
+      "junk_rows": [
+        4,
+        5
+      ],
+      "anomaly_notes": [
+        {
+          "cell": "T38",
+          "defect_class": "text_stored_number",
+          "detail_text": "T38 holds '8,637.45' as text in an otherwise-numeric column.",
+          "severity": "cosmetic"
+        }
+      ]
+    }
+  },
+  "_legacy_id": "SS",
+  "created_at": "2026-07-21T15:27:21.566227+08:00",
+  "by_entity": "profiler"
+}

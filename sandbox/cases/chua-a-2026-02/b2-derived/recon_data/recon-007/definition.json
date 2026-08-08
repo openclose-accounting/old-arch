@@ -1,0 +1,14 @@
+{
+  "id": "recon-007",
+  "recon_type": "primary-recon",
+  "about": "SUMMARY internal consistency",
+  "kind": "internal_consistency",
+  "sheets": [
+    "CCR!SUMMARY "
+  ],
+  "side_a": null,
+  "side_b": null,
+  "_legacy_id": "tie-007",
+  "created_at": "2026-07-21T15:27:21.566227+08:00",
+  "by_entity": "system"
+}

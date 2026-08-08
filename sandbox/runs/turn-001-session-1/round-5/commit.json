@@ -1,0 +1,20 @@
+[
+  {
+    "tool": "update_gap",
+    "args": {
+      "gap_id": "gap-02",
+      "status": "resolved",
+      "resolved_by": [
+        {
+          "ref_type": "recon",
+          "ref_id": "recon-005"
+        }
+      ]
+    },
+    "result": {
+      "ok": true,
+      "gap": "gap-02",
+      "status": "resolved"
+    }
+  }
+]

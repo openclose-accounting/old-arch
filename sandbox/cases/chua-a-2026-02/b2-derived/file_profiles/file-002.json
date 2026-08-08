@@ -1,0 +1,33 @@
+{
+  "file_id": "file-002",
+  "key": "SPA",
+  "file_name": "chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+  "outlet": "PAV",
+  "content_hash": "e6dc9a70c73f03903cec9f5267105060094215dfd6fb02f3b065adf47685fa35",
+  "uploaded_at": null,
+  "supersedes": null,
+  "superseded_by": null,
+  "money_columns": [],
+  "sheets": {
+    "Sheet1": {
+      "header_row": 8,
+      "data_row_start": 10,
+      "data_row_end": 37,
+      "date_axis": {
+        "column": "B",
+        "stored_as": "text_d_m_y",
+        "presents_as": "e.g. '1/2/2026'",
+        "parse_rule": "d/m/Y (day>12 disambiguates ordering)",
+        "parse_confidence": "unambiguous"
+      },
+      "junk_rows": [
+        4,
+        5
+      ],
+      "anomaly_notes": []
+    }
+  },
+  "_legacy_id": "SPA",
+  "created_at": "2026-07-21T15:27:21.566227+08:00",
+  "by_entity": "profiler"
+}

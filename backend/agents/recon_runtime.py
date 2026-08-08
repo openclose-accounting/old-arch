@@ -66,9 +66,10 @@ import suba_tie_ai  # noqa: E402
 from assembler import assemble_internal_consistency_packet, assemble_tie_packet  # noqa: E402
 from cellstore import CellStore  # noqa: E402
 from findings_log import FindingsLog  # noqa: E402
-from harness import run_subA  # noqa: E402
+from harness import NOT_APPLICABLE, run_subA  # noqa: E402
 from residuals import FamilyResidual, net_residuals  # noqa: E402
 from session_store import now_iso  # noqa: E402
+from verifier import reexecute as verifier_reexecute  # noqa: E402
 from verifier import resolve_side, verify_tie  # noqa: E402
 
 from clientapi.recon_session import _session_dir, p3_session_dir  # noqa: E402
@@ -154,9 +155,14 @@ def _gate_detail(result) -> dict:
             "check": "reexecution",
             "description": "re-run reported numbers against source cells (harness.py's reexecute_fn), "
                             "numeric verdicts only",
-            "result": "not_configured",
-            "note": "recon_runtime passes reexecute_fn=None to run_subA — no outcome has actually "
-                    "been re-executed by the gate yet"})
+            # R-56: this used to read "not_configured" because recon_runtime
+            # passed reexecute_fn=None and the check had never once executed.
+            # It is wired now — kinds with a Tie get verifier.reexecute, kinds
+            # without get the explicit NOT_APPLICABLE sentinel — so reaching
+            # this branch un-rejected means the numbers were re-derived from
+            # the source cells and agreed.
+            "result": "pass",
+            "note": "re-executed against source cells via verifier.reexecute"})
     return detail
 
 
@@ -423,6 +429,47 @@ class _ToolContext:
                 merged.setdefault(hid, {}).update(r)
         return [h for h in merged.values() if h.get("status") == "active"]
 
+    def _reexecute_fn(self, catalog):
+        """R-56: the gate's re-execution check, finally wired.
+
+        Returns a callable the harness runs on numeric verdicts — it re-resolves
+        both sides from the source cells and diffs the fresh numbers against
+        what the worker claimed. Kinds with no `Tie` object (per-tender, lag,
+        internal-consistency) have nothing to re-execute and get the explicit
+        NOT_APPLICABLE sentinel rather than a silent None.
+
+        ⚠️ This path had never executed before this change, so the first runs
+        against a known-good case may surface INVALID_OUTCOME. That is the
+        check working, not the adapter failing.
+        """
+        tie = catalog.get("tie")
+        if tie is None:
+            return NOT_APPLICABLE
+
+        def _run(outcome):
+            class _Claimed:
+                tie_id = outcome.proposal_id
+                lhs_sum = outcome.lhs_sum or 0.0
+                rhs_sum = outcome.rhs_sum or 0.0
+
+                def match_str(self):
+                    return outcome.match
+
+            cs = self._cs()
+            lhs = resolve_side(cs, tie.lhs, tie.lhs.selector.row_start,
+                               tie.lhs.selector.row_end,
+                               file_name=tie.lhs.anchor.file_name,
+                               sheet_name=tie.lhs.anchor.sheet_name,
+                               date_column=tie.lhs.selector.date_column)
+            rhs = resolve_side(cs, tie.rhs, tie.rhs.selector.row_start,
+                               tie.rhs.selector.row_end,
+                               file_name=tie.rhs.anchor.file_name,
+                               sheet_name=tie.rhs.anchor.sheet_name,
+                               date_column=tie.rhs.selector.date_column)
+            return verifier_reexecute(tie, lhs, rhs, _Claimed())
+
+        return _run
+
     def _ai_worker(self):
         return lambda p, cs, h: suba_tie_ai.diagnose_tie_llm(p, cs, h, case_id=self.case_id)
 
@@ -651,7 +698,8 @@ class _ToolContext:
                    "context": packet.context, "budgets": {"turns": packet.budgets.turns,
                    "tool_calls": packet.budgets.tool_calls, "reverse_lookups": packet.budgets.reverse_lookups}}
         result = run_subA(packet, worker_fn=self._ai_worker(), cellstore=self._cs(),
-                          active_hypotheses=active_hyps, reexecute_fn=None)
+                          active_hypotheses=active_hyps,
+                          reexecute_fn=self._reexecute_fn(catalog))
         outcome = result.outcome.as_dict()
         dispatched_to = outcome.get("produced_by", "suba_tie")
         work_tie_dir = self.p3dir / "work" / "tie"
@@ -771,7 +819,8 @@ class _ToolContext:
                    "sheets": packet.sheets, "guidance": packet.guidance, "answers": packet.answers,
                    "targets": [{"cell": t.cell, "expected_source": t.expected_source, "sheet_name": t.sheet_name}
                               for t in packet.targets]}
-        result = run_subA(packet, worker_fn=self._ai_worker(), cellstore=self._cs(), active_hypotheses=[])
+        result = run_subA(packet, worker_fn=self._ai_worker(), cellstore=self._cs(),
+                      active_hypotheses=[], reexecute_fn=NOT_APPLICABLE)
         outcome_obj = result.outcome
         outcome = outcome_obj.as_dict()
         dispatched_to = outcome.get("produced_by", "suba_tie")

@@ -1,0 +1,289 @@
+"""state.py — A1 (`orch_state`), A2 (`orch_state_accrued`), and the plan render.
+
+The **whole point of this module** is that the model never sees
+`orch_state.json` and never rewrites it. It emits typed patches; code applies
+them; code renders a terse plan back. If you find yourself serialising the
+state into a prompt, stop — that is the pattern this design replaced
+(`orch-memory.md § A`).
+
+Shapes are `orch-memory.md § A1` verbatim: `orch_plan`, **not** `gaps` (R-33).
+"""
+
+from __future__ import annotations
+
+import datetime as _dt
+import hashlib
+import json
+from dataclasses import asdict, dataclass, field
+
+GAP_STATUSES = ("queued", "assigned", "resolved", "blocked_on_user", "abandoned")
+TASK_STATUSES = ("queued", "dispatched", "returned", "failed")
+OBJECTIVE_STATUSES = ("open", "met", "blocked")
+
+MAX_ROUNDS = 8
+
+
+def _now() -> str:
+    return _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="milliseconds")
+
+
+@dataclass
+class Objective:
+    id: str
+    text: str
+    # status is COMPUTED — see OrchState.objective_status. It is written into
+    # the serialised form for readers, and ignored on load.
+    status: str = "open"
+
+
+@dataclass
+class Gap:
+    id: str
+    objective_id: str | None = None
+    description: str = ""
+    depends_on: list[str] = field(default_factory=list)
+    resolution_plan: str = ""
+    status: str = "queued"
+    resolved_by: list[dict] = field(default_factory=list)   # References
+    blocked_on: dict | None = None                           # {ref_type,ref_id}
+
+    def __post_init__(self):
+        if self.status not in GAP_STATUSES:
+            raise ValueError(f"{self.id}: bad gap status {self.status!r}")
+
+
+@dataclass
+class Task:
+    id: str
+    gap_id: str
+    round: int
+    entity: str = "agent-recon-001"
+    recon_ids: list[dict] = field(default_factory=list)      # References (R-43)
+    dispatch: str = ""
+    status: str = "queued"
+    gate_errors: list[str] = field(default_factory=list)
+    # NO result_ref: recon_agent_submitTo_orch is keyed BY task_id, so the
+    # result is found from the task's own id and `status` says whether it has
+    # landed. The old field was also ambiguous.
+
+    def __post_init__(self):
+        if self.status not in TASK_STATUSES:
+            raise ValueError(f"{self.id}: bad task status {self.status!r}")
+
+
+@dataclass
+class OrchState:
+    case_id: str
+    session: str
+    answers_turn: str                 # the THREAD KEY — what makes a blocked run resumable (M-03)
+    user_intent: str = ""
+    objectives: list[Objective] = field(default_factory=list)
+    orch_plan: list[Gap] = field(default_factory=list)
+    tasks: list[Task] = field(default_factory=list)
+    orch_working_notes: list[dict] = field(default_factory=list)
+    convergence: dict = field(default_factory=lambda: {
+        "rounds_without_new_records": 0,
+        # A per-source tuple, never a single seq (R-05) — findings_log is a
+        # VIEW rebuilt each round, so a seq assigned at build time is not
+        # durable across rebuilds.
+        "last_seen": {},
+    })
+    budget: dict = field(default_factory=lambda: {
+        "rounds_used": 0, "max_rounds": MAX_ROUNDS, "dispatches_used": 0,
+    })
+    fetched: list[dict] = field(default_factory=list)
+    synthesis: dict = field(default_factory=dict)
+    resumed_by: list[dict] = field(default_factory=list)
+    created_at: str = field(default_factory=_now)
+    updated_at: str = field(default_factory=_now)
+    # R-11's stored per-round verdict.
+    # EXPIRES: delete when M-15's fold (A1 = fold(A2)) lands.
+    last_verdict: dict | None = None
+
+    # ------------------------------------------------------------- lookups --
+
+    def gap(self, gap_id: str) -> Gap:
+        for g in self.orch_plan:
+            if g.id == gap_id:
+                return g
+        raise KeyError(f"no gap {gap_id!r}")
+
+    def task(self, task_id: str) -> Task:
+        for t in self.tasks:
+            if t.id == task_id:
+                return t
+        raise KeyError(f"no task {task_id!r}")
+
+    def next_gap_id(self) -> str:
+        return f"gap-{len(self.orch_plan) + 1:02d}"
+
+    def next_task_id(self) -> str:
+        return f"task-{len(self.tasks) + 1:03d}"
+
+    # ---------------------------------------------------------- computation --
+
+    def objective_status(self, objective_id: str) -> str:
+        """COMPUTED, never model-set. An objective is `met` when every gap
+        serving it is `resolved`. If a tool let the model write this, the gate
+        would be grading its own exam.
+        """
+        gaps = [g for g in self.orch_plan
+                if g.objective_id == objective_id and g.status != "abandoned"]
+        if not gaps:
+            return "open"
+        if all(g.status == "resolved" for g in gaps):
+            return "met"
+        if any(g.status == "blocked_on_user" for g in gaps):
+            return "blocked"
+        return "open"
+
+    def state_hash(self) -> str:
+        """Gap ids + statuses + the set of dispatched task ids. NOTHING ELSE.
+
+        Include a timestamp or a counter and it never matches, so the stall
+        detector never fires (M-14). An identical hash two rounds running means
+        the loop produced records but changed nothing — ReAct's documented
+        failure mode, which the convergence guard alone misses.
+        """
+        payload = {
+            "gaps": sorted((g.id, g.status) for g in self.orch_plan),
+            "dispatched": sorted(t.id for t in self.tasks if t.status != "queued"),
+        }
+        return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
+
+    # ------------------------------------------------------------ rendering --
+
+    def render_plan(self) -> str:
+        """The terse recitation injected each round.
+
+        Detail is FETCHED, not injected (R-35): no resolution_plan, no full
+        resolved_by, no working-note bodies. If this grows past ~40 lines for a
+        12-gap case, something that should be a read tool is being injected.
+        """
+        lines = [f"goal: {self.user_intent}"]
+        for o in self.objectives:
+            lines.append(f"  {o.id} · {self.objective_status(o.id)} · {o.text}")
+        if self.orch_plan:
+            lines.append("plan:")
+        for g in self.orch_plan:
+            bits = [f"  {g.id}", g.status]
+            if g.description:
+                bits.append(g.description)
+            if g.status == "resolved" and g.resolved_by:
+                bits.append(f"({len(g.resolved_by)} evidence)")
+            if g.blocked_on:
+                bits.append(f"-> {g.blocked_on['ref_id']}")
+            lines.append(" · ".join(bits))
+        open_tasks = [t for t in self.tasks if t.status in ("queued", "dispatched")]
+        if open_tasks:
+            lines.append("in flight:")
+            for t in open_tasks:
+                lines.append(f"  {t.id} · {t.status} · {t.gap_id}")
+        lines.append(
+            f"round {self.budget['rounds_used']}/{self.budget['max_rounds']}"
+        )
+        return "\n".join(lines)
+
+    # ------------------------------------------------------- serialisation --
+
+    def as_dict(self) -> dict:
+        d = {
+            "case_id": self.case_id,
+            "session": self.session,
+            "answers_turn": self.answers_turn,
+            "resumed_by": self.resumed_by,
+            "created_at": self.created_at,
+            "updated_at": self.updated_at,
+            "goal": {
+                "user_intent": self.user_intent,
+                "objectives": [
+                    {**asdict(o), "status": self.objective_status(o.id)}
+                    for o in self.objectives
+                ],
+            },
+            "orch_plan": [asdict(g) for g in self.orch_plan],
+            "tasks": [asdict(t) for t in self.tasks],
+            "orch_working_notes": self.orch_working_notes,
+            "convergence": self.convergence,
+            "budget": self.budget,
+            "fetched": self.fetched,
+            "synthesis": self.synthesis,
+        }
+        if self.last_verdict is not None:
+            d["last_verdict"] = self.last_verdict
+        return d
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "OrchState":
+        goal = d.get("goal", {})
+        s = cls(
+            case_id=d["case_id"],
+            session=d["session"],
+            answers_turn=d["answers_turn"],
+            user_intent=goal.get("user_intent", ""),
+            # status is dropped on load and recomputed — it is not the model's
+            # to persist, and a stale one must never be believed.
+            objectives=[Objective(o["id"], o["text"]) for o in goal.get("objectives", [])],
+            orch_plan=[Gap(**g) for g in d.get("orch_plan", [])],
+            tasks=[Task(**t) for t in d.get("tasks", [])],
+            orch_working_notes=d.get("orch_working_notes", []),
+            convergence=d.get("convergence", {"rounds_without_new_records": 0, "last_seen": {}}),
+            budget=d.get("budget", {"rounds_used": 0, "max_rounds": MAX_ROUNDS,
+                                    "dispatches_used": 0}),
+            fetched=d.get("fetched", []),
+            synthesis=d.get("synthesis", {}),
+            resumed_by=d.get("resumed_by", []),
+            created_at=d.get("created_at", _now()),
+            updated_at=d.get("updated_at", _now()),
+        )
+        s.last_verdict = d.get("last_verdict")
+        return s
+
+
+# ------------------------------------------------------------------- store --
+
+def load(store, case_id: str, session: str, thread: str) -> OrchState:
+    """Thread key is `answers_turn` — the originating turn, which is what makes
+    a blocked run resumable (M-03)."""
+    d = store.read("orch_state", case_id=case_id, session=session, thread=thread)
+    return OrchState.from_dict(d)
+
+
+def exists(store, case_id: str, session: str, thread: str) -> bool:
+    return store.exists("orch_state", case_id=case_id, session=session, thread=thread)
+
+
+def save(store, state: OrchState) -> None:
+    state.updated_at = _now()
+    store.write("orch_state", state.as_dict(), case_id=state.case_id,
+                by_entity="orchestrator", session=state.session, thread=state.answers_turn)
+
+
+def append_round(store, state: OrchState, *, round_no: int, verdict: str,
+                 manifest: dict, tasks_dispatched: list[str],
+                 notes_added: int) -> None:
+    """A2 — one entry per round, of every run. Written by code, never hand-edited."""
+    store.append("orch_state_accrued", {
+        "round": round_no,
+        "session_id": state.session,
+        "answers_turn": state.answers_turn,
+        "verdict": verdict,
+        "manifest": manifest,
+        # STATUS ONLY — the snapshot is for the stall detector, not a copy of
+        # the plan.
+        "gaps_snapshot": [{"id": g.id, "status": g.status} for g in state.orch_plan],
+        "tasks_dispatched": tasks_dispatched,
+        "notes_added": notes_added,
+        "state_hash": state.state_hash(),
+    }, case_id=state.case_id, by_entity="system",
+        session=state.session, thread=state.answers_turn)
+
+
+def is_stalled(store, state: OrchState) -> bool:
+    """Two consecutive rounds with an identical state_hash: the loop produced
+    records but changed nothing."""
+    rows = store.read("orch_state_accrued", case_id=state.case_id,
+                      session=state.session, thread=state.answers_turn)
+    if len(rows) < 2:
+        return False
+    return rows[-1]["state_hash"] == rows[-2]["state_hash"]

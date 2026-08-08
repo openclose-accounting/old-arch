@@ -2,7 +2,6 @@
 pipeline path; every path goes through resolve.py via joins.py."""
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
@@ -11,16 +10,10 @@ from . import bugs as bugs_module
 from . import files as files_module
 from . import journey as journey_module
 from . import joins, recon
-from . import recon_session
+from . import recon_bridge
 from .findings import read_or_regenerate_findings, write_findings
 from .resolve import find_cases_root, freshness_token, list_cases
 from .status_split import read_or_regenerate_status_split, write_status_split
-
-# session_loop.py (backend/agents) is the minimal drain step that actually
-# answers a queued chat message — see docs/p3-recon/p3-recon-design.md's
-# orchestrator loop for the full (unbuilt) version this stands in for.
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "agents"))
-import session_loop  # noqa: E402
 
 app = FastAPI(title="tax audit client-api")
 
@@ -270,19 +263,25 @@ def get_transaction_journey(case_id: str, txn_id: str):
 # validation is the orchestrator's job on its next drain.
 # ---------------------------------------------------------------------------
 
+# NOTE (rewire): these routes now read/write the NEW agent harness
+# (notes/agent-task.md, sandbox/) via recon_bridge.py instead of the old
+# orchestrator.py / cases/{id}/p3/session-<n>/ tree — see recon_bridge.py's
+# module docstring for the mapping decisions. The HTTP contract below is
+# UNCHANGED so the frontend needed no edits.
+
 @app.get("/cases/{case_id}/recon/session")
 def get_recon_session_state(case_id: str):
     _case_dir(case_id)  # 404 if the case itself doesn't exist
-    if not recon_session.recon_session_exists(case_id):
+    if not recon_bridge.recon_session_exists(case_id):
         raise HTTPException(status_code=404, detail=f"no recon session for {case_id!r}")
-    return recon_session.get_session(case_id)
+    return recon_bridge.get_session(case_id)
 
 
 @app.get("/cases/{case_id}/recon/plan")
 def get_recon_plan(case_id: str):
     _case_dir(case_id)
     try:
-        return recon_session.get_plan(case_id)
+        return recon_bridge.get_plan(case_id)
     except FileNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
 
@@ -291,7 +290,7 @@ def get_recon_plan(case_id: str):
 def get_recon_session_tie(case_id: str, proposal_id: str):
     _case_dir(case_id)
     try:
-        return recon_session.get_tie(case_id, proposal_id)
+        return recon_bridge.get_tie(case_id, proposal_id)
     except FileNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
 
@@ -299,53 +298,41 @@ def get_recon_session_tie(case_id: str, proposal_id: str):
 @app.get("/cases/{case_id}/recon/followups")
 def get_recon_followups(case_id: str):
     _case_dir(case_id)
-    if not recon_session.recon_session_exists(case_id):
+    if not recon_bridge.recon_session_exists(case_id):
         raise HTTPException(status_code=404, detail=f"no recon session for {case_id!r}")
-    return recon_session.get_followups(case_id)
+    return recon_bridge.get_followups(case_id)
 
 
 @app.get("/cases/{case_id}/recon/chat")
 def get_recon_chat(case_id: str, since: int = 0):
-    """Read the rail — but first drain any stuck inbox events (self-healing:
-    if a POST's synchronous drain died mid-way, the frontend's 5s poll
-    retries it here instead of leaving the message queued forever)."""
     _case_dir(case_id)
-    try:
-        session_loop.drain_session(case_id)
-    except Exception:
-        pass  # reads must never 500 because a drain failed; the row stays pending
-    return {"rows": recon_session.get_chat(case_id, since=since)}
+    return {"rows": recon_bridge.get_chat(case_id, since=since)}
 
 
 @app.post("/cases/{case_id}/recon/actions", status_code=202)
 def post_recon_action(case_id: str, payload: dict):
     _case_dir(case_id)
-    recon_session.append_action_event(case_id, payload)
-    session_loop.drain_session(case_id)
+    recon_bridge.append_action_event(case_id, payload)
     return {"accepted": True}
 
 
 @app.post("/cases/{case_id}/recon/chat", status_code=202)
 def post_recon_chat(case_id: str, payload: dict):
-    """Still 202-always at the HTTP layer (§6 contract unchanged), but drains
-    the session synchronously before returning — there is no live background
-    orchestrator loop yet, so this is the only thing that gets a reply
-    committed for now."""
+    """Still 202-always at the HTTP layer (§6 contract unchanged), but drives
+    the harness synchronously before returning (recon_bridge._drive_turn) —
+    same trade-off the old session_loop.py made, now against the new orch
+    loop instead of recon_runtime.py."""
     _case_dir(case_id)
-    recon_session.append_chat_event(case_id, payload)
-    session_loop.drain_session(case_id)
+    recon_bridge.append_chat_event(case_id, payload)
     return {"accepted": True}
 
 
 @app.post("/cases/{case_id}/recon/new-session", status_code=201)
 def post_recon_new_session(case_id: str):
-    """"New chat" — mints a genuinely blank cases/{id}/sessions/session-<n+1>/
-    (no plan/ties carried over — no reconciliation done at all yet; the p3/
-    dir appears only when intent routes there), unless the current session
-    is already blank, in which case it stays on that number. See
-    recon_session.create_new_session."""
+    """"New chat" — resets the conversation only; case-level recon truth is
+    kept. See recon_bridge.create_new_session."""
     _case_dir(case_id)
     try:
-        return recon_session.create_new_session(case_id)
+        return recon_bridge.create_new_session(case_id)
     except FileNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc))

@@ -1,0 +1,18 @@
+[
+  {
+    "tool": "set_objectives",
+    "args": {
+      "objectives": [
+        {
+          "text": "Reconcile the card family for February."
+        }
+      ]
+    },
+    "result": {
+      "ok": true,
+      "objectives": [
+        "obj-01"
+      ]
+    }
+  }
+]

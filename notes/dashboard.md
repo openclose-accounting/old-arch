@@ -63,35 +63,42 @@ and every historical reference silently retargets. `column` / `cell` ref_ids now
 on has no producer.**
 
 🚩 **`P-02` — the disk is organised by pipeline *stage*; `database.md` is organised by *bucket*; nothing
-maps between them.** This is one gap, not several:
+maps between them.** The missing **projection step** is the real gap and it stands. What was wrong was
+the producer column — ✅ **corrected 2026-08-05 by an audit of `chua-a-2026-02`**
+(`agent-task.md ⓪`, reproducible via `notes/audit_sources.py`). Two artifacts have producers this
+table said they lacked, and one is blocked deeper than "nothing produces it".
 
 | Canonical artifact (`database.md` B2) | Produced by | Status |
 | ------------------------------------- | ----------- | ------ |
-| `file_profiles/<file_id>.json` | p1, as `r_<stem>/{1_fidelity … 5_llm_out}.json` | **no projection step**; and none of `content_hash`, `uploaded_at`, `supersedes`, `superseded_by` is produced at all |
-| `case_all_transactions.json` | p2a2, as `5_case_all_transactions.json` | a numbered stage output, not the artifact |
-| `transaction_group.json` | — | **nothing produces it** |
-| `recon_data_report.json` | — | **nothing produces it** (spec: regenerated on change) |
-| `append_note_accrued.json` | — | **nothing produces it** |
+| `file_profiles/<file_id>.json` | ✅ **`profiler_scan`**, as `p3/case-memory/profiles/<filename>.json` — **not p1** | **no projection step**. p1's `r_<stem>/*` carries none of the specified fields; the profiler's records carry most of them |
+| `case_all_transactions.json` | p2a2, as `5_case_all_transactions.json` | a numbered stage output, not the artifact. `measure` and `number_format` are null on all 4993 rows |
+| `transaction_group.json` | — | **blocked on `measure`**, one level deeper than "no producer": `input/registry` defines the measures, but **nothing assigns one to a transaction**. Building the group producer alone would not help |
+| `recon_data_report.json` | — | a projection over `recon_data` + `recon_plan`; the projection step produces it |
+| `append_note_accrued.json` | ✅ **`profiler_scan`**, as per-sheet `anomaly_notes` | **no projection step**. `database.md` B3 already routes these here (*"profiler data-quality findings (E22 bug) → append-notes"*); 6 exist on this case today |
 
-`content_hash` is the sharp end: it is what `ensure_file_profiled` reads to decide staleness, so an
-approved agent tool depends on a field no stage writes.
+✅ **`content_hash` is not missing — it is `sha256` on the profiler's record**, and on
+`chua-a-2026-02` all four match a fresh hash of the current `input/*.xlsx`. So
+`ensure_file_profiled`'s staleness check has both sides of its comparison already. What is missing is
+only the **name**, which the projection step maps.
 
-🚩 **`P-03` — `case_metadata` has no `period`, and three fields have no home.** The canonical shape is
-`case_id`, `mode`, `registry_version`, `catalogue_version`, `measures[]`, `tolerance_policies`,
-`tie_types[]` — the **domain model**. It carries nothing about *which* case this is:
+✅ **`P-03` — closed. All four fields have a source; only their destination was open.** The flag was
+written as *"has no home"*, which was wrong in the direction that matters: the **intake manifest
+already carries every one of them**. `cases/chua-a-2026-02/case.json` holds `period: {start, end}`,
+`entity_type: "sdn_bhd"`, `country: "Malaysia"`, and a per-file `outlet`. So this was never a missing
+producer — it was an unmade routing decision, now made:
 
-| Field | Needs a home |
-| ----- | ------------ |
-| `period` — `{start, end}` | **the important one.** Every recon is scoped to a period; a case without one is undefined |
-| `entity_type` (`sdn_bhd`) · `country` (`Malaysia`) | facts about the entity — but `client_metadata` is specified as *"identity metadata only"*, i.e. `{client_id, updated_at}` |
-| file → `outlet` mapping | `case_all_transactions` carries `dims: {period, outlet}`, so outlet must be derivable per file. `file_profiles` does not list it |
+| Field | Home | Why |
+| ----- | ---- | --- |
+| `period` — `{start, end}` | **`case_metadata`** — extend the canonical shape | Every recon is period-scoped; the domain model is meaningless without knowing which period it governs |
+| `entity_type` · `country` | **`client_metadata`** | Facts about the entity, which is what that artifact is for. This is also what settles `P-04` |
+| file → `outlet` | **`file_profiles`**, per file | `case_all_transactions.dims` already carries `outlet` per row, so the mapping must resolve per file |
 
 (`client_notes` / `user_notes` need no home — the append-note and working-note patterns supersede them.)
 
-🚩 **`P-04` — `client_metadata.json` is specified and nothing writes it.** `{client_id, updated_at}`,
-listed in the orch's non-overlap ledger as readable. No such file exists, no stage produces one.
-Whether it survives depends on `P-03`: if `entity_type` and `country` land there it earns its keep; if
-not, it holds one field and a timestamp.
+✅ **`P-04` — closed, and `client_metadata` survives.** It was flagged as *"specified and nothing
+writes it"*, with its fate resting on `P-03`. `P-03` resolved in its favour: `entity_type` and
+`country` land here, so it holds real content rather than one field and a timestamp. `client_id` comes
+from the same manifest. The projection step writes it.
 
 🚩 **`P-05` — is p2a in the accounting path at all?** Its CLI takes `--client --year --entity --state`
 and writes shape / position_map / board — tax vocabulary. This case is `mode: accounting`,
@@ -155,8 +162,9 @@ deferring.
   table and what the code names. Until it exists, every id-vs-artifact mismatch is found by reading.
 - **`M-23` depends on `R-53`.** Replay fidelity is one line inside `resolve()` — but only once
   `resolve()` exists. Until then a replay silently resolves against today's records.
-- **`P-01` and `P-02` block an approved tool.** `ensure_file_profiled` cannot decide staleness without
-  `content_hash`, and `column` / `cell` refs cannot resolve without `file_id`.
+- **`P-01` blocks an approved tool; `P-02` no longer does.** `column` / `cell` refs still cannot
+  resolve without `file_id`. But `ensure_file_profiled`'s staleness check is **unblocked** — the
+  profiler already writes `sha256`, which is `content_hash` under another name.
 - **The profiler is a first-class Entity with a half-charted boundary.** It writes case data and raises
   questions the orch must surface, boundary 4/4′ covers agent-recon triggering it, but `P-07` — how a
   case starts at all — is still open.
@@ -167,9 +175,18 @@ deferring.
 
 | ID     | Where | Open question                                                                     |
 | ------ | ----- | --------------------------------------------------------------------------------- |
-| `P-01` | § 1   | **Nothing mints `file_id`** — `column` / `cell` refs and `file_profiles/` need it  |
-| `P-02` | § 1   | Stage outputs vs canonical artifacts — no projection; 3 B2 artifacts have no producer |
-| `P-03` | § 1   | `case_metadata` has no `period`; `entity_type` / `country` / file→outlet homeless  |
-| `P-04` | § 1   | `client_metadata.json` is specified and nothing writes it                         |
+| `P-01` | § 1   | **Nothing mints `file_id`** — `column` / `cell` refs and `file_profiles/` need it. `agent-task.md ②` mints it for the sandbox; the **hosted** answer is `P-06` |
+| `P-02` | § 1   | **Narrowed** — the missing projection step stands; producers corrected. Genuinely unproduced: `transaction_group`, blocked on `measure` |
 | `P-05` | § 1   | Is p2a in the accounting path at all, or only tax?                                |
 | `P-06` | § 1   | Case creation has no owner and no trigger — the un-charted **boundary 0**         |
+
+**Closed 2026-08-05** by the `chua-a-2026-02` source audit (`agent-task.md ⓪`): `P-03` (all four
+fields are in the intake manifest — a routing decision, not a missing producer) and `P-04`
+(`client_metadata` survives and gains real content). Both are marked ✅ inline in § 1.
+
+🚩 **New, from the same audit — `measure` has no producer.** `input/registry/acct-1.0.json` defines
+the measure vocabulary and `case_all_transactions` carries a `measure` field, but **no stage assigns
+one**: all 4993 rows on this case are null. This is what blocks `transaction_group`, and it is a
+finding in its own right rather than a sub-point of `P-02` — a measure is how a transaction is
+*classified*, which is a judgement, and no stage currently owns it. **Trigger:** a recon needs to cite
+a traceable subtotal rather than a sheet range.

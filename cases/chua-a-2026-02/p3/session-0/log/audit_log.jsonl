@@ -39,3 +39,7 @@
 {"seq": 39, "ts": "2026-07-22T16:34:04.634975+08:00", "what": "question_asked", "produced_by": "agent_recon", "question_id": "q-01"}
 {"seq": 40, "ts": "2026-07-22T16:34:04.635127+08:00", "what": "question_answered", "produced_by": "orchestrator", "event_id": "ev-002", "question_id": "q-01"}
 {"seq": 41, "ts": "2026-07-22T16:34:04.637134+08:00", "what": "user_answer", "produced_by": "orchestrator", "question_id": "q-01", "findings_seq": 53}
+{"seq": 42, "ts": "2026-08-08T16:18:40.889596+08:00", "what": "session_start", "produced_by": "orchestrator", "case_id": "chua-a-2026-02"}
+{"seq": 43, "ts": "2026-08-08T16:18:42.593899+08:00", "what": "profiling_complete", "produced_by": "profiler_scan", "files": 4}
+{"seq": 44, "ts": "2026-08-08T16:18:42.704348+08:00", "what": "plan_drafted", "produced_by": "coverage_planner", "entries": 9}
+{"seq": 45, "ts": "2026-08-08T16:18:42.717619+08:00", "what": "plan_approved", "produced_by": "orchestrator", "event_id": "ev-001"}

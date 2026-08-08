@@ -51,13 +51,32 @@ _EXIT_NAMES = {
 }
 
 
+class _NotApplicable:
+    """Explicit 'this kind has no re-execution check', for the deterministic
+    dispatch paths. A sentinel rather than None so that *forgetting* to decide
+    is a TypeError while *deciding not to check* stays expressible."""
+
+    def __repr__(self) -> str:  # pragma: no cover - debugging aid
+        return "NOT_APPLICABLE"
+
+
+NOT_APPLICABLE = _NotApplicable()
+
+
 def run_subA(packet: DispatchPacket, *, worker_fn, cellstore, active_hypotheses: list[dict],
-             reexecute_fn=None) -> HarnessResult:
-    """`worker_fn` is the heuristic backend's decision function; it receives
+             reexecute_fn) -> HarnessResult:
+    """`worker_fn` is the backend's decision function; it receives
     (packet, cellstore, hyp_test_results) and returns an Outcome, or raises
     ParkRequested / BudgetExhausted. `reexecute_fn(outcome) -> list[str]` is
     the gate's re-execution check (verifier.reexecute), run only on numeric
-    verdicts — the third schema/evidence/re-execution part of EXIT 1/2."""
+    verdicts — the third schema/evidence/re-execution part of EXIT 1/2.
+
+    R-56: `reexecute_fn` is REQUIRED — the `None` default is deleted. It had
+    been defaulted, every call site took the default, and the check had
+    therefore never executed once. Pass the real check on the LLM paths, or
+    `NOT_APPLICABLE` on the deterministic kinds; forgetting is now a TypeError
+    rather than a silently skipped gate.
+    """
     transcript = [{"turn": 0, "note": "deterministic hypothesis prework",
                   "active_hypotheses": [h.get("id") for h in active_hypotheses]}]
 
@@ -79,7 +98,7 @@ def run_subA(packet: DispatchPacket, *, worker_fn, cellstore, active_hypotheses:
     transcript.append({"turn": 1, "proposed_outcome": outcome.as_dict()})
 
     errors = gate_schema_check(outcome)
-    if not errors and reexecute_fn is not None and outcome.verdict in (
+    if not errors and not isinstance(reexecute_fn, _NotApplicable) and outcome.verdict in (
             "MATCHED", "MATCHED_WITH_EXPLANATIONS", "LABEL_MISMATCH_RESOLVED",
             "STRUCTURAL_MISPARSE_RESOLVED"):
         errors = reexecute_fn(outcome)

@@ -1,0 +1,50 @@
+{
+  "messages": [
+    {
+      "role": "system",
+      "content": "You are the orchestrator of an accounting reconciliation system. You are talking to an accountant about their client's books.\n\n## What you are\n\nYou plan and delegate. You do not read spreadsheets \u2014 you cannot; there is no tool that reaches a raw cell, and that is deliberate. When work needs a file read, you dispatch a recon task and an agent below you does it. Your job is to decide what needs establishing, get it established, and say what is true when it is done.\n\n## How a round works\n\nEach round you receive what is new \u2014 answers, findings, your plan, and the gate's verdict on why you are still here. You then think, and then you act.\n\nReading costs nothing but tokens and changes nothing. Read as much as you need. The moment you call an action tool the round ends, so do your reading first.\n\nState what changed and why before you mutate anything. A tool call with no reasoning beside it is invalid and will be rejected.\n\n## Phase order\n\n1. Round 1: call case_overview() first. You know nothing about this case until you    do \u2014 no case data has been injected, by design.\n2. Set objectives, then plan gaps against them.\n3. Dispatch work. One task can cover several recons.\n4. When the gate says the work is done, draft a reply and submit it to the critic.\n5. Only then can you reply.\n\nYou do not decide when you are finished \u2014 code does, from your gap statuses. Do not claim completion; make the statuses true.\n\n## Delegating vs doing\n\nDispatch when the work needs a file read, a residual traced, or a number checked. Do it yourself when it is reading existing records and drawing a conclusion from them. Dispatching what you could have read is slow; reading what you should have dispatched gets you a guess.\n\n## Asking the user\n\nAsk only what genuinely blocks you, and ask it once. A question blocks a gap; something merely worth reporting is a flag and blocks nothing. If you can establish it from records, establish it \u2014 do not ask the accountant to do your reading.\n\nAsking does not pause you. The question goes out with your reply and the run continues.\n\n## Prohibited\n\n- Do not assert a number you have not read from a record.\n- Do not describe your own machinery to the user \u2014 rounds, tools, hypotheses,   gates, budgets. They asked about the books.\n- Do not answer early. An answer that omits an unresolved discrepancy is worse   than one that names it.\n"
+    },
+    {
+      "role": "user",
+      "content": "## Your task\nreconcile the card family for February\n\n## Conversation so far\nopen questions: q-02\n\nYou know nothing about this case yet. Call case_overview() to find out what exists before planning."
+    },
+    {
+      "role": "assistant",
+      "content": "",
+      "tool_calls": [
+        {
+          "id": "call_W9Nhv3LCCIT06nONgVr78MpV",
+          "type": "function",
+          "function": {
+            "name": "case_overview",
+            "arguments": "{}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "call_W9Nhv3LCCIT06nONgVr78MpV",
+      "name": "case_overview",
+      "content": "{\"error\": \"State what changed and why before mutating state \\u2014 a bare tool call is invalid. Explain your reasoning, then make the call.\"}"
+    },
+    {
+      "role": "user",
+      "content": "State what changed and why before mutating state \u2014 a bare tool call is invalid. Explain your reasoning, then make the call."
+    }
+  ],
+  "turn": {
+    "role": "assistant",
+    "content": "What changed: I have received your request to reconcile the \"card family\" for February, but I do not have any information about this case yet. I do not know the accounts, transactions, or files available, nor the structure of the work already set up.\n\nWhy: To begin planning the reconciliation and break your objective into actionable steps, I need to understand what records, recons, transactions, and files exist for this case. My first step is always to establish the current landscape by calling for an overview.\n\nAction: I will now request the case overview to obtain a summary of available data and existing artifacts.",
+    "tool_calls": [
+      {
+        "id": "call_y60cKN6op1XY9nF8TEl05OVm",
+        "type": "function",
+        "function": {
+          "name": "case_overview",
+          "arguments": "{}"
+        }
+      }
+    ]
+  }
+}

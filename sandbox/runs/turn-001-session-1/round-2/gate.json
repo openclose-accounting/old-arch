@@ -1,0 +1,46 @@
+{
+  "verdict": null,
+  "manifest": {
+    "require_user_action": [],
+    "remaining_require_user_action": [
+      {
+        "gap": "gap-01",
+        "why": "no task resolved it"
+      },
+      {
+        "gap": "gap-02",
+        "why": "no task resolved it"
+      },
+      {
+        "gap": "gap-03",
+        "why": "no task resolved it"
+      }
+    ],
+    "flags": [
+      {
+        "ref_type": "append-note",
+        "ref_id": "note-002",
+        "text": "L40 = '=#REF!' \u2014 a dangling cell reference."
+      },
+      {
+        "ref_type": "append-note",
+        "ref_id": "note-003",
+        "text": "E13 = '=D5-D12' compares the 2026-01 block total against 2025-12. Row 5 (2025-12) is also referenced by E22 -- a fixed anchor reused across formulas that otherwise look like rolling period-over-period comparisons. Flagged for investigation; intent cannot be determined from structure alone."
+      },
+      {
+        "ref_type": "append-note",
+        "ref_id": "note-004",
+        "text": "E22 = '=D5-D21' compares the 2025-02 block total against 2025-12. Row 5 (2025-12) is also referenced by E13 -- a fixed anchor reused across formulas that otherwise look like rolling period-over-period comparisons. Flagged for investigation; intent cannot be determined from structure alone."
+      }
+    ],
+    "evidence": []
+  },
+  "reasons": [
+    "remaining_require_user_action: gap-01 (no task resolved it)",
+    "remaining_require_user_action: gap-02 (no task resolved it)",
+    "remaining_require_user_action: gap-03 (no task resolved it)",
+    "open:                     obj-01 (0/3 gaps resolved)",
+    "flags:                         3 (reported, blocking nothing)"
+  ],
+  "errors": []
+}

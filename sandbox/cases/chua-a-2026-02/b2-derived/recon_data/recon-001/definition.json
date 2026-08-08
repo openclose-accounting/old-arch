@@ -1,0 +1,37 @@
+{
+  "id": "recon-001",
+  "recon_type": "primary-recon",
+  "about": "cash <-> cash book",
+  "kind": "ai_simple",
+  "sheets": [
+    "SS!Sheet1",
+    "CIH!CASH COLLECTION"
+  ],
+  "side_a": {
+    "file": "file-001",
+    "sheet": "Sheet1",
+    "columns": [
+      "T"
+    ],
+    "rows": {
+      "start": 9,
+      "end": 36
+    },
+    "date_column": "B"
+  },
+  "side_b": {
+    "file": "file-003",
+    "sheet": "CASH COLLECTION",
+    "columns": [
+      "E"
+    ],
+    "rows": {
+      "start": 8,
+      "end": 35
+    },
+    "date_column": "A"
+  },
+  "_legacy_id": "tie-001",
+  "created_at": "2026-07-21T15:27:21.566227+08:00",
+  "by_entity": "system"
+}

@@ -64,6 +64,10 @@ class Outcome:
     gate_errors: Optional[list[str]] = None
     recommendation: Optional[str] = None
     produced_by: str = "suba_tie"
+    # R-46: case-knowledge notes the worker wants promoted to
+    # case_state_working_notes. recon_adapter.promote_notes() is the filter
+    # (scope == "case" only); this field is just the carrier.
+    recon_working_notes: list[dict] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         if self.verdict not in VERDICTS:
@@ -90,6 +94,8 @@ class Outcome:
             d["cell_refs"] = self.cell_refs
         if self.day_grid:
             d["day_grid"] = [{"day": r.day, "lhs": r.lhs, "rhs": r.rhs} for r in self.day_grid]
+        if self.recon_working_notes:
+            d["recon_working_notes"] = self.recon_working_notes
         return d
 
 

@@ -1,0 +1,15 @@
+{
+  "id": "recon-006",
+  "recon_type": "primary-recon",
+  "about": "TNG / wallet (SS <-> SINOPAY)",
+  "kind": "lag",
+  "sheets": [
+    "SS!Sheet1",
+    "CCR!SINOPAY MERCHANT STATEMENT"
+  ],
+  "side_a": null,
+  "side_b": null,
+  "_legacy_id": "tie-006",
+  "created_at": "2026-07-21T15:27:21.566227+08:00",
+  "by_entity": "system"
+}

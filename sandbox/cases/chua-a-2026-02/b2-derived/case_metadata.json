@@ -1,0 +1,325 @@
+{
+  "case_id": "chua-a-2026-02",
+  "mode": "accounting",
+  "period": {
+    "start": "2026-02-01",
+    "end": "2026-02-28"
+  },
+  "registry_version": "acct-1.0",
+  "catalogue_version": "1.0",
+  "measures": [
+    {
+      "path": "sales.gross",
+      "kind": "monetary",
+      "normal_side": "credit",
+      "description": "Gross sales before discounts"
+    },
+    {
+      "path": "sales.discounts",
+      "kind": "monetary",
+      "normal_side": "debit",
+      "description": "Discounts given"
+    },
+    {
+      "path": "sales.net",
+      "kind": "monetary",
+      "normal_side": "credit",
+      "description": "Net sales"
+    },
+    {
+      "path": "sales.service_charges",
+      "kind": "monetary",
+      "normal_side": "credit",
+      "description": "Service charges collected"
+    },
+    {
+      "path": "sales.tax_collected",
+      "kind": "monetary",
+      "normal_side": "credit",
+      "description": "SST/GST collected"
+    },
+    {
+      "path": "sales.adjustments",
+      "kind": "monetary",
+      "normal_side": "debit",
+      "description": "Rounding / manual adjustments"
+    },
+    {
+      "path": "clearing.cash",
+      "kind": "monetary",
+      "normal_side": "debit",
+      "description": "Cash tender received, awaiting physical custody count"
+    },
+    {
+      "path": "clearing.card.amex",
+      "kind": "monetary",
+      "normal_side": "debit",
+      "description": "Amex card tender awaiting settlement"
+    },
+    {
+      "path": "clearing.card.visa",
+      "kind": "monetary",
+      "normal_side": "debit",
+      "description": "Visa card tender awaiting settlement"
+    },
+    {
+      "path": "clearing.card.master",
+      "kind": "monetary",
+      "normal_side": "debit",
+      "description": "Mastercard tender awaiting settlement"
+    },
+    {
+      "path": "clearing.card.debit",
+      "kind": "monetary",
+      "normal_side": "debit",
+      "description": "Debit card tender awaiting settlement"
+    },
+    {
+      "path": "clearing.ewallet.tng",
+      "kind": "monetary",
+      "normal_side": "debit",
+      "description": "Touch 'n Go e-wallet tender awaiting settlement"
+    },
+    {
+      "path": "clearing.ewallet.grab",
+      "kind": "monetary",
+      "normal_side": "debit",
+      "description": "GrabPay e-wallet tender awaiting settlement"
+    },
+    {
+      "path": "clearing.online_transfer",
+      "kind": "monetary",
+      "normal_side": "debit",
+      "description": "Direct online transfer tender awaiting settlement"
+    },
+    {
+      "path": "clearing.voucher",
+      "kind": "monetary",
+      "normal_side": "debit",
+      "description": "Vouchers redeemed, awaiting reconciliation"
+    },
+    {
+      "path": "cash_on_hand.balance_bf",
+      "kind": "monetary",
+      "normal_side": "debit",
+      "description": "Cash float brought forward"
+    },
+    {
+      "path": "cash_on_hand.balance_cf",
+      "kind": "monetary",
+      "normal_side": "debit",
+      "description": "Cash float carried forward"
+    },
+    {
+      "path": "cash_on_hand.receipts",
+      "kind": "monetary",
+      "normal_side": "debit",
+      "description": "Cash physically received by cashier"
+    },
+    {
+      "path": "cash_on_hand.deposits_to_bank",
+      "kind": "monetary",
+      "normal_side": "credit",
+      "description": "Cash banked in, reducing cash on hand"
+    },
+    {
+      "path": "cash_on_hand.petty_cash_out",
+      "kind": "monetary",
+      "normal_side": "credit",
+      "description": "Petty cash paid out, reducing cash on hand"
+    },
+    {
+      "path": "bank.deposits.cash",
+      "kind": "monetary",
+      "normal_side": "debit",
+      "description": "Cash deposits per bank records"
+    },
+    {
+      "path": "bank.settlements.card.amex",
+      "kind": "monetary",
+      "normal_side": "debit",
+      "description": "Amex card settlements received per bank/CC-recon records"
+    },
+    {
+      "path": "bank.settlements.card.visa",
+      "kind": "monetary",
+      "normal_side": "debit",
+      "description": "Visa card settlements received per bank/CC-recon records"
+    },
+    {
+      "path": "bank.settlements.card.master",
+      "kind": "monetary",
+      "normal_side": "debit",
+      "description": "Mastercard settlements received per bank/CC-recon records"
+    },
+    {
+      "path": "bank.settlements.ewallet.tng",
+      "kind": "monetary",
+      "normal_side": "debit",
+      "description": "Touch 'n Go e-wallet settlements received per bank/CC-recon records"
+    },
+    {
+      "path": "expenses.utilities",
+      "kind": "monetary",
+      "normal_side": "debit",
+      "description": "Example placeholder \u2014 expenses.<group>.<item> family grows as cases demand"
+    },
+    {
+      "path": "expenses.repairs",
+      "kind": "monetary",
+      "normal_side": "debit",
+      "description": "Example placeholder \u2014 expenses.<group>.<item> family grows as cases demand"
+    },
+    {
+      "path": "expenses.professional_fees",
+      "kind": "monetary",
+      "normal_side": "debit",
+      "description": "Example placeholder \u2014 expenses.<group>.<item> family grows as cases demand"
+    },
+    {
+      "path": "stats.trans_count",
+      "kind": "count",
+      "normal_side": null,
+      "description": "Non-monetary transaction count \u2014 never posted, usable by p4"
+    },
+    {
+      "path": "stats.guest_count",
+      "kind": "count",
+      "normal_side": null,
+      "description": "Non-monetary guest count \u2014 never posted, usable by p4"
+    }
+  ],
+  "tolerance_policies": {
+    "exact": {
+      "kind": "exact",
+      "abs_tolerance": 0.01
+    },
+    "cash_rounding": {
+      "kind": "cash_rounding",
+      "unit": 0.05
+    },
+    "lag_window": {
+      "kind": "lag_window",
+      "max_offset_days": 3
+    },
+    "lag_and_fee": {
+      "kind": "lag_and_fee",
+      "max_offset_days": 3,
+      "max_fee_rate": 0.035
+    }
+  },
+  "tie_types": [
+    {
+      "tie_type": "completeness",
+      "description": "Every payment tender collected should sum to the reported net sales plus service charges \u2014 nothing tendered should be missing from the top-line sales figure.",
+      "lhs_measure_prefixes": [
+        "clearing."
+      ],
+      "rhs_measures": [
+        "sales.net",
+        "sales.service_charges"
+      ],
+      "default_align_on": [
+        "period",
+        "outlet"
+      ],
+      "default_tolerance": "cash_rounding"
+    },
+    {
+      "tie_type": "cash_custody",
+      "description": "Cash tendered at point of sale should equal cash physically counted into custody the same day.",
+      "lhs_measure_prefixes": [
+        "clearing.cash"
+      ],
+      "rhs_measure_prefixes": [
+        "cash_on_hand.receipts"
+      ],
+      "default_align_on": [
+        "period",
+        "outlet"
+      ],
+      "default_tolerance": "exact"
+    },
+    {
+      "tie_type": "balance_roll",
+      "description": "A cash float's closing balance one day must equal its opening balance the next \u2014 a self-tie within one ledger, not across files.",
+      "lhs_measure_prefixes": [
+        "cash_on_hand.balance_cf"
+      ],
+      "rhs_measure_prefixes": [
+        "cash_on_hand.balance_bf"
+      ],
+      "rhs_period_shift_days": 1,
+      "default_align_on": [
+        "outlet"
+      ],
+      "default_tolerance": "exact"
+    },
+    {
+      "tie_type": "banking",
+      "description": "Cash deposited out of the till should show up as a cash deposit in the bank/CC-recon records, within a short settlement lag.",
+      "lhs_measure_prefixes": [
+        "cash_on_hand.deposits_to_bank"
+      ],
+      "rhs_measure_prefixes": [
+        "bank.deposits.cash"
+      ],
+      "default_align_on": [
+        "period"
+      ],
+      "default_tolerance": "lag_window"
+    },
+    {
+      "tie_type": "settlement",
+      "description": "Card/e-wallet tenders collected at POS should settle into the bank/CC-recon records for the same brand, net of merchant fees, within a short lag.",
+      "lhs_measure_prefixes": [
+        "clearing.card.",
+        "clearing.ewallet."
+      ],
+      "rhs_measure_prefixes": [
+        "bank.settlements.card.",
+        "bank.settlements.ewallet."
+      ],
+      "lhs_agg": "sum_over_period",
+      "default_align_on": [
+        "period"
+      ],
+      "default_tolerance": "lag_and_fee"
+    },
+    {
+      "tie_type": "aggregation",
+      "description": "A measure's finer-grain (day) instances within a period should sum to that same measure's coarser-grain (month) instance in the same source \u2014 an intra-file self-tie.",
+      "lhs_measure_prefixes": [
+        "<same-measure-finer-grain>"
+      ],
+      "rhs_measure_prefixes": [
+        "<same-measure-coarser-grain>"
+      ],
+      "lhs_agg": "sum_over_period",
+      "default_align_on": [
+        "outlet"
+      ],
+      "default_tolerance": "exact"
+    }
+  ],
+  "files": [
+    {
+      "file_id": "file-001",
+      "file_name": "chua-a-Sales-Summary-Feb'26.xlsx"
+    },
+    {
+      "file_id": "file-002",
+      "file_name": "chua-a-Sales-Payment-Analysis-Feb'26.xlsx"
+    },
+    {
+      "file_id": "file-003",
+      "file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx"
+    },
+    {
+      "file_id": "file-004",
+      "file_name": "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx"
+    }
+  ],
+  "created_at": "2026-07-21T15:27:21.566227+08:00",
+  "by_entity": "system"
+}

@@ -1,0 +1,30 @@
+{
+  "verdict": null,
+  "manifest": {
+    "require_user_action": [],
+    "remaining_require_user_action": [],
+    "flags": [
+      {
+        "ref_type": "append-note",
+        "ref_id": "note-002",
+        "text": "L40 = '=#REF!' \u2014 a dangling cell reference."
+      },
+      {
+        "ref_type": "append-note",
+        "ref_id": "note-003",
+        "text": "E13 = '=D5-D12' compares the 2026-01 block total against 2025-12. Row 5 (2025-12) is also referenced by E22 -- a fixed anchor reused across formulas that otherwise look like rolling period-over-period comparisons. Flagged for investigation; intent cannot be determined from structure alone."
+      },
+      {
+        "ref_type": "append-note",
+        "ref_id": "note-004",
+        "text": "E22 = '=D5-D21' compares the 2025-02 block total against 2025-12. Row 5 (2025-12) is also referenced by E13 -- a fixed anchor reused across formulas that otherwise look like rolling period-over-period comparisons. Flagged for investigation; intent cannot be determined from structure alone."
+      }
+    ],
+    "evidence": []
+  },
+  "reasons": [
+    "open:                     obj-01 (0/0 gaps resolved)",
+    "flags:                         3 (reported, blocking nothing)"
+  ],
+  "errors": []
+}

@@ -1,0 +1,39 @@
+{
+  "file_id": "file-003",
+  "key": "CIH",
+  "file_name": "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+  "outlet": "PAV",
+  "content_hash": "e7126de911bd73f3d03ea4de85c416de0c5fa1c1c80d8966bfb593e049f25825",
+  "uploaded_at": null,
+  "supersedes": null,
+  "superseded_by": null,
+  "money_columns": [
+    "E"
+  ],
+  "sheets": {
+    "CASH COLLECTION": {
+      "header_row": 6,
+      "data_row_start": 8,
+      "data_row_end": 35,
+      "date_axis": {
+        "column": "A",
+        "stored_as": "text_verbose_tz",
+        "presents_as": "e.g. 'Sun Feb 01 2026 08:00:00 GMT+0800 (Malaysia Time)'",
+        "parse_rule": "verbose_weekday_month_day_year_tz",
+        "parse_confidence": "unambiguous"
+      },
+      "junk_rows": [],
+      "anomaly_notes": [
+        {
+          "cell": "L40",
+          "defect_class": "broken_formula",
+          "detail_text": "L40 = '=#REF!' \u2014 a dangling cell reference.",
+          "severity": "warning"
+        }
+      ]
+    }
+  },
+  "_legacy_id": "CIH",
+  "created_at": "2026-07-21T15:27:21.566227+08:00",
+  "by_entity": "profiler"
+}

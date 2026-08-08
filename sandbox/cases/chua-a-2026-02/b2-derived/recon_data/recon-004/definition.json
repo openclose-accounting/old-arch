@@ -1,0 +1,38 @@
+{
+  "id": "recon-004",
+  "recon_type": "primary-recon",
+  "about": "card-credit <-> acquirer",
+  "kind": "ai_composite_paired",
+  "sheets": [
+    "SS!Sheet1",
+    "CCR!MBB MERCHANT STATEMENT"
+  ],
+  "side_a": {
+    "file": "file-001",
+    "sheet": "Sheet1",
+    "columns": [
+      "AL",
+      "Z"
+    ],
+    "rows": {
+      "start": 9,
+      "end": 36
+    },
+    "date_column": "B"
+  },
+  "side_b": {
+    "file": "file-004",
+    "sheet": "MBB MERCHANT STATEMENT",
+    "columns": [
+      "L"
+    ],
+    "rows": {
+      "start": 675,
+      "end": 702
+    },
+    "date_column": "A"
+  },
+  "_legacy_id": "tie-004",
+  "created_at": "2026-07-21T15:27:21.566227+08:00",
+  "by_entity": "system"
+}

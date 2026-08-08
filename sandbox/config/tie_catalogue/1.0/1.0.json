@@ -1,0 +1,62 @@
+{
+  "catalogue_version": "1.0",
+  "tolerance_policies": {
+    "exact": { "kind": "exact", "abs_tolerance": 0.01 },
+    "cash_rounding": { "kind": "cash_rounding", "unit": 0.05 },
+    "lag_window": { "kind": "lag_window", "max_offset_days": 3 },
+    "lag_and_fee": { "kind": "lag_and_fee", "max_offset_days": 3, "max_fee_rate": 0.035 }
+  },
+  "tie_types": [
+    {
+      "tie_type": "completeness",
+      "description": "Every payment tender collected should sum to the reported net sales plus service charges — nothing tendered should be missing from the top-line sales figure.",
+      "lhs_measure_prefixes": ["clearing."],
+      "rhs_measures": ["sales.net", "sales.service_charges"],
+      "default_align_on": ["period", "outlet"],
+      "default_tolerance": "cash_rounding"
+    },
+    {
+      "tie_type": "cash_custody",
+      "description": "Cash tendered at point of sale should equal cash physically counted into custody the same day.",
+      "lhs_measure_prefixes": ["clearing.cash"],
+      "rhs_measure_prefixes": ["cash_on_hand.receipts"],
+      "default_align_on": ["period", "outlet"],
+      "default_tolerance": "exact"
+    },
+    {
+      "tie_type": "balance_roll",
+      "description": "A cash float's closing balance one day must equal its opening balance the next — a self-tie within one ledger, not across files.",
+      "lhs_measure_prefixes": ["cash_on_hand.balance_cf"],
+      "rhs_measure_prefixes": ["cash_on_hand.balance_bf"],
+      "rhs_period_shift_days": 1,
+      "default_align_on": ["outlet"],
+      "default_tolerance": "exact"
+    },
+    {
+      "tie_type": "banking",
+      "description": "Cash deposited out of the till should show up as a cash deposit in the bank/CC-recon records, within a short settlement lag.",
+      "lhs_measure_prefixes": ["cash_on_hand.deposits_to_bank"],
+      "rhs_measure_prefixes": ["bank.deposits.cash"],
+      "default_align_on": ["period"],
+      "default_tolerance": "lag_window"
+    },
+    {
+      "tie_type": "settlement",
+      "description": "Card/e-wallet tenders collected at POS should settle into the bank/CC-recon records for the same brand, net of merchant fees, within a short lag.",
+      "lhs_measure_prefixes": ["clearing.card.", "clearing.ewallet."],
+      "rhs_measure_prefixes": ["bank.settlements.card.", "bank.settlements.ewallet."],
+      "lhs_agg": "sum_over_period",
+      "default_align_on": ["period"],
+      "default_tolerance": "lag_and_fee"
+    },
+    {
+      "tie_type": "aggregation",
+      "description": "A measure's finer-grain (day) instances within a period should sum to that same measure's coarser-grain (month) instance in the same source — an intra-file self-tie.",
+      "lhs_measure_prefixes": ["<same-measure-finer-grain>"],
+      "rhs_measure_prefixes": ["<same-measure-coarser-grain>"],
+      "lhs_agg": "sum_over_period",
+      "default_align_on": ["outlet"],
+      "default_tolerance": "exact"
+    }
+  ]
+}

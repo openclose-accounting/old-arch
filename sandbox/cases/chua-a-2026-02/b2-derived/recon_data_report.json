@@ -1,0 +1,83 @@
+{
+  "case_id": "chua-a-2026-02",
+  "recons": [
+    {
+      "id": "recon-001",
+      "about": "cash <-> cash book",
+      "recon_type": "primary-recon",
+      "attempts": 1,
+      "latest_verdict": "MATCHED",
+      "matched": "28/28",
+      "residual_days": []
+    },
+    {
+      "id": "recon-003",
+      "about": "AMEX <-> acquirer",
+      "recon_type": "primary-recon",
+      "attempts": 1,
+      "latest_verdict": "MATCHED",
+      "matched": "28/28",
+      "residual_days": []
+    },
+    {
+      "id": "recon-004",
+      "about": "card-credit <-> acquirer",
+      "recon_type": "primary-recon",
+      "attempts": 1,
+      "latest_verdict": "MATCHED_WITH_EXPLANATIONS",
+      "matched": "22/28",
+      "residual_days": [
+        "2026-02-05",
+        "2026-02-11"
+      ]
+    },
+    {
+      "id": "recon-005",
+      "about": "card-debit <-> acquirer",
+      "recon_type": "primary-recon",
+      "attempts": 1,
+      "latest_verdict": "MATCHED_WITH_EXPLANATIONS",
+      "matched": "22/28",
+      "residual_days": [
+        "2026-02-05",
+        "2026-02-11",
+        "2026-02-14"
+      ]
+    },
+    {
+      "id": "recon-006",
+      "about": "TNG / wallet (SS <-> SINOPAY)",
+      "recon_type": "primary-recon",
+      "attempts": 1,
+      "latest_verdict": "MATCHED_WITH_EXPLANATIONS",
+      "matched": "26/28",
+      "residual_days": [
+        "2026-02-05",
+        "2026-02-11"
+      ]
+    },
+    {
+      "id": "recon-007",
+      "about": "SUMMARY internal consistency",
+      "recon_type": "primary-recon",
+      "attempts": 1,
+      "latest_verdict": "STRUCTURAL_MISPARSE_RESOLVED",
+      "matched": "2/2",
+      "residual_days": []
+    },
+    {
+      "id": "recon-x01",
+      "about": null,
+      "recon_type": "cross-recon",
+      "attempts": 1,
+      "latest_verdict": "TAXONOMY_GAP",
+      "matched": null,
+      "residual_days": [
+        "2026-02-05",
+        "2026-02-11"
+      ]
+    }
+  ],
+  "created_at": "2026-07-21T15:27:21.566227+08:00",
+  "by_entity": "system"
+}
