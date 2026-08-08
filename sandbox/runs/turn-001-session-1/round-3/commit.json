@@ -1,54 +1,28 @@
 [
   {
-    "tool": "update_gap",
+    "tool": "ask_user",
     "args": {
       "gap_id": "gap-01",
-      "status": "resolved",
-      "resolved_by": [
-        {
-          "ref_type": "recon",
-          "ref_id": "recon-003"
-        }
-      ]
+      "text": "There are unexplained genuine variances (differences) for the card-credit <-> acquirer reconciliation on February 5, 6, 7, 11, 16, and 18. Could you provide explanation or supporting documentation for these differences, or confirm if they should be accepted as-is?",
+      "kind": "fact"
     },
     "result": {
       "ok": true,
-      "gap": "gap-01",
-      "status": "resolved"
+      "question": "q-03",
+      "note": "the run continues; you are not paused"
     }
   },
   {
-    "tool": "assign_task",
+    "tool": "ask_user",
     "args": {
       "gap_id": "gap-02",
-      "recon_ids": [
-        "recon-005"
-      ],
-      "dispatch": "Analyze corrections, append notes, and transaction detail for 2026-02-05, 2026-02-11, and 2026-02-14 to establish causes for residuals and enable full reconciliation."
+      "text": "The card-debit <-> acquirer reconciliation for February is currently parked with no explanation or resolution. Is there additional information, correction, or supporting documentation available to clear this, or should any specific treatment be applied to these entries?",
+      "kind": "fact"
     },
     "result": {
       "ok": true,
-      "task": "task-001",
-      "recons": [
-        "recon-005"
-      ]
-    }
-  },
-  {
-    "tool": "assign_task",
-    "args": {
-      "gap_id": "gap-03",
-      "recon_ids": [
-        "recon-004"
-      ],
-      "dispatch": "Re-run or restore the card-credit to acquirer recon to obtain a valid February result and explain or clear any issues or blockers."
-    },
-    "result": {
-      "ok": true,
-      "task": "task-002",
-      "recons": [
-        "recon-004"
-      ]
+      "question": "q-04",
+      "note": "the run continues; you are not paused"
     }
   }
 ]

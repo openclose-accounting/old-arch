@@ -18,6 +18,7 @@ the original bug:
 from __future__ import annotations
 
 from .state import GAP_STATUSES, Gap, Objective, Task
+from store.refs import REF_TYPES
 
 _REGISTRY: dict[str, dict] = {}
 
@@ -140,7 +141,8 @@ class ActionTools:
            "status": {"type": "string", "enum": list(GAP_STATUSES)},
            "resolved_by": {"type": "array", "items": {
                "type": "object",
-               "properties": {"ref_type": {"type": "string"}, "ref_id": {"type": "string"}},
+               "properties": {"ref_type": {"type": "string", "enum": list(REF_TYPES)},
+                              "ref_id": {"type": "string"}},
                "required": ["ref_type", "ref_id"]}}},
           ["gap_id"])
     def update_gap(self, gap_id: str, status: str | None = None,
@@ -238,7 +240,7 @@ class ActionTools:
                    "text": {"type": "string"},
                    "evidence": {"type": "array", "items": {
                        "type": "object",
-                       "properties": {"ref_type": {"type": "string"},
+                       "properties": {"ref_type": {"type": "string", "enum": list(REF_TYPES)},
                                       "ref_id": {"type": "string"}},
                        "required": ["ref_type", "ref_id"]}}},
                "required": ["text", "evidence"]}}},

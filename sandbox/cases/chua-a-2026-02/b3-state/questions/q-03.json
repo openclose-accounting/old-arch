@@ -1,0 +1,17 @@
+{
+  "id": "q-03",
+  "text": "There are unexplained genuine variances (differences) for the card-credit <-> acquirer reconciliation on February 5, 6, 7, 11, 16, and 18. Could you provide explanation or supporting documentation for these differences, or confirm if they should be accepted as-is?",
+  "status": "open",
+  "kind": "fact",
+  "session_id": "session-1",
+  "asked_at": null,
+  "answer": {},
+  "blocks": [
+    {
+      "ref_type": "gap",
+      "ref_id": "gap-01"
+    }
+  ],
+  "created_at": "2026-08-08T09:15:16.803+00:00",
+  "by_entity": "orchestrator"
+}

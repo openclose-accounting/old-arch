@@ -10,8 +10,12 @@ verdict = continue
 
 ## Plan
 goal: reconcile the card family for February
-  obj-01 · open · Reconcile the card family for February.
+  obj-01 · open · Reconcile the card family for February, confirming all card-related reconciliations and resolving outstanding exceptions.
 round 2/8
+
+## Already fetched
+  recon:recon-004
+  recon:recon-005
 
 ## Convergence
   rounds without new records: 0

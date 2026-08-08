@@ -5,23 +5,20 @@
       "add": [
         {
           "objective_id": "obj-01",
-          "description": "Confirm and resolve AMEX recon (recon-003) as fully matched for February."
+          "description": "Explain or clear genuine variances (residuals) in recon-004 (card-credit <-> acquirer) for February, specifically dates 5, 6, 7, 11, 16, 18.",
+          "resolution_plan": "Pull working notes/comments on residual days, fetch any append notes, and if necessary, escalate to user for missing context or correction."
         },
         {
           "objective_id": "obj-01",
-          "description": "Investigate and resolve unexplained card-debit to acquirer residuals for 2026-02-05, 2026-02-11, 2026-02-14 (recon-005)."
-        },
-        {
-          "objective_id": "obj-01",
-          "description": "Restore or re-run card-credit to acquirer recon (recon-004) to obtain a valid February result."
+          "description": "Resolve the parked status and outstanding reconciliation for recon-005 (card-debit <-> acquirer) for February, or determine exactly what blocks resolution.",
+          "resolution_plan": "Check for explanations, corrections, or pending info in append notes or working notes; escalate to user if information is missing or unclear."
         }
       ]
     },
     "result": {
       "added": [
         "gap-01",
-        "gap-02",
-        "gap-03"
+        "gap-02"
       ],
       "edited": [],
       "removed": [],

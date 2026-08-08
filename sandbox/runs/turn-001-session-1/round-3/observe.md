@@ -4,8 +4,7 @@
 verdict = continue
   remaining_require_user_action: gap-01 (no task resolved it)
   remaining_require_user_action: gap-02 (no task resolved it)
-  remaining_require_user_action: gap-03 (no task resolved it)
-  open:                     obj-01 (0/3 gaps resolved)
+  open:                     obj-01 (0/2 gaps resolved)
   flags:                         3 (reported, blocking nothing)
 
 ## New findings (0)
@@ -13,17 +12,15 @@ verdict = continue
 
 ## Plan
 goal: reconcile the card family for February
-  obj-01 · open · Reconcile the card family for February.
+  obj-01 · open · Reconcile the card family for February, confirming all card-related reconciliations and resolving outstanding exceptions.
 plan:
-  gap-01 · queued · Confirm and resolve AMEX recon (recon-003) as fully matched for February.
-  gap-02 · queued · Investigate and resolve unexplained card-debit to acquirer residuals for 2026-02-05, 2026-02-11, 2026-02-14 (recon-005).
-  gap-03 · queued · Restore or re-run card-credit to acquirer recon (recon-004) to obtain a valid February result.
+  gap-01 · queued · Explain or clear genuine variances (residuals) in recon-004 (card-credit <-> acquirer) for February, specifically dates 5, 6, 7, 11, 16, 18.
+  gap-02 · queued · Resolve the parked status and outstanding reconciliation for recon-005 (card-debit <-> acquirer) for February, or determine exactly what blocks resolution.
 round 3/8
 
 ## Already fetched
   recon:recon-004
   recon:recon-005
-  recon:recon-003
 
 ## Convergence
   rounds without new records: 1

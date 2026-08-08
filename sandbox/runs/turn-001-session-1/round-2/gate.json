@@ -10,10 +10,6 @@
       {
         "gap": "gap-02",
         "why": "no task resolved it"
-      },
-      {
-        "gap": "gap-03",
-        "why": "no task resolved it"
       }
     ],
     "flags": [
@@ -38,8 +34,7 @@
   "reasons": [
     "remaining_require_user_action: gap-01 (no task resolved it)",
     "remaining_require_user_action: gap-02 (no task resolved it)",
-    "remaining_require_user_action: gap-03 (no task resolved it)",
-    "open:                     obj-01 (0/3 gaps resolved)",
+    "open:                     obj-01 (0/2 gaps resolved)",
     "flags:                         3 (reported, blocking nothing)"
   ],
   "errors": []
