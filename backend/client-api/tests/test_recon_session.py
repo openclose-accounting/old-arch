@@ -1,8 +1,16 @@
-"""Tests for the p3-recon session routes, layout v2
+"""Tests for `recon_session.py`'s own functions — the layout-v2 module
 (docs/p3-recon/p3-recon-spec.md §2): sessions/session-<n>/ (conversation) +
 p3/session-<n>/ (analysis, lazy). Hermetic — every test builds its own v2
 tree in tmp_path; nothing reads or mutates the real cases/ dir (the on-disk
-session-0 trees are frozen v1 history the v2 reader doesn't touch)."""
+session-0 trees are frozen v1 history the v2 reader doesn't touch).
+
+NOTE: the `/cases/{id}/recon/*` HTTP routes no longer call this module —
+api.py now backs them with recon_bridge.py (the new agent-task.md harness,
+see its module docstring). Route-level coverage for those lives in
+test_recon_bridge.py, hermetic against the NEW harness instead. What
+remains here are direct calls into recon_session_module's own functions,
+which still exist and still work in isolation even though nothing in the
+current request path calls them."""
 
 import json
 
@@ -95,105 +103,6 @@ def v2_root(tmp_path, monkeypatch):
     monkeypatch.setattr(recon_session_module, "find_cases_root", lambda: tmp_path)
     monkeypatch.setattr(api_module, "find_cases_root", lambda: tmp_path)
     return tmp_path
-
-
-def test_get_recon_session_is_last_row(v2_root):
-    resp = client.get(f"/cases/{CASE}/recon/session")
-    assert resp.status_code == 200
-    data = resp.json()
-    assert data["revision"] == 7
-    assert data["phase"] == "running"
-    assert data["token"] is not None
-
-
-def test_get_recon_session_404_for_unknown_case(v2_root):
-    assert client.get("/cases/nonexistent-case-xyz/recon/session").status_code == 404
-
-
-def test_get_recon_plan_returns_entries(v2_root):
-    """planned redesign (2026-07-22): plan.json is just {entries: [...]} —
-    one CoveragePlan per case, confirmation lives per entry, not on a
-    document-level drafts/approved split."""
-    resp = client.get(f"/cases/{CASE}/recon/plan")
-    assert resp.status_code == 200
-    data = resp.json()
-    assert data["entries"][0]["family"] == "cash <-> cash book"
-
-
-def test_get_recon_plan_404_when_no_plan_file(v2_root):
-    plan_path = v2_root / "cases" / CASE / "p3" / "session-0" / "plan.json"
-    plan_path.unlink()
-    assert client.get(f"/cases/{CASE}/recon/plan").status_code == 404
-
-
-def test_get_recon_tie_latest_attempt_across_waves(v2_root):
-    resp = client.get(f"/cases/{CASE}/recon/ties/tie-002")
-    assert resp.status_code == 200
-    data = resp.json()
-    assert data["attempt"] == "a2"
-    assert data["attempts"] == ["a1", "a2"]
-    assert data["outcome"]["verdict"] == "MATCHED_WITH_EXPLANATIONS"
-    assert data["dispatch"]["sheets"] == ["CCR!MBB"]
-
-
-def test_get_recon_tie_404_for_unknown_proposal(v2_root):
-    assert client.get(f"/cases/{CASE}/recon/ties/tie-999").status_code == 404
-
-
-def test_get_recon_followups(v2_root):
-    resp = client.get(f"/cases/{CASE}/recon/followups")
-    assert resp.status_code == 200
-    data = resp.json()
-    assert [q["question_id"] for q in data["escalations"]] == ["q-01"]
-    assert [e["id"] for e in data["missing_documents"]] == ["plan-02"]
-    assert [e["plan_id"] for e in data["open_exceptions"]] == ["plan-04"]
-    severities = {f["severity"] for f in data["findings"]}
-    assert severities == {"warning", "blocking"}
-
-
-def test_followups_ok_before_p3_exists(tmp_path, monkeypatch):
-    """Conversation without analysis: p3/ hasn't been created yet — the
-    derived view degrades to empty plan-derived sections, not a 500."""
-    _build_v2_case(tmp_path, with_p3=False)
-    monkeypatch.setattr(recon_session_module, "find_cases_root", lambda: tmp_path)
-    monkeypatch.setattr(api_module, "find_cases_root", lambda: tmp_path)
-    resp = client.get(f"/cases/{CASE}/recon/followups")
-    assert resp.status_code == 200
-    data = resp.json()
-    assert data["missing_documents"] == []
-    assert data["findings"] == []
-    assert [q["question_id"] for q in data["escalations"]] == ["q-01"]
-
-
-def test_get_recon_chat_projects_turns_and_pending_inbox(v2_root):
-    resp = client.get(f"/cases/{CASE}/recon/chat")
-    assert resp.status_code == 200
-    rows = resp.json()["rows"]
-    # 2 turns x (user + reply) + 1 pending inbox event
-    assert len(rows) == 5
-    assert rows[0] == {"speaker": "user", "ts": "T1", "event_id": "ev-1", "text": "start"}
-    assert rows[1]["speaker"] == "agent"
-    assert rows[-1] == {"speaker": "user", "ts": "T5", "event_id": "ev-3",
-                        "text": "still there?", "pending": True}
-    # since= paginates over the projected rows
-    assert client.get(f"/cases/{CASE}/recon/chat?since=4").json()["rows"] == rows[4:]
-
-
-def test_post_recon_chat_202_appends_inbox(v2_root):
-    resp = client.post(f"/cases/{CASE}/recon/chat",
-                       json={"event_id": "ev-9", "raw_text": "hello"})
-    assert resp.status_code == 202
-    inbox = (v2_root / "cases" / CASE / "sessions" / "session-0" / "inbox.jsonl").read_text()
-    last = json.loads(inbox.splitlines()[-1])
-    assert last == {"event_id": "ev-9", "raw_text": "hello", "source": "chat"}
-
-
-def test_post_recon_action_202_appends_button_event(v2_root):
-    resp = client.post(f"/cases/{CASE}/recon/actions",
-                       json={"action": "confirm", "proposal": "tie-001"})
-    assert resp.status_code == 202
-    inbox = (v2_root / "cases" / CASE / "sessions" / "session-0" / "inbox.jsonl").read_text()
-    assert json.loads(inbox.splitlines()[-1])["source"] == "button"
 
 
 def test_new_session_is_blank_slate_not_a_clone(v2_root):
