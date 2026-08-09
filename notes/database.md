@@ -11,6 +11,16 @@ case state, session memory, audit trail, deliverables) plus the versioned config
 > **Legend.** ✅ = decided · 🚩 = open. (All Case decisions are now resolved — see the
 > Open-decisions list at the end.)
 
+✅ **Containers: the registry is authoritative, and the examples below show the RECORD.** Every
+`jsonc` block in this doc is one record; whether a collection is stored as one file per id, one
+append-only `.jsonl`, or a single `.json` is declared **once**, in `agent-task.md § ①.1`, and each
+block below is annotated with which. This doc previously showed wrapper arrays
+(`{ "questions": [ … ] }`) while the registry stored per-id records — two physical shapes for one
+collection, with **different concurrency semantics**: a wrapper array is load-whole-file → mutate in
+memory → write back, which is `reAct.md § 10.2`'s read-modify-write race. Per-record files and
+per-stream logs mean a write touches one record. The port's `read(since:)` takes a **seq**, which a
+wrapper array cannot produce. Closure test: every artifact here has a registry row and vice versa.
+
 ### Navigation & placement rules
 
 Quick directory of what lives where, and the **test for placing anything new** — use this in
@@ -73,6 +83,20 @@ model that used to live in `input/registry` + `input/tie_catalogue`:
   ```
   ✅ kept as is for now: `input/registry` + `input/tie_catalogue` stay as the versioned
   *source*; `case_metadata` snapshots them.
+
+  🚩 **The `tie_types` example above does not match `input/tie_catalogue/1.0.json`.** Found while
+  writing the SQL schema — a validator built from this block rejects all six real tie types. The
+  snapshot is a *copy* of the catalogue, so this block has to describe it exactly.
+
+  | Key | Here | In the catalogue |
+  | --- | ---- | ---------------- |
+  | `description` | absent | present on every entry |
+  | `rhs_measures` | shown | only `completeness` uses it — the other five use **`rhs_measure_prefixes`** |
+  | `lhs_agg` | absent | `"sum_over_period"` on `settlement` and `aggregation` |
+  | `rhs_period_shift_days` | absent | `1` on `balance_roll` — what makes it compare *different* periods |
+
+  `measures` and `tolerance_policies` were checked against the same files and **do** match.
+  Fix by updating this block from the catalogue, not by loosening the consumer.
 - ✅ **client_metadata.json** — client identity **metadata only**. `hints` / `confirmed_ties`
 are dropped here — that knowledge is managed in Buckets 2/3 (hypotheses in
 `case_state_working_notes`, confirmed relationships in `recon_data` / `recon_plan`).
@@ -89,9 +113,9 @@ are dropped here — that knowledge is managed in Buckets 2/3 (hypotheses in
   way to say which version of the workbook a reconciliation actually ran against. That is an audit
   hole, not a naming preference.
   ```jsonc
-  // file_profiles/<file_id>.json
+  // file_profiles/<file_id>.json          container: RECORD, one file per file_id
   {
-    "file_id": "file-001",              // stable identity — never reused
+    "file_id": "file-001",              // stable identity — never reused. MINTED at projection (below)
     "key": "SS",                        // short mnemonic LABEL, unique within a case at a time
     "filename": "chua-a-Sales-Summary-Feb'26.xlsx",
     "content_hash": "9f2c…",            // detects a re-upload of byte-identical content
@@ -100,7 +124,15 @@ are dropped here — that knowledge is managed in Buckets 2/3 (hypotheses in
     "supersedes":    null,              // file_id of the version this replaces
     "superseded_by": null,              // set when a corrected file arrives
     "sheets": ["Sheet1"],
-    "money_columns": ["T", "R", "AL"]
+    "money_columns": ["T", "R", "AL"],
+    // ✅ The column → measure map. A resolved `column` ref is ALREADY specified to carry
+    //    `measure` (see the resolve() example below), so this is where that field comes from —
+    //    and it is what assigns `measure` to a transaction. Derived from `input/tie_catalogue`'s
+    //    column references (`SS.VISA(AL)`, `MASTER(Z)`, `MYDEBIT(AA)`, `AMEX(R)`, `CASH(T)`) —
+    //    the same source `money_columns` is derived from. A column with no catalogue entry keeps
+    //    `measure: null`; a human correction is an `append_note` (`type: correction`) on the
+    //    `column` ref, not an edit here.
+    "columns": [ { "column": "AL", "column_header": "VISA", "measure": "clearing.card.visa" } ]
   }
   ```
   - `key` stays for readability; `file_id` is what anything durable points at.
@@ -130,6 +162,25 @@ are dropped here — that knowledge is managed in Buckets 2/3 (hypotheses in
   what you get when you follow it.** Readability is preserved where it matters — the assembler already
   templates human labels from structured fields (`"sum · VISA (SS!Sheet1!AL) · 2026-02"`), so the
   mnemonic survives in display while storage uses the stable id.
+
+  ✅ **Who mints a `file_id` — the projection step, as `system`.** The rule falls out of what
+  `content_hash` and `supersedes` are already specified to mean, so nothing new is decided here:
+
+  ```text
+  mint(filename, content_hash, key) -> file_id:
+    content_hash matches a live profile   -> reuse its file_id          # byte-identical re-upload
+    key matches a live (not superseded)    -> new file_id
+                                              new.supersedes    = old.file_id
+                                              old.superseded_by = new.file_id
+    otherwise                              -> new file_id, supersedes = null
+
+  file_id = "file-%03d" % (max(existing) + 1)    # file_profiles IS the counter — list_ids()
+  ```
+
+  **Idempotent**, because `content_hash` is the key. Existing profiles are backfilled once in
+  manifest order so `file-001…004` are reproducible across a rebuild. Until this exists, no valid
+  `column` or `cell` ref_id can be constructed at all — those two rows of the Reference table have
+  no producible id, which is why `dashboard.md` `P-01` says *start here*.
 - ✅ **Append-note pattern (your call):** canonical data never mutates; a session that
 learns something *appends an append-note* (see Data Struct) instead of mutating. Applies to
 `file_profiles/` **and** `case_all_transactions.json`. **Dual storage:** (1) inline
@@ -139,6 +190,14 @@ file / date / transaction / payment method) is an append-note too — see the
 `appended_to` mapping (by `ref_type`) in Data Struct.
   - ✅ transactions carry a stable `transaction_id` (e.g. `3f66dd6b`) and already have
   `note` + `edit_log` fields — the inline anchor exists. (Open decision #4 resolved.)
+  - ✅ **`case_all_transactions.measure` is assigned from the row's SOURCE COLUMN**, via
+  `file_profiles.columns[]` above — a measure is a property of the column, not of the row, so this
+  is a lookup rather than a per-row decision. Set at projection; recomputable, which is what keeps
+  the artifact B2. A column outside the catalogue leaves `measure: null`, and that null set is
+  reported (not silent) — see `recon_data_report`. This is the step `transaction_group` is blocked
+  behind: a group is transactions grouped *by measure*, so building the group producer without it
+  would not help. `number_format` has **no downstream consumer** — populate it at extraction if it
+  is free, otherwise leave it null and do not build for it.
 - ✅ **recon_data.json** (Previously ties.json) — case data. **One entry per reconciliation,
 primary or cross, in the SAME file**, discriminated by `recon_type`. Definition immutable;
 `results` is an append-only time series ("time is the independent variable for the result").
@@ -205,6 +264,10 @@ Keys:
       //                           "note": "worker exited before proposing an outcome" } ] }
       // deterministic kinds never reach the harness — `_gate_not_run()` writes:
       //   "gate": { "exit": "not_gated", "exit_code": null, "checks": [], "note": "…" }
+      // MIGRATED historical rounds carry an explicit sentinel, never a bare [] — see below:
+      //   "gate": { "exit": "accepted", "exit_code": 1,
+      //             "checks": [ { "check": "migrated", "result": "not_applicable",
+      //                           "note": "historical round — only the exit name was persisted" } ] }
     ]
   }
 
@@ -223,6 +286,17 @@ Keys:
     ]
   }
   ```
+  - ✅ **`checks: []` means exactly one thing — `not_gated`.** Migrated historical rounds
+  persisted only the exit name, so projecting them as a bare `[]` made two different facts share
+  one shape: *the gate ran and its checks were not recorded* vs *nothing ever entered the harness*.
+  They are disambiguated **structurally**, by writing the `migrated` sentinel above rather than an
+  empty list. `not_applicable` is already in the `checks[].result` enum, so this needs no schema
+  change and **synthesises no passing check** — a fabricated `reexecution: pass` on a round that was
+  never re-executed is exactly the invented audit record the numbers-only-from-code rule exists to
+  prevent. The invariant, asserted in CI:
+
+  > `exit == "not_gated"` ⟺ `checks == []`
+
   - ✅ `by_entity` uses the Entity enum; a recon's current **status/phase** lives in
   `recon_plan.json` (case state), not here. A `cross-recon` can itself feed a higher
   `cross-recon`. (Open decision #3 resolved.)
@@ -230,12 +304,17 @@ Keys:
 `recon_data` + `recon_plan`, so you can see which recon is which (and its two sides) without
 opening the full file. Regenerated on change. One row per recon:
   ```jsonc
+  // container: SINGLETON — one file per case, regenerated whole
   { "recons": [
     { "id": "recon-001", "recon_type": "primary-recon", "about": "cash <-> cash book",
       "side_a": { "file": "SS",  "sheet": "Sheet1",          "columns": ["T"], "rows": "9-36" },
       "side_b": { "file": "CIH", "sheet": "CASH COLLECTION", "columns": ["E"], "rows": "8-35" },
       "phase": "tied", "latest_verdict": "MATCHED", "updated_at": "…" }
-  ] }
+  ],
+    // ✅ Measure coverage — makes the unassigned set a NUMBER rather than a silence, so a column
+    //    the catalogue does not cover is visible instead of quietly producing null transactions.
+    "measure_coverage": { "money_columns": 5, "with_measure": 5, "unassigned": [] }
+  }
   ```
 - ✅ **transaction_group.json** (Previously calculations.json — Concern 1) — append-only,
 **assembler-based**: a group of transactions + the arithmetic applied → a value. Instead of a
@@ -243,21 +322,20 @@ cell-range string it `ref`s the actual **transaction_ids** (stable) plus their c
 so you can trace exactly which rows produced the number. Not a two-sided recon (e.g. "sum of
 VISA sales"). Produced by a **deterministic calc tool** (Concern 2), never the LLM.
   ```jsonc
-  { "transaction_groups": [
-    {
-      "id": "tg-001",
-      "measure": "clearing.card.visa",              // what it measures
-      "ref": {                                      // WHERE it comes from — parent → child transaction ids
-        "transaction_ids": ["3f66dd6b", "a12c9d4e", "…"],   // every contributing row
-        "headers": [ { "file": "SS", "sheet": "Sheet1", "column": "AL", "column_header": "VISA" } ]
-      },
-      "arithmetic_done": ["sum"],                   // arithmetic_operations enum — "sum" only for now (diff = signed sum)
-      "value": 17703.1,
-      "label": "sum · VISA (SS!Sheet1!AL) · 2026-02",   // assembler-templated, no LLM (see below)
-      "created_at": "…",
-      "by_entity": "system"
-    }
-  ] }
+  // container: RECORD, one file per id
+  {
+    "id": "tg-001",
+    "measure": "clearing.card.visa",              // what it measures — from file_profiles.columns[]
+    "ref": {                                      // WHERE it comes from — parent → child transaction ids
+      "transaction_ids": ["3f66dd6b", "a12c9d4e", "…"],   // every contributing row
+      "headers": [ { "file": "SS", "sheet": "Sheet1", "column": "AL", "column_header": "VISA" } ]
+    },
+    "arithmetic_done": ["sum"],                   // arithmetic_operations enum — "sum" only for now (diff = signed sum)
+    "value": 17703.1,
+    "label": "sum · VISA (SS!Sheet1!AL) · 2026-02",   // assembler-templated, no LLM (see below)
+    "created_at": "…",
+    "by_entity": "system"
+  }
   ```
   **`label` without an LLM:** the **assembler composes it from a template** over the structured
   fields — `"{arithmetic_done} · {column_header or measure} · ({file}!{sheet}!{column}) ·
@@ -270,19 +348,18 @@ VISA sales"). Produced by a **deterministic calc tool** (Concern 2), never the L
 projection that governs `recon_data`: one entry per recon carrying its `phase` and a
 pointer to the recon it drives (its actions cause new results to be appended there).
   ```jsonc
-  // recon_plan.json — CASE STATE, one entry per planned reconciliation.
-  { "entries": [
-    {
-      "id": "plan-01",
-      "recon_id": "recon-001",          // the recon_data entry it governs
-      "about": "cash <-> cash book",
-      "phase": "tied",                  // phase enum (see Data Struct)
-      "created_at": "2026-07-21T...",
-      "by_entity": "orchestrator",
-      "rationale": null,                // why proposed / waived / …
-      "exception": null                 // { days, question_id } when tied_with_open_exception
-    }
-  ] }
+  // recon_plan — CASE STATE, one entry per planned reconciliation.
+  // container: RECORD, one file per id
+  {
+    "id": "plan-01",
+    "recon_id": "recon-001",          // the recon_data entry it governs
+    "about": "cash <-> cash book",
+    "phase": "tied",                  // phase enum (see Data Struct)
+    "created_at": "2026-07-21T...",
+    "by_entity": "orchestrator",
+    "rationale": null,                // why proposed / waived / …
+    "exception": null                 // { days, question_id } when tied_with_open_exception
+  }
   ```
   phase ∈ `proposed` `confirmed` `tied` `tied_with_open_exception` `waived`
   `missing_document` `open_exception`.
@@ -293,31 +370,30 @@ just because findings or an answer exist; you keep appending as reasoning contin
 types carry `residual_gap` (continuity quality — what is still unexplained).
   ```jsonc
   // case_state_working_notes — CASE STATE reasoning log.
-  { "case_state_working_notes": [
-    {
-      "id": "wn-001",
-      "created_at": "...",
-      "by_entity": "agent-recon",
-      "session_id": "session-8",                 // MANDATORY, single (not part of pointed_id)
-      "pointed_id": [                            // optional LIST — each item is a Reference { ref_type, ref_id }
-        { "ref_type": "recon", "ref_id": "recon-004" },
-        { "ref_type": "recon", "ref_id": "recon-005" }
-      ],
-      "note_type": "hypothesis",                 // hypothesis | user_question
-      "note_content": [                          // OBJECT LIST — append more as reasoning continues
-        {
-          // note_type = hypothesis:
-          "hypothesis": "card-swap netting explains equal-and-opposite card divergences",
-          "findings":  ["Feb 6/7/16 net to zero across card-credit & card-debit"],
-          "residual_gap": "Feb 5/11 still unexplained (RM1,736 / RM2,051 sticking out)"
-        }
-        // note_type = user_question entry instead — ✅ POINTS at questions.json:
-        // { "question_id": "q-02",     // text + answer live in questions.json, not here
-        //   "interpretation": "apply STRUCTURAL_MISPARSE_RESOLVED to recon-007",
-        //   "residual_gap": "E22 resolved; sibling E13 still unverified" }
-      ]
-    }
-  ] }
+  // container: LOG (.jsonl), append-only
+  {
+    "id": "wn-001",
+    "created_at": "...",
+    "by_entity": "agent-recon",
+    "session_id": "session-8",                 // MANDATORY, single (not part of pointed_id)
+    "pointed_id": [                            // optional LIST — each item is a Reference { ref_type, ref_id }
+      { "ref_type": "recon", "ref_id": "recon-004" },
+      { "ref_type": "recon", "ref_id": "recon-005" }
+    ],
+    "note_type": "hypothesis",                 // hypothesis | user_question
+    "note_content": [                          // OBJECT LIST — append more as reasoning continues
+      {
+        // note_type = hypothesis:
+        "hypothesis": "card-swap netting explains equal-and-opposite card divergences",
+        "findings":  ["Feb 6/7/16 net to zero across card-credit & card-debit"],
+        "residual_gap": "Feb 5/11 still unexplained (RM1,736 / RM2,051 sticking out)"
+      }
+      // note_type = user_question entry instead — ✅ POINTS at questions:
+      // { "question_id": "q-02",     // text + answer live in questions, not here
+      //   "interpretation": "apply STRUCTURAL_MISPARSE_RESOLVED to recon-007",
+      //   "residual_gap": "E22 resolved; sibling E13 still unverified" }
+    ]
+  }
   ```
   What dissolves (no overlap):
   - `tie_outcome` → recon_data (Bucket 2); tie status → recon_plan (Bucket 3). ✓
@@ -344,28 +420,27 @@ in the Reference table and pointed at by `recon_plan.exception.question_id` and 
 `gaps.blocked_on`, but **no artifact stored it** — the id was dangling. This is *not* a third home:
 it is the canonical one, and the two existing homes become pointers (see "What changes" below).
   ```jsonc
-  // questions.json — CASE STATE, one entry per question ever raised on this case.
-  { "questions": [
-    {
-      "id": "q-02",
-      "created_at": "2026-07-26T...",
-      "by_entity": "agent-recon",          // Entity enum — WHO raised it
-      "session_id": "session-11",          // where it was raised
-      "question": "Is SUMMARY!E22 a real check or a copy-paste bug?",
-      "kind": "fact",                      // fact | decision  (a decision needs a choice, not a fact)
-      "status": "open",                    // open | answered | withdrawn
-      "asked_at": null,                    // null while queued but not yet surfaced to the human
-      // ✅ What is held up — References to DURABLE records only. A `gap` ref was removed:
-      //    questions.json is case-scoped and outlives sessions, while a gap lives in the
-      //    orch's thread-scoped, round-overwritten state. A later query decomposes into
-      //    different gaps, so the pointer would dangle and mean nothing. The recon is the
-      //    durable thing a question actually blocks.
-      "blocks": [ { "ref_type": "recon", "ref_id": "recon-007" } ],
-      "answer": null                       // until answered:
-      // "answer": { "text": "copy-paste bug — should reference D12/D20",
-      //             "answered_at": "...", "by_entity": "human" }
-    }
-  ] }
+  // questions — CASE STATE, one entry per question ever raised on this case.
+  // container: RECORD, one file per id
+  {
+    "id": "q-02",
+    "created_at": "2026-07-26T...",
+    "by_entity": "agent-recon",          // Entity enum — WHO raised it
+    "session_id": "session-11",          // where it was raised
+    "question": "Is SUMMARY!E22 a real check or a copy-paste bug?",
+    "kind": "fact",                      // fact | decision  (a decision needs a choice, not a fact)
+    "status": "open",                    // open | answered | withdrawn
+    "asked_at": null,                    // null while queued but not yet surfaced to the human
+    // ✅ What is held up — References to DURABLE records only. A `gap` ref was removed:
+    //    questions is case-scoped and outlives sessions, while a gap lives in the
+    //    orch's thread-scoped, round-overwritten state. A later query decomposes into
+    //    different gaps, so the pointer would dangle and mean nothing. The recon is the
+    //    durable thing a question actually blocks.
+    "blocks": [ { "ref_type": "recon", "ref_id": "recon-007" } ],
+    "answer": null                       // until answered:
+    // "answer": { "text": "copy-paste bug — should reference D12/D20",
+    //             "answered_at": "...", "by_entity": "human" }
+  }
   ```
   - **Why Bucket 3** — it is not computed from raw (so not B2) and it **mutates as the analysis
   proceeds** (`open` -> `answered`), while outliving any one session (so not B4). A question raised
@@ -392,6 +467,35 @@ it is the canonical one, and the two existing homes become pointers (see "What c
 - ✅ `**turns.jsonl` — unified inbound log.** Fold `inbox.jsonl` into it: every inbound thing
 (user message, assistant message, button/plan event) is a turn with a `type` discriminator.
 **Remove `inbox.jsonl*`* (it overlapped). Orchestrator triggers on unhandled turns.
+  ```jsonc
+  // container: LOG (.jsonl), append-only. All three types share the common fields.
+  {
+    "turn_id": "turn-042",
+    "created_at": "…",
+    "type": "user",                     // user | assistant | event
+    "by_entity": "human",               // human | orchestrator | intent-classifier
+    // ✅ CLAIM MARKER — the thing three docs already depend on and no shape listed.
+    //    Not a bool: `reAct.md` describes unhandled rows as a work queue ANY worker can pick
+    //    up, and two workers both read `false`. Holding the THREAD ID makes claiming a
+    //    compare-and-set, and the thread id is already the thread key (`answers_turn`).
+    //    Set at CLOSE-OUT, not at start — a crash then costs a resume, not a dropped query.
+    "handled_by": null,                 // turn-id of the thread that claimed it, or null
+    "handled_at": null,
+
+    // type = "user":
+    "text": "…",
+    "answers_question": null            // "q-02" when it arrived via the `answer` command,
+                                        //   which binds to a named q-id and bypasses the
+                                        //   classifier. Without this the binding is lost on disk.
+
+    // type = "assistant"  -> "reply_id": { "ref_type": "reply", "ref_id": "reply-001" }
+    //    A REFERENCE, never the prose (references-not-payloads). This turn is what lets the
+    //    NEXT query's chat_compaction see the answer, and compaction is a projection over this
+    //    log — so it resolves the id rather than copying a figure forward.
+    // type = "event"      -> "event": "plan_accept" | "user_answer", "payload": { … }
+    //    Event names are the human actions already listed in the Entity table.
+  }
+  ```
 - ✅ `**input.json` — omitted (deleted).** Was a brittle hardcoded `{tender_totals}` snapshot,
 never read back. Case data is continuous; the useful bit — the tender-total orientation — is
 **recomputed on demand and injected into the orchestrator's initial context**, not persisted.
@@ -444,28 +548,27 @@ Reference from case-scoped data into A1 only stays resolvable via A2 or the fold
 orch↔agent-recon boundary. Written once at SUBMIT, append-only, immutable. The orch reads it; the
 **write itself is what wakes the orch** (`reAct.md` § 2.1 — database-first applies upward too).
   ```jsonc
-  { "submissions": [
-    {
-      "task_id": "task-001",                 // the Reference — `task` is already a ref_type
-      "created_at": "…",
-      "by_entity": "agent-recon-001",        // Entity enum + instance
-      "session_id": "session-12",
+  // container: RECORD, one file per task_id
+  {
+    "task_id": "task-001",                 // the Reference — `task` is already a ref_type
+    "created_at": "…",
+    "by_entity": "agent-recon-001",        // Entity enum + instance
+    "session_id": "session-12",
 
-      "gate": {                              // the agent-recon-gate. CODE, never an LLM
-        "passed": false,
-        "checks": [ { "check": "all_requested_returned", "result": "fail",
-                      "errors": [ "recon-007 returned INVALID_OUTCOME" ] } ]
-      },
+    "gate": {                              // the agent-recon-gate. CODE, never an LLM
+      "passed": false,
+      "checks": [ { "check": "all_requested_returned", "result": "fail",
+                    "errors": [ "recon-007 returned INVALID_OUTCOME" ] } ]
+    },
 
-      "produced": [                          // ASSEMBLED BY CODE — never LLM-written
-        { "ref_type": "recon",        "ref_id": "recon-004" },
-        { "ref_type": "recon",        "ref_id": "recon-005" },
-        { "ref_type": "question",     "ref_id": "q-02"      },
-        { "ref_type": "working-note", "ref_id": "wn-013"    },
-        { "ref_type": "defect",       "ref_id": "def-002"   }
-      ]
-    }
-  ] }
+    "produced": [                          // ASSEMBLED BY CODE — never LLM-written
+      { "ref_type": "recon",        "ref_id": "recon-004" },
+      { "ref_type": "recon",        "ref_id": "recon-005" },
+      { "ref_type": "question",     "ref_id": "q-02"      },
+      { "ref_type": "working-note", "ref_id": "wn-013"    },
+      { "ref_type": "defect",       "ref_id": "def-002"   }
+    ]
+  }
   ```
   **Mirrors `orch_submitTo_user` (B6), minus the two things the orch does not need:**
 
@@ -494,22 +597,36 @@ orch↔agent-recon boundary. Written once at SUBMIT, append-only, immutable. The
 
 - ✅ `**llm_calls.json**` — raw LLM-call log (every request / response). The one audit artifact
 **not reconstructable** from the other buckets — keep it.
+  ```jsonc
+  // container: LOG (.jsonl), append-only. The MINIMUM contract — the producer already exists
+  // (`llm_client` is the only wrapper), so this pins what may be relied on, nothing more.
+  {
+    "created_at": "…", "by_entity": "intent-classifier", "session_id": "session-12",
+    // ✅ CORRELATION KEY. `runs/` holds the assembled context UPSTREAM of the call and this
+    //    holds the call; without a shared key the two cannot be lined up, which is the exact
+    //    debugging job `runs/` exists for.
+    "thread": "turn-042", "round": 3, "phase": "THINK",
+    "model": "…", "request": { }, "response": { }, "usage": { }, "latency_ms": 0
+  }
+  ```
+  ✅ **Enforced by a schema test, not the closure test.** No `ref_type` resolves into this file, so
+  reference closure (`assembler.md` `R-53`) can never reach it — assert the required keys on every
+  row instead. That is also what makes the assertions that already read this file rest on something.
 - ✅ `**software_improvements.json`** — append-only meta-log where any entity recommends new
 fields / json-shape changes as it works. Append new items; never edit existing ones.
   ```jsonc
-  { "improvements": [
-    {
-      "improvement_id": "imp-001",
-      "created_at": "…",
-      "by_entity": "agent-recon",        // Entity enum
-      "session_id": "session-8",
-      "other_involved_id": [             // related References
-        { "ref_type": "transaction", "ref_id": "3f66dd6b" },
-        { "ref_type": "working-note", "ref_id": "wn-004" }
-      ],
-      "message": "recon_data results should carry a `unit` field for non-daily grains"
-    }
-  ] }
+  // container: LOG (.jsonl), append-only
+  {
+    "improvement_id": "imp-001",
+    "created_at": "…",
+    "by_entity": "agent-recon",        // Entity enum
+    "session_id": "session-8",
+    "other_involved_id": [             // related References
+      { "ref_type": "transaction", "ref_id": "3f66dd6b" },
+      { "ref_type": "working-note", "ref_id": "wn-004" }
+    ],
+    "message": "recon_data results should carry a `unit` field for non-daily grains"
+  }
   ```
 - ✅ **No separate audit event log** (your call — agreed). Every record in every bucket already
 carries `created_at` + `by_entity` and is append-only / immutable — that IS the contemporaneous
@@ -526,22 +643,44 @@ Bucket 5's `audit.json`**. Two files:
 
 - ✅ `**defects.json**` (Previously `bugs.json`) — data-quality defects surfaced (E22-style),
 projected from profiler findings + `correction` append-notes.
+  ```jsonc
+  // container: RECORD, one file per id
+  {
+    "id": "def-002",
+    "created_at": "…",
+    "by_entity": "system",                            // who PROJECTED it — provenance is derived_from
+    "defect_class": "suspect_cross_period_formula",   // enum, seeded from what profiler_scan emits
+    "appears_at": [ { "ref_type": "cell", "ref_id": "file-001!SUMMARY!E22" } ],
+    "message": "hardcoded value where a formula is expected",
+    "empirical_evidence": [ "E22 = '=D5-D21'" ],      // same field name as append_note — not a new one
+    "derived_from": [ { "ref_type": "append-note", "ref_id": "note-004" } ]
+  }
+  ```
+  - ✅ **No `status` field.** This bucket is *"a projection regenerated from the buckets"* and
+  `reAct.md` `R-15` makes a defect **output, not state** — it blocks nothing. A projection is
+  regenerated, never statused, and never hand-edited.
+  - ✅ **One origin, so the projection stays total.** Where the orch flags something with no
+  upstream note, CLOSE-OUT writes the **append-note first** and then projects the defect — rather
+  than hand-writing a defect record directly, which would give the artifact two origins and leave a
+  projection that cannot be regenerated. (The ordering constraint is unchanged: the record must
+  exist before `assemble` runs, or the reference it cites will not resolve.)
+  - `appears_at` depends on `file_id` being minted (B2) before a `cell` ref can be constructed; it
+  can ship on `column` / `file` locators meanwhile.
 - ✅ `**orch_submitTo_user.json**` (Previously `case_summary.json`) — the final answer to a query.
 Orch drafts (`orch` state `synthesis.draft_reply`) → critic checks → the finalized answer
 lands here. **Two-part** (prose + assembled refs):
   ```jsonc
-  { "replies": [
-    {
-      "reply_id": "reply-001",
-      "created_at": "…",
-      "answers_turn": "turn-042",       // the query it answers (→ turns.json)
-      "reply": "markdown prose — concise, query-adaptive (LLM-authored, already critic-passed)",
-      "references": [                    // ASSEMBLED from buckets (not LLM-invented) — anti-hallucination
-        { "ref_type": "recon", "ref_id": "recon-004" },
-        { "ref_type": "defect", "ref_id": "def-002" }
-      ]
-    }
-  ] }
+  // container: RECORD, one file per id
+  {
+    "reply_id": "reply-001",
+    "created_at": "…",
+    "answers_turn": "turn-042",       // the query it answers (→ turns)
+    "reply": "markdown prose — concise, query-adaptive (LLM-authored, already critic-passed)",
+    "references": [                    // ASSEMBLED from buckets (not LLM-invented) — anti-hallucination
+      { "ref_type": "recon", "ref_id": "recon-004" },
+      { "ref_type": "defect", "ref_id": "def-002" }
+    ]
+  }
   ```
   No `critic_checked` flag — the assembler only runs *after* the critic passes (it's a fixed
   pipeline stage), so the flag is moot. Advice: `reply` is a **prose string** (queries vary too
@@ -601,12 +740,31 @@ item, tagged by `kind`, covering all query shapes:
         "data": { "question": "Is SUMMARY!E22 a real check or a copy-paste bug?",
                   "user_answer": "copy-paste bug — should reference D12/D20",
                   "interpretation": "apply STRUCTURAL_MISPARSE_RESOLVED to recon-007" },
-        "source": "case_state_working_notes" }
+        "source": "case_state_working_notes" },
+
+      // 7 — Defect (a reply flagged something worth reporting)
+      { "kind": "defect", "ref": { "ref_type": "defect", "ref_id": "def-002" },
+        "data": { "defect_class": "suspect_cross_period_formula",
+                  "message": "hardcoded value where a formula is expected",
+                  "empirical_evidence": [ "E22 = '=D5-D21'" ],
+                  "appears_at": [ { "ref_type": "cell", "ref_id": "file-001!SUMMARY!E22" } ] },
+        "source": "defects.json + append_note_accrued.json" }
     ]
   }
   ```
   `kind` enum: `reconciliation` · `file_explanation` · `transaction` · `calculation` ·
-  `hypothesis` · `user_question` (extend as new query shapes appear).
+  `hypothesis` · `user_question` · `defect` (extend as new query shapes appear).
+
+  ✅ **`defect` was missing while this doc's own `orch_submitTo_user` example cited one.** A reply
+  may reference a defect, every reference must resolve **and** be expanded into a block, and there
+  was no block shape for this one — the same class of failure as the `q-NN` dangling id: one side of
+  the pair existed, the other did not. The enum row is today's instance; **the fix is the test**,
+  run in CI beside `assembler.md` `R-53`'s closure test:
+
+  > every `ref_type` that can appear in `orch_submitTo_user.references[]` has an assembler `kind`
+
+  Run it and it also settles whether `question` needs a kind of its own — today `user_question`
+  points at a **working-note**, not a question.
 - (review-status workflow → case state, Bucket 3; deferred.)
 
 ### Outside the buckets (standalone)
@@ -805,6 +963,15 @@ the text) · `user_input` (a queued question once answered, or volunteered user 
 - ✅ **question.status** — `open` · `answered` · `withdrawn`
 - **session.phase** (session_metadata) — `active-last-24-hr` · `inactive` · `deleted`
 (we never hard-delete — mark as `deleted`)
+- ✅ **turn.type** (turns) — `user` · `assistant` · `event`
+- ✅ **turn.event** (`type: event` only) — `plan_accept` · `user_answer` (the human actions already
+named in the Entity table)
+- ✅ **defect_class** (defects) — seeded from what `profiler_scan` already emits, e.g.
+`suspect_cross_period_formula`. Extend as the profiler gains classes; it is the profiler's
+vocabulary, not a second one
+- ✅ **checks[].result** (any gate) — `pass` · `fail` · `skipped` · `not_applicable`. A **migrated**
+historical round writes `{check: "migrated", result: "not_applicable"}`, never a bare `[]`, so that
+`checks == []` means `exit == "not_gated"` and nothing else
 - **arithmetic_operations** (transaction_group.arithmetic_done) — `sum` only for now (a `diff`
 is just a signed `sum`); extensible later (e.g. tax). Keep to `sum`.
 - ✅ `ref_type` / `ref_id` values are enumerated in the **Reference** table above (this resolves

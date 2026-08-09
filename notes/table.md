@@ -73,12 +73,12 @@ The master table — `agent-task.md § ①.1`. `path` is relative to `<root>/cas
 **Not in this table, deliberately** — `findings_log` and `orch_gate` (§ 7) are **views**, not
 artifacts: nothing persists them, nothing writes to them.
 
-🚩 **Container discrepancy, carried in, not resolved.** `database.md` shows several artifacts as a
-single `.json` with a wrapper array (`{ "questions": [...] }`, `{ "case_state_working_notes": [...] }`,
-`{ "improvements": [...] }`, `{ "replies": [...] }`, `{ "rounds": [...] }`) while the registry stores
-them as one-file-per-`{id}` records or `.jsonl` logs. The registry's split is the operative one for
-the build; the wrapper arrays in `database.md` are the *logical* shape. The tables below give **the
-record**, which is identical under either container.
+✅ **Containers — the registry is authoritative** (§ 14.5). `database.md` previously showed several
+artifacts as a single `.json` with a wrapper array (`{ "questions": [ … ] }`) while the registry
+stored them as one-file-per-`{id}` records or `.jsonl` logs — two physical shapes for one collection,
+with different concurrency semantics. Those examples are now unwrapped and annotated `container: …`,
+and a closure test asserts each artifact has a registry row and vice versa. The tables below give
+**the record**, which is identical under either container.
 
 ---
 
@@ -141,7 +141,7 @@ re-sent corrected workbook inherits; `file_id` is what anything durable points a
 
 | Field | Type | Req | Notes |
 | ----- | ---- | --- | ----- |
-| `file_id` | `str` | ✅ | `file-001` — stable, **never reused** |
+| `file_id` | `str` | ✅ | `file-001` — stable, **never reused**. Minted at projection, idempotent on `content_hash` (§ 14.1) |
 | `key` | `str` | ✅ | short mnemonic LABEL (`SS`), unique within a case *at a time* |
 | `filename` | `str` | ✅ | `chua-a-Sales-Summary-Feb'26.xlsx` |
 | `content_hash` | `str` | ✅ | detects a byte-identical re-upload. On disk today this is `sha256` — the name is what the projection maps |
@@ -151,6 +151,7 @@ re-sent corrected workbook inherits; `file_id` is what anything durable points a
 | `superseded_by` | `str` \| `null` | ✅ | set when a corrected file arrives |
 | `sheets[]` | `[]str` | ✅ | |
 | `money_columns[]` | `[]str` | ✅ | `["T", "R", "AL"]` |
+| `columns[]` | `[]{column, column_header, measure}` | ✅ | the **column → measure map**. Derived from `input/tie_catalogue`'s column references — the same source `money_columns` comes from. This is what supplies the `measure` a resolved `column` ref was already specified to return, and what assigns `measure` to a transaction (§ 14.2) |
 | `outlet` | `str` | ✅ | per-file, from `case_manifest` (`P-03`) |
 | *per sheet* `header_row` | `int` | ✅ | profiler-supplied |
 | *per sheet* `data_row_start` / `data_row_end` | `int` | ✅ | profiler-supplied |
@@ -176,8 +177,8 @@ One row per transaction, keyed by `transaction_id`. The inline anchor for transa
 | `transaction_id` | `str` | ✅ | 8-char hash (`3f66dd6b`) — stable |
 | `value` | `float` | ✅ | |
 | `source_cell` | `str` | ✅ | `C9` |
-| `measure` | `str` \| `null` | ✅ | measure path (`clearing.cash`). 🚩 **null on all 4993 rows today** — nothing assigns a measure (`dashboard.md`); this is what blocks `transaction_group` |
-| `number_format` | `str` \| `null` | ✅ | 🚩 null on all rows today |
+| `measure` | `str` \| `null` | ✅ | measure path (`clearing.cash`). Assigned at projection from the row's **source column** via `file_profiles.columns[]` — a measure is a property of the column, not the row (§ 14.2). Null on all 4993 rows until that step exists; `transaction_group` is blocked behind it |
+| `number_format` | `str` \| `null` | ✅ | null on all rows today. **No downstream consumer** — populate at extraction if free, otherwise leave it and do not build for it |
 | `dims` | `{period, outlet}` | ✅ | |
 | `note` | | ✅ | present on disk today |
 | `edit_log` | | ✅ | present on disk today |
@@ -217,7 +218,7 @@ rather than overwriting the first.
 | `gate` | `{}` | ✅ | the `suba-recon-gate`'s verdict on *this* measurement, inline. **Code-written, never an LLM** |
 | `gate.exit` | `enum` | ✅ | exit enum, § 11 |
 | `gate.exit_code` | `int` \| `null` | ✅ | `null` for `not_gated` |
-| `gate.checks[]` | `[]{check, result, note?, errors?}` | ✅ | `result` ∈ `pass` `fail` `skipped` `not_applicable` |
+| `gate.checks[]` | `[]{check, result, note?, errors?}` | ✅ | `result` ∈ `pass` `fail` `skipped` `not_applicable`. **`[]` ⟺ `exit == not_gated`** — a migrated round writes a `{check: "migrated", result: "not_applicable"}` sentinel, never a bare `[]` (§ 14.7) |
 | *primary* `matched` | `str` | | `"28/28"` |
 | *primary* `lhs_sum` / `rhs_sum` | `float` | | |
 | *primary* `residuals[]` | `[]{day, diff}` | | |
@@ -367,9 +368,15 @@ folded in and removed). The orchestrator triggers on **unhandled** turns.
 | ----- | ---- | --- | ----- |
 | `turn_id` | `str` | ✅ | `turn-NNN` |
 | `created_at` | `ts` | ✅ | |
-| `type` | `str` | ✅ | discriminator — `user`, assistant, button/plan event |
+| `type` | `enum(user, assistant, event)` | ✅ | discriminator |
 | `by_entity` | `Entity` | ✅ | `human` · `orchestrator` · `intent-classifier` |
-| *text* | `str` | ✅ | the query text for a user turn |
+| `handled_by` | `str` \| `null` | ✅ | **the claim marker.** Holds the claiming *thread id*, not a bool — unhandled rows are a work queue any worker can pick up, and two workers both read `false`. An id makes claiming a compare-and-set. Set at close-out (§ 14.3) |
+| `handled_at` | `ts` \| `null` | ✅ | |
+| *user* `text` | `str` | ✅ | the query text |
+| *user* `answers_question` | `str` \| `null` | ✅ | `q-02` when it arrived via the `answer` command, which binds to a named q-id and bypasses the classifier — without this the binding is lost on disk |
+| *assistant* `reply_id` | `Ref` | ✅ | a **Reference** into B6, never the prose |
+| *event* `event` | `enum(plan_accept, user_answer)` | ✅ | the human actions already named in the Entity table |
+| *event* `payload` | `{}` | ✅ | |
 
 The user query is written here **before** the orch is started, and the trigger carries `turn-042`,
 never the query text. An **assistant-type turn** is appended after a reply — that is what lets the
@@ -551,7 +558,21 @@ makes the replay compute a different answer **silently**, because the replay loo
 Raw LLM-call log, every request and response. **The one audit artifact not reconstructable** from
 the other buckets. Every LLM call goes through the single `llm_client` wrapper, which writes the row.
 
-🚩 No field-level shape is specified in any doc.
+The **minimum contract** — the producer already exists, so this pins what may be relied on rather
+than specifying the writer (§ 14.6):
+
+| Field | Type | Req | Notes |
+| ----- | ---- | --- | ----- |
+| `created_at` | `ts` | ✅ | |
+| `by_entity` | `Entity` | ✅ | |
+| `session_id` | `str` | ✅ | |
+| `thread` / `round` / `phase` | `str` / `int` / `str` | ✅ | **the correlation key.** `runs/` holds the assembled context *upstream* of the call and this holds the call — without a shared key they cannot be lined up, which is the debugging job `runs/` exists for |
+| `model` | `str` | ✅ | |
+| `request` / `response` | `{}` | ✅ | |
+| `usage` / `latency_ms` | `{}` / `int` | | |
+
+Enforced by a **schema test**, not the closure test: no `ref_type` resolves into this file, so
+reference closure can never reach it.
 
 ### `software_improvements` (B5)
 
@@ -575,11 +596,26 @@ stored source of truth.
 ### `defects` (B6)
 
 Data-quality defects surfaced (E22-style), projected from profiler findings + `correction`
-append-notes. Id prefix `def-NNN`.
+append-notes.
 
-🚩 No field-level shape is specified in any doc. What exists today is the *source*: `profiler_scan`
-records defects with the formula inline (`E22 = '=D5-D21'`, `defect_class:
-suspect_cross_period_formula`) plus five siblings.
+| Field | Type | Req | Notes |
+| ----- | ---- | --- | ----- |
+| `id` | `str` | ✅ | `def-NNN` |
+| `created_at` | `ts` | ✅ | |
+| `by_entity` | `Entity` | ✅ | who **projected** it (`system`); provenance is `derived_from` |
+| `defect_class` | `enum` | ✅ | seeded from what `profiler_scan` already emits — `suspect_cross_period_formula` |
+| `appears_at[]` | `[]Ref` | ✅ | `cell` / `column` / `file`. Needs `file_id` minted (§ 14.1) before a `cell` ref exists; ships on `column`/`file` meanwhile |
+| `message` | `str` | ✅ | |
+| `empirical_evidence[]` | `[]str` | ✅ | `"E22 = '=D5-D21'"`. Same field name as `append_note` — not a new one |
+| `derived_from[]` | `[]Ref` | ✅ | the append-note(s) it projects from — what makes it regenerable |
+
+**No `status`.** B6 is *"a projection regenerated from the buckets"* and `reAct.md R-15` makes a
+defect **output, not state** — it blocks nothing. Projections are regenerated, never statused.
+
+**One origin.** Where close-out flags something with no upstream note, it writes the **append-note
+first** and projects the defect from it, rather than hand-writing a defect record — otherwise the
+artifact has two origins and the projection can no longer be regenerated. The ordering constraint is
+unchanged: the record must exist before `assemble` runs (§ 14.4).
 
 ### `orch_submitTo_user` (B6)
 
@@ -619,8 +655,11 @@ claim is traceable. One block per assembled item.
 | `calculation` | `transaction_group` | `label`, `value`, `arithmetic_done[]`, `transaction_ids[]` | `transaction_group` |
 | `hypothesis` | `working-note` | `hypothesis`, `findings[]`, `residual_gap` | `case_state_working_notes` |
 | `user_question` | `working-note` | `question`, `user_answer`, `interpretation` | `case_state_working_notes` |
+| `defect` | `defect` | `defect_class`, `message`, `empirical_evidence[]`, `appears_at[]` | `defects` + `append_note_accrued` |
 
-Extend `kind` as new query shapes appear.
+Extend `kind` as new query shapes appear — and **the test is the fix, not the row** (§ 14.4): every
+`ref_type` that can appear in `orch_submitTo_user.references[]` must have a `kind` here. `defect` was
+missing while `database.md`'s own `references[]` example cited `def-002`.
 
 ---
 
@@ -823,8 +862,11 @@ Defined once; referenced by every table above.
 | **orch_working_notes.type** | `observation` · `decision` · `replan` |
 | **orch-gate verdict** | `goal_met` · `goal_met_with_exceptions` · `converged` · `budget_hit` |
 | **gate check result** | `pass` · `fail` · `skipped` · `not_applicable` |
-| **assembler kind** | `reconciliation` · `file_explanation` · `transaction` · `calculation` · `hypothesis` · `user_question` |
+| **assembler kind** | `reconciliation` · `file_explanation` · `transaction` · `calculation` · `hypothesis` · `user_question` · `defect` |
 | **artifact kind** (registry) | `singleton` · `record` · `log` |
+| **turn.type** | `user` · `assistant` · `event` |
+| **turn.event** (`type: event`) | `plan_accept` · `user_answer` |
+| **defect_class** | seeded from `profiler_scan`'s vocabulary — e.g. `suspect_cross_period_formula`. Extend with the profiler, never as a second vocabulary |
 
 ### exit / exit_code — how a worker left the harness
 
@@ -861,14 +903,355 @@ Both stay as-is: they are standalone config, not case-scoped.
 
 ## 13 · Open at the schema level
 
-Only things this doc could not fill from the existing set. Nothing here is invented.
+Only things this doc could not fill from the existing set. Nothing here is invented. Each is
+**a schema slot that exists with nothing valid to put in it** — a different failure from "not built
+yet", which is `dashboard.md`'s subject.
 
-| # | Item | Where it bites |
-| - | ---- | -------------- |
-| 1 | 🚩 `defects` has no field-level shape | B6 record; the profiler-side source exists (`defect_class`, formula inline) but the artifact's own fields are unspecified |
-| 2 | 🚩 `llm_calls` has no field-level shape | B5 log; only "every request / response" is specified |
-| 3 | 🚩 `turns` shape is specified only for the `user` type | assistant and button/plan turns share the `type` discriminator but their payload fields are not enumerated. No `handled` flag is specified either, though the orch "triggers on unhandled turns" |
-| 4 | 🚩 `case_all_transactions.measure` and `.number_format` are null on all 4993 rows | the field exists, the producer does not — and `transaction_group` is blocked behind it |
-| 5 | 🚩 nothing mints a `file_id` | the reference format the design settled on (`file-001!Sheet1!AL`) has no producer |
-| 6 | 🚩 container discrepancy (§ 1) | `database.md` wrapper arrays vs the registry's per-id records / `.jsonl` logs |
-| 7 | 🚩 `recon_data_results[].gate.checks` empty on all migrated rounds | historical rows persisted the exit name only; do not synthesise passing checks |
+✅ **All seven now have a decided fix — § 14, and the field edits are already folded into the tables
+above and into `database.md`.** This section is kept as the *diagnosis*: § 14 is much easier to
+review against a statement of what was actually wrong.
+
+| # | Item | Class | Fix |
+| - | ---- | ----- | --- |
+| 1 | `defects` has no field-level shape — **and no assembler `kind`** | field gap + closure gap | § 14.4 |
+| 2 | `llm_calls` has no field-level shape | field gap (mildest — the writer exists) | § 14.6 |
+| 3 | `turns` is shaped for the `user` type only, and **`handled` is unlisted** | field gap on a load-bearing field | § 14.3 |
+| 4 | `case_all_transactions.measure` is null on all 4993 rows | value gap — blocks `transaction_group` | § 14.2 |
+| 5 | nothing mints a `file_id` | value gap — blocks `column` / `cell` refs | § 14.1 |
+| 6 | container discrepancy — wrapper arrays vs records/logs | two shapes, different concurrency semantics | § 14.5 |
+| 7 | `gate.checks: []` is ambiguous between two populations | shape collision | § 14.7 |
+
+### 1 · `defects` — two holes, the second sharper
+
+**What exists.** Registry row (B6, record, `b6-deliverables/defects/{id}.json`, `id_field: id`,
+`writable_by` `orchestrator` `system`) · Reference row (`defect` → `def-NNN`) · a read tool
+(`get_defects`) · a count in `case_overview()` (`defects: {total: 1}`) · a producer step at close-out
+(`write_missing_defects(draft, store)`, which must run **before** `assemble`) · and the raw material,
+already on disk: `profiler_scan` recorded `E22 = '=D5-D21'` with `defect_class:
+suspect_cross_period_formula`, plus five siblings (`E13`, `A17`, `B19`, `T38`, `L40 = '=#REF!'`).
+
+**Hole A — the record's own fields.** `database.md` B6 spends one sentence on it: *"data-quality
+defects surfaced (E22-style), projected from profiler findings + `correction` append-notes."* That
+names the **inputs**, never the output. Usage implies `id`, `created_at`, `by_entity`, a locator
+(`cell` / `column` ref), the class, and a message — but none of it is written down. Left open
+underneath: what a `defect` carries that a `correction` append-note does not, given the append-note
+already has `message`, `empirical_evidence` and `status`.
+
+**Hole B — `defect` has no `kind` in `orch_submitTo_user_assembler_details`.** The `kind` enum is
+`reconciliation` · `file_explanation` · `transaction` · `calculation` · `hypothesis` ·
+`user_question`. But `database.md`'s **own example** of `orch_submitTo_user.references[]` contains
+`{ "ref_type": "defect", "ref_id": "def-002" }`. So a reply may cite a defect, every reference must
+resolve and be expanded into a block, and there is no block shape for this one. This is a closure
+failure in the same class the `q-NN` dangling id was — one side of the pair exists, the other does
+not.
+
+**Why it blocks v1, not "later":** the acceptance target requires `SUMMARY!E22` to surface in the
+manifest's `flags` **and** as a `defects` record, and `write_missing_defects` has to construct that
+record from the manifest at close-out. Code cannot write a record whose fields nobody specified.
+
+### 2 · `llm_calls` — a shape nothing pins, that tests already read
+
+The spec is one sentence: *"raw LLM-call log (every request / response). The one audit artifact not
+reconstructable from the other buckets."* Unlike the others, the **producer works** — `llm_client` is
+the only wrapper, verified live, and rows land today. So the shape is de-facto "whatever
+`llm_client` emits."
+
+Two things make that less benign than it sounds:
+
+- **Tests already assert on it.** `by_entity: "intent-classifier"` is expected to appear in these rows
+  (it is cited as the reason that Entity value exists), and `test_zero_open_questions_makes_no_llm_call`
+  asserts the file **gained no row**. Assertions against an undocumented shape.
+- **Nothing catches drift.** No `ref_type` resolves into `llm_calls`, so it sits outside the closure
+  test — the one mechanism that would notice. Every other bucket record is required to carry
+  `created_at` + `by_entity`; whether that requirement reaches here is unstated.
+
+### 3 · `turns` — one of three types shaped, and `handled` is missing
+
+Specified: `turn_id`, `created_at`, `type: "user"`, `by_entity: "human"`, text. `database.md` names
+**three** inbound types on the discriminator — user message, assistant message, button/plan event —
+and shapes one.
+
+- **The assistant turn is load-bearing.** It must be appended after a reply, because that is what lets
+  the *next* query's `chat_compaction` see the answer — and `chat_compaction` is a projection **over
+  `turns.jsonl`**, so its `decisions[]` / `facts[]` extraction has no stable field to read from. It
+  presumably points at the B6 record (`reply_id`) rather than duplicating prose, per the
+  references-not-payloads rule, but that is inference, not spec.
+- **Button / plan events** are named and never shaped.
+- **`handled` is the sharp one.** Three docs lean on it: `database.md` (*"Orchestrator triggers on
+  unhandled turns"*), `reAct.md` (*"unhandled rows in `turns.jsonl` are a work queue any worker can
+  pick up"*, and *"handled at close-out rather than at start, so a crash costs a resume, not a dropped
+  query"*), and `agent-task.md` (*"the turn's `handled` marker is what makes [a resume] not duplicate
+  work"*). **No schema lists the field.** Also unstated: whether it is a bool, a timestamp, or the
+  thread id that claimed it — and only the last supports the multi-worker queue `reAct.md` describes.
+
+### 4 · `measure` — the field exists, the assignment does not
+
+`case_all_transactions.measure` is `null` on all 4993 rows, and `number_format` with it.
+`dashboard.md` puts this *"one level deeper than 'no producer'"*: `input/registry` defines the measure
+vocabulary, but **nothing assigns a measure to a transaction**.
+
+Knock-ons:
+
+- **`transaction_group` is fully blocked.** `measure` is the artifact's premise — a group is "sum of
+  VISA sales", i.e. transactions grouped *by measure*. Building the group producer alone would not
+  help. `formula_edges` staying empty costs it a second time.
+- **A working duplicate was already traded away for it.** `orch-memory.md` deleted the
+  `orientation_totals` surface in favour of `transaction_group`, on the reasoning that the latter is
+  *"strictly better — it carries `transaction_ids` so every total is traceable."* Correct, and it
+  leaves orientation resting on a blocked artifact.
+- `number_format` is the milder half — a display/parse concern with no downstream reference found.
+
+### 5 · `file_id` — the artifact exists; the *identity* has no producer
+
+**`file` is an artifact.** The raw workbook is B1; the record `ref_type: file` resolves into is
+`file_profiles` (B2, one record per file, `id_field: file_id`), and `profiler_scan` produces it today.
+The gap is one level in: **the profiler writes profiles keyed by *filename*** —
+`p3/case-memory/profiles/<filename>.json` — and **nothing mints the `file-001` string** the canonical
+record is keyed by. Schema slot ✅, storage location ✅, the value that fills it 🚩.
+
+That distinction is why `dashboard.md` says *"start here"*:
+
+- `file_id` exists precisely because `key` is a **label**. A re-sent corrected workbook inherits key
+  `SS`, and every historical `recon_data.side_a` silently starts describing a different file — the
+  audit hole the field was introduced to close.
+- **`column` and `cell` ref_ids are built from it** — `file-001!Sheet1!AL`. With no minted `file_id`,
+  no valid `column` or `cell` reference can be produced at all, so two rows of the canonical Reference
+  table have no constructible id. *"The reference format the design settled on has no producer."*
+- `content_hash` is **not** part of this gap — it already exists as `sha256` on the profiler's record,
+  and all four match a fresh hash of `input/*.xlsx`. Only the name needs mapping.
+
+### 6 · Container discrepancy — the same collection, two physical shapes
+
+`database.md` shows single files holding a wrapper array; the registry stores the same collections as
+one-file-per-id records or `.jsonl` logs.
+
+| Collection | `database.md` shows | Registry stores |
+| ---------- | ------------------- | --------------- |
+| `questions` | `{ "questions": [ … ] }` | record — `b3-state/questions/{id}.json` |
+| `case_state_working_notes` | `{ "case_state_working_notes": [ … ] }` | log — `.jsonl` |
+| `transaction_group` | `{ "transaction_groups": [ … ] }` | record per `{id}` |
+| `recon_data_report` | `{ "recons": [ … ] }` | singleton *(agrees)* |
+| `recon_agent_submitTo_orch` | `{ "submissions": [ … ] }` | record per `task_id` |
+| `software_improvements` | `{ "improvements": [ … ] }` | log — `.jsonl` |
+| `orch_submitTo_user` | `{ "replies": [ … ] }` | record per `{id}` |
+| `orch_state_accrued` | `{ "rounds": [ … ] }` | log — `.jsonl` |
+
+**Not cosmetic — the two shapes have different concurrency semantics.** `agent-task.md`'s granularity
+rule calls the split *"`R-51` bought for free"*: a wrapper array **is** load-whole-file → mutate in
+memory → write back, with no lock — the same bug `reAct.md § 10.2` lists five times. Per-record files
+and per-stream logs mean a write touches one record, so the read-modify-write mostly stops existing;
+what remains needing a single-writer commit path is the true singletons, `orch_state` above all.
+
+It also shows up in the port: `read(..., since: int)` takes a **seq**, not a byte offset, and
+`append()` returns the allocated seq. A wrapper array has no seq to return.
+
+**Which wins:** the registry — it is the build contract, and `Store`'s signatures are built around
+`kind`. `database.md`'s arrays are the *logical* shape, and the **record is identical under either
+container**, which is why every table above is unaffected. The live risk is only that someone
+implementing straight from `database.md` builds the racy shape. Precedent for the registry reading:
+`recon_data`'s definition/results split is `database.md`'s **own** sentence (*"Definition immutable;
+`results` is an append-only time series"*) made physical — the registry applying that logic
+consistently, not contradicting it.
+
+### 7 · `gate.checks: []` means two different things
+
+Migrated historical rounds persisted **only the exit name** — `2.5_gate` carried an explicit note that
+the checks were not available. The instruction is to project them as `checks: []` with that note
+preserved and **never synthesise a passing check**: a fabricated `{check: "reexecution", result:
+"pass"}` on a round that was never re-executed is exactly the invented audit record the
+numbers-only-from-code rule exists to prevent.
+
+The consequence is a **shape collision** — two populations now produce an identical empty list:
+
+| Row | `exit` | `checks` | Means |
+| --- | ------ | -------- | ----- |
+| migrated historical round | `accepted` | `[]` | gate ran; its checks were never persisted |
+| deterministic result | `not_gated` | `[]` | never entered the harness; nothing for a gate to verify |
+| new harness | any | populated | complete |
+
+So `checks` alone cannot be read — **`exit` is the disambiguator**, and any consumer that treats
+`checks: []` as "passed with nothing to check" silently merges the two. The `note` field carries the
+distinction in prose today; nothing carries it structurally.
+
+---
+
+## 14 · Fix plan
+
+Every fix derives from a rule the docs already state; the citation is given each time so it can be
+checked rather than trusted. **Field-level edits are already applied** — to the tables above and to
+`database.md`. What remains here is the *reasoning*, the build steps, and the tests.
+
+### Order
+
+`14.1 → 14.2 → 14.4` is a real dependency chain. `14.3` must land before any resume or
+multi-worker work. `14.5 · 14.6 · 14.7` are doc/CI-only and unblock nothing — cheapest first.
+
+```
+14.1 file_id ──┬─▶ column / cell refs ──▶ 14.4 defect `appears_at`
+               └─▶ 14.2 measure ──▶ transaction_group unblocked
+14.3 turns   ──▶ resume + worker pool
+14.5 · 14.6 · 14.7   independent, doc/CI only
+```
+
+### 14.1 · Mint `file_id`
+
+**The artifact was never missing.** `file_profiles` exists, is keyed by `file_id`, and
+`profiler_scan` produces it today. The gap is one level in: the profiler writes profiles keyed by
+**filename** (`p3/case-memory/profiles/<filename>.json`), and nothing mints the `file-001` string
+the canonical record is keyed by. Schema slot ✅, storage ✅, producer ✅, **the identity value** 🚩.
+
+```text
+mint(filename, content_hash, key) -> file_id:
+  content_hash matches a live profile   -> reuse its file_id          # byte-identical re-upload
+  key matches a live (not superseded)    -> new file_id
+                                            new.supersedes    = old.file_id
+                                            old.superseded_by = new.file_id
+  otherwise                              -> new file_id, supersedes = null
+
+file_id = "file-%03d" % (max(existing) + 1)    # file_profiles IS the counter — list_ids()
+```
+
+Nothing is decided here that `content_hash` and `supersedes` were not already specified to mean.
+
+- **Home** — the projection step, as `system` (already in `file_profiles.writable_by`). `P-02` names
+  the missing projection step as the real gap.
+- **Idempotent** on `content_hash` — and all four hashes already match a fresh hash of `input/*.xlsx`.
+- **Backfill** the existing four in manifest order, so `file-001…004` survive a rebuild. Acceptance
+  compares against ids, so a nondeterministic mint moves the target.
+- **Then, for the first time,** `column` and `cell` have constructible ids and can enter the closure
+  test. Until then two rows of the Reference table have no producible id — which is the whole of
+  `dashboard.md P-01`'s *"start here"*.
+- **Test** — `test_file_id_mint_is_idempotent`.
+
+### 14.2 · Assign `measure` to the column, not the row
+
+The decisive line is `database.md`'s own `resolve()` example for a `column` ref, which returns
+`{ file_id, key, sheet, column, column_header, measure }`. **A resolved column is already specified
+to carry `measure`** — the loop was opened and never closed. So this is closing it, not a new
+decision.
+
+- **Home** — `file_profiles.columns[]`, `{column, column_header, measure}`.
+- **Source** — `input/tie_catalogue`'s column references (`SS.VISA(AL)`, `MASTER(Z)`, `MYDEBIT(AA)`,
+  `AMEX(R)`, `CASH(T)`): the same parse `money_columns` is already derived from, so it is one extra
+  field off work already being done.
+- **Then** `case_all_transactions.measure` is a **lookup** from the row's source column, set at
+  projection. Recomputable, which is what keeps the artifact B2.
+- **Coverage, not silence** — emit `recon_data_report.measure_coverage` so uncatalogued columns are a
+  number rather than a quiet null. Same habit as the report itself.
+- **Corrections need no new field** — a human fixing a column's measure is an `append_note`
+  (`type: correction`) on the `column` ref, which is the specified route for anything learned about
+  canonical data, and `file_profiles` is already the inline home for column notes.
+- **`number_format`** — no downstream consumer exists. Populate at extraction if free; otherwise stop
+  counting it as a gap.
+- **Test** — `test_measure_assigned_for_catalogued_columns`.
+
+This is the single unblock for `transaction_group`, which matters twice: it is also the artifact
+`orch-memory.md` deleted `orientation_totals` in favour of, on the sound reasoning that it carries
+`transaction_ids` so every total is traceable. Orientation currently rests on a blocked artifact.
+
+### 14.3 · Shape all three `turn` types, and make `handled` claimable
+
+Shape is in § 5 and `database.md` B4. Two points carry the reasoning:
+
+- **The assistant turn carries `reply_id`, not prose.** References-not-payloads, and it matters
+  concretely: `chat_compaction` is a projection *over* `turns.jsonl`, so resolving the id is what
+  stops a figure being copied forward that a later correction would invalidate.
+- **`handled_by` holds the claiming thread id, not a bool.** Three requirements ride on this field —
+  the trigger predicate, resume-not-duplicate, and `reAct.md`'s work queue *"any worker can pick
+  up"*. A bool satisfies the first two; two workers both read `false`. An id makes the claim a
+  compare-and-set, and the thread id is already the thread key (`answers_turn`). v1 is single-worker
+  so a bool would function — the id costs nothing and the queue argument is already in the design.
+  Set at **close-out**, not at start: a crash then costs a resume, not a dropped query.
+
+`answers_question` on a user turn is not decorative — the `answer` command binds to a named `q-id`
+and bypasses the classifier, and without the field that binding is lost the moment it hits disk.
+
+### 14.4 · `defects` — one origin, then a closure test
+
+**Hole A, the record.** Shape in § 6. Two decisions worth stating:
+
+- **No `status`.** B6 is *"a projection regenerated from the buckets"*; `reAct.md R-15` makes a
+  defect *"output, not state"* that blocks nothing. Projections are regenerated, never statused.
+- **One origin, so the projection stays total.** Today `write_missing_defects` writes a defect
+  directly from the manifest at close-out, giving the artifact both a projection origin and a
+  hand-write. Have close-out write the **append-note first**, then project. *(Alternative: keep
+  dual-origin and add a `status`. Cheaper now, but you own a projection you cannot regenerate.)*
+  The ordering constraint is unchanged — the record must exist before `assemble` runs, or the
+  reference it cites will not resolve.
+
+**Hole B, the missing `kind`** — and this is the sharper one. A reply may cite a defect
+(`database.md`'s **own** example does), every reference must resolve *and* expand into a block, and
+no block shape existed. One side of the pair present, the other missing: the `q-NN` dangling-id
+failure again.
+
+The enum row is today's instance. **The fix is the test**, run beside `R-53`'s closure test:
+
+> every `ref_type` that can appear in `orch_submitTo_user.references[]` has an assembler `kind`
+
+Resolution proves a reference **can be followed**; this proves the followed record **can be
+rendered**. Expect it to also settle whether `question` needs its own kind — today `user_question`
+points at a *working-note*, not a question.
+
+**Test** — `test_every_referenceable_type_has_an_assembler_kind`.
+
+### 14.5 · Containers — one authority, one test
+
+Wrapper arrays are gone from `database.md`'s examples; each block is annotated `container: …` and
+the registry stays authoritative, because `Store`'s signatures are built around `kind` and
+`read(since:)` takes a **seq** a wrapper array cannot produce.
+
+Not a formatting preference: `agent-task.md`'s granularity rule calls the split *"`R-51` bought for
+free"* — a wrapper array **is** load-whole-file → mutate-in-memory → write-back, the race
+`reAct.md § 10.2` lists five times. Per-record files and per-stream logs mean a write touches one
+record.
+
+Rejected alternative: change the registry to match the arrays — that reinstates the race.
+
+**Test** — `test_artifact_registry_closed_over_database_md`, both directions.
+
+### 14.6 · `llm_calls` — pin a minimum, test the schema
+
+Don't over-specify a producer that works. Require what every other bucket record requires, plus a
+correlation key — `thread` / `round` / `phase` — because `runs/` holds the assembled context
+*upstream* of the call while this holds the call, and without a shared key they cannot be lined up.
+That is precisely the debugging job `runs/` exists for.
+
+Enforce with a **schema test**, not the reference closure test: no `ref_type` resolves into this
+file, so closure can never reach it — while assertions already read it
+(`by_entity: "intent-classifier"`, `test_zero_open_questions_makes_no_llm_call`).
+
+**Test** — `test_llm_calls_row_schema`.
+
+### 14.7 · Make `checks: []` mean one thing
+
+Write an explicit sentinel on migrated rounds instead of a bare empty list:
+
+```jsonc
+"gate": { "exit": "accepted", "exit_code": 1,
+          "checks": [ { "check": "migrated", "result": "not_applicable",
+                        "note": "historical round — only the exit name was persisted" } ] }
+```
+
+`not_applicable` is **already** in the result enum, so this needs no schema change and synthesises
+no passing check — a fabricated `reexecution: pass` on a round never re-executed is exactly the
+invented audit record the numbers-only-from-code rule exists to prevent. The don't-synthesise rule
+was right; `checks: []` was the wrong way to honour it, because it made two different facts share
+one shape.
+
+Invariant, asserted in CI:
+
+> `exit == "not_gated"` ⟺ `checks == []`
+
+**Test** — `test_empty_checks_means_not_gated`.
+
+### Where each fix landed
+
+| Fix | `table.md` | `database.md` | `agent-task.md` |
+| --- | ---------- | ------------- | --------------- |
+| 14.1 `file_id` | § 3 `file_profiles` | mint rule + `columns[]` | ② projection + `test_file_id_mint_is_idempotent` |
+| 14.2 `measure` | § 3 `file_profiles`, `case_all_transactions` | column map + assignment rule | ② projection + `test_measure_assigned_for_catalogued_columns` |
+| 14.3 `turns` | § 5 | full three-type record | ⑩.1 / ⑩.2 |
+| 14.4 `defects` | § 6 record + `kind` row | record, no-status, one-origin, `kind: defect` | ⑨.3 + `test_every_referenceable_type_has_an_assembler_kind` |
+| 14.5 containers | § 1 note | examples unwrapped, `container:` annotations | ①.1 + `test_artifact_registry_closed_over_database_md` |
+| 14.6 `llm_calls` | § 6 | minimum contract | ①.1 + `test_llm_calls_row_schema` |
+| 14.7 `checks` | § 3, § 11 | sentinel + invariant | ② + `test_empty_checks_means_not_gated` |

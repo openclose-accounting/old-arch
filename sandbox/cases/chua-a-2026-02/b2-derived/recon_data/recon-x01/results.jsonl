@@ -1,1 +1,0 @@
-{"attempt": 1, "verdict": "INVALID_OUTCOME", "matched": null, "lhs_sum": null, "rhs_sum": null, "residuals": [], "explained": [], "cell_refs": [], "day_grid": null, "session_id": "session-1", "gate": {"exit": "accepted", "checks": []}, "created_at": "2026-08-09T09:51:40.931+00:00", "by_entity": "subA-recon", "seq": 1}

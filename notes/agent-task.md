@@ -509,6 +509,24 @@ class Store(Protocol):
       `dashboard.md § 4` names it the only mechanism that catches Reference drift.
 - [ ] `test_bucket_enforcement` — `write("case_all_transactions", …, by_entity="orchestrator")`
       raises `BucketViolation`; the same write with `by_entity="system"` succeeds.
+- [ ] `test_artifact_registry_closed_over_database_md` — every artifact named in `database.md`'s
+      bucket tables has an `ArtifactSpec`, and every `ArtifactSpec` has a `database.md` entry. The
+      **container** closure test, and the same discipline `test_every_ref_type_has_a_resolver`
+      applies to references. It exists because the two docs disagreed physically while agreeing
+      logically: `database.md` showed wrapper arrays (`{"questions": [ … ]}`) for collections the
+      registry stores as per-id records — and a wrapper array **is** the load-whole-file →
+      mutate-in-memory → write-back race from `reAct.md § 10.2`, so the disagreement was not
+      cosmetic. `database.md` is now annotated `container: …` per block; the registry stays
+      authoritative because `Store`'s signatures are built around `kind` and `read(since:)` takes a
+      **seq** a wrapper array cannot produce.
+- [ ] `test_llm_calls_row_schema` — every row in `llm_calls.jsonl` carries `created_at`,
+      `by_entity`, `session_id`, `thread`, `round`, `phase`, `model`, `request`, `response`. The
+      producer already exists and works, so this pins what may be **relied on** rather than
+      specifying the writer. Needed because no `ref_type` resolves into this file — reference
+      closure can never reach it, so nothing else would notice drift, while
+      `test_zero_open_questions_makes_no_llm_call` and the `by_entity: "intent-classifier"`
+      expectation already read it. `thread`/`round`/`phase` is the correlation key that lines a row
+      up with the context `runs/` captured upstream of the same call.
 - [ ] `test_seq_monotonic_under_threads` — 8 threads × 50 appends to one log ⇒ seqs are exactly
       `1..400`, no gaps, no duplicates.
 - [ ] `test_singleton_write_is_atomic` — no `.tmp` survives; a re-read returns the second write.
@@ -570,6 +588,16 @@ that quietly drops half the residuals looks identical to one that worked.
 
 - [ ] **Mint `file_id`** per case file, stable, never reused (`P-01`). Keep `key` (`SS`/`SPA`/`CIH`/
       `CCR`) as a label. Emit `content_hash`, `uploaded_at`, `supersedes`/`superseded_by: null`.
+      The rule is `database.md` B2's, and it is **idempotent on `content_hash`**: a matching hash
+      reuses the existing `file_id` (byte-identical re-upload); a matching *key* with a different
+      hash mints a new one and links the pair via `supersedes` / `superseded_by`; `file_profiles`
+      itself is the counter (`list_ids()` → `max + 1`). Backfill the existing four **in manifest
+      order** so `file-001…004` are reproducible across a rebuild — ⑩'s acceptance compares against
+      ids, so a nondeterministic mint moves the target.
+- [ ] `test_file_id_mint_is_idempotent` — projecting twice yields the same four ids; re-projecting
+      with one workbook's bytes changed yields a fifth id with `supersedes` set and the fourth's
+      `superseded_by` filled in. Until this passes, **no valid `column` or `cell` ref_id exists** —
+      both are `file_id!sheet!…`, so two rows of the Reference table have no producible id.
 - [ ] **`p3/case-memory/profiles/*.json` → `b2-derived/file_profiles/<file_id>.json`** — the
       profiler's output, **not p1's `r_<stem>/`**. ⓪'s audit corrects both this doc's earlier
       assumption and `dashboard.md P-02`, which names p1 as the producer. The profiler's records are
@@ -577,7 +605,20 @@ that quietly drops half the residuals looks identical to one that worked.
       `data_row_start/end`, `date_axis` and `anomaly_notes`. p1's artifacts carry none of it.
       `money_columns` is the one field neither source names — derive it from `TIE_CATALOG`'s column
       references (`SS.VISA(AL)`, `MASTER(Z)`, `MYDEBIT(AA)`, `AMEX(R)`, `CASH(T)`).
-- [ ] `p2a2/5_case_all_transactions.json` → `b2-derived/case_all_transactions.json`.
+- [ ] **Emit `file_profiles.columns[]` from the same derivation** — `{column, column_header,
+      measure}`. One extra field off a parse already being done, and it is what closes the loop
+      `database.md` opened: a resolved `column` ref is **already specified** to return `measure`,
+      and nothing produced it. A column outside the catalogue gets `measure: null`.
+- [ ] `p2a2/5_case_all_transactions.json` → `b2-derived/case_all_transactions.json`, **assigning
+      `measure` from the row's source column** via `file_profiles.columns[]`. A measure is a
+      property of the column, not of the row, so this is a lookup and not a per-row decision — and
+      it is the step `transaction_group` is blocked behind (a group is transactions grouped *by
+      measure*, so building the group producer without it would not help). Emit
+      `recon_data_report.measure_coverage` so the unassigned set is a number rather than a silence.
+      `number_format` has no downstream consumer — leave it null, do not build for it.
+- [ ] `test_measure_assigned_for_catalogued_columns` — the five catalogued columns yield non-null
+      `measure` on their transactions; an uncatalogued column stays null **and** appears in
+      `measure_coverage.unassigned`.
 - [ ] `TIE_CATALOG` + `work/tie/*.json` → `b2-derived/recon_data/<recon_id>/definition.json` +
       `results.jsonl`, `gate` inline on each result (`R-56`). The split is the doc's own distinction
       made physical — definition immutable, results an append-only time series.
@@ -591,10 +632,21 @@ that quietly drops half the residuals looks identical to one that worked.
       copied to `sandbox/config/` and snapshotted by version. B2 already specifies this ("*a case
       snapshots it at creation*"); ⓪'s audit confirms both files exist. This is what lets a run read
       against the rules in force when it ran.
-- [ ] **`results[].gate` on migrated rounds is empty** — historical `2.5_gate` entries persisted only
-      the exit name, with an explicit note saying the checks were not available. Project them as
-      `checks: []` with that note preserved; do **not** synthesise a passing check. Every gate result
-      the new harness produces will be complete, and the difference between the two must stay visible.
+- [ ] **`results[].gate` on migrated rounds carries a sentinel, not an empty list** — historical
+      `2.5_gate` entries persisted only the exit name, with an explicit note saying the checks were
+      not available. Do **not** synthesise a passing check; a fabricated `reexecution: pass` on a
+      round that was never re-executed is the invented audit record the numbers-only-from-code rule
+      exists to prevent. But `checks: []` was the wrong projection: it made *"the gate ran and its
+      checks were not recorded"* and *"nothing ever entered the harness"* share one shape. Write the
+      difference **structurally**, using a result value the enum already has:
+      ```jsonc
+      "gate": { "exit": "accepted", "exit_code": 1,
+                "checks": [ { "check": "migrated", "result": "not_applicable",
+                              "note": "historical round — only the exit name was persisted" } ] }
+      ```
+- [ ] `test_empty_checks_means_not_gated` — the invariant, asserted over every projected result:
+      `exit == "not_gated"` ⟺ `checks == []`. No schema change, and after it `checks: []` means
+      exactly one thing.
 - [ ] `b2-derived/recon_data_report.json` — regenerate on change; a projection, never hand-edited.
 - [ ] **`append_note_accrued.jsonl` has a producer — the profiler.** ⓪'s audit found six
       `anomaly_notes` across the four profiles (`E22`, `E13`, `A17`, `B19`, `T38`, `L40`), which is
@@ -1264,7 +1316,17 @@ manifest's `flags`, not from the model's say-so.
 - [ ] `test_references_are_stable` — assemble twice from the same state ⇒ identical list, identical
       order.
 - [ ] `test_defect_written_before_assemble` — a flag with no prior `defect` record ends with both the
-      record written and the reference resolving.
+      record written and the reference resolving. **Close-out writes the append-note first and
+      projects the defect from it** — not a hand-written defect record — so the artifact keeps one
+      origin and stays regenerable (`database.md` B6).
+- [ ] `test_every_referenceable_type_has_an_assembler_kind` — every `ref_type` that can appear in
+      `orch_submitTo_user.references[]` has a `kind` in `orch_submitTo_user_assembler_details`. The
+      companion to `test_every_ref_type_has_a_resolver`: resolution proves a reference **can be
+      followed**, this proves the followed record **can be rendered**. It exists because `defect`
+      was absent from the `kind` enum while `database.md`'s own `references[]` example cited
+      `def-002` — one side of the pair present, the other missing, exactly the `q-NN` dangling-id
+      failure. Expect it to also flag whether `question` needs its own kind: `user_question`
+      currently points at a **working-note**, not a question.
 - [ ] `test_reply_has_no_machinery` — assert the prose contains none of: `round`, `tool`, `gate`,
       `hypothes`, `budget`. Crude, and it catches the regression it is aimed at.
 - [ ] `test_sections_present_only_when_nonempty` — empty `flags` ⇒ no *Worth flagging* heading.
@@ -1302,7 +1364,11 @@ python3 backend/orch/run.py reset  --root sandbox --case chua-a-2026-02 --level 
 - [ ] **`turn`** — writes to `turns.jsonl` **first**, then triggers the orch with the turn **id**,
       never the text (`R-36`). This is the whole database-first rule in one command: get it right
       here and it is right everywhere. The turn record carries `turn_id` (`turn-NNN`), `created_at`,
-      `type: "user"`, `by_entity: "human"`, and the text.
+      `type: "user"`, `by_entity: "human"`, the text, and `handled_by` / `handled_at` (both null on
+      write) — full shape in `database.md` B4, all three `type`s.
+- [ ] **The assistant turn carries `reply_id`, not the prose** — a Reference into B6, per
+      references-not-payloads. `chat_compaction` is a projection over this log, so it resolves the
+      id rather than copying a figure forward that a later correction would invalidate.
 - [ ] **`answer`** — the explicit form, which **bypasses classification**: it binds to the named
       `q-id` directly. Still writes a turn first and still triggers on the id. Both paths must reach
       the same place, and a test asserts they do.
@@ -1347,8 +1413,12 @@ Not a CLI flag and **not the orch's job** (`reAct.md § 2.2`). Given a turn, it 
       `withdrawn` already exists in the `questions` status enum for exactly this. It does **not** wake
       the thread.
 - [ ] At-least-once delivery is safe by construction (`R-37`): triggering the same turn id twice
-      **resumes** the thread, it does not duplicate work. The turn's `handled` marker is what makes
-      the second trigger a no-op — set it after the round completes, not before it starts.
+      **resumes** the thread, it does not duplicate work. The turn's `handled_by` marker is what
+      makes the second trigger a no-op — set it after the round completes, not before it starts.
+      **It holds the claiming thread id, not a bool** (`database.md` B4): `reAct.md` describes
+      unhandled rows as a work queue any worker can pick up, and two workers both read `false`. An
+      id makes the claim a compare-and-set. v1 is single-worker, so a bool would function — the id
+      costs nothing and the queue argument is already in the design.
 
 ### ⑩.3 Acceptance — assert on the manifest, never on the prose
 

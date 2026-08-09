@@ -1,11 +1,11 @@
 {
   "id": "plan-09",
   "about": "zero-activity tender columns",
-  "phase": "waived",
+  "phase": "proposed",
   "source": "17 SS columns (AIRASIA, ALIPAY, BEEPIT, CREDIT, CXMPOINT, CXMWALLET, DIANPING, OC, OTHER, PREPAID, SHOPEEPAY, STAFF, UNION, UNIONPAY, UPI, VOUCHER, WECHATPAY)",
   "counterpart": null,
   "recon_id": null,
-  "rationale": "waived: zero activity this period",
+  "rationale": null,
   "exception": null,
   "_legacy_id": "plan-09",
   "created_at": "2026-07-21T15:27:21.566227+08:00",
