@@ -1,0 +1,1249 @@
+create extension if not exists pg_jsonschema;
+
+create type entity_kind as enum (
+  'intent-classifier','chat','orchestrator','agent-recon','subA-recon',
+  'subA-crosstie','critic','human','system','profiler');
+
+create type case_mode as enum ('accounting','tax');
+
+create type recon_type as enum ('primary-recon','cross-recon');
+
+create type recon_verdict as enum (
+  'MATCHED','GENUINE_VARIANCE','MATCHED_WITH_EXPLANATIONS',
+  'LABEL_MISMATCH_RESOLVED','STRUCTURAL_MISPARSE_RESOLVED',
+  'TAXONOMY_GAP','PARKED','BUDGET_EXHAUSTED','INVALID_OUTCOME');
+
+create type recon_phase as enum (
+  'proposed','confirmed','tied','tied_with_open_exception',
+  'waived','missing_document','open_exception');
+
+create type gate_exit as enum (
+  'accepted','forced_invalid_outcome','parked',
+  'forced_budget_exhausted','turn_cap_budget_exhausted','not_gated');
+
+create type check_result as enum ('pass','fail','skipped','not_applicable');
+
+create type working_note_type as enum ('hypothesis','user_question');
+
+create type question_kind as enum ('fact','decision');
+
+create type question_status as enum ('open','answered','withdrawn');
+
+create type append_note_type as enum (
+  'question_queued','user_input','correction','general_note');
+
+create type append_note_status as enum ('current','superseded-or-inaccurate');
+
+create type session_phase as enum ('active-last-24-hr','inactive','deleted');
+
+create type arithmetic_op as enum ('sum');
+
+create type ref_type as enum (
+  'recon','recon-plan','transaction','transaction-group','working-note',
+  'append-note','defect','file','column','cell','objective','gap','task',
+  'question','turn','reply','software-improvement','case');
+
+create type tag_type as enum ('date','tender','measure');
+
+create type turn_type as enum ('user','assistant','event');
+
+create type turn_event as enum ('plan_accept','user_answer');
+
+create type objective_status as enum ('open','met','blocked');
+
+create type gap_status as enum (
+  'queued','assigned','resolved','blocked_on_user','abandoned');
+
+create type task_status as enum ('queued','dispatched','returned','failed');
+
+create type orch_note_type as enum ('observation','decision','replan');
+
+create type orch_verdict as enum (
+  'goal_met','goal_met_with_exceptions','converged','budget_hit');
+
+create type assembled_kind as enum (
+  'reconciliation','file_explanation','transaction','calculation',
+  'hypothesis','user_question','defect');
+
+-- NOTE: `defect_class` is deliberately NOT an enum. `database.md` calls it one, but also
+-- says it is the profiler's vocabulary, extended as the profiler gains classes. An enum
+-- puts an `alter type` migration in the path of every new class the profiler learns —
+-- the database gating a vocabulary it does not own. It is `text` on `software_defects` instead.
+
+-- The concatenation MUST stay parenthesised: `~` and `||` share a precedence level in
+-- Postgres, so `value ~ 'a' || 'b'` parses as `(value ~ 'a') || 'b'` — a text result, and
+-- `create domain` then fails with "argument of CHECK must be type boolean".
+create domain entity_ref as text
+  check (value ~ ('^(intent-classifier|chat|orchestrator|critic|human|system|profiler'
+                || '|agent-recon(-[0-9]{3})?'
+                || '|subA-recon(-[0-9]{3})?'
+                || '|subA-crosstie(-[0-9]{3})?)$'));
+
+create domain measure_path        as text check (value ~ '^[a-z][a-z0-9_]*(\.[a-z0-9_]+)*$');
+create domain file_ref            as text check (value ~ '^file-[0-9]{3}$');
+create domain column_ref          as text check (value ~ '^file-[0-9]{3}![^!]+![A-Z]{1,3}$');
+create domain cell_ref            as text check (value ~ '^file-[0-9]{3}![^!]+![A-Z]{1,3}[0-9]+$');
+create domain recon_ref           as text check (value ~ '^recon-x?[0-9]{2,3}$');
+create domain recon_plan_ref      as text check (value ~ '^plan-[0-9]{2}$');
+create domain transaction_ref     as text check (value ~ '^[0-9a-f]{8}$');
+create domain transaction_grp_ref as text check (value ~ '^tg-[0-9]{3}$');
+create domain working_note_ref    as text check (value ~ '^wn-[0-9]{3}$');
+create domain append_note_ref     as text check (value ~ '^note-[0-9]{3}$');
+create domain defect_ref          as text check (value ~ '^def-[0-9]{3}$');
+create domain question_ref        as text check (value ~ '^q-[0-9]{2}$');
+create domain objective_ref       as text check (value ~ '^obj-[0-9]{2}$');
+create domain gap_ref             as text check (value ~ '^gap-[0-9]{2}$');
+create domain task_ref            as text check (value ~ '^task-[0-9]{3}$');
+create domain turn_ref            as text check (value ~ '^turn-[0-9]{3}$');
+create domain reply_ref           as text check (value ~ '^reply-[0-9]{3}$');
+create domain improvement_ref     as text check (value ~ '^imp-[0-9]{3}$');
+create domain compaction_ref      as text check (value ~ '^comp-[0-9]{3}$');
+create domain session_ref         as text check (value ~ '^session-[0-9]+$');
+
+-- The Reference (`database.md § Data Struct`) as a reusable shape. Every plain
+-- `{ref_type, ref_id}` list uses this rather than restating the enum nine times;
+-- the ref_type list here is the one place it lives.
+-- NOTE: `tag_type` values (date/tender/measure) are NOT included — tags are typed
+-- values, not records, and are exempt from the closure test.
+create domain j_reference_list as jsonb check (json_matches_schema($json${
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["ref_type","ref_id"],
+    "properties": {
+      "ref_type": { "enum": ["recon","recon-plan","transaction","transaction-group",
+                             "working-note","append-note","defect","file","column","cell",
+                             "objective","gap","task","question","turn","reply",
+                             "software-improvement","case"] },
+      "ref_id":   { "type": "string" }
+    }
+  }
+}$json$, value));
+
+
+-- `normal_side: null` is REQUIRED, not slack: `stats.trans_count` / `stats.guest_count`
+-- are `kind: count`, and a count has no debit/credit side. `database.md` says measures
+-- were checked against the real file and match; they do not. See divergence #11.
+create domain case_metadata_j_measures as jsonb check (json_matches_schema($json${
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["path","kind","normal_side","description"],
+    "properties": {
+      "path":        { "type": "string" },
+      "kind":        { "type": "string" },
+      "normal_side": { "enum": ["debit","credit",null] },
+      "description": { "type": ["string","null"] }
+    }
+  }
+}$json$, value));
+
+
+create domain case_metadata_j_tolerance_policies as jsonb check (json_matches_schema($json${
+  "type": "object",
+  "additionalProperties": { "type": "object" }
+}$json$, value));
+
+
+create domain case_metadata_j_tie_types as jsonb check (json_matches_schema($json${
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["tie_type","lhs_measure_prefixes","rhs_measures",
+                 "default_align_on","default_tolerance"],
+    "properties": {
+      "tie_type":             { "type": "string" },
+      "lhs_measure_prefixes": { "type": "array", "items": { "type": "string" } },
+      "rhs_measures":         { "type": "array", "items": { "type": "string" } },
+      "default_align_on":     { "type": "array", "items": { "type": "string" } },
+      "default_tolerance":    { "type": "string" }
+    }
+  }
+}$json$, value));
+
+
+create domain file_profiles_j_columns as jsonb check (json_matches_schema($json${
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["column","column_header","measure"],
+    "properties": {
+      "column":        { "type": "string" },
+      "column_header": { "type": ["string","null"] },
+      "measure":       { "type": ["string","null"] }
+    }
+  }
+}$json$, value));
+
+
+create domain case_all_transactions_j_edit_log as jsonb check (json_matches_schema($json${
+  "type": "array"
+}$json$, value));
+
+
+-- The transaction's coordinates. `outlet` is nullable — CCR is not outlet-scoped.
+create domain case_all_transactions_j_dims as jsonb check (json_matches_schema($json${
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["period","grain","outlet"],
+  "properties": {
+    "period": { "type": "string" },
+    "grain":  { "type": "string" },
+    "outlet": { "type": ["string","null"] }
+  }
+}$json$, value));
+
+
+-- `rows` is an OBJECT on disk (`{start: 9, end: 36}`), not the `"9-36"` string in
+-- database.md's example, and every real side also carries `date_column`. The doc's shape
+-- rejects all seven recon definitions in the corpus. The object form is also the better
+-- one — no range string to parse. See divergence #12.
+create domain recon_data_j_side as jsonb check (json_matches_schema($json${
+  "oneOf": [
+    { "type": "object",
+      "additionalProperties": false,
+      "required": ["file","sheet","columns","rows"],
+      "properties": {
+        "file":        { "type": "string" },
+        "sheet":       { "type": "string" },
+        "columns":     { "type": "array", "items": { "type": "string" } },
+        "date_column": { "type": ["string","null"] },
+        "rows":        { "type": "object",
+                         "additionalProperties": false,
+                         "required": ["start","end"],
+                         "properties": { "start": { "type": "integer", "minimum": 1 },
+                                         "end":   { "type": "integer", "minimum": 1 } } } } },
+    { "type": "object",
+      "additionalProperties": false,
+      "required": ["recon_ids","measure","days"],
+      "properties": {
+        "recon_ids": { "type": "array", "items": { "type": "string" } },
+        "measure":   { "type": "string" },
+        "days":      { "type": "array", "items": { "type": "string", "format": "date" } } } }
+  ]
+}$json$, value));
+
+
+-- ---- results of a recon: residuals, net, gate, budget ------------------------
+-- These are the per-column shapes of what used to be one `results` jsonb array. The
+-- array is gone: see `recon_data_results` for why an append-only log must not be a
+-- wrapper array.
+
+create domain recon_results_j_residuals as jsonb check (json_matches_schema($json${
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["day","diff"],
+    "properties": { "day":  { "type": "string", "format": "date" },
+                    "diff": { "type": "number" } }
+  }
+}$json$, value));
+
+
+create domain recon_results_j_net as jsonb check (json_matches_schema($json${
+  "type": "object",
+  "additionalProperties": { "type": "number" }
+}$json$, value));
+
+
+create domain recon_results_j_partial_call_log as jsonb check (json_matches_schema($json${
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["turn","tool_calls"],
+  "properties": { "turn":       { "type": "integer" },
+                  "tool_calls": { "type": "integer" } }
+}$json$, value));
+
+
+-- The suba-recon-gate. Written by CODE only — a gate is never an LLM.
+create domain recon_results_j_gate as jsonb check (json_matches_schema($json${
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["exit","checks"],
+  "properties": {
+    "exit":      { "enum": ["accepted","forced_invalid_outcome","parked",
+                            "forced_budget_exhausted","turn_cap_budget_exhausted",
+                            "not_gated"] },
+    "exit_code": { "type": ["integer","null"], "minimum": 1, "maximum": 5 },
+    "note":      { "type": "string" },
+    "checks":    { "type": "array", "items": {
+                     "type": "object",
+                     "additionalProperties": false,
+                     "required": ["check","result"],
+                     "properties": {
+                       "check":  { "type": "string" },
+                       "result": { "enum": ["pass","fail","skipped","not_applicable"] },
+                       "note":   { "type": "string" },
+                       "errors": { "type": "array", "items": { "type": "string" } } } } }
+  }
+}$json$, value));
+
+create domain transaction_group_j_ref as jsonb check (json_matches_schema($json${
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["transaction_ids","headers"],
+  "properties": {
+    "transaction_ids": { "type": "array", "items": { "type": "string" } },
+    "headers":         { "type": "array", "items": {
+                           "type": "object",
+                           "additionalProperties": false,
+                           "required": ["file","sheet","column","column_header"],
+                           "properties": { "file":          { "type": "string" },
+                                           "sheet":         { "type": "string" },
+                                           "column":        { "type": "string" },
+                                           "column_header": { "type": ["string","null"] } } } }
+  }
+}$json$, value));
+
+
+create domain append_note_accrued_j_appended_to as jsonb check (json_matches_schema($json${
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["ref_type","ref_id"],
+    "properties": { "ref_type": { "enum": ["recon","recon-plan","transaction",
+                                           "transaction-group","working-note","append-note",
+                                           "defect","file","column","cell","objective","gap",
+                                           "task","question","turn","reply",
+                                           "software-improvement","case","tender","date"] },
+                    "ref_id":   { "type": "string" } }
+  }
+}$json$, value));
+
+
+-- ---- Bucket 3 ----------------------------------------------------------------
+
+create domain recon_plan_j_exception as jsonb check (json_matches_schema($json${
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["days","question_id"],
+  "properties": {
+    "days":        { "type": "array", "items": { "type": "string", "format": "date" } },
+    "question_id": { "type": "string", "pattern": "^q-[0-9]{2}$" }
+  }
+}$json$, value));
+
+
+-- Append-only object list: a hypothesis/question is never "done", so entries keep
+-- accruing. The two note_types have different entry shapes, discriminated by which
+-- keys are present — `oneOf` rather than a nullable superset.
+create domain case_state_working_notes_j_content as jsonb check (json_matches_schema($json${
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "oneOf": [
+      { "type": "object",
+        "additionalProperties": false,
+        "required": ["hypothesis","findings","residual_gap"],
+        "properties": {
+          "hypothesis":   { "type": "string" },
+          "findings":     { "type": "array", "items": { "type": "string" } },
+          "residual_gap": { "type": ["string","null"] } } },
+      { "type": "object",
+        "additionalProperties": false,
+        "required": ["question_id","interpretation","residual_gap"],
+        "properties": {
+          "question_id":    { "type": "string", "pattern": "^q-[0-9]{2}$" },
+          "interpretation": { "type": "string" },
+          "residual_gap":   { "type": ["string","null"] } } }
+    ]
+  }
+}$json$, value));
+
+
+create domain questions_j_answer as jsonb check (json_matches_schema($json${
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["text","answered_at","by_entity"],
+  "properties": {
+    "text":        { "type": "string" },
+    "answered_at": { "type": "string", "format": "date-time" },
+    "by_entity":   { "type": "string" }
+  }
+}$json$, value));
+
+
+-- ---- Bucket 4 ----------------------------------------------------------------
+
+-- The agent-recon-gate. Shallower than the suba gate (no exit enum): this one only
+-- reports pass/fail over checks, because a task either came back whole or did not.
+create domain recon_agent_submitTo_orch_j_gate as jsonb check (json_matches_schema($json${
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["passed","checks"],
+  "properties": {
+    "passed": { "type": "boolean" },
+    "checks": { "type": "array", "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["check","result"],
+                  "properties": {
+                    "check":  { "type": "string" },
+                    "result": { "enum": ["pass","fail","skipped","not_applicable"] },
+                    "note":   { "type": "string" },
+                    "errors": { "type": "array", "items": { "type": "string" } } } } }
+  }
+}$json$, value));
+
+
+create domain orch_state_j_goal as jsonb check (json_matches_schema($json${
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["user_intent","objectives"],
+  "properties": {
+    "user_intent": { "type": "string" },
+    "objectives":  { "type": "array", "items": {
+                       "type": "object",
+                       "additionalProperties": false,
+                       "required": ["id","text","status"],
+                       "properties": {
+                         "id":     { "type": "string", "pattern": "^obj-[0-9]{2}$" },
+                         "text":   { "type": "string" },
+                         "status": { "enum": ["open","met","blocked"] } } } }
+  }
+}$json$, value));
+
+
+create domain orch_state_j_orch_plan as jsonb check (json_matches_schema($json${
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id","objective_id","description","depends_on","resolution_plan",
+                 "status","resolved_by","blocked_on"],
+    "properties": {
+      "id":              { "type": "string", "pattern": "^gap-[0-9]{2}$" },
+      "objective_id":    { "type": "string", "pattern": "^obj-[0-9]{2}$" },
+      "description":     { "type": "string" },
+      "depends_on":      { "type": "array", "items": { "type": "string", "pattern": "^gap-[0-9]{2}$" } },
+      "resolution_plan": { "type": ["string","null"] },
+      "status":          { "enum": ["queued","assigned","resolved","blocked_on_user","abandoned"] },
+      "resolved_by":     { "type": "array", "items": {
+                             "type": "object",
+                             "additionalProperties": false,
+                             "required": ["ref_type","ref_id"],
+                             "properties": { "ref_type": { "type": "string" },
+                                             "ref_id":   { "type": "string" } } } },
+      "blocked_on":      { "type": ["object","null"],
+                           "additionalProperties": false,
+                           "required": ["ref_type","ref_id"],
+                           "properties": { "ref_type": { "type": "string" },
+                                           "ref_id":   { "type": "string" } } }
+    }
+  }
+}$json$, value));
+
+
+create domain orch_state_j_tasks as jsonb check (json_matches_schema($json${
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id","gap_id","round","entity","recon_ids","dispatch","status"],
+    "properties": {
+      "id":        { "type": "string", "pattern": "^task-[0-9]{3}$" },
+      "gap_id":    { "type": "string", "pattern": "^gap-[0-9]{2}$" },
+      "round":     { "type": "integer", "minimum": 1 },
+      "entity":    { "type": "string" },
+      "recon_ids": { "type": "array", "items": {
+                       "type": "object",
+                       "additionalProperties": false,
+                       "required": ["ref_type","ref_id"],
+                       "properties": { "ref_type": { "const": "recon" },
+                                       "ref_id":   { "type": "string" } } } },
+      "dispatch":  { "type": "string" },
+      "status":    { "enum": ["queued","dispatched","returned","failed"] }
+    }
+  }
+}$json$, value));
+
+
+create domain orch_state_j_working_notes as jsonb check (json_matches_schema($json${
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["round","created_at","by_entity","type","pointed_id","content"],
+    "properties": {
+      "round":      { "type": "integer", "minimum": 1 },
+      "created_at": { "type": "string", "format": "date-time" },
+      "by_entity":  { "type": "string" },
+      "type":       { "enum": ["observation","decision","replan"] },
+      "pointed_id": { "type": "array", "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["ref_type","ref_id"],
+                        "properties": { "ref_type": { "type": "string" },
+                                        "ref_id":   { "type": "string" } } } },
+      "content":    { "type": "string" }
+    }
+  }
+}$json$, value));
+
+
+create domain orch_state_j_convergence as jsonb check (json_matches_schema($json${
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["rounds_without_new_records","last_seen"],
+  "properties": {
+    "rounds_without_new_records": { "type": "integer", "minimum": 0 },
+    "last_seen": { "type": "object",
+                   "additionalProperties": false,
+                   "properties": {
+                     "recon_result_at": { "type": ["string","null"], "format": "date-time" },
+                     "working_note_id": { "type": ["string","null"] } } }
+  }
+}$json$, value));
+
+
+create domain orch_state_j_budget as jsonb check (json_matches_schema($json${
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["rounds_used","max_rounds","dispatches_used"],
+  "properties": {
+    "rounds_used":     { "type": "integer", "minimum": 0 },
+    "max_rounds":      { "type": "integer", "minimum": 1 },
+    "dispatches_used": { "type": "integer", "minimum": 0 }
+  }
+}$json$, value));
+
+
+-- `M-23` — the retrieval ledger. `value_hash` is required (faithful replay needs to
+-- know what a read returned); `value` is present for MUTABLE (B3) records only, so it
+-- is optional here and the rule is enforced by resolve(), not by the schema.
+create domain orch_state_j_fetched as jsonb check (json_matches_schema($json${
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["ref_type","ref_id","for_gap","resolved_at","value_hash"],
+    "properties": {
+      "ref_type":    { "type": "string" },
+      "ref_id":      { "type": "string" },
+      "for_gap":     { "type": ["string","null"], "pattern": "^gap-[0-9]{2}$" },
+      "resolved_at": { "type": "string", "format": "date-time" },
+      "value_hash":  { "type": "string" },
+      "value":       { "type": ["object","array","string","number","boolean","null"] }
+    }
+  }
+}$json$, value));
+
+
+create domain orch_state_j_synthesis as jsonb check (json_matches_schema($json${
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["draft_reply","claims"],
+  "properties": {
+    "draft_reply": { "type": "string" },
+    "claims":      { "type": "array", "items": {
+                       "type": "object",
+                       "additionalProperties": false,
+                       "required": ["text","evidence"],
+                       "properties": {
+                         "text":     { "type": "string" },
+                         "evidence": { "type": "array", "items": {
+                                         "type": "object",
+                                         "additionalProperties": false,
+                                         "required": ["ref_type","ref_id"],
+                                         "properties": { "ref_type": { "type": "string" },
+                                                         "ref_id":   { "type": "string" } } } } } } }
+  }
+}$json$, value));
+
+
+-- The orch-gate's manifest (`M-10`). Ids only — the question text lives in
+-- `questions`, the gap description in `orch_state.orch_plan[]`.
+create domain orch_state_accrued_j_manifest as jsonb check (json_matches_schema($json${
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["require_user_action","remaining_require_user_action","flags"],
+  "properties": {
+    "require_user_action": { "type": "array", "items": {
+                               "type": "object",
+                               "additionalProperties": false,
+                               "required": ["gap_id","question_id"],
+                               "properties": {
+                                 "gap_id":      { "type": "string", "pattern": "^gap-[0-9]{2}$" },
+                                 "question_id": { "type": "string", "pattern": "^q-[0-9]{2}$" } } } },
+    "remaining_require_user_action": { "type": "array", "items": {
+                               "type": "object",
+                               "additionalProperties": false,
+                               "required": ["gap_id"],
+                               "properties": {
+                                 "gap_id": { "type": "string", "pattern": "^gap-[0-9]{2}$" } } } },
+    "flags":               { "type": "array", "items": {
+                               "type": "object",
+                               "additionalProperties": false,
+                               "required": ["ref_type","ref_id"],
+                               "properties": { "ref_type": { "type": "string" },
+                                               "ref_id":   { "type": "string" } } } }
+  }
+}$json$, value));
+
+
+create domain orch_state_accrued_j_gaps_snapshot as jsonb check (json_matches_schema($json${
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id","status"],
+    "properties": {
+      "id":     { "type": "string", "pattern": "^gap-[0-9]{2}$" },
+      "status": { "enum": ["queued","assigned","resolved","blocked_on_user","abandoned"] }
+    }
+  }
+}$json$, value));
+
+
+-- ---- Bucket 6 ----------------------------------------------------------------
+
+-- One block per assembled reference, tagged by `kind`. `data` is deliberately
+-- unconstrained per-kind: it is an EXPANSION of records already validated at their
+-- home table, so re-asserting their shapes here would be a second schema to drift.
+-- What is enforced is the envelope — every block carries a kind, a ref, and a source.
+create domain assembler_details_j_assembled as jsonb check (json_matches_schema($json${
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["kind","ref","data","source"],
+    "properties": {
+      "kind":   { "enum": ["reconciliation","file_explanation","transaction","calculation",
+                           "hypothesis","user_question","defect"] },
+      "ref":    { "type": "object",
+                  "additionalProperties": false,
+                  "required": ["ref_type","ref_id"],
+                  "properties": { "ref_type": { "type": "string" },
+                                  "ref_id":   { "type": "string" } } },
+      "data":   { "type": "object" },
+      "source": { "type": "string" }
+    }
+  }
+}$json$, value));
+
+-- `client_metadata` and the old `user_metadata` were the SAME ROW seen from two sides —
+-- the entity whose books this database reconciles. Merged here into one table under the
+-- `routing.md` name for it, `organization`. See the note below the DDL.
+--
+-- Identity METADATA ONLY — `hints` / `confirmed_ties` are deliberately absent; that
+-- knowledge lives in `case_state_working_notes` and `recon_data` / `recon_plan`.
+create table organization_metadata (
+  -- One row, enforced: the PK is a boolean that must be true. One project per
+  -- organization (`T-02`), so an id column here would be a constant to compare
+  -- against itself — the exact thing `T-02` rejects.
+  only_row        boolean     primary key default true,
+  organization_id text        not null,
+  entity_type     text        not null,
+  country         text        not null,
+  client_notes    text[]      not null,
+  created_at      timestamptz not null,
+  updated_at      timestamptz not null,
+  by_entity       entity_ref  not null,
+  constraint organization_metadata_singleton check (only_row)
+);
+
+
+create table case_metadata (
+  case_id            text                               primary key,
+  mode               case_mode                          not null,
+  registry_version   text                               not null,
+  measures           case_metadata_j_measures           not null,
+  catalogue_version  text                               not null,
+  tolerance_policies case_metadata_j_tolerance_policies not null,
+  tie_types          case_metadata_j_tie_types          not null,
+  -- On the real file (and on the manifest), absent from database.md's example. No other
+  -- artifact carries the case period, and deriving it by parsing `case_id` is fragile.
+  period_start       date                               not null,
+  period_end         date                               not null,
+  created_at         timestamptz                        not null,
+  by_entity          entity_ref                         not null,
+  constraint case_metadata_period check (period_end >= period_start)
+  -- NOT carried over: the manifest's `user_notes` (no consumer anywhere — the same call
+  -- database.md makes for `number_format`), and the real file's `files[]`, which restates
+  -- `file_profiles`. The file list is a query, not a stored column. Nor `client_id` —
+  -- there is one organization per project and `organization_metadata` holds it.
+);
+
+
+
+
+create table file_profiles (
+  case_id       text                    not null references case_metadata(case_id) on delete cascade,
+  file_id       file_ref                not null,
+  key           text                    not null,
+  filename      text                    not null,
+  content_hash  text                    not null,
+  -- `agent-task.md` P-03 routes the manifest's per-file `outlet` here; it is what
+  -- `case_all_transactions.dims.outlet` is populated from. Nullable — CCR has none.
+  outlet        text,
+  uploaded_at   timestamptz             not null,
+  by_entity     entity_ref              not null,
+  supersedes    file_ref,
+  superseded_by file_ref,
+  sheets        text[]                  not null,
+  money_columns text[]                  not null,
+  columns       file_profiles_j_columns not null,
+  primary key (case_id, file_id)
+);
+
+
+-- database.md describes only the annotation fields (`measure`, `number_format`, `note`,
+-- `edit_log`). The real record carries 19, uniform across all 4993 rows — including
+-- `value` and `source_cell`, without which the table cannot answer a single question.
+-- Modelled on the real record. See divergence #18.
+create table case_all_transactions (
+  case_id            text                             not null references case_metadata(case_id) on delete cascade,
+  transaction_id     transaction_ref                  not null,
+  -- Provenance. NOTE: the real record stores `source_file_name`, the raw filename — the
+  -- same mnemonic-instead-of-`file_id` hole flagged for `recon_plan.source`. Kept as-is
+  -- here so the schema matches reality; migrating it to `file_ref` is the fix.
+  source_file_name   text                             not null,
+  source_tab         text                             not null,
+  source_infile_path text                             not null,
+  source_cell        text                             not null,
+  dims               case_all_transactions_j_dims     not null,
+  dim_segment_index  integer                          not null,
+  dim_flags          text[]                           not null,
+  value              numeric(18,4),
+  value_formatted    text,
+  number_format      text,
+  -- Null on all 4993 rows today: `file_profiles.columns[]` is what assigns it, and that
+  -- is not built (`dashboard.md` P-01). This is the column `transaction_group` is blocked
+  -- behind — a group is transactions grouped BY measure.
+  measure            measure_path,
+  pattern_id         text,
+  flag_type          text,
+  flag_description   text,
+  note               text,
+  edit_log           case_all_transactions_j_edit_log not null,
+  created_at         timestamptz                      not null,
+  updated_at         timestamptz                      not null,
+  primary key (case_id, transaction_id)
+);
+
+
+-- `recon_data_definition` in layout.py. The DEFINITION only — immutable once written.
+create table recon_data (
+  case_id    text              not null references case_metadata(case_id) on delete cascade,
+  id         recon_ref         not null,
+  recon_type recon_type        not null,
+  about      text,                          -- null on disk for recon-x01 (see divergences)
+  side_a     recon_data_j_side not null,
+  side_b     recon_data_j_side not null,
+  created_at timestamptz       not null,
+  by_entity  entity_ref        not null,
+  primary key (case_id, id)
+);
+
+
+-- `recon_data_results` in layout.py — a distinct artifact, and a LOG. One ROW per
+-- measurement, never a jsonb array on `recon_data`.
+--
+-- This is not a style preference. `database.md`'s opening principle rejects wrapper
+-- arrays precisely because they are "load-whole-file -> mutate in memory -> write back,
+-- which is reAct.md § 10.2's read-modify-write race" — and a jsonb array column is that
+-- exact shape: appending attempt 2 rewrites attempt 1. It also notes "the port's
+-- read(since:) takes a seq, which a wrapper array cannot produce". A table gives both:
+-- an append is one INSERT touching one record, and `attempt` IS the seq.
+--
+-- `attempt` exists so a re-dispatch appends a second row rather than overwriting.
+create table recon_data_results (
+  case_id          text          not null,
+  recon_id         recon_ref     not null,
+  attempt          integer       not null,
+  created_at       timestamptz   not null,
+  session_id       session_ref   not null,
+  by_entity        entity_ref    not null,
+  verdict          recon_verdict not null,
+  -- primary-recon result
+  matched          text,
+  lhs_sum          numeric(18,4),
+  rhs_sum          numeric(18,4),
+  residuals        recon_results_j_residuals,
+  cell_refs        jsonb,                       -- bulky, optional; stays behind get_recon()
+  day_grid         jsonb,                       -- bulky, optional
+  -- cross-recon result
+  net              recon_results_j_net,
+  nets_to_zero     boolean,
+  -- set only when the worker hit a budget cap
+  partial_call_log recon_results_j_partial_call_log,
+  -- the suba-recon-gate's verdict on THIS measurement, inline on the record it judged
+  gate             recon_results_j_gate not null,
+  primary key (case_id, recon_id, attempt),
+  foreign key (case_id, recon_id) references recon_data(case_id, id) on delete cascade,
+  constraint recon_results_attempt check (attempt >= 1),
+  -- `database.md` states this invariant and says to assert it in CI. It is cheaper and
+  -- stricter here: `checks == []` then means `not_gated` and nothing else, so a migrated
+  -- historical round must carry its `migrated`/`not_applicable` sentinel rather than a
+  -- bare [] — which is the whole point of the sentinel.
+  constraint recon_results_not_gated check (
+    ((gate ->> 'exit') = 'not_gated') = (jsonb_array_length(gate -> 'checks') = 0))
+);
+
+
+create view recon_data_report as
+select
+  rd.case_id,
+  jsonb_agg(
+    jsonb_build_object(
+      'id',             rd.id,
+      'about',          rd.about,
+      'recon_type',     rd.recon_type,
+      'attempts',       (select count(*) from recon_data_results r
+                          where r.case_id = rd.case_id and r.recon_id = rd.id),
+      'latest_verdict', latest.verdict,
+      'matched',        latest.matched,
+      'residual_days',  coalesce(latest.residual_days, '[]'::jsonb)
+    )
+    order by rd.id
+  ) as recons
+from recon_data rd
+-- LEFT JOIN: a recon with no results yet still belongs in the directory.
+left join lateral (
+  select r.verdict, r.matched,
+         (select jsonb_agg(d.value -> 'day')
+            from jsonb_array_elements(coalesce(r.residuals, '[]'::jsonb)) d) as residual_days
+    from recon_data_results r
+   where r.case_id = rd.case_id and r.recon_id = rd.id
+   order by r.attempt desc
+   limit 1
+) latest on true
+group by rd.case_id;
+
+
+create table transaction_group (
+  case_id         text                    not null references case_metadata(case_id) on delete cascade,
+  id              transaction_grp_ref     not null,
+  measure         measure_path            not null,
+  ref             transaction_group_j_ref not null,
+  arithmetic_done text[]                  not null,
+  value           numeric(18,2)           not null,
+  label           text                    not null,
+  created_at      timestamptz             not null,
+  by_entity       entity_ref              not null,
+  primary key (case_id, id)
+);
+
+
+create table append_note_accrued (
+  case_id            text                              not null references case_metadata(case_id) on delete cascade,
+  append_note_id     append_note_ref                   not null,
+  created_at         timestamptz                       not null,
+  by_entity          entity_ref                        not null,
+  session_id         session_ref                       not null,
+  appended_to        append_note_accrued_j_appended_to not null,
+  type               append_note_type                  not null,
+  message            text                              not null,
+  empirical_evidence text[]                            not null,
+  status             append_note_status                not null,
+  primary key (case_id, append_note_id)
+);
+
+create table recon_plan (
+  case_id     text                   not null references case_metadata(case_id) on delete cascade,
+  id          recon_plan_ref         not null,
+  -- Nullable: a `proposed` plan can exist before any recon does. plan-08 on disk is
+  -- exactly this — a planned line item (CV50) with no counterpart and no recon yet.
+  recon_id    recon_ref,
+  about       text                   not null,
+  phase       recon_phase            not null,
+  -- NOT carried over: the on-disk `source` / `counterpart` fields (`SS.CASH(T)`).
+  -- They store the mnemonic key that `file_id` exists to eliminate, and they restate
+  -- what `recon_data.side_a` / `side_b` already say canonically. Legacy — they sit
+  -- beside `_legacy_id` on disk. See divergence #3.
+  rationale   text,
+  exception   recon_plan_j_exception,
+  created_at  timestamptz            not null,
+  by_entity   entity_ref             not null,
+  primary key (case_id, id),
+  foreign key (case_id, recon_id) references recon_data(case_id, id),
+  -- `exception` is defined as what a `tied_with_open_exception` carries, so the two
+  -- cannot disagree.
+  constraint recon_plan_exception_phase check (
+    exception is null or phase = 'tied_with_open_exception')
+);
+
+
+create table case_state_working_notes (
+  case_id      text                               not null references case_metadata(case_id) on delete cascade,
+  id           working_note_ref                   not null,
+  created_at   timestamptz                        not null,
+  by_entity    entity_ref                         not null,
+  session_id   session_ref                        not null,
+  pointed_id   j_reference_list,
+  note_type    working_note_type                  not null,
+  note_content case_state_working_notes_j_content not null,
+  primary key (case_id, id)
+);
+
+
+create table questions (
+  case_id    text             not null references case_metadata(case_id) on delete cascade,
+  id         question_ref     not null,
+  created_at timestamptz      not null,
+  by_entity  entity_ref       not null,
+  session_id session_ref      not null,
+  question   text             not null,
+  kind       question_kind    not null,
+  status     question_status  not null,
+  asked_at   timestamptz,                 -- null while queued but not yet surfaced
+  blocks     j_reference_list not null,
+  answer     questions_j_answer,
+  primary key (case_id, id),
+  -- The status enum and the answer payload are one fact stored twice; this is what
+  -- stops them drifting apart.
+  constraint questions_answer_status check ((status = 'answered') = (answer is not null))
+);
+
+create table session_metadata (
+  case_id    text          not null references case_metadata(case_id) on delete cascade,
+  session_id session_ref   not null,
+  created_at timestamptz   not null,
+  title      text          not null,
+  phase      session_phase not null,   -- 'deleted' is a phase; we never hard-delete
+  primary key (case_id, session_id)
+);
+
+
+create table turns (
+  case_id          text        not null,
+  session_id       session_ref not null,
+  turn_id          turn_ref    not null,
+  created_at       timestamptz not null,
+  type             turn_type   not null,
+  by_entity        entity_ref  not null,
+  -- CLAIM MARKER. Holds the claiming THREAD id rather than a bool, which is what makes
+  -- picking up a turn a compare-and-set instead of two workers both reading `false`.
+  handled_by       turn_ref,
+  handled_at       timestamptz,
+  -- type = 'user'
+  text             text,
+  answers_question question_ref,
+  -- type = 'assistant' — a Reference, never the prose
+  reply_id         reply_ref,
+  -- type = 'event'
+  event            turn_event,
+  payload          jsonb,
+  primary key (case_id, session_id, turn_id),
+  foreign key (case_id, session_id)
+    references session_metadata(case_id, session_id) on delete cascade,
+  -- The discriminator, enforced. Without this the three variants are just eleven
+  -- nullable columns and any combination validates.
+  constraint turns_shape check (
+    case type
+      when 'user'      then text is not null  and reply_id is null and event is null
+      when 'assistant' then reply_id is not null and text is null  and event is null
+      when 'event'     then event is not null and text is null     and reply_id is null
+    end),
+  constraint turns_handled check ((handled_by is null) = (handled_at is null))
+);
+
+
+-- SINGLETON per session: a read-time projection over `turns`, regenerated whole and
+-- always re-derived from the raw log (never from the previous compaction — recursive
+-- summaries cascade). Not a view: the buckets are LLM-authored prose, which SQL
+-- cannot derive.
+create table chat_compaction (
+  case_id          text             not null,
+  session_id       session_ref      not null,
+  compaction_id    compaction_ref   not null,
+  created_at       timestamptz      not null,
+  covers_turns     turn_ref[]       not null,   -- [first, last] — turns after this stay verbatim
+  decisions        text[]           not null,
+  open_questions   j_reference_list not null,
+  user_constraints text[]           not null,
+  facts            text[]           not null,
+  next_step        text,
+  primary key (case_id, session_id),
+  foreign key (case_id, session_id)
+    references session_metadata(case_id, session_id) on delete cascade,
+  constraint chat_compaction_covers check (cardinality(covers_turns) = 2)
+);
+
+
+create table recon_agent_submitTo_orch (
+  case_id    text                             not null,
+  session_id session_ref                      not null,
+  task_id    task_ref                         not null,
+  created_at timestamptz                      not null,
+  by_entity  entity_ref                       not null,
+  gate       recon_agent_submitTo_orch_j_gate not null,
+  produced   j_reference_list                 not null,
+  primary key (case_id, session_id, task_id),
+  foreign key (case_id, session_id)
+    references session_metadata(case_id, session_id) on delete cascade
+  -- No prose column and no `_assembler_details` counterpart: the orch can PULL, so it
+  -- resolves `produced[]` itself.
+);
+
+-- The MINIMUM contract. No ref_type resolves into this table, so reference closure can
+-- never reach it — `not null` on the required keys is what enforces the shape instead.
+create table llm_calls (
+  case_id    text        not null,
+  session_id session_ref not null,
+  seq        bigint      generated always as identity,
+  created_at timestamptz not null,
+  by_entity  entity_ref  not null,
+  -- CORRELATION KEY: `runs/` holds the assembled context upstream of the call and this
+  -- holds the call. Without a shared key the two cannot be lined up, which is the whole
+  -- debugging job.
+  thread     turn_ref    not null,
+  round      integer,
+  phase      text,
+  model      text        not null,
+  request    jsonb       not null,
+  response   jsonb       not null,
+  usage      jsonb       not null,
+  latency_ms integer     not null,
+  primary key (case_id, session_id, seq),
+  foreign key (case_id, session_id)
+    references session_metadata(case_id, session_id) on delete cascade
+);
+
+
+create table software_improvements (
+  case_id           text             not null,
+  session_id        session_ref      not null,
+  improvement_id    improvement_ref  not null,
+  created_at        timestamptz      not null,
+  by_entity         entity_ref       not null,
+  other_involved_id j_reference_list not null,
+  message           text             not null,
+  primary key (case_id, session_id, improvement_id),
+  foreign key (case_id, session_id)
+    references session_metadata(case_id, session_id) on delete cascade
+);
+
+create table software_defects (
+  case_id            text             not null references case_metadata(case_id) on delete cascade,
+  id                 defect_ref       not null,
+  created_at         timestamptz      not null,
+  by_entity          entity_ref       not null,   -- who PROJECTED it; provenance is derived_from
+  defect_class       text             not null,   -- profiler's vocabulary; see Types note
+  appears_at         j_reference_list not null,
+  message            text             not null,
+  empirical_evidence text[]           not null,
+  -- One origin, so the projection stays total: a defect is always projected from an
+  -- append-note, never hand-written.
+  derived_from       j_reference_list not null,
+  primary key (case_id, id)
+  -- No `status` column, deliberately: a defect is output, not state — it blocks nothing,
+  -- and a projection is regenerated rather than statused.
+);
+
+
+create table orch_submitTo_user (
+  case_id      text             not null references case_metadata(case_id) on delete cascade,
+  reply_id     reply_ref        not null,
+  created_at   timestamptz      not null,
+  -- Not in `database.md`'s example, but its "no separate audit event log" decision rests
+  -- on every record carrying `created_at` + `by_entity`. Always 'orchestrator' per
+  -- `layout.py`'s writable_by. See divergence #10.
+  by_entity    entity_ref       not null,
+  -- The turn this answers. NOT a foreign key: `turns` is keyed by session and this table
+  -- is case-scoped, so there is no session column to join on.
+  answers_turn turn_ref         not null,
+  -- The FOLD of `orch_submitTo_user_streamingchunks` — same source/projection shape as A2 → A1.
+  -- Stored rather than computed because the fold happens once, at close-out.
+  reply        text             not null,   -- LLM-authored prose, already critic-passed
+  -- `references` is a RESERVED word in SQL and must stay quoted at every use site.
+  "references" j_reference_list not null,
+  primary key (case_id, reply_id)
+  -- No `critic_checked` flag: the assembler only runs after the critic passes.
+);
+
+
+-- `reAct.md` R-41/R-48: CLOSE-OUT streams the reply and each fragment is APPENDED as it
+-- arrives, so the frontend can render progressively. The append-only source; `reply` is
+-- its fold.
+--
+-- A table, not a jsonb array, for the same reason as `recon_data_results` — and here the
+-- cost is starkest: reAct.md measures ~200 chunks in ten seconds for ONE reply. As an
+-- array that is 200 rewrites of a growing column; as rows it is 200 single-row inserts.
+create table orch_submitTo_user_streamingchunks (
+  case_id  text      not null,
+  reply_id reply_ref not null,
+  seq      integer   not null,
+  text     text      not null,
+  primary key (case_id, reply_id, seq),
+  foreign key (case_id, reply_id)
+    references orch_submitTo_user(case_id, reply_id) on delete cascade,
+  constraint orch_streamingchunks_seq check (seq >= 1)
+);
+
+
+create table orch_submitTo_user_assembler_details (
+  case_id   text                          not null,
+  reply_id  reply_ref                     not null,
+  assembled assembler_details_j_assembled not null,
+  primary key (case_id, reply_id),
+  foreign key (case_id, reply_id)
+    references orch_submitTo_user(case_id, reply_id) on delete cascade
+);
+
+create view audit_trail as
+  select case_id, created_at, by_entity, 'recon-plan'::ref_type as ref_type, id as ref_id
+    from recon_plan
+  union all
+  select case_id, created_at, by_entity, 'working-note', id
+    from case_state_working_notes
+  union all
+  select case_id, created_at, by_entity, 'question', id
+    from questions
+  union all
+  select case_id, created_at, by_entity, 'append-note', append_note_id
+    from append_note_accrued
+  union all
+  select case_id, created_at, by_entity, 'transaction-group', id
+    from transaction_group
+  union all
+  select case_id, created_at, by_entity, 'defect', id
+    from software_defects
+  union all
+  select case_id, created_at, by_entity, 'software-improvement', improvement_id
+    from software_improvements
+  union all
+  select case_id, created_at, by_entity, 'reply', reply_id
+    from orch_submitTo_user;
+
+-- Returns a row for every reference in a reply with no matching assembled block.
+-- Expected result: zero rows. Run in CI beside the closure test.
+create view assembler_closure_violations as
+  select u.case_id, u.reply_id, r ->> 'ref_type' as ref_type, r ->> 'ref_id' as ref_id
+    from orch_submitTo_user u
+    cross join lateral jsonb_array_elements(u."references") as r
+    left join orch_submitTo_user_assembler_details d
+      on d.case_id = u.case_id and d.reply_id = u.reply_id
+   where not exists (
+     select 1
+       from jsonb_array_elements(coalesce(d.assembled, '[]'::jsonb)) as a
+      where a -> 'ref' ->> 'ref_type' = r ->> 'ref_type'
+        and a -> 'ref' ->> 'ref_id'   = r ->> 'ref_id');
+
+-- A1 — current-state projection, rewritten each round. Rebuildable by folding A2.
+-- Never injected into the model's context: the model mutates it through typed COMMIT
+-- calls and sees only a rendered plan; code reads the structure.
+create table orch_state (
+  case_id            text                       not null,
+  session_id         session_ref                not null,
+  thread             turn_ref                   not null,   -- == answers_turn
+  created_at         timestamptz                not null,
+  updated_at         timestamptz                not null,
+  resumed_by         j_reference_list           not null,
+  goal               orch_state_j_goal          not null,
+  orch_plan          orch_state_j_orch_plan     not null,
+  tasks              orch_state_j_tasks         not null,
+  orch_working_notes orch_state_j_working_notes not null,
+  convergence        orch_state_j_convergence   not null,
+  budget             orch_state_j_budget        not null,
+  fetched            orch_state_j_fetched       not null,
+  synthesis          orch_state_j_synthesis,               -- populated only at CLOSE-OUT
+  primary key (case_id, session_id, thread),
+  foreign key (case_id, session_id)
+    references session_metadata(case_id, session_id) on delete cascade,
+  foreign key (case_id, session_id, thread)
+    references turns(case_id, session_id, turn_id)
+);
+
+
+-- A2 — append-only source of truth, one row per round. `A1 = fold(A2)` (`M-15`).
+create table orch_state_accrued (
+  case_id          text                               not null,
+  session_id       session_ref                        not null,
+  thread           turn_ref                           not null,
+  round            integer                            not null,
+  created_at       timestamptz                        not null,
+  -- The orch-gate's verdict for this round. A gate result lives on the record of what it
+  -- judged, and the orch-gate judges a round — so `orch_gate` is NOT its own table.
+  verdict          orch_verdict                       not null,
+  manifest         orch_state_accrued_j_manifest      not null,
+  gaps_snapshot    orch_state_accrued_j_gaps_snapshot not null,
+  tasks_dispatched task_ref[]                         not null,
+  notes_added      integer                            not null,
+  -- Stall detection (`M-14`): gap ids + statuses + dispatched task ids. Deliberately
+  -- excludes timestamps and counters — include those and it never matches, so it
+  -- never fires.
+  state_hash       text                               not null,
+  primary key (case_id, session_id, thread, round),
+  foreign key (case_id, session_id)
+    references session_metadata(case_id, session_id) on delete cascade,
+  constraint orch_state_accrued_round check (round >= 1)
+);
+
+create view orch_findings_log as
+with entries as (
+  select r.case_id,
+         r.created_at,
+         r.by_entity,
+         'recon_data.results' as source,
+         'recon'::ref_type    as ref_type,
+         r.recon_id::text     as ref_id,
+         jsonb_build_object('verdict', r.verdict::text, 'matched', r.matched,
+                            'lhs_sum', r.lhs_sum, 'rhs_sum', r.rhs_sum) as headline
+    from recon_data_results r
+  union all
+  select wn.case_id, wn.created_at, wn.by_entity, 'case_state_working_notes',
+         'working-note', wn.id::text,
+         jsonb_build_object('note_type',    wn.note_type::text,
+                            'residual_gap', wn.note_content -> -1 -> 'residual_gap')
+    from case_state_working_notes wn
+  union all
+  select an.case_id, an.created_at, an.by_entity, 'append_note_accrued',
+         'append-note', an.append_note_id::text,
+         jsonb_build_object('type', an.type::text, 'message', an.message)
+    from append_note_accrued an
+),
+seqd as (
+  select *, row_number() over (partition by case_id order by created_at, ref_id) as seq
+    from entries
+)
+select case_id, seq, created_at, by_entity, source, ref_type, ref_id, headline,
+       lag(seq) over (partition by case_id, ref_type, ref_id order by seq) as restates
+  from seqd;
+
+create view case_overview as
+select
+  cm.case_id,
+  jsonb_build_object(
+    'recons', jsonb_build_object(
+      'total',    (select count(*) from recon_plan rp where rp.case_id = cm.case_id),
+      'by_phase', coalesce((select jsonb_object_agg(phase, n) from (
+                    select rp.phase::text as phase, count(*) as n
+                      from recon_plan rp where rp.case_id = cm.case_id
+                     group by rp.phase) x), '{}'::jsonb)),
+    'files', jsonb_build_object(
+      'total',            (select count(*) from file_profiles fp where fp.case_id = cm.case_id),
+      'superseded',       (select count(*) from file_profiles fp
+                            where fp.case_id = cm.case_id and fp.superseded_by is not null),
+      'with_append_note', (select count(distinct e ->> 'ref_id')
+                             from append_note_accrued a
+                             cross join lateral jsonb_array_elements(a.appended_to) e
+                            where a.case_id = cm.case_id and e ->> 'ref_type' = 'file')),
+    'questions', jsonb_build_object(
+      'open',     (select count(*) from questions q
+                    where q.case_id = cm.case_id and q.status = 'open'),
+      'answered', (select count(*) from questions q
+                    where q.case_id = cm.case_id and q.status = 'answered')),
+    'append_notes', jsonb_build_object(
+      'total',       (select count(*) from append_note_accrued a where a.case_id = cm.case_id),
+      'corrections', (select count(*) from append_note_accrued a
+                       where a.case_id = cm.case_id and a.type = 'correction')),
+    'software_defects', jsonb_build_object(
+      'total', (select count(*) from software_defects d where d.case_id = cm.case_id)),
+    'transactions', jsonb_build_object(
+      'rows',             (select count(*) from case_all_transactions t
+                            where t.case_id = cm.case_id),
+      'with_append_note', (select count(distinct e ->> 'ref_id')
+                             from append_note_accrued a
+                             cross join lateral jsonb_array_elements(a.appended_to) e
+                            where a.case_id = cm.case_id and e ->> 'ref_type' = 'transaction')),
+    'prior_replies', (select count(*) from orch_submitTo_user r where r.case_id = cm.case_id)
+  ) as overview
+from case_metadata cm;

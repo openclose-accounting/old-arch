@@ -5,7 +5,7 @@ Run: `python3 -m pytest backend/store/tests/test_routing.py -q`
 **These tests use a real Postgres, in Docker, deliberately.** Everything worth
 testing here is a behaviour of SQL plus psycopg — the fail-closed gates read
 two status columns, the credential boundary is about what a row does *not*
-contain, and the isolation test only means something if two users genuinely
+contain, and the isolation test only means something if two organizations genuinely
 resolve to two different databases. A mocked control plane would assert that
 the mock was written correctly.
 
@@ -28,12 +28,12 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "backend"))
 
 from store.routing import (  # noqa: E402
-    UserNotReady,
-    UserRef,
+    OrganizationNotReady,
+    OrganizationRef,
     Router,
     SchemaBehind,
     SecretMissing,
-    UnknownUser,
+    UnknownOrganization,
 )
 
 MIGRATION = ROOT / "backend" / "store" / "migrations" / "control_plane" / "001_init.sql"
@@ -66,7 +66,7 @@ pytestmark = pytest.mark.skipif(
 @pytest.fixture(scope="session")
 def pg() -> str:
     """A throwaway Postgres with the control-plane schema applied, plus two
-    extra databases standing in for two users' projects."""
+    extra databases standing in for two organizations' projects."""
     import psycopg
 
     subprocess.run(["docker", "rm", "-f", CONTAINER], capture_output=True)
@@ -90,10 +90,10 @@ def pg() -> str:
 
     with psycopg.connect(dsn, autocommit=True) as conn:
         conn.execute(MIGRATION.read_text())
-        # two stand-in "user projects" — separate databases on the same server,
+        # two stand-in "organization projects" — separate databases on the same server,
         # which is all the isolation test needs to be meaningful
-        conn.execute("CREATE DATABASE user_alpha_db")
-        conn.execute("CREATE DATABASE user_beta_db")
+        conn.execute("CREATE DATABASE organization_alpha_db")
+        conn.execute("CREATE DATABASE organization_beta_db")
 
     yield dsn
     subprocess.run(["docker", "rm", "-f", CONTAINER], capture_output=True)
@@ -101,34 +101,34 @@ def pg() -> str:
 
 @pytest.fixture()
 def seeded(pg: str):
-    """Reset the control plane and register the users each test relies on."""
+    """Reset the control plane and register the organizations each test relies on."""
     import psycopg
 
     with psycopg.connect(pg, autocommit=True) as conn:
-        conn.execute("TRUNCATE provisioning_events, user_databases, users CASCADE")
+        conn.execute("TRUNCATE provisioning_events, organization_databases, organizations CASCADE")
 
-        def register(user_id, org, dbname, *, user_status="active",
+        def register(organization_id, org, dbname, *, organization_status="active",
                      db_status="ready", schema="001_init"):
             conn.execute(
-                "INSERT INTO users (user_id, name, clerk_organization_id, status)"
+                "INSERT INTO organizations (organization_id, name, clerk_organization_id, status)"
                 " VALUES (%s,%s,%s,%s)",
-                (user_id, user_id.title(), org, user_status),
+                (organization_id, organization_id.title(), org, organization_status),
             )
             conn.execute(
-                """INSERT INTO user_databases
-                     (user_id, neon_project_id, neon_org_id, region_id, host,
+                """INSERT INTO organization_databases
+                     (organization_id, neon_project_id, neon_org_id, region_id, host,
                       database_name, role_name, credential_ref, schema_version, status)
                    VALUES (%s,%s,'org-test','aws-us-east-1',%s,%s,'postgres',%s,%s,%s)""",
-                (user_id, f"proj-{user_id}", f"127.0.0.1:{PORT}", dbname,
-                 f"{user_id.replace('-', '_').upper()}_DB_PASSWORD", schema, db_status),
+                (organization_id, f"proj-{organization_id}", f"127.0.0.1:{PORT}", dbname,
+                 f"{organization_id.replace('-', '_').upper()}_DB_PASSWORD", schema, db_status),
             )
-            os.environ[f"{user_id.replace('-', '_').upper()}_DB_PASSWORD"] = "test"
+            os.environ[f"{organization_id.replace('-', '_').upper()}_DB_PASSWORD"] = "test"
 
-        register("user-alpha", "org_alpha", "user_alpha_db")
-        register("user-beta", "org_beta", "user_beta_db")
-        register("user-gamma", "org_gamma", "postgres")      # third routable, for eviction
-        register("user-pending", "org_pending", "postgres", db_status="pending")
-        register("user-suspended", "org_suspended", "postgres", user_status="suspended")
+        register("organization-alpha", "org_alpha", "organization_alpha_db")
+        register("organization-beta", "org_beta", "organization_beta_db")
+        register("organization-gamma", "org_gamma", "postgres")      # third routable, for eviction
+        register("organization-pending", "org_pending", "postgres", db_status="pending")
+        register("organization-suspended", "org_suspended", "postgres", organization_status="suspended")
     return pg
 
 
@@ -145,52 +145,52 @@ def router(seeded: str):
 
 
 def test_unknown_org_raises(router: Router):
-    """Not `None`: an absent user and a user with null fields must not be
+    """Not `None`: an absent organization and an organization with null fields must not be
     confusable at a call site (the same reasoning as `port.NotFound`)."""
-    with pytest.raises(UnknownUser):
-        router.resolve_user("org_does_not_exist")
+    with pytest.raises(UnknownOrganization):
+        router.resolve_organization("org_does_not_exist")
 
 
-def test_unknown_user_id_raises(router: Router):
-    with pytest.raises(UnknownUser):
-        router.resolve_user_by_id("user-nope")
+def test_unknown_organization_id_raises(router: Router):
+    with pytest.raises(UnknownOrganization):
+        router.resolve_organization_by_id("organization-nope")
 
 
-def test_suspended_user_refused(router: Router):
-    """A suspended user is a lifecycle fact and must be reported as one —
+def test_suspended_organization_refused(router: Router):
+    """A suspended organization is a lifecycle fact and must be reported as one —
     `where` distinguishes it from a provisioning failure, so "cancelled" and
     "half-built" never look alike."""
-    with pytest.raises(UserNotReady) as e:
-        router.resolve_user("org_suspended")
-    assert e.value.where == "users.status"
+    with pytest.raises(OrganizationNotReady) as e:
+        router.resolve_organization("org_suspended")
+    assert e.value.where == "organizations.status"
     assert e.value.status == "suspended"
 
 
 def test_pending_database_refused(router: Router):
-    """`provision_user.py` flips `ready` last, so a crash mid-provision leaves a
-    user registered and unroutable. This is the gate that makes that safe."""
-    with pytest.raises(UserNotReady) as e:
-        router.resolve_user("org_pending")
-    assert e.value.where == "user_databases.status"
+    """`provision_organization.py` flips `ready` last, so a crash mid-provision leaves a
+    organization registered and unroutable. This is the gate that makes that safe."""
+    with pytest.raises(OrganizationNotReady) as e:
+        router.resolve_organization("org_pending")
+    assert e.value.where == "organization_databases.status"
 
 
 def test_schema_behind_refused(seeded: str):
-    """T-11: a fan-out migration can partially fail. Serving a user whose schema
+    """T-11: a fan-out migration can partially fail. Serving an organization whose schema
     is behind the code produces wrong answers rather than errors, so refusing is
     the only safe reading."""
     r = Router(seeded, **LOCAL, required_schema_version="002_later")
     try:
         with pytest.raises(SchemaBehind):
-            r.resolve_user_by_id("user-alpha")
+            r.resolve_organization_by_id("organization-alpha")
     finally:
         r.close()
 
 
 def test_matching_schema_version_is_served(seeded: str):
-    """The guard must not be so eager it refuses a correctly-migrated user."""
+    """The guard must not be so eager it refuses a correctly-migrated organization."""
     r = Router(seeded, **LOCAL, required_schema_version="001_init")
     try:
-        assert r.resolve_user_by_id("user-alpha").user_id == "user-alpha"
+        assert r.resolve_organization_by_id("organization-alpha").organization_id == "organization-alpha"
     finally:
         r.close()
 
@@ -200,27 +200,27 @@ def test_matching_schema_version_is_served(seeded: str):
 # ---------------------------------------------------------------------------
 
 
-def test_user_ref_never_carries_a_password(router: Router):
-    """A dump of the control plane must not be enough to connect. `UserRef`
+def test_organization_ref_never_carries_a_password(router: Router):
+    """A dump of the control plane must not be enough to connect. `OrganizationRef`
     names the secret; it never holds its value."""
-    ref = router.resolve_user("org_alpha")
-    assert ref.credential_ref == "USER_ALPHA_DB_PASSWORD"
-    assert not any("password" in f.lower() for f in UserRef.__dataclass_fields__)
+    ref = router.resolve_organization("org_alpha")
+    assert ref.credential_ref == "ORGANIZATION_ALPHA_DB_PASSWORD"
+    assert not any("password" in f.lower() for f in OrganizationRef.__dataclass_fields__)
     assert "test" not in {v for v in vars(ref).values() if isinstance(v, str)}
 
 
 def test_missing_secret_refuses_without_leaking_the_name_s_value(seeded: str):
     """No passwordless fallback: that would either fail obscurely or succeed
     against something unintended."""
-    os.environ.pop("USER_ALPHA_DB_PASSWORD", None)
+    os.environ.pop("ORGANIZATION_ALPHA_DB_PASSWORD", None)
     r = Router(seeded, **LOCAL)
     try:
         with pytest.raises(SecretMissing) as e:
-            r.connection_for("user-alpha")
-        assert "USER_ALPHA_DB_PASSWORD" in str(e.value)   # names it
+            r.connection_for("organization-alpha")
+        assert "ORGANIZATION_ALPHA_DB_PASSWORD" in str(e.value)   # names it
         assert "test" not in str(e.value)                  # never the value
     finally:
-        os.environ["USER_ALPHA_DB_PASSWORD"] = "test"
+        os.environ["ORGANIZATION_ALPHA_DB_PASSWORD"] = "test"
         r.close()
 
 
@@ -235,9 +235,9 @@ def test_secret_resolver_is_pluggable(seeded: str):
 
     r = Router(seeded, **LOCAL, secret_resolver=resolver)
     try:
-        with r.connection_for("user-alpha") as conn:
+        with r.connection_for("organization-alpha") as conn:
             conn.execute("SELECT 1")
-        assert seen == ["USER_ALPHA_DB_PASSWORD"]
+        assert seen == ["ORGANIZATION_ALPHA_DB_PASSWORD"]
     finally:
         r.close()
 
@@ -247,28 +247,28 @@ def test_secret_resolver_is_pluggable(seeded: str):
 # ---------------------------------------------------------------------------
 
 
-def test_two_users_land_in_two_databases(router: Router):
-    """The isolation claim, tested rather than asserted: user-alpha's connection
-    can only see user_alpha_db, and user-beta's only user_beta_db."""
-    with router.connection_for("user-alpha") as conn:
-        assert conn.execute("SELECT current_database() d").fetchone()["d"] == "user_alpha_db"
-    with router.connection_for("user-beta") as conn:
-        assert conn.execute("SELECT current_database() d").fetchone()["d"] == "user_beta_db"
+def test_two_organizations_land_in_two_databases(router: Router):
+    """The isolation claim, tested rather than asserted: organization-alpha's connection
+    can only see organization_alpha_db, and organization-beta's only organization_beta_db."""
+    with router.connection_for("organization-alpha") as conn:
+        assert conn.execute("SELECT current_database() d").fetchone()["d"] == "organization_alpha_db"
+    with router.connection_for("organization-beta") as conn:
+        assert conn.execute("SELECT current_database() d").fetchone()["d"] == "organization_beta_db"
 
 
-def test_a_write_is_invisible_to_the_other_user(router: Router):
+def test_a_write_is_invisible_to_the_other_organization(router: Router):
     """Separate databases, so a table in one is not merely filtered out of the
     other — it does not exist there. That is the difference T-01 buys over a
     shared database with row-level security."""
     import psycopg
 
     table = f"probe_{uuid.uuid4().hex[:8]}"
-    with router.connection_for("user-alpha") as conn:
+    with router.connection_for("organization-alpha") as conn:
         conn.execute(f"CREATE TABLE {table} (x int)")
         conn.execute(f"INSERT INTO {table} VALUES (1)")
         conn.commit()
 
-    with router.connection_for("user-beta") as conn:
+    with router.connection_for("organization-beta") as conn:
         with pytest.raises(psycopg.errors.UndefinedTable):
             conn.execute(f"SELECT * FROM {table}")
 
@@ -276,8 +276,8 @@ def test_a_write_is_invisible_to_the_other_user(router: Router):
 def test_clerk_org_is_the_routing_key(router: Router):
     """T-04: the Clerk organization is the entire integration surface. Swapping
     auth providers means repointing this one column."""
-    assert router.resolve_user("org_alpha").user_id == "user-alpha"
-    assert router.resolve_user("org_beta").user_id == "user-beta"
+    assert router.resolve_organization("org_alpha").organization_id == "organization-alpha"
+    assert router.resolve_organization("org_beta").organization_id == "organization-beta"
 
 
 # ---------------------------------------------------------------------------
@@ -285,28 +285,28 @@ def test_clerk_org_is_the_routing_key(router: Router):
 # ---------------------------------------------------------------------------
 
 
-def test_pool_is_reused_for_the_same_user(router: Router):
-    a = router.pool_for(router.resolve_user_by_id("user-alpha"))
-    b = router.pool_for(router.resolve_user_by_id("user-alpha"))
+def test_pool_is_reused_for_the_same_organization(router: Router):
+    a = router.pool_for(router.resolve_organization_by_id("organization-alpha"))
+    b = router.pool_for(router.resolve_organization_by_id("organization-alpha"))
     assert a is b, "a second lookup must not open a second pool"
 
 
 def test_pools_are_lru_evicted_at_the_ceiling(seeded: str):
     """T-08: N pools sized for one project will exhaust that project's
-    connection limit. The working set is users active right now, not users that
+    connection limit. The working set is organizations active right now, not organizations that
     exist — so the registry is bounded."""
     r = Router(seeded, **LOCAL, max_pools=2)
     try:
-        for user in ("user-alpha", "user-beta"):
-            r.pool_for(r.resolve_user_by_id(user))
-        assert set(r._pools) == {"user-alpha", "user-beta"}
+        for organization in ("organization-alpha", "organization-beta"):
+            r.pool_for(r.resolve_organization_by_id(organization))
+        assert set(r._pools) == {"organization-alpha", "organization-beta"}
 
         # touch alpha so beta becomes least-recently-used, then admit a third
-        r.pool_for(r.resolve_user_by_id("user-alpha"))
-        r.pool_for(r.resolve_user_by_id("user-gamma"))
+        r.pool_for(r.resolve_organization_by_id("organization-alpha"))
+        r.pool_for(r.resolve_organization_by_id("organization-gamma"))
 
         assert len(r._pools) == 2, "the ceiling must hold"
-        assert set(r._pools) == {"user-alpha", "user-gamma"}, "LRU evicts beta, not alpha"
+        assert set(r._pools) == {"organization-alpha", "organization-gamma"}, "LRU evicts beta, not alpha"
     finally:
         r.close()
 
@@ -321,14 +321,14 @@ def test_store_for_has_no_fallback(router: Router):
     JsonStore because the Postgres adapter is missing is exactly the silent
     degradation an audit product cannot afford."""
     with pytest.raises(NotImplementedError, match="store_factory"):
-        router.store_for("user-alpha")
+        router.store_for("organization-alpha")
 
 
 def test_store_factory_is_used_when_supplied(seeded: str):
     sentinel = object()
     r = Router(seeded, **LOCAL, store_factory=lambda pool, ref: sentinel)
     try:
-        assert r.store_for("user-alpha") is sentinel
+        assert r.store_for("organization-alpha") is sentinel
     finally:
         r.close()
 
@@ -337,7 +337,7 @@ def test_store_for_still_gates_on_status(seeded: str):
     """A configured factory must not bypass the fail-closed checks."""
     r = Router(seeded, **LOCAL, store_factory=lambda pool, ref: object())
     try:
-        with pytest.raises(UserNotReady):
-            r.store_for("user-pending")
+        with pytest.raises(OrganizationNotReady):
+            r.store_for("organization-pending")
     finally:
         r.close()

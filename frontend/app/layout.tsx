@@ -33,7 +33,7 @@ export default function RootLayout({
               <SignUpButton />
             </Show>
             <Show when="signed-in">
-              {/* the org switcher IS the tenant switcher — routing.md's `user` */}
+              {/* the org switcher IS the tenant switcher — routing.md's `organization` */}
               <OrganizationSwitcher />
               <UserButton />
             </Show>

@@ -1,4 +1,4 @@
-"""routing.py — which user's database a request lands in.
+"""routing.py — which organization's database a request lands in.
 
 `notes/routing.md` is the design; this is the implementation of its contract.
 
@@ -10,20 +10,20 @@ Neon is N independent Postgres projects that do not know about each other. Every
 routing decision is made here, against the control plane, *before* any bucket
 code runs. The corollary is what keeps `database.md` clean: by the time a
 `Store` method is called, the connection it holds already points at exactly one
-user, so no bucket artifact ever carries a user identifier (`routing.md` T-02).
+organization, so no bucket artifact ever carries an organization identifier (`routing.md` T-02).
 
 Three rules that must survive any rewrite:
 
-1. **Fail closed** (`routing.md` T-09). Unknown org, suspended user, or a
-   database not yet `ready` raises. There is no default user and no fallback
+1. **Fail closed** (`routing.md` T-09). Unknown org, suspended organization, or a
+   database not yet `ready` raises. There is no default organization and no fallback
    connection. The no-fallback rule from `agent-task.md § How to execute`
-   applies here hardest, because the failure mode is serving one user another
-   user's data.
+   applies here hardest, because the failure mode is serving one organization another
+   organization's data.
 2. **Credentials never come from the control plane** (T-03). It stores
    `credential_ref` — the *name* of a secret. The password is resolved
    separately and assembled into a DSN at connect time. A dump of the control
    plane must not be enough to connect to anything.
-3. **The public entry point is `store_for()`** (T-09). `resolve_user` and
+3. **The public entry point is `store_for()`** (T-09). `resolve_organization` and
    `connection_for` are for provisioning and health checks. Application code
    reaching past the port has skipped the seam that makes the storage engine
    swappable.
@@ -51,23 +51,23 @@ class RoutingError(Exception):
     """Base for every routing failure."""
 
 
-class UnknownUser(RoutingError):
-    """No user matches. Deliberately not `None` — same reasoning as
-    `port.NotFound`: an absent user and a user with null fields must not be
+class UnknownOrganization(RoutingError):
+    """No organization matches. Deliberately not `None` — same reasoning as
+    `port.NotFound`: an absent organization and an organization with null fields must not be
     confusable at a call site."""
 
 
-class UserNotReady(RoutingError):
-    """The user exists but must not be served: suspended, deleted, or its
+class OrganizationNotReady(RoutingError):
+    """The organization exists but must not be served: suspended, deleted, or its
     database is `pending` / `migrating` / `failed`.
 
     Carries `status` so a caller can distinguish "come back later" from
-    "this user is gone" without re-querying.
+    "this organization is gone" without re-querying.
     """
 
-    def __init__(self, user_id: str, status: str, where: str) -> None:
-        super().__init__(f"user {user_id!r} not servable: {where} status={status!r}")
-        self.user_id = user_id
+    def __init__(self, organization_id: str, status: str, where: str) -> None:
+        super().__init__(f"organization {organization_id!r} not servable: {where} status={status!r}")
+        self.organization_id = organization_id
         self.status = status
         self.where = where
 
@@ -79,10 +79,10 @@ class SecretMissing(RoutingError):
 
 
 class SchemaBehind(RoutingError):
-    """The user's database is on an older migration than the code requires.
+    """The organization's database is on an older migration than the code requires.
 
     `routing.md` T-11: a fan-out migration can partially fail, and serving a
-    user whose schema is behind the code produces wrong answers rather than
+    organization whose schema is behind the code produces wrong answers rather than
     errors. Refusing is the only safe reading.
     """
 
@@ -93,15 +93,15 @@ class SchemaBehind(RoutingError):
 
 
 @dataclass(frozen=True)
-class UserRef:
-    """One user's routing facts. Frozen — a resolved route is a value, and
+class OrganizationRef:
+    """One organization's routing facts. Frozen — a resolved route is a value, and
     nothing downstream may edit where a request is going.
 
     Note what is absent: no password, and no DSN. Both are assembled at connect
     time from a secret this object only names (T-03).
     """
 
-    user_id: str
+    organization_id: str
     name: str
     clerk_organization_id: str | None
     neon_project_id: str
@@ -111,7 +111,7 @@ class UserRef:
     role_name: str
     credential_ref: str
     schema_version: str | None
-    user_status: str
+    organization_status: str
     db_status: str
 
 
@@ -134,21 +134,21 @@ def env_secret_resolver(credential_ref: str) -> str | None:
 # ---------------------------------------------------------------------------
 
 _LOOKUP_BY_ORG = """
-    SELECT f.user_id, f.name, f.clerk_organization_id, f.status AS user_status,
+    SELECT f.organization_id, f.name, f.clerk_organization_id, f.status AS organization_status,
            d.neon_project_id, d.region_id, d.host, d.database_name,
            d.role_name, d.credential_ref, d.schema_version, d.status AS db_status
-      FROM users f
-      JOIN user_databases d USING (user_id)
+      FROM organizations f
+      JOIN organization_databases d USING (organization_id)
      WHERE f.clerk_organization_id = %s
 """
 
-_LOOKUP_BY_USER = _LOOKUP_BY_ORG.replace(
-    "WHERE f.clerk_organization_id = %s", "WHERE f.user_id = %s"
+_LOOKUP_BY_ORGANIZATION = _LOOKUP_BY_ORG.replace(
+    "WHERE f.clerk_organization_id = %s", "WHERE f.organization_id = %s"
 )
 
 
 class Router:
-    """Resolves a Clerk organization to a user, and a user to a connection.
+    """Resolves a Clerk organization to an organization, and an organization to a connection.
 
     One instance per process. Thread-safe: the pool registry is guarded, and
     each `ConnectionPool` is itself thread-safe.
@@ -159,7 +159,7 @@ class Router:
         control_plane_dsn: str,
         *,
         secret_resolver: SecretResolver = env_secret_resolver,
-        store_factory: Callable[[Any, UserRef], Any] | None = None,
+        store_factory: Callable[[Any, OrganizationRef], Any] | None = None,
         pool_max: int = 5,
         max_pools: int = 20,
         required_schema_version: str | None = None,
@@ -173,9 +173,9 @@ class Router:
         # only reason to override, and doing so must be explicit at the call
         # site rather than inferred from the host.
         # T-08: each Neon project has its own connection limit, so N pools
-        # sized for one project will exhaust it. Small per user, and the
-        # registry is bounded — the working set is *users active right now*,
-        # not users that exist.
+        # sized for one project will exhaust it. Small per organization, and the
+        # registry is bounded — the working set is *organizations active right now*,
+        # not organizations that exist.
         self._control_plane_dsn = control_plane_dsn
         self._secret_resolver = secret_resolver
         self._store_factory = store_factory
@@ -194,49 +194,49 @@ class Router:
 
     # -- lookup -------------------------------------------------------------
 
-    def resolve_user(self, clerk_organization_id: str) -> UserRef:
-        """Clerk org -> UserRef. Raises `UnknownUser` / `UserNotReady`."""
+    def resolve_organization(self, clerk_organization_id: str) -> OrganizationRef:
+        """Clerk org -> OrganizationRef. Raises `UnknownOrganization` / `OrganizationNotReady`."""
         return self._lookup(_LOOKUP_BY_ORG, clerk_organization_id,
                             what=f"clerk_organization_id={clerk_organization_id!r}")
 
-    def resolve_user_by_id(self, user_id: str) -> UserRef:
-        """Same, keyed by `user_id`. For provisioning and health checks."""
-        return self._lookup(_LOOKUP_BY_USER, user_id, what=f"user_id={user_id!r}")
+    def resolve_organization_by_id(self, organization_id: str) -> OrganizationRef:
+        """Same, keyed by `organization_id`. For provisioning and health checks."""
+        return self._lookup(_LOOKUP_BY_ORGANIZATION, organization_id, what=f"organization_id={organization_id!r}")
 
-    def _lookup(self, sql: str, key: str, *, what: str) -> UserRef:
+    def _lookup(self, sql: str, key: str, *, what: str) -> OrganizationRef:
         with self._control_pool.connection() as conn:
             row = conn.execute(sql, (key,)).fetchone()
 
         if row is None:
-            raise UnknownUser(f"no user for {what}")
+            raise UnknownOrganization(f"no organization for {what}")
 
-        ref = UserRef(**row)
+        ref = OrganizationRef(**row)
 
-        # Two separate gates, reported separately: a suspended *user* is a
+        # Two separate gates, reported separately: a suspended *organization* is a
         # billing/lifecycle fact, a non-ready *database* is a provisioning
-        # fact. Collapsing them would make a half-provisioned user look
+        # fact. Collapsing them would make a half-provisioned organization look
         # indistinguishable from a cancelled one.
-        if ref.user_status != "active":
-            raise UserNotReady(ref.user_id, ref.user_status, where="users.status")
+        if ref.organization_status != "active":
+            raise OrganizationNotReady(ref.organization_id, ref.organization_status, where="organizations.status")
         if ref.db_status != "ready":
-            raise UserNotReady(ref.user_id, ref.db_status, where="user_databases.status")
+            raise OrganizationNotReady(ref.organization_id, ref.db_status, where="organization_databases.status")
         if (self._required_schema_version is not None
                 and ref.schema_version != self._required_schema_version):
             raise SchemaBehind(
-                f"user {ref.user_id!r} is on schema {ref.schema_version!r}, "
+                f"organization {ref.organization_id!r} is on schema {ref.schema_version!r}, "
                 f"code requires {self._required_schema_version!r}"
             )
         return ref
 
     # -- connect ------------------------------------------------------------
 
-    def _dsn_for(self, ref: UserRef) -> str:
+    def _dsn_for(self, ref: OrganizationRef) -> str:
         password = self._secret_resolver(ref.credential_ref)
         if not password:
             # Named, never printed. An error carrying the value would put the
             # password in logs, which is the one place T-03 exists to keep it out of.
             raise SecretMissing(
-                f"secret {ref.credential_ref!r} (user {ref.user_id!r}) is not set"
+                f"secret {ref.credential_ref!r} (organization {ref.organization_id!r}) is not set"
             )
         return (
             f"postgresql://{quote(ref.role_name)}:{quote(password)}"
@@ -244,39 +244,39 @@ class Router:
             f"?sslmode={self._sslmode}&channel_binding={self._channel_binding}"
         )
 
-    def pool_for(self, ref: UserRef) -> ConnectionPool:
-        """The user's pool, created on first use and LRU-evicted past
+    def pool_for(self, ref: OrganizationRef) -> ConnectionPool:
+        """The organization's pool, created on first use and LRU-evicted past
         `max_pools` (T-12 — LRU with a ceiling, written down rather than
         assumed)."""
         with self._lock:
-            pool = self._pools.get(ref.user_id)
+            pool = self._pools.get(ref.organization_id)
             if pool is not None:
-                self._pools.move_to_end(ref.user_id)
+                self._pools.move_to_end(ref.organization_id)
                 return pool
 
             pool = ConnectionPool(
                 self._dsn_for(ref), min_size=0, max_size=self._pool_max,
                 open=True, kwargs={"row_factory": dict_row},
             )
-            self._pools[ref.user_id] = pool
+            self._pools[ref.organization_id] = pool
 
             while len(self._pools) > self._max_pools:
                 _, evicted = self._pools.popitem(last=False)
                 evicted.close()
             return pool
 
-    def connection_for(self, user_id: str):
-        """Context manager yielding a connection to that user's database.
+    def connection_for(self, organization_id: str):
+        """Context manager yielding a connection to that organization's database.
 
         Provisioning and health checks only — application code wants
         `store_for()`.
         """
-        return self.pool_for(self.resolve_user_by_id(user_id)).connection()
+        return self.pool_for(self.resolve_organization_by_id(organization_id)).connection()
 
     # -- the entry point everything else should use -------------------------
 
-    def store_for(self, user_id: str):
-        """The `Store` port (`port.py`), bound to that user's database."""
+    def store_for(self, organization_id: str):
+        """The `Store` port (`port.py`), bound to that organization's database."""
         if self._store_factory is None:
             # No fallback to JsonStore. A silent switch of storage engine is
             # exactly the "silent degradation in an audit product" that
@@ -285,7 +285,7 @@ class Router:
                 "no store_factory configured — the Postgres adapter for port.Store "
                 "does not exist yet. Pass store_factory=... once it lands."
             )
-        ref = self.resolve_user_by_id(user_id)
+        ref = self.resolve_organization_by_id(organization_id)
         return self._store_factory(self.pool_for(ref), ref)
 
     # -- lifecycle ----------------------------------------------------------

@@ -3,14 +3,17 @@ import { clerkMiddleware } from "@clerk/nextjs/server";
 // No `auth.protect()` here, deliberately: `agent-task.md`'s v1 hard constraint
 // is "no auth". This makes Clerk available (`auth()`, `useUser()`) without
 // gating any route yet. Add `async (auth) => { await auth.protect() }` once
-// routing.md's user/case scoping is actually wired to the API — flipping it on
+// routing.md's organization/case scoping is actually wired to the API — flipping it on
 // before that locks out the case list with nothing built to let anyone back in.
 export default clerkMiddleware();
 
 export const config = {
   matcher: [
+    // Skip Next.js internals and all static files, unless found in search params
     "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
+    // Always run for Clerk's auto-proxy path
+    "/__clerk/:path*",
+    // Always run for API routes
     "/(api|trpc)(.*)",
-    "/__clerk/(.*)",
   ],
 };
