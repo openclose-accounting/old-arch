@@ -61,7 +61,7 @@ deleted `case_navigation.md` (`orch-memory.md` M-06) with no artifact to maintai
   "files":         { "total": 4, "with_append_note": 2, "superseded": 0 },
   "questions":     { "open": 2, "answered": 9 },
   "append_notes":  { "total": 14, "corrections": 3 },
-  "defects":       { "total": 1 },
+  "software_defects":       { "total": 1 },
   "transactions":  { "rows": 1284, "with_append_note": 3 },
   "prior_replies": 4
 }
@@ -78,7 +78,7 @@ Why a tool and not a hot artifact:
   the tail it costs one cache write instead of invalidating everything above it.
 
 Counts are what make it affordable. Rows were why `case_navigation.md` was too heavy; a count is one
-integer, and `defects: 1` is exactly the signal that would otherwise be missing.
+integer, and `software_defects: 1` is exactly the signal that would otherwise be missing.
 
 ✅ **Ship the current count set; no `section` argument for now.** The whole response is ~15 integers —
 cheaper than the tool call carrying it — and a `section` argument would require the model to name what
@@ -108,8 +108,8 @@ table — a reference the orch is handed with no tool to follow it is a dead poi
 | `get_working_notes`                                                         | `case_state_working_notes`           | 3      |
 | `get_open_questions()` / `get_question(id)`                                 | `questions`                          | 3      |
 | `get_chat_compaction`                                                       | `chat_compaction`                    | 4      |
-| `get_findings_log(from_seq?, ref?)`                                         | `findings_log` view — entries before the cursor | 2, 3 |
-| `get_defects`                                                               | `defects`                            | 6      |
+| `get_orch_findings_log(from_seq?, ref?)`                                         | `orch_findings_log` view — entries before the cursor | 2, 3 |
+| `get_software_defects`                                                               | `software_defects`                            | 6      |
 | `get_prior_session_reports`                                                 | prior `orch_submitTo_user` / session history | 4, 6   |
 
 Every result carries `created_at` + `by_entity`, so anything the orch asserts traces to a record it
@@ -129,7 +129,7 @@ as one the orch asked itself. Filtering by entity would strand those forever. It
 re-asking — the orch needs to see what *everyone* has already asked. `by_entity` comes back as a
 **field** on each result, which is what it is for.
 
-✅ **`get_findings_log()` exists to resolve `restates` pointers.** Each round injects only the entries
+✅ **`get_orch_findings_log()` exists to resolve `restates` pointers.** Each round injects only the entries
 after the cursor, but an entry's `restates` field can name a `seq` from an earlier round — possibly one
 that `chat_compaction` has since dropped. Without a way to fetch it, the orch would see "this restates
 seq 9" and have no way to find seq 9. Filter by `ref` to get every reading of one record in order,
@@ -152,7 +152,7 @@ result by accident.
 | `get_orch_working_notes(round?)`  | notes older than the last few injected                 | `orch-memory.md` § A1 |
 | `get_round_history(round?)`       | prior rounds — verdicts, dispatches, `state_hash`       | `orch-memory.md` § A2 |
 
-**What stays hot** (never a tool): the terse plan render, `orch_gate`, `findings_log` since the cursor,
+**What stays hot** (never a tool): the terse plan render, `orch_gate`, `orch_findings_log` since the cursor,
 `fetched[]`, convergence + budget. Those are the recitation and the round's news — the loop cannot run
 without them.
 

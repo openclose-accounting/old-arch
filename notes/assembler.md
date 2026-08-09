@@ -146,12 +146,12 @@ Denormalisation is not always wrong. One question decides every case:
 > **Yes** → it may hold a copy. It is a **view**, and it cannot drift.
 > **No** → it is a **message** or a **stored record**. It holds a `Reference` and nothing else.
 
-✅ **This is why `findings_log` may carry a headline and `findings.jsonl` may not.** `orch-memory.md`
-`M-22` establishes `findings_log` as a query nobody writes to, so its `headline`
+✅ **This is why `orch_findings_log` may carry a headline and `findings.jsonl` may not.** `orch-memory.md`
+`M-22` establishes `orch_findings_log` as a query nobody writes to, so its `headline`
 (`verdict`, `matched`, `lhs_sum`) is regenerated from `recon_data.results` on every read. The same
 fields written into a stored `findings.jsonl` are a second home that can disagree with the first.
 
-**Views, exempt by this test:** `findings_log` entries · `case_overview()` counts ·
+**Views, exempt by this test:** `orch_findings_log` entries · `case_overview()` counts ·
 `orch_submitTo_user_assembler_details.data` · `chat_compaction` *(only because it is re-derived from
 `turns.jsonl`; see the register for where that breaks down)*.
 
@@ -209,10 +209,10 @@ Previously: Not "carries a copy" — the task has `gap_id` and `result_ref` but 
 naming the recon it is about**. The id is absent, not ignored.
 
 🚩 **#6 is migration debt, not a design question.** It looks like a doc↔code disagreement — `M-08`
-says `findings_log` is *"a view, not a store"*, and the code keeps a denormalised `findings.jsonl` —
+says `orch_findings_log` is *"a view, not a store"*, and the code keeps a denormalised `findings.jsonl` —
 but the store it denormalises (`work/tie/*.json`) is itself superseded: `database.md` B2 states
 `recon_data` *"Replaces `ties.jsonl` + `work/tie/*.json`"*. So there is nothing to decide. Once the
-outcome's home is `recon_data.results[]`, `findings_log` is a view over it by construction and the
+outcome's home is `recon_data.results[]`, `orch_findings_log` is a view over it by construction and the
 second store has no reason to exist.
 
 ✅ **#7 / #8 — resolved. `chat_compaction` is re-derived from `turns.jsonl`, not from the fact's home.** So a

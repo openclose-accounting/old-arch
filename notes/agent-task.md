@@ -26,7 +26,7 @@ artifacts) · [`tools.md`](./tools.md) (tool catalogue) · [`database.md`](./dat
 | ③ Orch state | ⬜ not started | |
 | ④ Read tools | ⬜ not started | |
 | ⑤ THINK + COMMIT | ⬜ not started | carries the one `# OPEN:` in the build |
-| ⑥ OBSERVE + findings_log | ⬜ not started | |
+| ⑥ OBSERVE + orch_findings_log | ⬜ not started | |
 | ⑦ orch-gate | ⬜ not started | |
 | ⑧ recon adapter | ⬜ not started | expect `INVALID_OUTCOME` on first run — see its Done-when |
 | ⑨ CLOSE-OUT | ⬜ not started | |
@@ -109,7 +109,7 @@ backend/orch/
   tools_read.py        # case_overview() + database reads + orch-state reads
   tools_action.py      # the 8 action tools
   state.py             # A1/A2 read-modify-write, the plan render
-  findings.py          # findings_log as a VIEW over three sources
+  findings.py          # orch_findings_log as a VIEW over three sources
   gate.py              # orch-gate: manifest -> verdict
   closeout.py          # draft -> critic -> assemble -> emit
   prompts.py           # system prompt (C1) + close-out/critic prompts
@@ -178,7 +178,7 @@ sandbox/
       software_improvements.jsonl
 
     b6-deliverables/
-      defects/<def_id>.json
+      software_defects/<def_id>.json
       orch_submitTo_user/<turn_id>.json
       orch_submitTo_user_assembler_details/<turn_id>.json
 
@@ -207,7 +207,7 @@ sandbox/
 
 | Shape | Use when | Examples |
 | ----- | -------- | -------- |
-| **one file per record**, `<id>.json` | the record has a stable id and is written independently | `recon_data/<recon_id>/`, `questions/<q_id>`, `defects/<def_id>` |
+| **one file per record**, `<id>.json` | the record has a stable id and is written independently | `recon_data/<recon_id>/`, `questions/<q_id>`, `software_defects/<def_id>` |
 | **one append-only `.jsonl`** | entries are only ever appended and read as a stream | `turns`, `results`, `orch_state_accrued`, `append_note_accrued` |
 | **one `.json` singleton** | there is exactly one per scope | `case_metadata`, `chat_compaction`, `orch_state` |
 
@@ -426,7 +426,7 @@ class ArtifactSpec:
 | `orch_state_accrued` | 4 | log | `b4-session/{session}/orch/threads/{thread}/orch_state_accrued.jsonl` | — | `system` |
 | `llm_calls` | 5 | log | `b5-audit/{session}/llm_calls.jsonl` | — | *(any)* |
 | `software_improvements` | 5 | log | `b5-audit/{session}/software_improvements.jsonl` | `id` | *(any)* |
-| `defects` | 6 | record | `b6-deliverables/defects/{id}.json` | `id` | `orchestrator` `system` |
+| `software_defects` | 6 | record | `b6-deliverables/defects/{id}.json` | `id` | `orchestrator` `system` |
 | `orch_submitTo_user` | 6 | record | `b6-deliverables/orch_submitTo_user/{id}.json` | `id` | `orchestrator` |
 | `orch_submitTo_user_assembler_details` | 6 | record | `b6-deliverables/orch_submitTo_user_assembler_details/{id}.json` | `id` | `system` |
 
@@ -473,7 +473,7 @@ class Store(Protocol):
 - [ ] **`append()` allocates `seq` inside the store, under a lock.** One `threading.Lock` per
       resolved path, held across *read-tail → allocate → write*. Returns the seq it allocated.
       Every appended entry gets `seq` and `created_at` stamped by the store if absent.
-      **Why:** `services/p3-reconciliation/findings_log.py:28-32` does `seq = _last_seq() + 1` then
+      **Why:** `services/p3-reconciliation/orch_findings_log.py:28-32` does `seq = _last_seq() + 1` then
       `open("a")` with no lock — two appends read the same tail and collide. `R-51` needs this and it
       is nearly free now; retrofitting it after ⑧ means auditing every call site instead of one.
 - [ ] **`subscribe` is a synchronous in-process notify.** A write calls every matching subscriber
@@ -802,13 +802,13 @@ invalidates the entire prefix including the system prompt at every transition.
 
 - [ ] Returns **counts only**, computed per call, never stored, never injected. Shape per
       `tools.md § 1`: `recons{total, by_phase{}}`, `files{total, with_append_note, superseded}`,
-      `questions{open, answered}`, `append_notes{total, corrections}`, `defects{total}`,
+      `questions{open, answered}`, `append_notes{total, corrections}`, `software_defects{total}`,
       `transactions{rows, with_append_note}`, `prior_replies`.
 - [ ] **No `section` argument.** The whole response is ~15 integers — cheaper than the call carrying
       it — and a `section` argument would make the model name what it wants before it knows what is
       there, which is the thing it called an orientation tool to find out.
 - [ ] Every non-zero count is a *"there is something here worth fetching"* signal and nothing more.
-      `defects: 1` is precisely the signal that would otherwise be invisible.
+      `software_defects: 1` is precisely the signal that would otherwise be invisible.
 
 **The 13 database read tools** (`tools.md § 2`) and **3 orch-state read tools** (`tools.md § 3`):
 
@@ -821,7 +821,7 @@ invalidates the entire prefix including the system prompt at every transition.
       `by_entity` comes back as a **field**, which is what it is for.
 - [ ] **Latest-by-default** (`R-30`): `get_recon(id)` returns the newest `results[]` entry; history
       only via `include_history=True`. No caller gets a stale result by accident.
-- [ ] `get_findings_log(from_seq?, ref?)` exists specifically to resolve `restates` pointers into
+- [ ] `get_orch_findings_log(from_seq?, ref?)` exists specifically to resolve `restates` pointers into
       rounds that `chat_compaction` has already dropped. Filtering by `ref` returns every reading of
       one record in order, which is what makes a disagreement inspectable.
 - [ ] Every result carries `created_at` + `by_entity`, so anything the orch asserts traces to a record
@@ -949,7 +949,7 @@ suite with no round on disk means the loop has never actually executed.
 
 ---
 
-## ⑥ OBSERVE + findings_log
+## ⑥ OBSERVE + orch_findings_log
 
 **Files:** `backend/orch/observe.py`, `backend/orch/findings.py`, `backend/orch/tests/test_observe.py`.
 
@@ -962,14 +962,14 @@ turn, verbatim), `chat_compaction`, the inherited plan render, `fetched[]`, tool
 **No case data at all.** The orch opens knowing what kinds of thing exist (the schemas) and nothing
 about what *is* there; `case_overview()` is how it finds out.
 
-**What is hot in round N**: questions answered since the cursor · `findings_log` entries since the
+**What is hot in round N**: questions answered since the cursor · `orch_findings_log` entries since the
 cursor · plan render, `fetched[]`, convergence, budget · `orch_gate` from the previous round.
 System prompt and tools are **never re-sent**.
 
 - [ ] Round 1 orients, rounds 2+ deliver **deltas** (`R-04`). Never re-dump.
 - [ ] Round 1 injects **nothing about the case** (`R-26`) — prompt, `user_query`, `chat_compaction`,
       the inherited plan, `fetched[]`, tool schemas. That is all.
-- [ ] `findings_log` as a **view**, recomputed at OBSERVE from three append-only sources; nobody
+- [ ] `orch_findings_log` as a **view**, recomputed at OBSERVE from three append-only sources; nobody
       writes to it (`M-08`, `M-22`). This replaces the stored `findings.jsonl`, which can disagree
       with `recon_data`.
 - [ ] `restates` is a **factual pointer** to an earlier `seq` for the same ref — never `superseded`,
@@ -995,7 +995,7 @@ System prompt and tools are **never re-sent**.
                "append_note_accrued":      "note-007" }
 ```
 
-`findings_log` is a **view** rebuilt every round, so a `seq` assigned at build time is not durable
+`orch_findings_log` is a **view** rebuilt every round, so a `seq` assigned at build time is not durable
 across rebuilds — which is why the cursor records a position in each underlying source instead
 (`R-05`). A timestamp cursor is **explicitly rejected**: clocks skew across processes and several
 results can commit in the same instant.
@@ -1012,7 +1012,7 @@ complete; too far back and it never converges at all.
       including a summary.
 - [ ] `test_cursor_survives_view_rebuild` — build the view, advance the cursor, rebuild, assert the
       same entries are considered seen.
-- [ ] `test_findings_log_has_no_writer` — `findings.py` exposes no write path at all.
+- [ ] `test_orch_findings_log_has_no_writer` — `findings.py` exposes no write path at all.
 - [ ] `test_restates_is_set_for_repeat_ref` — two results for `recon-004` ⇒ the later entry carries
       `restates` pointing at the earlier seq, and **neither is marked superseded**.
 
@@ -1051,7 +1051,7 @@ class GateResult:
 - [ ] Manifest **derived mechanically from `gap.status`** — `blocked_on_user` →
       `require_user_action`; `queued`/`assigned` → `remaining_require_user_action`; `resolved` →
       cited as evidence; `abandoned` → dropped.
-- [ ] `flags` comes from `defects` / append-notes written during the run, **not** from gap statuses.
+- [ ] `flags` comes from `software_defects` / append-notes written during the run, **not** from gap statuses.
       That is the structural reason it is a third field (`R-15`).
 - [ ] Verdict as a projection of the manifest: `goal_met` · `goal_met_with_exceptions` · `converged` ·
       `budget_hit` (`R-08`). Two axes, never collapsed into one field.
@@ -1286,7 +1286,7 @@ consumer who cannot fetch, which is the entire reason `orch_submitTo_user_assemb
       `data`, and `source`. This is a projection: regenerate it whole, never patch it.
 
 **The ordering trap, stated because it is easy to get backwards.** If the reply flags something that
-has **no `defect` record yet**, close-out writes the `defects` record **before** `assemble` runs —
+has **no `defect` record yet**, close-out writes the `software_defects` record **before** `assemble` runs —
 otherwise the reference it needs to cite does not resolve and the assemble step fails on work it
 just did. This is the one place prose becomes a deliverable record, and it happens in code, from the
 manifest's `flags`, not from the model's say-so.
@@ -1432,7 +1432,7 @@ Not a CLI flag and **not the orch's job** (`reAct.md § 2.2`). Given a turn, it 
       | ----------- | ----------------- | --------------- |
       | card family ties except **Feb 5 / Feb 11** | `recon-004`/`recon-005` residuals | `p3/session-0/snapshot/session.json` |
       | swap-netting explains **Feb 6 / 7 / 16** | a working note cited in `resolved_by` | `hypotheses.jsonl` |
-      | `SUMMARY!E22` surfaces in **`flags`** as a defect | manifest `flags` + a `defects` record | profiler `anomaly_notes` |
+      | `SUMMARY!E22` surfaces in **`flags`** as a defect | manifest `flags` + a `software_defects` record | profiler `anomaly_notes` |
       | ≥1 **`require_user_action`** entry carrying its `q-` id | manifest `require_user_action` | `q-02`, open, origin `xtie-001` |
       | all **7 recons** reach a verdict | `recon_data/*/results.jsonl` | `confirmed: [tie-001 … tie-007]` |
 

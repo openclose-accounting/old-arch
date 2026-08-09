@@ -33,7 +33,7 @@ do not drift back into `database.md` or get invented twice.
 | Section                     | Artifacts                                                                 | Belongs here when…                                                          |
 | --------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | **A — the orch writes it**  | `orch_state.json` · `orch_state_accrued.json`                             | the orch **owns and mutates** it; it holds intent, plan or progress          |
-| **B — built for the orch**  | `findings_log` · `orch_gate`                                              | **code assembles** it each round from existing records; it holds no new fact |
+| **B — built for the orch**  | `orch_findings_log` · `orch_gate`                                              | **code assembles** it each round from existing records; it holds no new fact |
 | **C — static framing**      | system prompt · tool schemas                                              | it frames every round and never changes within a run                        |
 | **D — the tool catalogue**  | D1 database reads · D2 actions · D3 orch-state reads · D4 absent          | it is *how the orch reaches* anything not injected                          |
 | **E — non-overlap ledger**  | *(names only — defined in `database.md`)*                                 | it is case/session data the orch may read but never owns                    |
@@ -182,7 +182,7 @@ Current working state. Rewritten each round — **current snapshot only, no hist
     "resolution_plan": "agent-recon reconciles a<->b",
     "status": "queued",                    // queued|assigned|resolved|blocked_on_user|abandoned
     // ✅ M-02b — EVIDENCE, as a list of References. Replaces `finding_seq`, which
-    //    indexed into `findings_log` — a VIEW recomputed each round, so its seq is
+    //    indexed into `orch_findings_log` — a VIEW recomputed each round, so its seq is
     //    assigned at build time and is not a durable identifier. A Reference points at
     //    the record itself. A list because one gap can be closed by several things.
     //    The orch-gate checks: every resolved gap has a non-empty resolved_by, AND
@@ -236,7 +236,7 @@ Current working state. Rewritten each round — **current snapshot only, no hist
   }
 
   // NOT stored: the verdict (derived from gap statuses — see B/M-10 and reAct.md R-11),
-  // chat history, user query text, the findings_log slice — all per-round INPUT, see reAct.md § OBSERVE.
+  // chat history, user query text, the orch_findings_log slice — all per-round INPUT, see reAct.md § OBSERVE.
 }
 ```
 
@@ -293,7 +293,7 @@ in-memory struct built for one round; that is the answer to "is this an artifact
 
 | Artifact                       | Form      | Persisted?                      | Derived from                                      |
 | ------------------------------ | --------- | ------------------------------- | ------------------------------------------------- |
-| ✅ `M-08` `findings_log`       | view      | **no** — a query, ordered by `created_at` | B2 `recon_data.results` + B3 `case_state_working_notes` + B2 `append_note_accrued` |
+| ✅ `M-08` `orch_findings_log`       | view      | **no** — a query, ordered by `created_at` | B2 `recon_data.results` + B3 `case_state_working_notes` + B2 `append_note_accrued` |
 | ✅ `M-10` `orch_gate`       | struct    | **no** — computed at gate time, persisted onto the A2 round record | code, over A1 gap statuses |
 
 ✅ **Deleted after audit:** `orientation_totals` (duplicated B2 `transaction_group`, which is
@@ -301,18 +301,18 @@ strictly better — it carries `transaction_ids` so every total is traceable) an
 `prefetched_records` (pre-fetch was later removed entirely — `reAct.md` R-26 — so nothing is
 fetched until the orch asks for it).
 
-### M-08 · `findings_log` ✅
+### M-08 · `orch_findings_log` ✅
 
 **A view, not a store.** Code merges the three append-only database sources into one stream ordered by
 `created_at`. Nothing here is new data — every entry is a pointer plus a headline.
 
-✅ **`findings_delta` is retired as a name.** There is one artifact, `findings_log` (the whole ordered
+✅ **`findings_delta` is retired as a name.** There is one artifact, `orch_findings_log` (the whole ordered
 stream), and one thing injected each round: **its entries after the cursor**. "Delta" named the slice as
 if it were a separate object, which is what made the two terms look like two artifacts. The slice has no
-name of its own — it is `findings_log` since the cursor.
+name of its own — it is `orch_findings_log` since the cursor.
 
 The whole log still matters, because a `restates` pointer can name a `seq` from **before** the cursor.
-Resolving it therefore needs a read tool, not an injection — see `get_findings_log()` in `tools.md` § 2.
+Resolving it therefore needs a read tool, not an injection — see `get_orch_findings_log()` in `tools.md` § 2.
 
 ✅ **Immutable and append-only — no supersession flag.** Entries are never edited or removed. When a
 later entry concerns a `ref` that appeared earlier, code sets `restates` to the earlier `seq`. That is
@@ -326,7 +326,7 @@ that, and would require code to make a correctness judgement it has no basis for
 `restates` gives the orch everything it needs to reason about the disagreement itself.
 
 ```jsonc
-// findings_log — a VIEW over three database sources. Never stored, never mutated.
+// orch_findings_log — a VIEW over three database sources. Never stored, never mutated.
 {
   "thread": "turn-042",
   "cursor": 14,                              // highest seq the orch has already been shown
@@ -365,7 +365,7 @@ that, and would require code to make a correctness judgement it has no basis for
 
 ✅ **`M-22` — who maintains it: nobody.** It is a query, not an artifact anyone owns. Code runs it at
 OBSERVE; the orch reads the slice; no entity has write access because there is nothing to write to.
-That is what resolves the old `findings_log` problem — the legacy version was a *separate store* that
+That is what resolves the old `orch_findings_log` problem — the legacy version was a *separate store* that
 could disagree with `recon_data`, and this cannot.
 
 ### M-10 · `orch_gate` ✅
@@ -497,7 +497,7 @@ Defined in `database.md`, **read-only** to the orch. Names only, so each has one
 | 3      | `recon_plan` · `case_state_working_notes`                                                                                         | read        |
 | 4      | `turns` · `session_metadata` *(+ A1, A2 above)*                                                                                   | read        |
 | 5      | `llm_calls` · `software_improvements`                                                                                             | written *about* it |
-| 6      | `defects` · `orch_submitTo_user` · `orch_submitTo_user_assembler_details`                                                                         | read; drafts reply prose only |
+| 6      | `software_defects` · `orch_submitTo_user` · `orch_submitTo_user_assembler_details`                                                                         | read; drafts reply prose only |
 
 ---
 

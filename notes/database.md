@@ -34,7 +34,7 @@ the next phase (orch + agents) so artifacts don't land in the wrong bucket.
 | **3 — Case state**         | `recon_plan` · `case_state_working_notes` · `questions`                                                                                                                   | it's **evolving reasoning or status** that changes as the analysis proceeds (a projection, or an append-only reasoning log) |
 | **4 — Session memory**     | `turns` · `session_metadata` · `chat_compaction` · `recon_agent_submitTo_orch` · `orch_state` · `orch_state_accrued`                                                                                                                                | it's scoped to **this conversation** and irrelevant outside it                                                              |
 | **5 — Audit trail**        | `llm_calls` · `software_improvements`                                                                                                                     | a **raw trace / meta-log not reconstructable** from the other buckets                                                       |
-| **6 — Deliverables**       | `defects` · `orch_submitTo_user` · `orch_submitTo_user_assembler_details`                                                                                                   | it's a **human-facing output**, a projection regenerated from the buckets (read-only downstream)                            |
+| **6 — Deliverables**       | `software_defects` · `orch_submitTo_user` · `orch_submitTo_user_assembler_details`                                                                                                   | it's a **human-facing output**, a projection regenerated from the buckets (read-only downstream)                            |
 | **Outside**                | `input/registry` · `input/tie_catalogue`                                                                                                                    | it's standalone / config, not case-scoped                                                                                   |
 
 
@@ -589,7 +589,7 @@ orch↔agent-recon boundary. Written once at SUBMIT, append-only, immutable. The
   - **`gate` lives here, not on `orch_state.tasks[]`.** The `agent-recon-gate` judges a **task**, and
   this is the task's record of completion. Putting it in `orch_state` would have agent-recon writing an
   artifact the orch owns (`orch-memory.md` A1).
-  - The orch does not need a summary: the `findings_log` slice already carries headlines for everything
+  - The orch does not need a summary: the `orch_findings_log` slice already carries headlines for everything
   that landed, and `R-24` makes `produced[]` an **index** it can pull behind.
 
 
@@ -641,7 +641,7 @@ it was a *separate* state dump; `audit_findings` likewise → derive it, don't s
 Human-facing outputs, per-case. `exports/` folder **deleted**; `audit_findings` **merged into
 Bucket 5's `audit.json`**. Two files:
 
-- ✅ `**defects.json**` (Previously `bugs.json`) — data-quality defects surfaced (E22-style),
+- ✅ `**software_defects.json**` (Previously `bugs.json`) — data-quality defects surfaced (E22-style),
 projected from profiler findings + `correction` append-notes.
   ```jsonc
   // container: RECORD, one file per id
@@ -748,7 +748,7 @@ item, tagged by `kind`, covering all query shapes:
                   "message": "hardcoded value where a formula is expected",
                   "empirical_evidence": [ "E22 = '=D5-D21'" ],
                   "appears_at": [ { "ref_type": "cell", "ref_id": "file-001!SUMMARY!E22" } ] },
-        "source": "defects.json + append_note_accrued.json" }
+        "source": "software_defects.json + append_note_accrued.json" }
     ]
   }
   ```
@@ -966,7 +966,7 @@ the text) · `user_input` (a queued question once answered, or volunteered user 
 - ✅ **turn.type** (turns) — `user` · `assistant` · `event`
 - ✅ **turn.event** (`type: event` only) — `plan_accept` · `user_answer` (the human actions already
 named in the Entity table)
-- ✅ **defect_class** (defects) — seeded from what `profiler_scan` already emits, e.g.
+- ✅ **defect_class** (software_defects) — seeded from what `profiler_scan` already emits, e.g.
 `suspect_cross_period_formula`. Extend as the profiler gains classes; it is the profiler's
 vocabulary, not a second one
 - ✅ **checks[].result** (any gate) — `pass` · `fail` · `skipped` · `not_applicable`. A **migrated**

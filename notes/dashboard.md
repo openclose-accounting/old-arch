@@ -126,7 +126,7 @@ Decisions are made and recorded; the code has not caught up. None of these is an
 | retry continuity | packet carries `prior_attempt` (`R-57`) | the parameter exists and is **never passed** — every retry is a fresh run |
 | worker fuses | one fuse, tool calls only | two, and `_MAX_TURNS` never binds (`tie-007` died at 19 calls on turn 6 of 14) |
 | dispatch | emit independent ties **together** (`R-50a`) | prompt says *"one dispatch call after another"* — kills the fan-out |
-| findings | `findings_log` is a recomputed **view** | a stored, denormalised `findings.jsonl` |
+| findings | `orch_findings_log` is a recomputed **view** | a stored, denormalised `findings.jsonl` |
 | tie storage | `recon_data.json` | `TIE_CATALOG` + `work/tie/*.json` |
 | case config | `case_metadata.json` | `case.json` — *"Previously case.json"* is already in the spec |
 | file profiles | `file_profiles/<file_id>.json` | `p1/r_<stem>/` — *"Previously profiles/"* |

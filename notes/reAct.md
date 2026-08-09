@@ -205,7 +205,7 @@ gives real notification, which is what § 2.3 requires.
 arrive progressively. Rather than holding the whole reply until it is finished, each fragment is
 appended to `orch_submitTo_user.reply_chunks[]` so the frontend can render text as it appears. The
 `reply` field is then the **fold** of those chunks — append-only source, derived projection, the same
-shape as A2 → A1 and `findings_log` over its sources. Nothing is mutated in place.
+shape as A2 → A1 and `orch_findings_log` over its sources. Nothing is mutated in place.
 
 ✅ **Why the split matters — the orch would otherwise be woken 200 times by text.** The orch subscribes
 to be woken by task completions. Undifferentiated, a single reply's chunk-writes drown that signal
@@ -498,7 +498,7 @@ Consequences, stated plainly:
     would cost an invalidation above; fetching it costs a cache write below.
 
   Counts are what make it affordable. Rows were the reason `case_navigation.md` was too heavy; a
-  count is one integer, and `defects: 1` is exactly the signal that was missing.
+  count is one integer, and `software_defects: 1` is exactly the signal that was missing.
 
 #### Hot — round N (delta)
 
@@ -507,11 +507,11 @@ Consequences, stated plainly:
 | **system**       | *(unchanged — never re-sent)*                        | —          |
 | **tools**        | *(unchanged)*                                        | —          |
 | **conversation** | `questions` answered since cursor                    | `database.md` B3     |
-| **case**         | `findings_log` entries **since the cursor**        | `orch-memory.md` § B    |
+| **case**         | `orch_findings_log` entries **since the cursor**        | `orch-memory.md` § B    |
 | **progress**     | plan render, `fetched[]`, convergence, budget        | `orch-memory.md` § A1   |
 | **gate**         | `orch_gate`                                       | `orch-memory.md` § B    |
 
-✅ **`R-29` — a dispatched task's result is HOT, not cold.** It arrives through `findings_log`.
+✅ **`R-29` — a dispatched task's result is HOT, not cold.** It arrives through `orch_findings_log`.
 Gating it behind a fetch would be wrong twice over: the orch *asked* for it, so there is no case
 where it does not want the outcome; and in ReAct terms the result **is the observation for the
 action the orch just took** — if the consequence of dispatching is not in context, the loop is
@@ -534,7 +534,7 @@ two counts:
 - Marking the earlier one superseded **discards the disagreement**, which is often the most
   interesting thing in the round.
 
-So `findings_log` (`orch-memory.md` M-08) is append-only and never edited. When a later entry concerns
+So `orch_findings_log` (`orch-memory.md` M-08) is append-only and never edited. When a later entry concerns
 a `ref` that appeared earlier, code sets `restates: <earlier seq>` — a **factual** pointer (same ref,
 later reading), carrying no correctness claim. The rule the orch is given: *later entries restate
 earlier ones for the same ref, so the newest is current; if two disagree, that is a finding — say so,
@@ -544,7 +544,7 @@ do not silently pick one.*
 the orch re-pulls records it already has, and the completeness check at close-out cannot tell a
 never-fetched entry from a fetched one. Pointers only, so it stays cheap.
 
-✅ **`R-05` — the cursor is a per-source tuple, not a single `seq`.** `findings_log` is a **view** over
+✅ **`R-05` — the cursor is a per-source tuple, not a single `seq`.** `orch_findings_log` is a **view** over
 three append-only sources (`recon_data.results`, `case_state_working_notes`, `append_note_accrued`), so
 a `seq` assigned when the view is built is not durable across rebuilds. The cursor records the last
 position **in each source**:
@@ -634,7 +634,7 @@ appends to the retrieval ledger.
 | **navigation**   | `case_overview()` — counts across every bucket; call this first                                                          | `tools.md` § 1 |
 | **case**         | `recon_data`, `recon_data_report`, `case_all_transactions`, `transaction_group`, `file_profiles/`, `append_note_accrued` | `database.md` B2     |
 | **case state**   | `recon_plan`, `case_state_working_notes`                                                                                | `database.md` B3     |
-| **deliverables** | `defects`, `orch_submitTo_user`                                                                                                 | `database.md` B6     |
+| **deliverables** | `software_defects`, `orch_submitTo_user`                                                                                                 | `database.md` B6     |
 | **progress**     | full gap detail, `orch_working_notes` history, prior-round records                                                      | `tools.md` § 3 |
 | **quarantine**   | raw cells — **no tool exists**                                                                                          | `database.md` B1     |
 
@@ -747,7 +747,7 @@ The two fields partition cleanly because a gap has exactly one status:
 | `resolved`             | — *(cited as evidence in the reply)* | done                             |
 | `abandoned`            | — *(merged or superseded during re-plan)* | deliberately dropped        |
 
-`flags` is **not** derived from gaps at all — it comes from `defects` / append-notes written during
+`flags` is **not** derived from gaps at all — it comes from `software_defects` / append-notes written during
 the run. That is the structural reason it is a third field rather than a gap state (`R-15`).
 
 Note the interaction, which is correct rather than a problem: `converged` and `budget_hit` will
@@ -839,14 +839,14 @@ the tool list never churns and the model cannot argue its way into submitting ea
 | **gate**     | `orch_gate`                   | —                                                                          |
 | **progress** | `orch_plan`, `resolved_by`       | `synthesis` (`orch-memory.md` § A1)                                                     |
 | **tools**    | —                                | `submit_to_critic`, `synthesize_and_reply` (`tools.md` § 4)                      |
-| **output**   | —                                | `orch_submitTo_user`, `orch_submitTo_user_assembler_details`, `defects`, `append_note_accrued` (`database.md` B6, B2) |
+| **output**   | —                                | `orch_submitTo_user`, `orch_submitTo_user_assembler_details`, `software_defects`, `append_note_accrued` (`database.md` B6, B2) |
 
 #### Speaking to the user — two mechanisms, one gate concern ✅
 
 | Kind                  | Needs an answer? | Effect on the gate                               | Home                          |
 | --------------------- | ---------------- | ------------------------------------------------ | ----------------------------- |
 | **Blocking question** | yes              | gap → `blocked_on_user` (counts as not-open)      | question record; `require_user_action` |
-| **Non-blocking flag** | no               | **none** — output, not state                      | `defects` (B6) / append-note (B2); `flags` |
+| **Non-blocking flag** | no               | **none** — output, not state                      | `software_defects` (B6) / append-note (B2); `flags` |
 
 ✅ **`R-15` — do not model flags as blocked gaps.** A reportable defect (the `SUMMARY!E22`
 copy-paste-bug class) blocks nothing; as a blocked gap the gate would wait forever on an answer that
@@ -871,7 +871,7 @@ ask_user  ──▶ writes questions.json (B3) + marks the gap blocked_on_user
 
 The orch that starts again is **not a fresh run** — `answers_turn` still points at the original query,
 so `orch_state.json` is found and the thread **resumes** with its plan and evidence intact
-(`orch-memory.md` M-03). The answer arrives as an ordinary `findings_log` entry; the blocked gap
+(`orch-memory.md` M-03). The answer arrives as an ordinary `orch_findings_log` entry; the blocked gap
 unblocks; THINK proceeds. No pause primitive, no suspended process, no timeout to manage.
 
 Note the symmetry: an answer enters the system by exactly the same path as the original query — write
@@ -1109,7 +1109,7 @@ read-modify-write with no lock anywhere in the backend:
 | # | Where | What breaks |
 | - | ------ | ----------- |
 | 1 | `agent_recon.py:276` — `for tc in tool_calls:` | dispatch is serial by construction; this is the loop to replace |
-| 2 | `findings_log.py:28-32` — `seq = _last_seq() + 1`, then `open("a")` | two appends read the same tail ⇒ **duplicate `seq`** |
+| 2 | `orch_findings_log.py:28-32` — `seq = _last_seq() + 1`, then `open("a")` | two appends read the same tail ⇒ **duplicate `seq`** |
 | 3 | `recon_runtime.py:407-412` — `_plan()` / `_plan_write()` | whole-file RMW of `plan.json` ⇒ lost status updates |
 | 4 | `_write_tie_stage` → `work/tie/{id}.json` | same RMW over the rounds list |
 | 5 | `_session_state()` / `_commit_session()` | same RMW; `confirmed[]` entries vanish |

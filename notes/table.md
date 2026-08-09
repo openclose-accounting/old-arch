@@ -66,11 +66,11 @@ The master table — `agent-task.md § ①.1`. `path` is relative to `<root>/cas
 | `orch_state_accrued` | 4 | log | `b4-session/{session}/orch/threads/{thread}/orch_state_accrued.jsonl` | — | `system` |
 | `llm_calls` | 5 | log | `b5-audit/{session}/llm_calls.jsonl` | — | *(any)* |
 | `software_improvements` | 5 | log | `b5-audit/{session}/software_improvements.jsonl` | `id` | *(any)* |
-| `defects` | 6 | record | `b6-deliverables/defects/{id}.json` | `id` | `orchestrator` `system` |
+| `software_defects` | 6 | record | `b6-deliverables/software_defects/{id}.json` | `id` | `orchestrator` `system` |
 | `orch_submitTo_user` | 6 | record | `b6-deliverables/orch_submitTo_user/{id}.json` | `id` | `orchestrator` |
 | `orch_submitTo_user_assembler_details` | 6 | record | `b6-deliverables/orch_submitTo_user_assembler_details/{id}.json` | `id` | `system` |
 
-**Not in this table, deliberately** — `findings_log` and `orch_gate` (§ 7) are **views**, not
+**Not in this table, deliberately** — `orch_findings_log` and `orch_gate` (§ 7) are **views**, not
 artifacts: nothing persists them, nothing writes to them.
 
 ✅ **Containers — the registry is authoritative** (§ 14.5). `database.md` previously showed several
@@ -458,13 +458,13 @@ plan*; code reads the structure. Scoped to a **query thread**, not a session and
 | `orch_plan[]` | `[]{}` | ✅ | the orch's high-level plan — below. Distinct from `recon_plan` (B3), which is agent-recon's detailed per-recon todo |
 | `tasks[]` | `[]{}` | ✅ | below |
 | `orch_working_notes[]` | `[]{}` | ✅ | append-only, **orch-only and run-scoped** — below |
-| `convergence` | `{rounds_without_new_records, last_seen{recon_result_at, working_note_id}}` | ✅ | code-owned. `last_seen` is the `findings_log` cursor |
+| `convergence` | `{rounds_without_new_records, last_seen{recon_result_at, working_note_id}}` | ✅ | code-owned. `last_seen` is the `orch_findings_log` cursor |
 | `budget` | `{rounds_used, max_rounds, dispatches_used}` | ✅ | code-owned, never model-set |
 | `fetched[]` | `[]{}` | ✅ | the retrieval ledger — below |
 | `synthesis` | `{draft_reply, claims[]}` | | populated **only in phase 5**. `claims[]` = `{text, evidence[]Ref}` |
 
 **Not stored:** the round verdict (derived from gap statuses), chat history, the user query text, the
-`findings_log` slice — all per-round *input*.
+`orch_findings_log` slice — all per-round *input*.
 
 **`orch_plan[]`** — entries keep the `gap-` prefix; a plan is a list of gaps to close.
 
@@ -593,7 +593,7 @@ new items; never edit existing ones.
 "who did what when" trail is a **derived view** over those timestamps, generated on demand, not a
 stored source of truth.
 
-### `defects` (B6)
+### `software_defects` (B6)
 
 Data-quality defects surfaced (E22-style), projected from profiler findings + `correction`
 append-notes.
@@ -655,7 +655,7 @@ claim is traceable. One block per assembled item.
 | `calculation` | `transaction_group` | `label`, `value`, `arithmetic_done[]`, `transaction_ids[]` | `transaction_group` |
 | `hypothesis` | `working-note` | `hypothesis`, `findings[]`, `residual_gap` | `case_state_working_notes` |
 | `user_question` | `working-note` | `question`, `user_answer`, `interpretation` | `case_state_working_notes` |
-| `defect` | `defect` | `defect_class`, `message`, `empirical_evidence[]`, `appears_at[]` | `defects` + `append_note_accrued` |
+| `defect` | `defect` | `defect_class`, `message`, `empirical_evidence[]`, `appears_at[]` | `software_defects` + `append_note_accrued` |
 
 Extend `kind` as new query shapes appear — and **the test is the fix, not the row** (§ 14.4): every
 `ref_type` that can appear in `orch_submitTo_user.references[]` must have a `kind` here. `defect` was
@@ -668,7 +668,7 @@ missing while `database.md`'s own `references[]` example cited `def-002`.
 Neither is an artifact: nothing persists them, nothing writes to them, and neither appears in the
 registry (§ 1).
 
-### `findings_log` — a view
+### `orch_findings_log` — a view
 
 Code merges three append-only database sources into one stream ordered by `created_at`:
 `recon_data.results` + `case_state_working_notes` + `append_note_accrued`. Nothing here is new data —
@@ -690,7 +690,7 @@ from its sources. **Nobody maintains it** — there is nothing to write to.
 Only the slice **after the cursor** is injected each round; the slice has no name of its own.
 `entries.length == 0` for a round *is* the convergence signal. The whole log still matters, because
 a `restates` pointer can name a `seq` from before the cursor — resolving it needs a read tool
-(`get_findings_log()`), not an injection.
+(`get_orch_findings_log()`), not an injection.
 
 **Immutable and append-only — no supersession flag.** Nothing is marked *superseded*, *stale* or
 *wrong*. A later reading is not automatically the correct one: if round 4 contradicts round 2, that
@@ -758,7 +758,7 @@ use must have a row here.
 | `transaction-group` | `tg-NNN` | B2 `transaction_group` |
 | `working-note` | `wn-NNN` | B3 `case_state_working_notes` |
 | `append-note` | `note-NNN` | B2 `append_note_accrued` |
-| `defect` | `def-NNN` | B6 `defects` |
+| `defect` | `def-NNN` | B6 `software_defects` |
 | `file` | `file-NNN` (key `SS` is a label) | B2 `file_profiles/` |
 | `column` | `file_id!sheet!col` (`file-001!Sheet1!AL`) | B2 `file_profiles/` |
 | `cell` | `file_id!sheet!addr` (`file-001!Sheet1!T14`) | B2 `file_profiles/` |
@@ -913,7 +913,7 @@ review against a statement of what was actually wrong.
 
 | # | Item | Class | Fix |
 | - | ---- | ----- | --- |
-| 1 | `defects` has no field-level shape — **and no assembler `kind`** | field gap + closure gap | § 14.4 |
+| 1 | `software_defects` has no field-level shape — **and no assembler `kind`** | field gap + closure gap | § 14.4 |
 | 2 | `llm_calls` has no field-level shape | field gap (mildest — the writer exists) | § 14.6 |
 | 3 | `turns` is shaped for the `user` type only, and **`handled` is unlisted** | field gap on a load-bearing field | § 14.3 |
 | 4 | `case_all_transactions.measure` is null on all 4993 rows | value gap — blocks `transaction_group` | § 14.2 |
@@ -921,11 +921,11 @@ review against a statement of what was actually wrong.
 | 6 | container discrepancy — wrapper arrays vs records/logs | two shapes, different concurrency semantics | § 14.5 |
 | 7 | `gate.checks: []` is ambiguous between two populations | shape collision | § 14.7 |
 
-### 1 · `defects` — two holes, the second sharper
+### 1 · `software_defects` — two holes, the second sharper
 
-**What exists.** Registry row (B6, record, `b6-deliverables/defects/{id}.json`, `id_field: id`,
+**What exists.** Registry row (B6, record, `b6-deliverables/software_defects/{id}.json`, `id_field: id`,
 `writable_by` `orchestrator` `system`) · Reference row (`defect` → `def-NNN`) · a read tool
-(`get_defects`) · a count in `case_overview()` (`defects: {total: 1}`) · a producer step at close-out
+(`get_software_defects`) · a count in `case_overview()` (`defects: {total: 1}`) · a producer step at close-out
 (`write_missing_defects(draft, store)`, which must run **before** `assemble`) · and the raw material,
 already on disk: `profiler_scan` recorded `E22 = '=D5-D21'` with `defect_class:
 suspect_cross_period_formula`, plus five siblings (`E13`, `A17`, `B19`, `T38`, `L40 = '=#REF!'`).
@@ -946,7 +946,7 @@ failure in the same class the `q-NN` dangling id was — one side of the pair ex
 not.
 
 **Why it blocks v1, not "later":** the acceptance target requires `SUMMARY!E22` to surface in the
-manifest's `flags` **and** as a `defects` record, and `write_missing_defects` has to construct that
+manifest's `flags` **and** as a `software_defects` record, and `write_missing_defects` has to construct that
 record from the manifest at close-out. Code cannot write a record whose fields nobody specified.
 
 ### 2 · `llm_calls` — a shape nothing pins, that tests already read
@@ -1166,7 +1166,7 @@ Shape is in § 5 and `database.md` B4. Two points carry the reasoning:
 `answers_question` on a user turn is not decorative — the `answer` command binds to a named `q-id`
 and bypasses the classifier, and without the field that binding is lost the moment it hits disk.
 
-### 14.4 · `defects` — one origin, then a closure test
+### 14.4 · `software_defects` — one origin, then a closure test
 
 **Hole A, the record.** Shape in § 6. Two decisions worth stating:
 
@@ -1251,7 +1251,7 @@ Invariant, asserted in CI:
 | 14.1 `file_id` | § 3 `file_profiles` | mint rule + `columns[]` | ② projection + `test_file_id_mint_is_idempotent` |
 | 14.2 `measure` | § 3 `file_profiles`, `case_all_transactions` | column map + assignment rule | ② projection + `test_measure_assigned_for_catalogued_columns` |
 | 14.3 `turns` | § 5 | full three-type record | ⑩.1 / ⑩.2 |
-| 14.4 `defects` | § 6 record + `kind` row | record, no-status, one-origin, `kind: defect` | ⑨.3 + `test_every_referenceable_type_has_an_assembler_kind` |
+| 14.4 `software_defects` | § 6 record + `kind` row | record, no-status, one-origin, `kind: defect` | ⑨.3 + `test_every_referenceable_type_has_an_assembler_kind` |
 | 14.5 containers | § 1 note | examples unwrapped, `container:` annotations | ①.1 + `test_artifact_registry_closed_over_database_md` |
 | 14.6 `llm_calls` | § 6 | minimum contract | ①.1 + `test_llm_calls_row_schema` |
 | 14.7 `checks` | § 3, § 11 | sentinel + invariant | ② + `test_empty_checks_means_not_gated` |
