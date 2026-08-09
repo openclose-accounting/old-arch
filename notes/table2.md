@@ -6,6 +6,21 @@
 create extension if not exists pg_jsonschema;
 ```
 
+Two things about this extension that are load-bearing, both found by applying this file to a
+real Neon project:
+
+1. **It must be applied as its OWN migration file**, ahead of everything below. Postgres parses
+   *every* statement in a multi-statement string before executing any of them, so with the
+   `create extension` merely sitting at the top of one big file, all 29
+   `create domain … check (jsonb_matches_schema(…))` statements fail to parse against a
+   catalog that does not have the function yet. `generate_from_table2.py` splits it out into
+   `000_extensions.sql` for exactly this reason.
+2. **The function is `jsonb_matches_schema`, not `json_matches_schema`.** `pg_jsonschema` ships
+   both: `json_matches_schema(schema json, instance json)` and
+   `jsonb_matches_schema(schema json, instance jsonb)`. Every domain below is declared
+   `as jsonb` and passes `value`, so the `jsonb_` form is the only one that resolves — the
+   other raises `function json_matches_schema(unknown, jsonb) does not exist`.
+
 ### Enums
 
 ```sql
@@ -180,7 +195,7 @@ create domain user_ref            as text check (value ~ '^usr-[0-9]{3}$');
 -- the ref_type list here is the one place it lives.
 -- NOTE: `tag_type` values (date/tender/measure) are NOT included — tags are typed
 -- values, not records, and are exempt from the closure test.
-create domain j_reference_list as jsonb check (json_matches_schema($json${
+create domain j_reference_list as jsonb check (jsonb_matches_schema($json${
   "type": "array",
   "items": {
     "type": "object",
@@ -200,7 +215,7 @@ create domain j_reference_list as jsonb check (json_matches_schema($json${
 -- `normal_side: null` is REQUIRED, not slack: `stats.trans_count` / `stats.guest_count`
 -- are `kind: count`, and a count has no debit/credit side. `database.md` says measures
 -- were checked against the real file and match; they do not. See divergence #11.
-create domain case_metadata_j_measures as jsonb check (json_matches_schema($json${
+create domain case_metadata_j_measures as jsonb check (jsonb_matches_schema($json${
   "type": "array",
   "items": {
     "type": "object",
@@ -216,13 +231,13 @@ create domain case_metadata_j_measures as jsonb check (json_matches_schema($json
 }$json$, value));
 
 
-create domain case_metadata_j_tolerance_policies as jsonb check (json_matches_schema($json${
+create domain case_metadata_j_tolerance_policies as jsonb check (jsonb_matches_schema($json${
   "type": "object",
   "additionalProperties": { "type": "object" }
 }$json$, value));
 
 
-create domain case_metadata_j_tie_types as jsonb check (json_matches_schema($json${
+create domain case_metadata_j_tie_types as jsonb check (jsonb_matches_schema($json${
   "type": "array",
   "items": {
     "type": "object",
@@ -240,7 +255,7 @@ create domain case_metadata_j_tie_types as jsonb check (json_matches_schema($jso
 }$json$, value));
 
 
-create domain file_profiles_j_columns as jsonb check (json_matches_schema($json${
+create domain file_profiles_j_columns as jsonb check (jsonb_matches_schema($json${
   "type": "array",
   "items": {
     "type": "object",
@@ -255,13 +270,13 @@ create domain file_profiles_j_columns as jsonb check (json_matches_schema($json$
 }$json$, value));
 
 
-create domain case_all_transactions_j_edit_log as jsonb check (json_matches_schema($json${
+create domain case_all_transactions_j_edit_log as jsonb check (jsonb_matches_schema($json${
   "type": "array"
 }$json$, value));
 
 
 -- The transaction's coordinates. `outlet` is nullable — CCR is not outlet-scoped.
-create domain case_all_transactions_j_dims as jsonb check (json_matches_schema($json${
+create domain case_all_transactions_j_dims as jsonb check (jsonb_matches_schema($json${
   "type": "object",
   "additionalProperties": false,
   "required": ["period","grain","outlet"],
@@ -277,7 +292,7 @@ create domain case_all_transactions_j_dims as jsonb check (json_matches_schema($
 -- database.md's example, and every real side also carries `date_column`. The doc's shape
 -- rejects all seven recon definitions in the corpus. The object form is also the better
 -- one — no range string to parse. See divergence #12.
-create domain recon_data_j_side as jsonb check (json_matches_schema($json${
+create domain recon_data_j_side as jsonb check (jsonb_matches_schema($json${
   "oneOf": [
     { "type": "object",
       "additionalProperties": false,
@@ -308,7 +323,7 @@ create domain recon_data_j_side as jsonb check (json_matches_schema($json${
 -- array is gone: see `recon_data_results` for why an append-only log must not be a
 -- wrapper array.
 
-create domain recon_results_j_residuals as jsonb check (json_matches_schema($json${
+create domain recon_results_j_residuals as jsonb check (jsonb_matches_schema($json${
   "type": "array",
   "items": {
     "type": "object",
@@ -320,13 +335,13 @@ create domain recon_results_j_residuals as jsonb check (json_matches_schema($jso
 }$json$, value));
 
 
-create domain recon_results_j_net as jsonb check (json_matches_schema($json${
+create domain recon_results_j_net as jsonb check (jsonb_matches_schema($json${
   "type": "object",
   "additionalProperties": { "type": "number" }
 }$json$, value));
 
 
-create domain recon_results_j_partial_call_log as jsonb check (json_matches_schema($json${
+create domain recon_results_j_partial_call_log as jsonb check (jsonb_matches_schema($json${
   "type": "object",
   "additionalProperties": false,
   "required": ["turn","tool_calls"],
@@ -336,7 +351,7 @@ create domain recon_results_j_partial_call_log as jsonb check (json_matches_sche
 
 
 -- The suba-recon-gate. Written by CODE only — a gate is never an LLM.
-create domain recon_results_j_gate as jsonb check (json_matches_schema($json${
+create domain recon_results_j_gate as jsonb check (jsonb_matches_schema($json${
   "type": "object",
   "additionalProperties": false,
   "required": ["exit","checks"],
@@ -358,7 +373,7 @@ create domain recon_results_j_gate as jsonb check (json_matches_schema($json${
   }
 }$json$, value));
 
-create domain transaction_group_j_ref as jsonb check (json_matches_schema($json${
+create domain transaction_group_j_ref as jsonb check (jsonb_matches_schema($json${
   "type": "object",
   "additionalProperties": false,
   "required": ["transaction_ids","headers"],
@@ -376,7 +391,7 @@ create domain transaction_group_j_ref as jsonb check (json_matches_schema($json$
 }$json$, value));
 
 
-create domain append_note_accrued_j_appended_to as jsonb check (json_matches_schema($json${
+create domain append_note_accrued_j_appended_to as jsonb check (jsonb_matches_schema($json${
   "type": "array",
   "minItems": 1,
   "items": {
@@ -395,7 +410,7 @@ create domain append_note_accrued_j_appended_to as jsonb check (json_matches_sch
 
 -- ---- Bucket 3 ----------------------------------------------------------------
 
-create domain recon_plan_j_exception as jsonb check (json_matches_schema($json${
+create domain recon_plan_j_exception as jsonb check (jsonb_matches_schema($json${
   "type": "object",
   "additionalProperties": false,
   "required": ["days","question_id"],
@@ -409,7 +424,7 @@ create domain recon_plan_j_exception as jsonb check (json_matches_schema($json${
 -- Append-only object list: a hypothesis/question is never "done", so entries keep
 -- accruing. The two note_types have different entry shapes, discriminated by which
 -- keys are present — `oneOf` rather than a nullable superset.
-create domain case_state_working_notes_j_content as jsonb check (json_matches_schema($json${
+create domain case_state_working_notes_j_content as jsonb check (jsonb_matches_schema($json${
   "type": "array",
   "minItems": 1,
   "items": {
@@ -433,7 +448,7 @@ create domain case_state_working_notes_j_content as jsonb check (json_matches_sc
 }$json$, value));
 
 
-create domain questions_j_answer as jsonb check (json_matches_schema($json${
+create domain questions_j_answer as jsonb check (jsonb_matches_schema($json${
   "type": "object",
   "additionalProperties": false,
   "required": ["text","answered_at","by_entity"],
@@ -450,7 +465,7 @@ create domain questions_j_answer as jsonb check (json_matches_schema($json${
 
 -- The agent-recon-gate. Shallower than the suba gate (no exit enum): this one only
 -- reports pass/fail over checks, because a task either came back whole or did not.
-create domain recon_agent_submitTo_orch_j_gate as jsonb check (json_matches_schema($json${
+create domain recon_agent_submitTo_orch_j_gate as jsonb check (jsonb_matches_schema($json${
   "type": "object",
   "additionalProperties": false,
   "required": ["passed","checks"],
@@ -469,7 +484,7 @@ create domain recon_agent_submitTo_orch_j_gate as jsonb check (json_matches_sche
 }$json$, value));
 
 
-create domain orch_state_j_goal as jsonb check (json_matches_schema($json${
+create domain orch_state_j_goal as jsonb check (jsonb_matches_schema($json${
   "type": "object",
   "additionalProperties": false,
   "required": ["user_intent","objectives"],
@@ -487,7 +502,7 @@ create domain orch_state_j_goal as jsonb check (json_matches_schema($json${
 }$json$, value));
 
 
-create domain orch_state_j_orch_plan as jsonb check (json_matches_schema($json${
+create domain orch_state_j_orch_plan as jsonb check (jsonb_matches_schema($json${
   "type": "array",
   "items": {
     "type": "object",
@@ -517,7 +532,7 @@ create domain orch_state_j_orch_plan as jsonb check (json_matches_schema($json${
 }$json$, value));
 
 
-create domain orch_state_j_tasks as jsonb check (json_matches_schema($json${
+create domain orch_state_j_tasks as jsonb check (jsonb_matches_schema($json${
   "type": "array",
   "items": {
     "type": "object",
@@ -541,7 +556,7 @@ create domain orch_state_j_tasks as jsonb check (json_matches_schema($json${
 }$json$, value));
 
 
-create domain orch_state_j_working_notes as jsonb check (json_matches_schema($json${
+create domain orch_state_j_working_notes as jsonb check (jsonb_matches_schema($json${
   "type": "array",
   "items": {
     "type": "object",
@@ -565,7 +580,7 @@ create domain orch_state_j_working_notes as jsonb check (json_matches_schema($js
 }$json$, value));
 
 
-create domain orch_state_j_convergence as jsonb check (json_matches_schema($json${
+create domain orch_state_j_convergence as jsonb check (jsonb_matches_schema($json${
   "type": "object",
   "additionalProperties": false,
   "required": ["rounds_without_new_records","last_seen"],
@@ -580,7 +595,7 @@ create domain orch_state_j_convergence as jsonb check (json_matches_schema($json
 }$json$, value));
 
 
-create domain orch_state_j_budget as jsonb check (json_matches_schema($json${
+create domain orch_state_j_budget as jsonb check (jsonb_matches_schema($json${
   "type": "object",
   "additionalProperties": false,
   "required": ["rounds_used","max_rounds","dispatches_used"],
@@ -595,7 +610,7 @@ create domain orch_state_j_budget as jsonb check (json_matches_schema($json${
 -- `M-23` — the retrieval ledger. `value_hash` is required (faithful replay needs to
 -- know what a read returned); `value` is present for MUTABLE (B3) records only, so it
 -- is optional here and the rule is enforced by resolve(), not by the schema.
-create domain orch_state_j_fetched as jsonb check (json_matches_schema($json${
+create domain orch_state_j_fetched as jsonb check (jsonb_matches_schema($json${
   "type": "array",
   "items": {
     "type": "object",
@@ -613,7 +628,7 @@ create domain orch_state_j_fetched as jsonb check (json_matches_schema($json${
 }$json$, value));
 
 
-create domain orch_state_j_synthesis as jsonb check (json_matches_schema($json${
+create domain orch_state_j_synthesis as jsonb check (jsonb_matches_schema($json${
   "type": "object",
   "additionalProperties": false,
   "required": ["draft_reply","claims"],
@@ -637,7 +652,7 @@ create domain orch_state_j_synthesis as jsonb check (json_matches_schema($json${
 
 -- The orch-gate's manifest (`M-10`). Ids only — the question text lives in
 -- `questions`, the gap description in `orch_state.orch_plan[]`.
-create domain orch_state_accrued_j_manifest as jsonb check (json_matches_schema($json${
+create domain orch_state_accrued_j_manifest as jsonb check (jsonb_matches_schema($json${
   "type": "object",
   "additionalProperties": false,
   "required": ["require_user_action","remaining_require_user_action","flags"],
@@ -665,7 +680,7 @@ create domain orch_state_accrued_j_manifest as jsonb check (json_matches_schema(
 }$json$, value));
 
 
-create domain orch_state_accrued_j_gaps_snapshot as jsonb check (json_matches_schema($json${
+create domain orch_state_accrued_j_gaps_snapshot as jsonb check (jsonb_matches_schema($json${
   "type": "array",
   "items": {
     "type": "object",
@@ -685,7 +700,7 @@ create domain orch_state_accrued_j_gaps_snapshot as jsonb check (json_matches_sc
 -- unconstrained per-kind: it is an EXPANSION of records already validated at their
 -- home table, so re-asserting their shapes here would be a second schema to drift.
 -- What is enforced is the envelope — every block carries a kind, a ref, and a source.
-create domain assembler_details_j_assembled as jsonb check (json_matches_schema($json${
+create domain assembler_details_j_assembled as jsonb check (jsonb_matches_schema($json${
   "type": "array",
   "items": {
     "type": "object",
@@ -742,10 +757,18 @@ create table users (
   -- The column T-04 would repoint. Deliberately un-regexed: `user_2ab…` is Clerk's format
   -- to change, and a domain here would make an auth swap a migration.
   clerk_user_id  text        not null unique,
-  -- Both are Clerk's values, copied. Clerk is the source; these go stale between syncs.
-  email          text        not null unique,
-  first_name     text        not null,
-  last_name      text        not null,
+  -- All three are Clerk's values, copied. Clerk is the source; these go stale between syncs.
+  --
+  -- NULLABLE, and not as slack — Clerk types all three as nullable and a `not null` here
+  -- rejects real users on the first webhook. `UserJSON.first_name` / `.last_name` are
+  -- `string | null` (Clerk requires no name at sign-up, and OAuth providers may return
+  -- none), `primary_email_address_id` is `string | null`, and the membership webhook
+  -- carries no email at all — only `public_user_data.identifier`, whatever the user
+  -- signed up with. `clerk_user_id` is therefore the ONLY identity column that can be
+  -- required. `unique` still holds on a nullable column: Postgres permits many NULLs.
+  email          text        unique,
+  first_name     text,
+  last_name      text,
   created_at     timestamptz not null,
   -- Null = provisioned but never seen (invited, or synced ahead of first sign-in).
   -- Written on sign-in and on each turn the user opens; NOT a per-request heartbeat.
