@@ -9,13 +9,9 @@ verdict = continue
   none — nothing new has landed since your last round
 
 ## Plan
-goal: reconcile the card family for February
-  obj-01 · open · Reconcile the card family for February, confirming all card-related reconciliations and resolving outstanding exceptions.
+goal: hi
+  obj-01 · open · Decompose the user's request or issue regarding their client's books so we can identify and resolve all required reconciliations, discrepancies, or confirmations.
 round 2/8
-
-## Already fetched
-  recon:recon-004
-  recon:recon-005
 
 ## Convergence
   rounds without new records: 0

@@ -11,16 +11,12 @@ verdict = continue
   none — nothing new has landed since your last round
 
 ## Plan
-goal: reconcile the card family for February
-  obj-01 · open · Reconcile the card family for February, confirming all card-related reconciliations and resolving outstanding exceptions.
+goal: hi
+  obj-01 · open · Decompose the user's request or issue regarding their client's books so we can identify and resolve all required reconciliations, discrepancies, or confirmations.
 plan:
-  gap-01 · queued · Explain or clear genuine variances (residuals) in recon-004 (card-credit <-> acquirer) for February, specifically dates 5, 6, 7, 11, 16, 18.
-  gap-02 · queued · Resolve the parked status and outstanding reconciliation for recon-005 (card-debit <-> acquirer) for February, or determine exactly what blocks resolution.
+  gap-01 · queued · Confirm and document all residual discrepancies for card-credit <-> acquirer (recon-004), card-debit <-> acquirer (recon-005), and TNG / wallet (SS <-> SINOPAY) (recon-006), specifying for each unresolved day the status and its explanation where applicable.
+  gap-02 · queued · Investigate and resolve the taxonomy gap on the cross-recon (recon-x01), focusing on unmatched data for 2026-02-05 and 2026-02-11.
 round 3/8
-
-## Already fetched
-  recon:recon-004
-  recon:recon-005
 
 ## Convergence
   rounds without new records: 1

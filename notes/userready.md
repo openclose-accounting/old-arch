@@ -6,4 +6,4 @@
 
 1. Harness build, then make sure works as intended
 2. Build the convex + clerk parts
-3. Web version first instead of private server or 
+3. Web version for now, user upload doc and proceed there, make step 2 more complete than step 3. Web version first instead of private server or 

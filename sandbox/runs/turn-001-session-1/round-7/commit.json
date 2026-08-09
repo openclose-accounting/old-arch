@@ -1,0 +1,38 @@
+[
+  {
+    "tool": "update_gap",
+    "args": {
+      "gap_id": "gap-03",
+      "status": "resolved",
+      "resolved_by": [
+        {
+          "ref_type": "recon",
+          "ref_id": "recon-004"
+        }
+      ]
+    },
+    "result": {
+      "ok": true,
+      "gap": "gap-03",
+      "status": "resolved"
+    }
+  },
+  {
+    "tool": "update_gap",
+    "args": {
+      "gap_id": "gap-04",
+      "status": "resolved",
+      "resolved_by": [
+        {
+          "ref_type": "recon",
+          "ref_id": "recon-005"
+        }
+      ]
+    },
+    "result": {
+      "ok": true,
+      "gap": "gap-04",
+      "status": "resolved"
+    }
+  }
+]

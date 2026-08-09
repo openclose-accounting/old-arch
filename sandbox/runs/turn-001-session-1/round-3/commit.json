@@ -1,28 +1,40 @@
 [
   {
-    "tool": "ask_user",
+    "tool": "assign_task",
     "args": {
       "gap_id": "gap-01",
-      "text": "There are unexplained genuine variances (differences) for the card-credit <-> acquirer reconciliation on February 5, 6, 7, 11, 16, and 18. Could you provide explanation or supporting documentation for these differences, or confirm if they should be accepted as-is?",
-      "kind": "fact"
+      "recon_ids": [
+        "recon-004",
+        "recon-005",
+        "recon-006"
+      ],
+      "dispatch": "Fetch the latest detailed recon results for all residual unexplained or matched-with-explanation entries, focusing on unresolved dates (2026-02-05, 2026-02-11, 2026-02-14) to confirm, document, and explain any remaining discrepancies."
     },
     "result": {
       "ok": true,
-      "question": "q-03",
-      "note": "the run continues; you are not paused"
+      "task": "task-001",
+      "recons": [
+        "recon-004",
+        "recon-005",
+        "recon-006"
+      ]
     }
   },
   {
-    "tool": "ask_user",
+    "tool": "assign_task",
     "args": {
       "gap_id": "gap-02",
-      "text": "The card-debit <-> acquirer reconciliation for February is currently parked with no explanation or resolution. Is there additional information, correction, or supporting documentation available to clear this, or should any specific treatment be applied to these entries?",
-      "kind": "fact"
+      "recon_ids": [
+        "recon-x01"
+      ],
+      "dispatch": "Fetch the latest analysis and taxonomy details for the cross-recon, focusing on clarifying and resolving the nature of the taxonomy gap for 2026-02-05 and 2026-02-11."
     },
     "result": {
       "ok": true,
-      "question": "q-04",
-      "note": "the run continues; you are not paused"
+      "task": "task-002",
+      "recons": [
+        "recon-x01"
+      ]
     }
   }
 ]

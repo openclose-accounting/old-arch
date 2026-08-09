@@ -1,7 +1,7 @@
 {
   "id": "plan-03",
   "about": "AMEX <-> acquirer",
-  "phase": "tied",
+  "phase": "proposed",
   "source": "SS.AMEX(R)",
   "counterpart": "CCR/MBB!C",
   "recon_id": "recon-003",

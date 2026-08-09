@@ -1,7 +1,7 @@
 {
   "id": "plan-01",
   "about": "cash <-> cash book",
-  "phase": "tied",
+  "phase": "proposed",
   "source": "SS.CASH(T)",
   "counterpart": "CIH.CASHIER(E)",
   "recon_id": "recon-001",

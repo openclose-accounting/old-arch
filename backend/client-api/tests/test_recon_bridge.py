@@ -52,6 +52,19 @@ def bridge_root(_projected, monkeypatch):
     return _projected
 
 
+@pytest.fixture()
+def fresh_root(tmp_path, monkeypatch):
+    """Own, function-scoped projection — for tests that MUTATE state (new-
+    session, direct store writes), which must not leak into the shared
+    module-scoped `_projected` other tests in this file read from."""
+    (tmp_path / "cases" / CASE).mkdir(parents=True)
+    store = JsonStore(tmp_path / "sandbox")
+    project.run(SRC, store, CASE)
+    monkeypatch.setattr(recon_bridge, "find_cases_root", lambda: tmp_path)
+    monkeypatch.setattr(api_module, "find_cases_root", lambda: tmp_path)
+    return tmp_path
+
+
 def test_get_recon_session(bridge_root):
     resp = client.get(f"/cases/{CASE}/recon/session")
     assert resp.status_code == 200
@@ -139,13 +152,45 @@ def test_post_recon_action_drives_the_harness_not_a_real_call(bridge_root, monke
     assert calls[0]["text"] == "confirm"
 
 
-def test_post_new_session_resets_conversation_only(bridge_root):
-    root = bridge_root / "sandbox" / "cases" / CASE
+def test_post_new_session_resets_conversation_only(fresh_root):
+    root = fresh_root / "sandbox" / "cases" / CASE
     (root / "b4-session").mkdir(parents=True, exist_ok=True)
     (root / "b4-session" / "marker.txt").write_text("x")
     assert (root / "b2-derived").is_dir()
 
     resp = client.post(f"/cases/{CASE}/recon/new-session")
     assert resp.status_code == 201
-    assert not (root / "b4-session").exists()
+    assert not (root / "b4-session" / "marker.txt").exists()
     assert (root / "b2-derived").is_dir(), "case-level recon truth must survive a New chat"
+
+
+def test_new_chat_hides_old_questions_but_workspace_keeps_them(fresh_root):
+    """A still-open question raised before "New chat" shouldn't re-announce
+    itself as a fresh card the instant the new chat opens (recon_bridge's own
+    fix for exactly this) — but plan_status (Workspace) is computed from the
+    FULL, unfiltered question list regardless, since it's real case truth,
+    not conversation state."""
+    before = client.get(f"/cases/{CASE}/recon/session").json()
+    assert any(q["question_id"] == "q-02" for q in before["pending_questions"])
+    plan_status_before = before["plan_status"]["recon-x01"]["status"]
+
+    resp = client.post(f"/cases/{CASE}/recon/new-session")
+    assert resp.status_code == 201
+
+    after = client.get(f"/cases/{CASE}/recon/session").json()
+    assert not any(q["question_id"] == "q-02" for q in after["pending_questions"])
+    # plan_status linkage is untouched by the chat-facing filter
+    assert after["plan_status"]["recon-x01"]["status"] == plan_status_before
+
+
+def test_questions_raised_after_new_chat_still_show(fresh_root):
+    """The filter is a floor (created_at >= epoch), not a blanket hide — a
+    question the orch raises IN the new conversation must still render."""
+    client.post(f"/cases/{CASE}/recon/new-session")
+    store = recon_bridge._store()
+    store.write("questions", {
+        "id": "q-99", "text": "fresh one", "status": "open", "kind": "fact", "blocks": [],
+    }, case_id=CASE, by_entity="orchestrator", id="q-99")
+
+    after = client.get(f"/cases/{CASE}/recon/session").json()
+    assert any(q["question_id"] == "q-99" for q in after["pending_questions"])

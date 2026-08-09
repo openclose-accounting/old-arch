@@ -42,6 +42,7 @@ predate each other and were never reconciled):
 
 from __future__ import annotations
 
+import datetime as _dt
 import sys
 import threading
 from pathlib import Path
@@ -169,6 +170,35 @@ def _plan_status_for(defn: dict, results: list[dict], questions: list[dict]) -> 
     return entry
 
 
+def _created_after(record: dict, epoch: _dt.datetime) -> bool:
+    raw = record.get("created_at")
+    if not raw:
+        return True  # no timestamp to compare — err toward showing it
+    try:
+        return _dt.datetime.fromisoformat(raw) >= epoch
+    except ValueError:
+        return True
+
+
+def _chat_epoch_path(store, case_id: str) -> Path:
+    return store.root / "cases" / case_id / "b4-session" / SESSION / "chat_started_at.json"
+
+
+def _chat_started_at(store, case_id: str):
+    """The timestamp of the last "New chat" (bridge-private marker, not a
+    harness artifact — see create_new_session). None if the session has
+    never been reset, in which case nothing gets filtered."""
+    import json as _json
+
+    path = _chat_epoch_path(store, case_id)
+    if not path.exists():
+        return None
+    try:
+        return _dt.datetime.fromisoformat(_json.loads(path.read_text())["started_at"])
+    except (ValueError, KeyError, _json.JSONDecodeError):
+        return None
+
+
 def get_session(case_id: str) -> dict:
     store = _store()
     recon_ids = _recon_ids(store, case_id)
@@ -184,7 +214,18 @@ def get_session(case_id: str) -> dict:
         if results:
             confirmed.append(rid)
 
-    pending_questions = [_question_row(q) for q in questions]
+    # A "New chat" resets the CONVERSATION, not the case's open questions —
+    # those are case-level truth (Bucket 3) and stay fully visible in
+    # plan_status/Workspace/Followups regardless. But re-surfacing every
+    # still-open question as a fresh card the instant a brand new chat opens
+    # makes "New chat" look like a no-op when any exist. Chat-facing
+    # pending_questions is the one view narrowed to "raised since this
+    # conversation started" — everything else above still sees all of them.
+    epoch = _chat_started_at(store, case_id)
+    chat_questions = questions
+    if epoch is not None:
+        chat_questions = [q for q in questions if _created_after(q, epoch)]
+    pending_questions = [_question_row(q) for q in chat_questions]
 
     manifest = store.root / "cases" / case_id / "b1-raw" / "case_manifest.json"
     started_at = None
@@ -386,13 +427,25 @@ def _drive_turn(case_id: str, *, text: str, client_event_id: Optional[str],
 def create_new_session(case_id: str) -> dict:
     """"New chat": resets the conversation (b4-session + b5-audit) via the
     harness's own `reset --level session`. Case-level recon truth (b2/b3)
-    is deliberately kept — see module docstring."""
+    is deliberately kept — see module docstring.
+
+    Also stamps chat_started_at.json — a bridge-private marker (not a
+    harness artifact) that get_session() uses to stop re-surfacing
+    already-open questions as fresh cards the instant this new chat opens."""
+    import json as _json
+    import shutil
+
     store = _store()
     root = Path(store.root)
     case_dir = root / "cases" / case_id
-    import shutil
 
     for name in ("b4-session", "b5-audit"):
         shutil.rmtree(case_dir / name, ignore_errors=True)
     shutil.rmtree(root / "runs", ignore_errors=True)
+
+    epoch_path = _chat_epoch_path(store, case_id)
+    epoch_path.parent.mkdir(parents=True, exist_ok=True)
+    epoch_path.write_text(_json.dumps(
+        {"started_at": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="milliseconds")}))
+
     return {"session": SESSION, "previous": SESSION, "created": True}

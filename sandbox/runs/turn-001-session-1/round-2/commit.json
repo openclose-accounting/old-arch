@@ -5,13 +5,13 @@
       "add": [
         {
           "objective_id": "obj-01",
-          "description": "Explain or clear genuine variances (residuals) in recon-004 (card-credit <-> acquirer) for February, specifically dates 5, 6, 7, 11, 16, 18.",
-          "resolution_plan": "Pull working notes/comments on residual days, fetch any append notes, and if necessary, escalate to user for missing context or correction."
+          "description": "Confirm and document all residual discrepancies for card-credit <-> acquirer (recon-004), card-debit <-> acquirer (recon-005), and TNG / wallet (SS <-> SINOPAY) (recon-006), specifying for each unresolved day the status and its explanation where applicable.",
+          "resolution_plan": "Fetch the latest result for these recons and review the evidence for the listed unmatched days (2026-02-05, 2026-02-11, 2026-02-14). Document if any remain unexplained or require further action."
         },
         {
           "objective_id": "obj-01",
-          "description": "Resolve the parked status and outstanding reconciliation for recon-005 (card-debit <-> acquirer) for February, or determine exactly what blocks resolution.",
-          "resolution_plan": "Check for explanations, corrections, or pending info in append notes or working notes; escalate to user if information is missing or unclear."
+          "description": "Investigate and resolve the taxonomy gap on the cross-recon (recon-x01), focusing on unmatched data for 2026-02-05 and 2026-02-11.",
+          "resolution_plan": "Fetch the details of the cross-recon (recon-x01) and determine what is missing or unresolved for the unmatched days. Identify required follow-up, either classification or reconciliation."
         }
       ]
     },

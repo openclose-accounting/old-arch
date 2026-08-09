@@ -1,19 +1,12 @@
 {
   "id": "plan-06",
   "about": "TNG <-> wallet statement",
-  "phase": "tied_with_open_exception",
+  "phase": "proposed",
   "source": "SS.TNG(AH)",
   "counterpart": "CCR/SINOPAY",
   "recon_id": "recon-006",
   "rationale": null,
-  "exception": {
-    "days": [
-      "2026-02-05",
-      "2026-02-11"
-    ],
-    "question_id": "q-02",
-    "client_followup_pending": true
-  },
+  "exception": null,
   "_legacy_id": "plan-06",
   "created_at": "2026-07-21T15:27:21.566227+08:00",
   "by_entity": "orchestrator"

@@ -1,19 +1,17 @@
 {
-  "verdict": "converged",
+  "verdict": null,
   "manifest": {
-    "require_user_action": [
+    "require_user_action": [],
+    "remaining_require_user_action": [
       {
         "gap": "gap-01",
-        "description": "Explain or clear genuine variances (residuals) in recon-004 (card-credit <-> acquirer) for February, specifically dates 5, 6, 7, 11, 16, 18.",
-        "question": "q-03"
+        "why": "no task resolved it"
       },
       {
         "gap": "gap-02",
-        "description": "Resolve the parked status and outstanding reconciliation for recon-005 (card-debit <-> acquirer) for February, or determine exactly what blocks resolution.",
-        "question": "q-04"
+        "why": "no task resolved it"
       }
     ],
-    "remaining_require_user_action": [],
     "flags": [
       {
         "ref_type": "append-note",
@@ -34,9 +32,9 @@
     "evidence": []
   },
   "reasons": [
-    "require_user_action:           gap-01 -> q-03",
-    "require_user_action:           gap-02 -> q-04",
-    "blocked:                     obj-01 (0/2 gaps resolved)",
+    "remaining_require_user_action: gap-01 (no task resolved it)",
+    "remaining_require_user_action: gap-02 (no task resolved it)",
+    "open:                     obj-01 (0/2 gaps resolved)",
     "flags:                         3 (reported, blocking nothing)"
   ],
   "errors": []
