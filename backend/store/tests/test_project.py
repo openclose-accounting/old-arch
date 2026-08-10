@@ -185,7 +185,7 @@ def test_content_hash_matches_the_real_file(projected):
     to be the hash of the file as it is now."""
     store, _ = projected
     prof = store.read("file_profiles", case_id=CASE, id="file-001")
-    real = project._sha256(ROOT / "input" / prof["file_name"])
+    real = project._sha256(ROOT / "tests" / "fixtures" / "input" / prof["file_name"])
     assert prof["content_hash"] == real
 
 

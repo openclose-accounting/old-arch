@@ -53,7 +53,7 @@ p1 in isolation instead:
 cd backend/services/p1-sheet-extractor
 pip install -r requirements.txt
 # API keys live in the repo-root .env (shared with p3) — see /Users/shannon.chu/Code/tax/.env.example
-python run.py mike-a.xlsx --backend openai        # bare filename resolves against repo-root input/
+python run.py mike-a.xlsx --backend openai        # bare filename resolves against tests/fixtures/input/
 python run.py mike-a.xlsx --backend ai            # Claude API instead
 python run.py mike-a.xlsx --sheet "Income"        # one sheet only (repeatable flag)
 python run.py --list                              # show existing tests/output/r_* result folders

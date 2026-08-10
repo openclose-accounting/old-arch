@@ -30,7 +30,7 @@ load_env()  # populate os.environ from the repo-root .env (real env wins)
 
 ROOT = Path(__file__).resolve().parent
 REPO_ROOT = ROOT.parent.parent.parent
-INPUT = REPO_ROOT / "input"
+INPUT = REPO_ROOT / "tests" / "fixtures" / "input"
 OUTPUT = ROOT / "tests" / "output"
 
 

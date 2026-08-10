@@ -21,7 +21,7 @@ test:
 	@python3 -m pytest backend/harness/orch/tests -q -m "not acceptance"
 
 # Real OpenAI spend — one full turn against the golden case, asserted against
-# sandbox/golden/chua-a-2026-02/expected_manifest.json (agent-task.md ⑩.3).
+# tests/fixtures/golden/chua-a-2026-02/expected_manifest.json (agent-task.md ⑩.3).
 # Deliberately excluded from `make test`.
 test-acceptance:
 	@python3 -m pytest backend/harness/orch/tests -q -m acceptance

@@ -48,7 +48,7 @@ CASE_ROOT = ROOT / "cases" / CASE_ID
 # from the active sessions/ dir name (session-10 ↔ session-10), never
 # allocated by scanning p3/ for last-N+1.
 RECON_ROOT = CASE_ROOT / "p3" / "session-0"
-INPUT = ROOT / "input"
+INPUT = ROOT / "tests" / "fixtures" / "input"
 
 FILE_NAMES = {
     "SS": "chua-a-Sales-Summary-Feb'26.xlsx",

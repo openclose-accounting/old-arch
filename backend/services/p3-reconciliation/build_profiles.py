@@ -25,7 +25,7 @@ from profiler_scan import (  # noqa: E402
 )
 
 ROOT = Path(__file__).resolve().parents[3]
-INPUT = ROOT / "input"
+INPUT = ROOT / "tests" / "fixtures" / "input"
 CASE_ID = "chua-a-2026-02"
 PROFILES_DIR = ROOT / "cases" / CASE_ID / "p3" / "case-memory" / "profiles"
 

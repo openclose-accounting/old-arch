@@ -21,7 +21,7 @@ from cellstore import CellStore  # noqa: E402
 from contracts.dispatch import Anchor, Selector, SideSpec, Tie, Transform  # noqa: E402
 from verifier import resolve_side, verify_tie  # noqa: E402
 
-INPUT = ROOT / "input"
+INPUT = ROOT / "tests" / "fixtures" / "input"
 
 FILES = {
     "SS": INPUT / "chua-a-Sales-Summary-Feb'26.xlsx",

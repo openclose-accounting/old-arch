@@ -52,7 +52,7 @@ CONFIG = ROOT / "run-config.txt"
 
 P1_DIR = ROOT / "backend" / "services" / "p1-sheet-extractor"
 P2A2_DIR = ROOT / "backend" / "services" / "p2a2-case-prep"
-INPUT = ROOT / "input"
+INPUT = ROOT / "tests" / "fixtures" / "input"
 CASES_ROOT = ROOT / "cases"
 
 for d in (P1_DIR, P2A2_DIR):
@@ -92,7 +92,7 @@ def read_config() -> dict:
 
 
 def resolve_file(name: str) -> Path:
-    """A bare filename resolves against the repo-root input/; a path is used as-is."""
+    """A bare filename resolves against tests/fixtures/input/; a path is used as-is."""
     p = Path(name)
     return p if p.exists() or p.is_absolute() or len(p.parts) > 1 else INPUT / name
 

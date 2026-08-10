@@ -77,7 +77,7 @@ def ensure_file_profiled(store, case_id: str, file_id: str, *, budget: ProfileBu
     """
     profile = store.read("file_profiles", case_id=case_id, id=file_id)
     name = profile.get("file_name")
-    raw = ROOT / "input" / name if name else None
+    raw = ROOT / "tests" / "fixtures" / "input" / name if name else None
 
     if raw is None or not raw.exists():
         return {"file_id": file_id, "status": "source_missing", "fresh": False}

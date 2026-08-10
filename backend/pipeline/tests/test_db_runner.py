@@ -45,7 +45,7 @@ from store.pg_store import PgStore  # noqa: E402
 
 MIGRATIONS = ROOT / "backend" / "store" / "migrations" / "organization"
 CASE_DIR = ROOT / "tests" / "fixtures" / "cases" / "chua-a-2026-02"
-INPUT = ROOT / "input"
+INPUT = ROOT / "tests" / "fixtures" / "input"
 CONTAINER = "dbrunner_test"
 PORT = 55445
 

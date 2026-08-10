@@ -80,6 +80,10 @@ _FRESHNESS_ARTIFACTS = _JOIN_1_2_ARTIFACTS + _JOIN_3_ARTIFACTS + _JOIN_4_ARTIFAC
 
 CASES_ROOT_ENV = "TAX_CASES_ROOT"
 
+# Where the versioned config (registry/, tie_catalogue/) lives, relative to
+# the repo root. One constant so the walk-up and the joins cannot disagree.
+CONFIG_REL = Path("tests") / "fixtures" / "input"
+
 
 def find_cases_root(start: Path | None = None) -> Path:
     """Return the directory that CONTAINS a `cases/` directory.
@@ -115,16 +119,17 @@ def find_repo_root(start: Path | None = None) -> Path:
     (`input/registry/`, `input/tie_catalogue/`).
 
     Separate from `find_cases_root()` because the two are no longer the same
-    directory. Case data can be a detached copy (the test fixture under
-    `tests/fixtures/cases/`), but `input/` is upstream source material that
-    lives once, at the repo root. Resolving config off the *cases* root worked
-    only while both happened to sit side by side.
+    directory. Case data can be a detached copy, and the config now lives under
+    `tests/fixtures/input/` — resolving config off the *cases* root worked only
+    while both happened to sit side by side at the repo root.
+
+    Returns the REPO root; callers join `CONFIG_REL` onto it.
     """
     here = (start or Path(__file__)).resolve()
     for candidate in (here, *here.parents):
-        if (candidate / "input").is_dir():
+        if (candidate / CONFIG_REL).is_dir():
             return candidate
-    raise FileNotFoundError(f"no input/ directory found above {here}")
+    raise FileNotFoundError(f"no {CONFIG_REL}/ directory found above {here}")
 
 
 def list_cases(root: Path | None = None) -> list[str]:
@@ -219,7 +224,7 @@ def resolve_registry(case_dir: Path, root: Path | None = None) -> Path:
         raise FileNotFoundError(f"no case.json under {case_dir}")
     case = json.loads(case_path.read_text())
     version = case["registry_version"]
-    registry_path = root / "input" / "registry" / f"{version}.json"
+    registry_path = root / CONFIG_REL / "registry" / f"{version}.json"
     if not registry_path.exists():
         raise FileNotFoundError(f"registry {version!r} not found at {registry_path}")
     return registry_path
@@ -231,7 +236,7 @@ def resolve_tie_catalogue(root: Path | None = None) -> Path:
     ever been one catalogue version so far), so this takes the
     highest-numbered file present rather than a case-pinned version."""
     root = root or find_repo_root()
-    catalogue_dir = root / "input" / "tie_catalogue"
+    catalogue_dir = root / CONFIG_REL / "tie_catalogue"
     candidates = sorted(catalogue_dir.glob("*.json"))
     if not candidates:
         raise FileNotFoundError(f"no tie catalogue found under {catalogue_dir}")

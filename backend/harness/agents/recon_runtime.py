@@ -75,7 +75,7 @@ from verifier import resolve_side, verify_tie  # noqa: E402
 from clientapi.recon_session import _session_dir, p3_session_dir  # noqa: E402
 
 CASE_ID = "chua-a-2026-02"
-INPUT = ROOT / "input"
+INPUT = ROOT / "tests" / "fixtures" / "input"
 FILE_NAMES = {
     "SS": "chua-a-Sales-Summary-Feb'26.xlsx",
     "SPA": "chua-a-Sales-Payment-Analysis-Feb'26.xlsx",

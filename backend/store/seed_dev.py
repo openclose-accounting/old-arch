@@ -47,7 +47,7 @@ sys.path.insert(0, str(REPO / "backend"))
 from store.provision_organization import control_dsn  # noqa: E402
 from store.routing import Router  # noqa: E402
 
-INPUT = REPO / "input"
+INPUT = REPO / "tests" / "fixtures" / "input"
 USER_ID = "usr-001"
 
 # The demo human. `user_id` is ours and must match the `user_ref` domain

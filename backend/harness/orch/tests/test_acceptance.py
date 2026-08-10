@@ -33,7 +33,7 @@ from store.refs import Reference, resolve  # noqa: E402
 
 CASE = "chua-a-2026-02"
 SRC = ROOT / "tests" / "fixtures" / "cases" / CASE
-GOLDEN = ROOT / "sandbox" / "golden" / CASE / "expected_manifest.json"
+GOLDEN = ROOT / "tests" / "fixtures" / "golden" / CASE / "expected_manifest.json"
 
 pytestmark = pytest.mark.acceptance
 

@@ -238,8 +238,8 @@ def _project_config(store: Store, manifest: dict, rep: ProjectionReport) -> None
         return
     reg_version = manifest.get("registry_version", "acct-1.0")
     for kind, version, src in (
-        ("registry", reg_version, REPO / "input" / "registry" / f"{reg_version}.json"),
-        ("tie_catalogue", "1.0", REPO / "input" / "tie_catalogue" / "1.0.json"),
+        ("registry", reg_version, REPO / "tests" / "fixtures" / "input" / "registry" / f"{reg_version}.json"),
+        ("tie_catalogue", "1.0", REPO / "tests" / "fixtures" / "input" / "tie_catalogue" / "1.0.json"),
     ):
         dest = config_root / kind / version / f"{version}.json"
         dest.parent.mkdir(parents=True, exist_ok=True)
@@ -267,7 +267,7 @@ def _project_raw(store: Store, src: Path, manifest: dict, case_id: str,
     dest_dir = root / "cases" / case_id / "b1-raw" / "input"
     dest_dir.mkdir(parents=True, exist_ok=True)
     for entry in manifest["files"]:
-        srcf = REPO / "input" / entry["file"]
+        srcf = REPO / "tests" / "fixtures" / "input" / entry["file"]
         if srcf.exists():
             shutil.copyfile(srcf, dest_dir / entry["file"])
             rep.wrote("b1-raw/input")
@@ -312,7 +312,7 @@ def _project_file_profiles(store: Store, src: Path, manifest: dict, case_id: str
         if not mnemonic:
             rep.null("file_profiles.key")
 
-        raw = REPO / "input" / name
+        raw = REPO / "tests" / "fixtures" / "input" / name
         content_hash = profile.get("sha256") or (_sha256(raw) if raw.exists() else None)
         if not content_hash:
             rep.null("file_profiles.content_hash")
@@ -370,8 +370,8 @@ def _project_metadata(store: Store, manifest: dict, case_id: str,
     """case.json -> case_metadata + client_metadata (P-04), with the config
     snapshot folded into case_metadata (P-03's routing decision)."""
     reg_version = manifest.get("registry_version", "acct-1.0")
-    registry = _read_json(REPO / "input" / "registry" / f"{reg_version}.json")
-    catalogue = _read_json(REPO / "input" / "tie_catalogue" / "1.0.json")
+    registry = _read_json(REPO / "tests" / "fixtures" / "input" / "registry" / f"{reg_version}.json")
+    catalogue = _read_json(REPO / "tests" / "fixtures" / "input" / "tie_catalogue" / "1.0.json")
 
     store.write("case_metadata", rep.stamp({
         "case_id": case_id,

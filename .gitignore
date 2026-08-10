@@ -13,3 +13,9 @@ __pycache__/
 # client/bugs.json and client/exports/ are human-authored state and stay tracked)
 # cases/*/client/status/
 # cases/*/client/audit/
+
+# Generated scratch, not source. `cases/` is what the disk pipeline and the
+# orchestrator write; `sandbox/` is the orch CLI's default --root. The committed
+# case tree now lives in tests/fixtures/cases/ as an explicit test fixture.
+/cases/
+/sandbox/
