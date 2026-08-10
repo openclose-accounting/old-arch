@@ -26,12 +26,23 @@ export async function listSessions(caseId: string): Promise<SessionsResponse> {
   return scopedFetch<SessionsResponse>(`/cases/${encodeURIComponent(caseId)}/sessions`);
 }
 
+/** No `case_id`: the backend mints it (`case-NNN`, following the `case` ref_type)
+ *  and returns it. A user names a case; the system identifies it. The distinction
+ *  matters because `case_id` is what every Reference, turn and finding points at,
+ *  so a rename must not be able to rewrite it.
+ *
+ *  The backend sets `extra="forbid"` on this body, so sending `case_id` is a 422
+ *  rather than a field that gets quietly dropped. */
 export interface CreateCaseInput {
-  case_id: string;
+  name: string;
   mode: CaseMode;
-  period_start: string;
-  period_end: string;
-  files: Array<{ filename: string; outlet: string | null }>;
+  /** Optional, and `/case/new` does not send them. `case_metadata.period_start/end` are
+   *  nullable, and the backend rejects one without the other (`case_metadata_period_pair`),
+   *  so these travel as a pair or not at all. */
+  period_start?: string;
+  period_end?: string;
+  /** May be empty or omitted — a case can be opened with no workbooks. */
+  files?: Array<{ filename: string; outlet: string | null }>;
 }
 
 /** Creates `case_metadata` + one `file_profiles` row per upload, then kicks p1

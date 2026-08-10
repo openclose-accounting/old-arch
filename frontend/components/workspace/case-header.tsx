@@ -48,9 +48,13 @@ export function CaseHeader({
         <span className="rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
           {detail.mode}
         </span>
-        <span className="text-xs text-muted-foreground">
-          {detail.period_start} → {detail.period_end}
-        </span>
+        {/* Omitted entirely when the case has no period — it is optional, and an empty
+            arrow between two blanks reads as a broken field rather than an unset one. */}
+        {detail.period_start && detail.period_end && (
+          <span className="text-xs text-muted-foreground">
+            {detail.period_start} → {detail.period_end}
+          </span>
+        )}
       </div>
 
       <Counts c={detail} />

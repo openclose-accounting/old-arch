@@ -172,16 +172,18 @@ def seeded(pool):
         # --- a session, a user turn, a reply with chunks ---
         c.execute(
             """
-            insert into session_metadata (case_id, session_id, created_at, title, phase)
-            values (%s, 'session-1', %s, 'First look', 'active-last-24-hr')
+            insert into session_metadata (case_id, session_id, created_at, title, phase, user_id)
+            values (%s, 'session-1', %s, 'First look', 'active-last-24-hr', 'usr-001')
             """,
             (CASE, NOW),
         )
+        # No `by_user_id` on the turn: the session above carries the user, and the
+        # read model joins it back on.
         c.execute(
             """
             insert into turns (case_id, session_id, turn_id, created_at, type,
-                               by_entity, by_user_id, text)
-            values (%s, 'session-1', 'turn-001', %s, 'user', 'human', 'usr-001', 'hello')
+                               by_entity, text)
+            values (%s, 'session-1', 'turn-001', %s, 'user', 'human', 'hello')
             """,
             (CASE, NOW),
         )

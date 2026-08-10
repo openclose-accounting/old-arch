@@ -33,7 +33,11 @@ function Count({
   );
 }
 
-function period(row: CaseRow): string {
+/** Null when the case has no period — it is optional, and nothing sets it at creation.
+ *  Returns null rather than a placeholder so the caller can omit the line entirely; "—"
+ *  in a slot that usually holds a date reads as a failed lookup. */
+function period(row: CaseRow): string | null {
+  if (!row.period_start || !row.period_end) return null;
   const fmt = (d: string) =>
     new Date(d).toLocaleDateString(undefined, { month: "short", year: "numeric" });
   return row.period_start === row.period_end
@@ -51,7 +55,9 @@ export function CaseCard({ row }: { row: CaseRow }) {
       <div className="flex items-start justify-between gap-2">
         <div className="flex flex-col">
           <span className="font-medium">{row.case_id}</span>
-          <span className="text-xs text-muted-foreground">{period(row)}</span>
+          {period(row) && (
+            <span className="text-xs text-muted-foreground">{period(row)}</span>
+          )}
         </div>
         <span className="rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
           {row.mode}

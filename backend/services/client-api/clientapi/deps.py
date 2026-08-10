@@ -53,6 +53,36 @@ _PATH_LOCK = threading.Lock()
 _PATH_READY = False
 
 
+def load_env() -> None:
+    """Export the repo-root .env into the process, once, at import.
+
+    Not optional, and not a convenience. While this service read case data off
+    disk it needed no credentials at all; now that every route goes through
+    `Router`, it needs `CONTROL_PLANE_DATABASE_URL` to route and the per-organization
+    password to connect. `make client-api` is plain uvicorn and exports neither, so
+    without this EVERY case route answers 500 — "CONTROL_PLANE_DATABASE_URL is not
+    set" from `_control_plane_dsn`, or `SecretMissing` from the secret resolver —
+    which reads like a server fault rather than an unconfigured process.
+
+    Same stdlib loader the rest of the repo carries (`store/seed_dev.py`,
+    `agents/llm_client.py`, `pipeline/__main__.py`, `sheet_extractor/env.py`); no
+    python-dotenv in this repo. `setdefault`, so a real environment variable — a
+    container's injected secret, a test's monkeypatch — always wins over the file.
+    """
+    path = find_repo_root() / ".env"
+    if not path.exists():
+        return
+    for raw in path.read_text().splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, val = line.partition("=")
+        os.environ.setdefault(key.strip(), val.strip().strip('"').strip("'"))
+
+
+load_env()
+
+
 def ensure_store_importable() -> None:
     global _PATH_READY
     if _PATH_READY:
@@ -212,13 +242,21 @@ def actor(
 ) -> str:
     """The tenant `users.user_id` for the calling human.
 
-    Required on writes, and only on writes. Every human-authored table carries
+    Required on writes, and only on writes. It lands in one of two places,
+    depending on whether the row being written has a session:
 
-        check ((by_entity = 'human') = (by_user_id is not null))
+      * session-scoped — `session_metadata.user_id`, stamped once when the
+        session is created. `turns`, `questions` and the rest carry a
+        `session_id` and no user column of their own, so the session is what
+        attributes every row in the conversation.
+      * everything else — `by_user_id` beside `by_entity`, under
+        `check ((by_entity = 'human') = (by_user_id is not null))`, because
+        there is no session to resolve through.
 
-    so a turn written without a resolved user is not merely unattributed — it
-    violates the schema. Resolving here rather than at each call site means a new
-    write endpoint cannot forget and discover it at insert time.
+    Resolving here rather than at each call site means a new write endpoint
+    cannot forget and discover it at insert time. It is still required on routes
+    that write nothing with it — an unknown caller is a 403 whether or not their
+    id ends up in a column.
 
     A Clerk user who is not in this organization's `users` table is a 403, not an
     auto-created row: `users` is populated by the Clerk webhook and by onboarding,

@@ -55,7 +55,7 @@ def post_turn(
     session_id: str,
     body: NewTurn,
     t: Tenant = TenantDep,
-    user_id: str = ActorDep,
+    _actor: str = ActorDep,
 ):
     """Write a `turns` row of type 'user'.
 
@@ -63,10 +63,15 @@ def post_turn(
     (`routing.md` T-05, write-then-enqueue), so no reply exists when this
     returns. The client polls `chat/streaming` for that.
 
-    Attribution is not optional. `turns_by_entity_actor` enforces
-    `(by_entity = 'human') = (by_user_id is not null)`, so a turn with nobody
-    attached is rejected by the database rather than stored anonymously — the
-    alternative is attributing an accountant's answer to no one.
+    Attribution is not optional, and it is the SESSION that carries it:
+    `session_metadata.user_id` names the human, stamped once when the session
+    is created (`cases.create_session`). `turns` has no `by_user_id` of its own
+    — the table is keyed by `session_id`, so a column here would be that same
+    fact copied onto every row.
+
+    `ActorDep` stays on this route even though nothing it returns is written:
+    it is what refuses a caller who is not a member of this organization, and
+    that check belongs on a write whether or not the id lands in a column.
     """
     require_case(t, case_id)
 
@@ -85,7 +90,6 @@ def post_turn(
         "turn_id": turn_id,
         "type": "user",
         "text": body.text,
-        "by_user_id": user_id,
     }
     if body.answers_question:
         row["answers_question"] = body.answers_question

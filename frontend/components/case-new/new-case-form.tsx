@@ -7,9 +7,16 @@ import { submitCase } from "@/app/case/new/actions";
 import { Button } from "@/components/ui/button";
 import type { CaseMode } from "@/lib/types";
 
-// Upload workbooks, name the period, go. Everything asked for here is a `not
-// null` column on `case_metadata` or `file_profiles` — nothing is collected that
-// the schema does not require.
+// Name the case, pick a mode, go. Everything asked for here is a `not null` column on
+// `case_metadata` — nothing is collected that the schema does not require.
+//
+// The case period USED to be here and is deliberately gone: those columns are nullable
+// now, and the opener rarely knows the period when the workbooks land. `case_prep.dims`
+// consults the bounds only to break date ambiguities it cannot break alone, so asking up
+// front bought a guess rather than a fact. It is set later, on the case itself.
+//
+// Workbooks are optional too — a case can be opened empty and have files uploaded after.
+// That is why the submit button no longer gates on `uploads.length`.
 
 const inputClass =
   "h-9 rounded-lg border border-border bg-background px-3 text-sm outline-none " +
@@ -22,10 +29,8 @@ export function NewCaseForm() {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
-  const [caseId, setCaseId] = useState("");
+  const [name, setName] = useState("");
   const [mode, setMode] = useState<CaseMode>("accounting");
-  const [periodStart, setPeriodStart] = useState("");
-  const [periodEnd, setPeriodEnd] = useState("");
   const [uploads, setUploads] = useState<Upload[]>([]);
 
   function addFiles(list: FileList | null) {
@@ -41,10 +46,8 @@ export function NewCaseForm() {
     setError(null);
     startTransition(async () => {
       const res = await submitCase({
-        case_id: caseId.trim(),
+        name: name.trim(),
         mode,
-        period_start: periodStart,
-        period_end: periodEnd,
         files: uploads.map((u) => ({
           filename: u.file.name,
           // Nullable on `file_profiles` — CCR has no outlet, and an empty string
@@ -60,13 +63,16 @@ export function NewCaseForm() {
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
       <div className="grid gap-4 sm:grid-cols-2">
+        {/* A name, not an id. The backend mints `case-NNN` and returns it, so
+            there is nothing here for the user to invent — and nothing they can
+            later rename that history points at. */}
         <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-medium">Case id</span>
+          <span className="text-sm font-medium">Case name</span>
           <input
             className={inputClass}
-            value={caseId}
-            onChange={(e) => setCaseId(e.target.value)}
-            placeholder="chua-a-2026-02"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Chua A — February 2026"
             required
           />
         </label>
@@ -81,30 +87,12 @@ export function NewCaseForm() {
             <option value="tax">tax</option>
           </select>
         </label>
-        <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-medium">Period start</span>
-          <input
-            type="date"
-            className={inputClass}
-            value={periodStart}
-            onChange={(e) => setPeriodStart(e.target.value)}
-            required
-          />
-        </label>
-        <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-medium">Period end</span>
-          <input
-            type="date"
-            className={inputClass}
-            value={periodEnd}
-            onChange={(e) => setPeriodEnd(e.target.value)}
-            required
-          />
-        </label>
       </div>
 
       <div className="flex flex-col gap-2">
-        <span className="text-sm font-medium">Workbooks</span>
+        <span className="text-sm font-medium">
+          Workbooks <span className="font-normal text-muted-foreground">(optional)</span>
+        </span>
         <label className="flex cursor-pointer flex-col items-center gap-1 rounded-xl border border-dashed border-border py-8 text-center hover:border-ring">
           <span className="text-sm">Choose files</span>
           <span className="text-xs text-muted-foreground">.xlsx, .xls, .csv</span>
@@ -163,7 +151,7 @@ export function NewCaseForm() {
         </p>
       )}
 
-      <Button type="submit" size="lg" disabled={pending || uploads.length === 0}>
+      <Button type="submit" size="lg" disabled={pending}>
         {pending ? "Creating…" : "Create case"}
       </Button>
     </form>

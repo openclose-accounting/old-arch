@@ -31,8 +31,10 @@ export type CaseMode = "accounting" | "tax";
 export interface CaseRow {
   case_id: string;
   mode: CaseMode;
-  period_start: string;
-  period_end: string;
+  // Nullable, and both-or-neither: `case_metadata` dropped `not null` on the period, and
+  // `/case/new` no longer collects it. Render sites must handle absence.
+  period_start: string | null;
+  period_end: string | null;
   created_at: string;
   overview: CaseOverview;
 }
@@ -56,8 +58,8 @@ export interface CaseOverview {
 export interface CaseDetail {
   case_id: string;
   mode: CaseMode;
-  period_start: string;
-  period_end: string;
+  period_start: string | null;
+  period_end: string | null;
   registry_version: string;
   catalogue_version: string;
   overview: CaseOverview;

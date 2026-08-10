@@ -156,7 +156,7 @@ exist per file (p1) or be declared by the human opening the case (manifest).
 | `mode` / `registry_version` | string | **passed through untouched** — consumed by p3, carried so p3's only inputs are p2a2 artifacts + registry |
 | `country` | string | client jurisdiction — passed through untouched; consumed by p3/p4 agent packets for jurisdiction-specific context (e.g. Malaysian RM0.05 cash rounding, SST/GST vocabulary) |
 | `files[].outlet` | string \| null | null = unknown → outlet dim stays null, counted in stats |
-| `period` | {start, end} | also disambiguates dates in §2 (`1/2/2026` = 1 Feb because the case is Feb) |
+| `period` | {start, end} \| null | **OPTIONAL** (`case_metadata.period_start/end` are nullable and `/case/new` does not collect it). Present: also disambiguates dates in §2 (`1/2/2026` = 1 Feb because the case is Feb). Absent: the two ambiguous parsers take their documented default instead — see §2 |
 
 **Gel check:** p1 artifacts + manifest are the only inputs; nothing p2a2 emits
 requires information that isn't in this table.
@@ -258,6 +258,12 @@ Steps:
 2. `grain` from parse precision: `"day"` or `"month"`.
 3. Records with zero date segments (mike-a): `period/grain/dim_segment_index`
    all null — valid; §4 degrades to identity folding.
+3b. **No `case.period` at all** — also valid, and different from the above: every
+   unambiguous shape still resolves, and only the two bounds-dependent readings
+   change. `d/m/Y|m/d/Y` defaults to `d/m/Y` and is flagged `ambiguous_date`
+   (the guess is recorded as a guess); `MMM-YY` takes the month reading, since
+   the day reading only ever wins when bounds positively rule the month out.
+   `out_of_period` stays 0 — nothing is outside bounds that do not exist.
 4. `outlet` copied from the manifest's per-file tag (null allowed).
 5. Emit dim coverage stats.
 

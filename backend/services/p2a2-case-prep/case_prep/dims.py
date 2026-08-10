@@ -13,6 +13,12 @@ mis-fire (`Feb-25` under a Feb-2026 case reads as day-25, since Feb 25 2026
 is in-bounds) — sibling segments at the same tree position under the same
 tab prove the family is a month column, so a post-pass re-forces the whole
 family to the month reading whenever segments in the group disagree.
+
+The case period is optional. Bounds are used ONLY by the two ambiguous parsers above, so
+without them the chain still resolves every unambiguous shape and each ambiguous one falls
+back to its documented default: `d/m/Y` flagged `ambiguous_date`, and `MMM-YY` read as a
+month. A case with no period therefore prepares normally, with more flags and no bound
+checks — see `extract_dims`.
 """
 
 from __future__ import annotations
@@ -79,6 +85,11 @@ def _parse_slash(segment: str, period) -> Optional[dict]:
         return None
     if len(candidates) == 1:
         winner, flag = candidates[0][0], None
+    elif period is None:
+        # No bounds to disambiguate with (the case has no period — it is optional).
+        # Same outcome as bounds that admit BOTH readings, and for the same reason:
+        # default d/m/Y and flag it, because the choice was not evidence-based.
+        winner, flag = candidates[0][0], "ambiguous_date"
     else:
         in_bounds = [c for c in candidates if period["start"] <= c[0] <= period["end"]]
         if len(in_bounds) == 1:
@@ -107,6 +118,14 @@ def _parse_month_token(segment: str, period) -> Optional[dict]:
         return None
     yy = int(m.group(2))
     year_candidate = 2000 + yy
+
+    # With no bounds there is nothing to test the day-vs-year reading against, so take the
+    # MONTH reading below. That is the right default rather than a coin flip: `Feb-26` in a
+    # column header is a month far more often than a day, and the day reading only ever
+    # wins here when bounds positively rule the month out.
+    if period is None:
+        return {"period": f"{year_candidate:04d}-{month:02d}", "grain": "month", "flag": None,
+                "parser": "month_token", "month_meta": {"year": year_candidate, "month": month}}
 
     day_candidate = None
     try:
@@ -138,11 +157,25 @@ def _resolve_segment(segment: str, period) -> Optional[dict]:
 
 
 def extract_dims(records: list, case: dict) -> tuple[list, dict]:
-    period = {
-        "start": _dt.date.fromisoformat(case["period"]["start"]),
-        "end": _dt.date.fromisoformat(case["period"]["end"]),
-    }
-    outlet_by_file = {f["file"]: f.get("outlet") for f in case["files"]}
+    # The period is OPTIONAL (`case_metadata.period_start/end` are nullable, and
+    # `/case/new` does not collect them). `None` here means "no bounds": the parser chain
+    # still resolves every unambiguous shape, and the two ambiguous ones take their
+    # documented default — `_parse_slash` flags what it guesses, `_parse_month_token`
+    # reads a month. Nothing is dropped and nothing raises for want of a period.
+    #
+    # Both-or-neither is a schema constraint (`case_metadata_period_pair`), so a
+    # half-specified period cannot reach here from the database; a hand-written manifest
+    # that carries one bound is treated as unbounded rather than trusted halfway.
+    raw_period = case.get("period") or {}
+    if raw_period.get("start") and raw_period.get("end"):
+        period = {
+            "start": _dt.date.fromisoformat(raw_period["start"]),
+            "end": _dt.date.fromisoformat(raw_period["end"]),
+        }
+    else:
+        period = None
+
+    outlet_by_file = {f["file"]: f.get("outlet") for f in case.get("files") or []}
 
     resolutions: dict[str, Optional[dict]] = {}
     for rec in records:
@@ -177,7 +210,12 @@ def extract_dims(records: list, case: dict) -> tuple[list, dict]:
     return records, stats
 
 
-def _is_out_of_period(period_str: str, grain: str, bounds: dict) -> bool:
+def _is_out_of_period(period_str: str, grain: str, bounds: Optional[dict]) -> bool:
+    # No bounds, so nothing can fall outside them. The `out_of_period` stat stays 0 rather
+    # than counting every record — "outside the period" is not a fact about a case that
+    # has no period.
+    if bounds is None:
+        return False
     if grain == "day":
         d = _dt.date.fromisoformat(period_str)
         return not (bounds["start"] <= d <= bounds["end"])

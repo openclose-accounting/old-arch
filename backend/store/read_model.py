@@ -224,11 +224,17 @@ class PgReadModel:
 
         turns = self._all(
             """
-            select turn_id, created_at, type::text as type, by_entity, by_user_id,
-                   text, answers_question, reply_id, event::text as event
-              from turns
-             where case_id = %s and session_id = %s
-             order by created_at, turn_id
+            select t.turn_id, t.created_at, t.type::text as type, t.by_entity,
+                   -- `turns` has no `by_user_id` of its own: one conversation, one
+                   -- human, so the session holds it and this joins it back on. The
+                   -- wire shape is unchanged for the frontend.
+                   s.user_id as by_user_id,
+                   t.text, t.answers_question, t.reply_id, t.event::text as event
+              from turns t
+              join session_metadata s
+                on s.case_id = t.case_id and s.session_id = t.session_id
+             where t.case_id = %s and t.session_id = %s
+             order by t.created_at, t.turn_id
             """,
             (case_id, session_id),
         )
@@ -527,6 +533,31 @@ class PgReadModel:
         """
         row = self._one(
             "select coalesce(max(substring(user_id from 5)::int), 0) as n from users"
+        )
+        return (row["n"] if row else 0) + 1
+
+    def next_case_number(self) -> int:
+        """`case-NNN`, following the `case` ref_type — the id the SYSTEM mints.
+
+        A case id is not a name. The two existing cases are hand-authored slugs
+        (`chua-a-2026-02`, `mike-a-2024`) from when a human typed the id and it
+        doubled as the label; a display name belongs in its own column, so that
+        renaming a client never rewrites an identifier that findings, turns and
+        references all point at.
+
+        `where case_id ~ '^case-[0-9]+$'` is load-bearing, not tidiness. Without
+        it this casts every legacy slug: `substring('chua-a-2026-02' from 6)` is
+        `'-2026-02'`, and `::int` on that raises, so the allocator would fail
+        outright on exactly the databases that have real cases in them. Legacy
+        slugs are therefore skipped rather than migrated — they are valid ids,
+        they just do not participate in numbering.
+        """
+        row = self._one(
+            """
+            select coalesce(max(substring(case_id from 6)::int), 0) as n
+              from case_metadata
+             where case_id ~ '^case-[0-9]+$'
+            """
         )
         return (row["n"] if row else 0) + 1
 

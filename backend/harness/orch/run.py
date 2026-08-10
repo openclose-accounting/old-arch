@@ -90,7 +90,7 @@ def _wire_audit_sink(store, case_id: str) -> None:
 
 # -------------------------------------------------------------------- turns --
 
-def ensure_session(store, case_id: str) -> None:
+def ensure_session(store, case_id: str, *, user_id: str | None = None) -> None:
     """Create this case's session row if it does not exist yet.
 
     On disk, writing a turn just creates a file and nothing has to exist
@@ -106,11 +106,19 @@ def ensure_session(store, case_id: str) -> None:
     its first message and silently drop them from the chat rail. An explicit
     "New chat" DOES stamp `now()` (see `recon_bridge.create_new_session`) —
     that is the event this epoch is meant to track, and the only one.
+
+    `user_id` is WHOSE conversation this is, and it is set here because the
+    session is the only place that holds it — `turns` and everything else
+    session-scoped resolve through this row rather than carrying a copy. None
+    is the honest value for a harness run with nobody at the keyboard, which
+    is why the column is nullable.
     """
     if store.exists("session_metadata", case_id=case_id, session=SESSION):
         return
     row = {"session_id": SESSION, "title": "case conversation",
            "phase": "active-last-24-hr"}
+    if user_id:
+        row["user_id"] = user_id
     try:
         row["created_at"] = store.read("case_metadata", case_id=case_id)["created_at"]
     except NotFound:
@@ -122,23 +130,21 @@ def ensure_session(store, case_id: str) -> None:
 def write_turn(store, case_id: str, *, text: str, type_: str = "user",
                by_entity: str = "human", by_user_id: str | None = None,
                extra: dict | None = None) -> str:
-    """`by_user_id` names the human a `by_entity='human'` turn belongs to.
+    """`by_user_id` names the human this turn belongs to — and it is recorded on
+    the SESSION, not on the turn.
 
-    Not optional in Postgres: `turns_by_entity_actor` enforces
-    `(by_entity = 'human') = (by_user_id is not null)`, so a human turn with
-    nobody attached is rejected at the database. That is deliberate — the
-    alternative is attributing an accountant's answer to nobody — and it is
-    not re-checked here, because duplicating a constraint in Python is how the
-    two drift. Callers get the id from Clerk.
+    `turns` dropped its own `by_user_id`: the table is keyed by `session_id`,
+    and one conversation has one human, so a column here would be
+    `session_metadata.user_id` copied onto every row with nothing keeping the
+    two in step. The argument is kept and forwarded to `ensure_session`, which
+    stamps it once when the session is created. Callers get the id from Clerk.
     """
-    ensure_session(store, case_id)
+    ensure_session(store, case_id, user_id=by_user_id)
     turns = store.read("turns", case_id=case_id, session=SESSION)
     turn_id = f"turn-{len(turns) + 1:03d}"
     # No `handled` field: handled-ness is `handled_by`, written by claim_turn.
     # An absent claim is an unhandled turn, which is also what the schema says.
     row = {"turn_id": turn_id, "type": type_, "text": text, **(extra or {})}
-    if by_user_id:
-        row["by_user_id"] = by_user_id
     store.append("turns", row, case_id=case_id, by_entity=by_entity, session=SESSION)
     return turn_id
 

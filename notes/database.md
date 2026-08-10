@@ -507,9 +507,33 @@ not only the orchestrator.
     "created_at": "...",
     "case_id": "chua-a-2026-02",
     "title": "Feb card-family variance",
-    "phase": "active-last-24-hr"   // active-last-24-hr | inactive | deleted (never hard-deleted)
+    "phase": "active-last-24-hr",  // active-last-24-hr | inactive | deleted (never hard-deleted)
+    "user_id": "usr-001"           // WHOSE conversation — see below. null for a harness run
   }
   ```
+  ✅ `**user_id` lives here, and nowhere below it.** An organization has several users, so
+  every record has to stay attributable — but a session is *one* conversation with *one*
+  human, and anything scoped to a session already carries the `session_id` that names them.
+  Repeating the user on those rows stores one fact twice, in two places nothing keeps in
+  step. So the session holds it, and its dependents resolve through it.
+
+  **The eight artifacts that therefore do NOT carry a user id** (each one carries
+  `session_id` instead): `turns` · `recon_agent_submitTo_orch` · `llm_calls` ·
+  `software_improvements` (session-scoped, B4/B5) · `questions` ·
+  `case_state_working_notes` (session-stamped, B3) · `append_note_accrued` ·
+  `recon_data.results[]` (session-stamped, B2).
+
+  Everything **without** a `session_id` keeps its own user id beside `by_entity`, because
+  there is no session to resolve through: `case_metadata` · `client_metadata` /
+  `organization_metadata` · `file_profiles` · `recon_data` (the definition) · `recon_plan` ·
+  `transaction_group` · `defects` · `orch_submitTo_user`, and the p1/p2a2 stage artifacts.
+
+  `**null` is a real value here**, not a gap to backfill: a session the harness opens for a
+  background run has nobody at the keyboard.
+
+  ⚠️ The equivalence holds only while a session has one human. A shared or handed-over
+  conversation would make every row in it read as the session's owner — that is when the
+  per-row field comes back.
 - ✅ **orch_state.json** (A1) + **orch_state_accrued.json** (A2) — the orchestrator's own state.
 Shapes and ownership are defined in `orch-memory.md` § A and **not restated here**; they are listed in
 this bucket because three `ref_type`s resolve into them — `gap` (`orch_plan[]`), `objective`

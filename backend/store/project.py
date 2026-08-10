@@ -186,7 +186,23 @@ def _anchor_ts(work_session: Path, manifest: dict) -> str:
     this data came from was blessed.
     """
     approved = (_read_json(work_session / "plan.json").get("approved") or {})
-    return approved.get("approved_at") or f"{manifest['period']['end']}T00:00:00+00:00"
+    if approved.get("approved_at"):
+        return approved["approved_at"]
+
+    # The period is optional on `case_metadata` now, but this fallback needs a stable
+    # case-scoped instant and the period end is the only one a manifest offers. Refuse
+    # loudly rather than substitute `now()`: that would satisfy the caller and break
+    # `test_projection_is_idempotent` on the next run, which is the failure this whole
+    # function exists to avoid. Both archive manifests carry a period, so nothing in the
+    # repo hits this — a new period-less case would have to bring an approved plan.
+    period_end = (manifest.get("period") or {}).get("end")
+    if not period_end:
+        raise ValueError(
+            "cannot anchor timestamps: the work session has no approved plan and the "
+            "manifest has no period end. One or the other must supply a stable instant — "
+            "a wall-clock default would make the projection non-idempotent."
+        )
+    return f"{period_end}T00:00:00+00:00"
 
 
 def run(src_case_root: Path, store: Store, case_id: str) -> ProjectionReport:

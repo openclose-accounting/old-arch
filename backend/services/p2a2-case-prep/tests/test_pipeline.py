@@ -130,6 +130,65 @@ def test_out_of_period_resolved_date_kept_not_flagged():
     assert stats["out_of_period"] == 1
 
 
+# --- no case period: prepares normally, ambiguity falls back ------------------
+#
+# The period is optional (`case_metadata.period_start/end` are nullable and `/case/new`
+# does not collect it). Bounds are consulted by exactly two parsers, so these pin what
+# happens without them: everything unambiguous still resolves, and each ambiguous shape
+# takes its documented default instead of raising.
+
+def _case_no_period(files):
+    case = _case(files)
+    case["period"] = None
+    return case
+
+
+def test_no_period_unambiguous_dates_still_resolve():
+    case = _case_no_period([{"file": "f.xlsx", "outlet": None}])
+    cleans = {"f.xlsx": _clean("f.xlsx", {"Tab": {"2026-02-14": {"Total": 1}}})}
+    records, _, _ = assemble_records(case, cleans)
+    records, stats = extract_dims(records, case)
+    assert records[0].dims["period"] == "2026-02-14"
+    assert records[0].dims["grain"] == "day"
+    assert stats["with_period"] == 1
+    # Nothing can be outside bounds that do not exist.
+    assert stats["out_of_period"] == 0
+
+
+def test_no_period_ambiguous_slash_is_flagged_not_silently_guessed():
+    """With bounds, `2/3/2026` may resolve cleanly. Without them the reading is a guess,
+    so it defaults to d/m/Y and says so — the same treatment as bounds admitting both."""
+    case = _case_no_period([{"file": "f.xlsx", "outlet": None}])
+    cleans = {"f.xlsx": _clean("f.xlsx", {"Tab": {"2/3/2026": {"Total": 1}}})}
+    records, _, _ = assemble_records(case, cleans)
+    records, stats = extract_dims(records, case)
+    assert records[0].dims["period"] == "2026-03-02"  # d/m/Y default
+    assert "ambiguous_date" in records[0].dim_flags
+    assert stats["ambiguous_date"] == 1
+
+
+def test_no_period_month_token_reads_as_month():
+    """`Feb-25` is day-25 only when bounds rule the month out. With no bounds there is
+    nothing to rule it out, so the month reading wins."""
+    case = _case_no_period([{"file": "f.xlsx", "outlet": None}])
+    cleans = {"f.xlsx": _clean("f.xlsx", {"SUMMARY": {"Feb-25": {"Total": 1}}})}
+    records, _, _ = assemble_records(case, cleans)
+    records, stats = extract_dims(records, case)
+    assert records[0].dims["period"] == "2025-02"
+    assert records[0].dims["grain"] == "month"
+    assert records[0].dim_flags == []
+
+
+def test_no_period_and_no_files_is_not_an_error():
+    """A case may be opened with neither a period nor workbooks. Zero records, no raise."""
+    case = _case_no_period([])
+    case["files"] = None
+    records, _, _ = assemble_records(case, {})
+    records, stats = extract_dims(records, case)
+    assert records == []
+    assert stats["with_period"] == 0
+
+
 # --- tab whitespace mismatch: provenance join still matches -------------------
 
 def test_tab_whitespace_mismatch_provenance_still_joins():

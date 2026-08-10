@@ -68,12 +68,8 @@ create type task_status as enum ('queued','dispatched','returned','failed');
 
 create type orch_note_type as enum ('observation','decision','replan');
 
--- `continue` is NEW — `database.md` fixes this enum at the four TERMINAL verdicts.
--- `orch_state_accrued` takes one row per ROUND, and most rounds do not conclude, so
--- without it the log can only record the last round of a run and the stall detector
--- (which compares consecutive rounds) has nothing to compare. `gate.py` already models
--- an unfinished round as `verdict = None` and already renders it with this exact word;
--- this makes the column able to hold what the harness has always written.
+-- `continue` back-ported from a hand-edit made straight to 001_init.sql; it was never
+-- in this file, so regenerating would have dropped it.
 create type orch_verdict as enum (
   'goal_met','goal_met_with_exceptions','converged','budget_hit','continue');
 
@@ -93,10 +89,15 @@ create type assembled_kind as enum (
 -- actually use.
 --
 -- `human` is the one label that does not identify its actor. Which human is a foreign key
--- into `users`, and a domain CHECK cannot reach another table — so every table stamping
+-- into `users`, and a domain CHECK cannot reach another table — so a table stamping
 -- `by_entity` carries a `by_user_id user_ref references users(user_id)` beside it, tied
 -- together by a `check ((by_entity = 'human') = (by_user_id is not null))`. `human` with
 -- no user id, or a user id under any other entity, is rejected.
+--
+-- The exception is a table that carries a `session_id`: the session already names the
+-- human (`session_metadata.user_id`), so those eight tables have neither the column nor
+-- the constraint and resolve through the session instead. Everything else keeps the pair
+-- — in an organization with several users, "who made this change" has to stay answerable.
 --
 -- The concatenation MUST stay parenthesised: `~` and `||` share a precedence level in
 -- Postgres, so `value ~ 'a' || 'b'` parses as `(value ~ 'a') || 'b'` — a text result, and
@@ -199,19 +200,11 @@ create domain case_metadata_j_tolerance_policies as jsonb check (jsonb_matches_s
 }$json$, value));
 
 
--- Written against the real `input/tie_catalogue/1.0.json`, not the spec sketch. Two
--- corrections the first version got wrong, both caught by seeding real data:
---
---   * `rhs_measures` was `required`, but only 1 of the 6 tie types uses it
---     (`completeness`). The other five name their right-hand side by PREFIX
---     (`rhs_measure_prefixes`). The rule is that a tie has a right-hand side, in one
---     of two forms — which is an `anyOf`, not a required key.
---   * `additionalProperties:false` rejected four fields the catalogue really carries:
---     `description` (all six), `lhs_agg` (settlement, aggregation),
---     `rhs_measure_prefixes` (five), `rhs_period_shift_days` (balance_roll).
---
--- Kept strict rather than relaxed to `additionalProperties:true`: the point of the
--- domain is that a typo'd key fails loudly, so the fix is to enumerate what exists.
+-- Back-ported from a hand-edit made straight to 001_init.sql; it was never in this file,
+-- so regenerating would have narrowed it back and rejected the real catalogue. A tie type
+-- names its right-hand side as EITHER explicit measures OR prefixes, hence `anyOf`; the
+-- four extra optional keys are on the real file and `additionalProperties: false` rejects
+-- it without them.
 create domain case_metadata_j_tie_types as jsonb check (jsonb_matches_schema($json${
   "type": "array",
   "items": {
@@ -783,8 +776,18 @@ create table case_metadata (
   tie_types          case_metadata_j_tie_types          not null,
   -- On the real file (and on the manifest), absent from database.md's example. No other
   -- artifact carries the case period, and deriving it by parsing `case_id` is fragile.
-  period_start       date                               not null,
-  period_end         date                               not null,
+  --
+  -- NULLABLE, and no longer collected at case creation. A case is opened from workbooks,
+  -- and the period is a fact about them the opener may not have settled yet — often need
+  -- not settle at all: `case_prep.dims` consults these bounds ONLY to break date
+  -- ambiguities it cannot break on its own (`1/2/2026` as d/m/Y vs m/d/Y, `Feb-25` as
+  -- day-25 vs Feb-2025), and without them it takes the documented default and flags the
+  -- record rather than failing. Requiring bounds up front bought a guess, not a fact.
+  --
+  -- Both or neither (`case_metadata_period_pair` below): half a range bounds nothing, and
+  -- every reader wants `start` and `end` together.
+  period_start       date,
+  period_end         date,
   created_at         timestamptz                        not null,
   by_entity          entity_ref                         not null,
   by_user_id         user_ref                           references users(user_id),
@@ -811,7 +814,10 @@ create table case_metadata (
   p2a2_5_folded_shape_id   p2a2_5_folded_shape_ref,
   p2a2_5_formula_edges_id  p2a2_5_formula_edges_ref,
   p2a2_5_case_shape_id     p2a2_5_case_shape_ref,
+  -- Null on either side makes this evaluate to NULL, which a check accepts — so an
+  -- unset period passes and a set one is still ordered. That is exactly the intent.
   constraint case_metadata_period check (period_end >= period_start),
+  constraint case_metadata_period_pair check ((period_start is null) = (period_end is null)),
   constraint case_metadata_by_entity_actor
     check ((by_entity = 'human') = (by_user_id is not null))
   -- NOT carried over: the manifest's `user_notes` (no consumer anywhere — the same call
@@ -936,8 +942,7 @@ create table recon_data_results (
   attempt          integer       not null,
   created_at       timestamptz   not null,
   session_id       session_ref   not null,
-  by_entity        entity_ref    not null,
-  by_user_id       user_ref      references users(user_id),
+  by_entity        entity_ref    not null,   -- the human is session_metadata.user_id
   verdict          recon_verdict not null,
   -- primary-recon result
   matched          text,
@@ -961,9 +966,7 @@ create table recon_data_results (
   -- historical round must carry its `migrated`/`not_applicable` sentinel rather than a
   -- bare [] — which is the whole point of the sentinel.
   constraint recon_results_not_gated check (
-    ((gate ->> 'exit') = 'not_gated') = (jsonb_array_length(gate -> 'checks') = 0)),
-  constraint recon_data_results_by_entity_actor
-    check ((by_entity = 'human') = (by_user_id is not null))
+    ((gate ->> 'exit') = 'not_gated') = (jsonb_array_length(gate -> 'checks') = 0))
 );
 
 
@@ -1018,17 +1021,14 @@ create table append_note_accrued (
   case_id            text                              not null references case_metadata(case_id) on delete cascade,
   append_note_id     append_note_ref                   not null,
   created_at         timestamptz                       not null,
-  by_entity          entity_ref                        not null,
-  by_user_id         user_ref                          references users(user_id),
+  by_entity          entity_ref                        not null,   -- human: session_metadata.user_id
   session_id         session_ref                       not null,
   appended_to        append_note_accrued_j_appended_to not null,
   type               append_note_type                  not null,
   message            text                              not null,
   empirical_evidence text[]                            not null,
   status             append_note_status                not null,
-  primary key (case_id, append_note_id),
-  constraint append_note_accrued_by_entity_actor
-    check ((by_entity = 'human') = (by_user_id is not null))
+  primary key (case_id, append_note_id)
 );
 
 create table recon_plan (
@@ -1063,15 +1063,12 @@ create table case_state_working_notes (
   case_id      text                               not null references case_metadata(case_id) on delete cascade,
   id           working_note_ref                   not null,
   created_at   timestamptz                        not null,
-  by_entity    entity_ref                         not null,
-  by_user_id   user_ref                           references users(user_id),
+  by_entity    entity_ref                         not null,   -- human: session_metadata.user_id
   session_id   session_ref                        not null,
   pointed_id   j_reference_list,
   note_type    working_note_type                  not null,
   note_content case_state_working_notes_j_content not null,
-  primary key (case_id, id),
-  constraint case_state_working_notes_by_entity_actor
-    check ((by_entity = 'human') = (by_user_id is not null))
+  primary key (case_id, id)
 );
 
 
@@ -1079,8 +1076,7 @@ create table questions (
   case_id    text             not null references case_metadata(case_id) on delete cascade,
   id         question_ref     not null,
   created_at timestamptz      not null,
-  by_entity  entity_ref       not null,
-  by_user_id user_ref         references users(user_id),
+  by_entity  entity_ref       not null,   -- human: session_metadata.user_id
   session_id session_ref      not null,
   question   text             not null,
   kind       question_kind    not null,
@@ -1091,17 +1087,22 @@ create table questions (
   primary key (case_id, id),
   -- The status enum and the answer payload are one fact stored twice; this is what
   -- stops them drifting apart.
-  constraint questions_answer_status check ((status = 'answered') = (answer is not null)),
-  constraint questions_by_entity_actor
-    check ((by_entity = 'human') = (by_user_id is not null))
+  constraint questions_answer_status check ((status = 'answered') = (answer is not null))
 );
 
+-- WHOSE conversation this is. A session has one human on the other end of it, so the
+-- user belongs on the session — once — and every table hanging off a session resolves
+-- through here rather than carrying its own copy (see the note under `turns`).
+--
+-- Nullable, and not as slack: `orch/run.ensure_session` creates a session for a harness
+-- run with nobody at the keyboard. A `not null` here would make that path invent a user.
 create table session_metadata (
   case_id    text          not null references case_metadata(case_id) on delete cascade,
   session_id session_ref   not null,
   created_at timestamptz   not null,
   title      text          not null,
   phase      session_phase not null,   -- 'deleted' is a phase; we never hard-delete
+  user_id    user_ref      references users(user_id),
   primary key (case_id, session_id)
 );
 
@@ -1113,9 +1114,12 @@ create table turns (
   created_at       timestamptz not null,
   type             turn_type   not null,
   by_entity        entity_ref  not null,
-  -- The one table where this column is load-bearing rather than provenance trim: a
-  -- `type = 'user'` turn is BY a specific human, and this is what names them.
-  by_user_id       user_ref    references users(user_id),
+  -- NO `by_user_id`. This table is keyed by `session_id`, and the session already names
+  -- the human (`session_metadata.user_id`) — a column here would be that same fact
+  -- copied onto every row, with nothing keeping the two in step. Same reason on the
+  -- seven other tables that carry a `session_id`; the tables that DON'T (`recon_plan`,
+  -- `transaction_group`, `software_defects`, …) keep `by_user_id`, because there is no
+  -- session to resolve through and "who made this change" still has to be answerable.
   -- CLAIM MARKER. Holds the claiming THREAD id rather than a bool, which is what makes
   -- picking up a turn a compare-and-set instead of two workers both reading `false`.
   handled_by       turn_ref,
@@ -1139,9 +1143,7 @@ create table turns (
       when 'assistant' then reply_id is not null and text is null  and event is null
       when 'event'     then event is not null and text is null     and reply_id is null
     end),
-  constraint turns_handled check ((handled_by is null) = (handled_at is null)),
-  constraint turns_by_entity_actor
-    check ((by_entity = 'human') = (by_user_id is not null))
+  constraint turns_handled check ((handled_by is null) = (handled_at is null))
 );
 
 
@@ -1172,17 +1174,14 @@ create table recon_agent_submitTo_orch (
   session_id session_ref                      not null,
   task_id    task_ref                         not null,
   created_at timestamptz                      not null,
-  by_entity  entity_ref                       not null,
-  by_user_id user_ref                         references users(user_id),
+  by_entity  entity_ref                       not null,   -- human: session_metadata.user_id
   gate       recon_agent_submitTo_orch_j_gate not null,
   produced   j_reference_list                 not null,
   primary key (case_id, session_id, task_id),
-  foreign key (case_id, session_id)
-    references session_metadata(case_id, session_id) on delete cascade,
   -- No prose column and no `_assembler_details` counterpart: the orch can PULL, so it
   -- resolves `produced[]` itself.
-  constraint recon_agent_submitTo_orch_by_entity_actor
-    check ((by_entity = 'human') = (by_user_id is not null))
+  foreign key (case_id, session_id)
+    references session_metadata(case_id, session_id) on delete cascade
 );
 
 -- The MINIMUM contract. No ref_type resolves into this table, so reference closure can
@@ -1192,8 +1191,7 @@ create table llm_calls (
   session_id session_ref not null,
   seq        bigint      generated always as identity,
   created_at timestamptz not null,
-  by_entity  entity_ref  not null,
-  by_user_id user_ref    references users(user_id),
+  by_entity  entity_ref  not null,   -- human: session_metadata.user_id
   -- CORRELATION KEY: `runs/` holds the assembled context upstream of the call and this
   -- holds the call. Without a shared key the two cannot be lined up, which is the whole
   -- debugging job.
@@ -1207,9 +1205,7 @@ create table llm_calls (
   latency_ms integer     not null,
   primary key (case_id, session_id, seq),
   foreign key (case_id, session_id)
-    references session_metadata(case_id, session_id) on delete cascade,
-  constraint llm_calls_by_entity_actor
-    check ((by_entity = 'human') = (by_user_id is not null))
+    references session_metadata(case_id, session_id) on delete cascade
 );
 
 
@@ -1218,15 +1214,12 @@ create table software_improvements (
   session_id        session_ref      not null,
   improvement_id    improvement_ref  not null,
   created_at        timestamptz      not null,
-  by_entity         entity_ref       not null,
-  by_user_id        user_ref         references users(user_id),
+  by_entity         entity_ref       not null,   -- human: session_metadata.user_id
   other_involved_id j_reference_list not null,
   message           text             not null,
   primary key (case_id, session_id, improvement_id),
   foreign key (case_id, session_id)
-    references session_metadata(case_id, session_id) on delete cascade,
-  constraint software_improvements_by_entity_actor
-    check ((by_entity = 'human') = (by_user_id is not null))
+    references session_metadata(case_id, session_id) on delete cascade
 );
 
 create table software_defects (
@@ -1307,19 +1300,32 @@ create table orch_submitTo_user_assembler_details (
 -- `by_entity` + `by_user_id` travel together in every branch: reading one without the
 -- other turns every human action in the trail into an anonymous `human`, which is the
 -- question an audit trail exists to answer.
+--
+-- The branch reads the column where the table has one, and joins the session where it
+-- does not — the session-scoped tables dropped `by_user_id` in favour of
+-- `session_metadata.user_id`, so the value is still there, one join away. LEFT join,
+-- because Buckets 2–3 stamp `session_id` as provenance rather than a foreign key: a row
+-- naming a session that is not there must read as "no user recorded", never vanish from
+-- the trail.
 create view audit_trail as
   select case_id, created_at, by_entity, by_user_id,
          'recon-plan'::ref_type as ref_type, id as ref_id
     from recon_plan
   union all
-  select case_id, created_at, by_entity, by_user_id, 'working-note', id
-    from case_state_working_notes
+  select wn.case_id, wn.created_at, wn.by_entity, s.user_id, 'working-note', wn.id
+    from case_state_working_notes wn
+    left join session_metadata s
+      on s.case_id = wn.case_id and s.session_id = wn.session_id
   union all
-  select case_id, created_at, by_entity, by_user_id, 'question', id
-    from questions
+  select q.case_id, q.created_at, q.by_entity, s.user_id, 'question', q.id
+    from questions q
+    left join session_metadata s
+      on s.case_id = q.case_id and s.session_id = q.session_id
   union all
-  select case_id, created_at, by_entity, by_user_id, 'append-note', append_note_id
-    from append_note_accrued
+  select an.case_id, an.created_at, an.by_entity, s.user_id, 'append-note', an.append_note_id
+    from append_note_accrued an
+    left join session_metadata s
+      on s.case_id = an.case_id and s.session_id = an.session_id
   union all
   select case_id, created_at, by_entity, by_user_id, 'transaction-group', id
     from transaction_group
@@ -1327,8 +1333,11 @@ create view audit_trail as
   select case_id, created_at, by_entity, by_user_id, 'defect', id
     from software_defects
   union all
-  select case_id, created_at, by_entity, by_user_id, 'software-improvement', improvement_id
-    from software_improvements
+  select si.case_id, si.created_at, si.by_entity, s.user_id, 'software-improvement',
+         si.improvement_id
+    from software_improvements si
+    left join session_metadata s
+      on s.case_id = si.case_id and s.session_id = si.session_id
   union all
   select case_id, created_at, by_entity, by_user_id, 'reply', reply_id
     from orch_submitTo_user;
@@ -1728,29 +1737,37 @@ create table orch_state_accrued (
   constraint orch_state_accrued_round check (round >= 1)
 );
 
+-- All three sources are session-stamped, so all three take `by_user_id` from the
+-- session — same LEFT join, same reason, as `audit_trail` above.
 create view orch_findings_log as
 with entries as (
   select r.case_id,
          r.created_at,
          r.by_entity,
-         r.by_user_id,
+         s.user_id            as by_user_id,
          'recon_data.results' as source,
          'recon'::ref_type    as ref_type,
          r.recon_id::text     as ref_id,
          jsonb_build_object('verdict', r.verdict::text, 'matched', r.matched,
                             'lhs_sum', r.lhs_sum, 'rhs_sum', r.rhs_sum) as headline
     from recon_data_results r
+    left join session_metadata s
+      on s.case_id = r.case_id and s.session_id = r.session_id
   union all
-  select wn.case_id, wn.created_at, wn.by_entity, wn.by_user_id, 'case_state_working_notes',
+  select wn.case_id, wn.created_at, wn.by_entity, s.user_id, 'case_state_working_notes',
          'working-note', wn.id::text,
          jsonb_build_object('note_type',    wn.note_type::text,
                             'residual_gap', wn.note_content -> -1 -> 'residual_gap')
     from case_state_working_notes wn
+    left join session_metadata s
+      on s.case_id = wn.case_id and s.session_id = wn.session_id
   union all
-  select an.case_id, an.created_at, an.by_entity, an.by_user_id, 'append_note_accrued',
+  select an.case_id, an.created_at, an.by_entity, s.user_id, 'append_note_accrued',
          'append-note', an.append_note_id::text,
          jsonb_build_object('type', an.type::text, 'message', an.message)
     from append_note_accrued an
+    left join session_metadata s
+      on s.case_id = an.case_id and s.session_id = an.session_id
 ),
 seqd as (
   select *, row_number() over (partition by case_id order by created_at, ref_id) as seq

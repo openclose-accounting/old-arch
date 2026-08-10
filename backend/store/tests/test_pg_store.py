@@ -233,23 +233,110 @@ def test_log_and_record_apis_do_not_cross(store: PgStore):
 
 # ---------------------------------------------------------- the human check --
 
-def test_human_write_without_a_user_id_is_refused_by_the_database(store: PgStore):
-    """`table2.md` divergence #23. The adapter does not invent a by_user_id —
-    attributing a human's action to nobody is worse than failing."""
-    with pytest.raises(psycopg.errors.CheckViolation):
+def _session_owned_by(store: PgStore, user_id: str | None, sid="session-1") -> str:
+    store.write("session_metadata", {
+        "session_id": sid, "title": "t", "phase": "active-last-24-hr",
+        "user_id": user_id,
+    }, case_id=CASE, by_entity="system", session=sid)
+    return sid
+
+
+def test_a_session_scoped_table_has_no_by_user_id_of_its_own(store: PgStore):
+    """The human lives on `session_metadata`, once. Every artifact a human can
+    write (`questions`, `turns`, `append_note_accrued`) carries a `session_id`,
+    so the column would be that same fact copied per row."""
+    _session_owned_by(store, None)
+    with pytest.raises(StoreError, match="no such column"):
         store.write("questions", {
             "id": "q-05", "session_id": "session-1", "question": "?", "kind": "fact",
-            "status": "open", "blocks": [],
+            "status": "open", "blocks": [], "by_user_id": "usr-001",
         }, case_id=CASE, by_entity="human")
 
 
-def test_human_write_with_a_user_id_is_accepted(store: PgStore):
+def test_a_human_write_is_attributed_through_its_session(store: PgStore):
+    """The attribution the removed column used to carry is still recoverable —
+    that is the whole condition for removing it."""
     store.ingest_raw("users", {"user_id": "usr-001", "clerk_user_id": "user_2abc"})
+    _session_owned_by(store, "usr-001")
     store.write("questions", {
         "id": "q-06", "session_id": "session-1", "question": "?", "kind": "fact",
-        "status": "open", "blocks": [], "by_user_id": "usr-001",
+        "status": "open", "blocks": [],
     }, case_id=CASE, by_entity="human")
-    assert store.read("questions", case_id=CASE, id="q-06")["by_user_id"] == "usr-001"
+
+    with store._pool.connection() as c:
+        row = c.execute(
+            "select by_entity, by_user_id from audit_trail "
+            " where case_id = %s and ref_type = 'question' and ref_id = 'q-06'",
+            (CASE,),
+        ).fetchone()
+    assert row == ("human", "usr-001")
+
+
+def test_a_table_with_no_session_still_carries_by_user_id(store: PgStore):
+    """The other half of the rule, asserted against the SCHEMA rather than the
+    Store: a table with no `session_id` keeps `by_user_id` and the `human`
+    constraint, because there is nothing to resolve through and an organization
+    has more than one user. Written in raw SQL because `recon_plan.writable_by`
+    excludes `human` — that is a layout policy, and the constraint under test
+    is the database's."""
+    store.ingest_raw("users", {"user_id": "usr-001", "clerk_user_id": "user_2abc"})
+    insert = """insert into recon_plan (case_id, id, about, phase, created_at,
+                                        by_entity, by_user_id)
+                values (%s, %s, 'a', 'proposed', now(), 'human', %s)"""
+    with store._pool.connection() as c:
+        c.execute(insert, (CASE, "plan-01", "usr-001"))
+        assert c.execute(
+            "select by_user_id from recon_plan where case_id=%s and id='plan-01'", (CASE,)
+        ).fetchone() == ("usr-001",)
+
+    with pytest.raises(psycopg.errors.CheckViolation):
+        with store._pool.connection() as c:
+            c.execute(insert, (CASE, "plan-02", None))
+
+
+# ------------------------------------------------------------ the case period --
+#
+# Optional as of the 2026-08-11 migration: `/case/new` does not collect it, and
+# `case_prep.dims` only consults the bounds to break date ambiguities. These assert the
+# SCHEMA half — that a case can exist without one, and that half of one cannot.
+
+def test_a_case_can_be_written_with_no_period(pool):
+    store = PgStore(pool)
+    store.write("case_metadata", {
+        "case_id": "case-02", "mode": "accounting", "registry_version": "v1",
+        "measures": [], "catalogue_version": "v1", "tolerance_policies": {},
+        "tie_types": [],
+    }, case_id="case-02", by_entity="system")
+    got = store.read("case_metadata", case_id="case-02")
+    assert got["period_start"] is None and got["period_end"] is None
+
+
+def test_half_a_period_is_rejected(store: PgStore):
+    """`case_metadata_period_pair`. Raw SQL because the point is the database's rule, not
+    the Store's — and one bound would otherwise sit there bounding nothing."""
+    insert = """insert into case_metadata (case_id, mode, registry_version, measures,
+                    catalogue_version, tolerance_policies, tie_types, created_at,
+                    by_entity, period_start, period_end)
+                values (%s, 'accounting', 'v1', '[]', 'v1', '{}', '[]', now(),
+                        'system', %s, %s)"""
+    for start, end in (("2026-01-01", None), (None, "2026-01-31")):
+        with pytest.raises(psycopg.errors.CheckViolation):
+            with store._pool.connection() as c:
+                c.execute(insert, ("case-03", start, end))
+
+
+def test_a_backwards_period_is_still_rejected(store: PgStore):
+    """`case_metadata_period` survived the columns going nullable — a check is only
+    skipped when an operand is NULL, so a fully specified period is still ordered."""
+    with pytest.raises(psycopg.errors.CheckViolation):
+        with store._pool.connection() as c:
+            c.execute(
+                """insert into case_metadata (case_id, mode, registry_version, measures,
+                       catalogue_version, tolerance_policies, tie_types, created_at,
+                       by_entity, period_start, period_end)
+                   values ('case-04', 'accounting', 'v1', '[]', 'v1', '{}', '[]', now(),
+                           'system', '2026-01-31', '2026-01-01')"""
+            )
 
 
 # ------------------------------------------------------------- subscription --

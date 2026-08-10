@@ -15,7 +15,11 @@ export function NoCases() {
           reconcile what they contain.
         </p>
       </div>
-      <Button size="lg" render={<Link href="/case/new" />}>
+      {/* nativeButton={false} because `render` makes this an <a>, not a <button>.
+          Base UI assumes a native button by default and warns otherwise: the
+          element it renders decides the semantics, and a navigation belongs in an
+          anchor so middle-click and "open in new tab" keep working. */}
+      <Button size="lg" nativeButton={false} render={<Link href="/case/new" />}>
         Create your first case
       </Button>
     </div>

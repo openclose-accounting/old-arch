@@ -45,7 +45,13 @@ def assemble_records(case: dict, cleans: dict) -> tuple[list[Record], dict, dict
     case_shape: dict = {}
     seen_ids: dict[str, tuple] = {}
 
-    for entry in case["files"]:
+    # A case may legitimately carry no workbooks — one can be opened empty and have files
+    # uploaded afterwards — so absent and empty are the same thing here. That yields zero
+    # records, not an error: "no files yet" is a state, and the missing-artifact raise
+    # below is for a file the manifest DOES name but p1 never produced.
+    files = case.get("files") or []
+
+    for entry in files:
         file_name = entry["file"]
         if file_name not in cleans:
             raise CasePrepError(f"missing p1 artifact for manifest file: {file_name!r}")
@@ -58,7 +64,7 @@ def assemble_records(case: dict, cleans: dict) -> tuple[list[Record], dict, dict
             file_shape[tab] = tab_shape
         case_shape[file_name] = file_shape
 
-    stats = {"records": len(records), "files": len(case["files"])}
+    stats = {"records": len(records), "files": len(files)}
     return records, case_shape, stats
 
 

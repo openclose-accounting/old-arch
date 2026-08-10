@@ -27,8 +27,13 @@ export default async function Dashboard() {
           <h1 className="text-2xl font-semibold">Cases</h1>
           <p className="text-sm text-muted-foreground">{status.name}</p>
         </div>
+        {/* nativeButton={false} — see the note in no-cases.tsx. This one is behind
+            `cases.length > 0`, so it had not rendered yet when the warning first
+            appeared in the empty state. */}
         {cases.length > 0 && (
-          <Button render={<Link href="/case/new" />}>New case</Button>
+          <Button nativeButton={false} render={<Link href="/case/new" />}>
+            New case
+          </Button>
         )}
       </header>
 

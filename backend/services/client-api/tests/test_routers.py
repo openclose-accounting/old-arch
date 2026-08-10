@@ -275,14 +275,18 @@ def test_post_turn_writes_a_user_turn_attributed_to_the_actor(client, fake):
     artifact, entry, kw = store.appends[0]
     assert artifact == "turns"
     assert entry["type"] == "user"
-    assert entry["by_user_id"] == "usr-001"      # resolved from the Clerk header
+    # NOT `by_user_id`: the column is gone from `turns`. The human is on the
+    # session (`session_metadata.user_id`, stamped by create_session), and the
+    # session id is what ties this row to them.
+    assert "by_user_id" not in entry
     assert kw["by_entity"] == "human"
     assert kw["session"] == "session-1"
 
 
 def test_post_turn_refuses_without_an_actor(client):
-    """`turns_by_entity_actor` makes an unattributed human turn invalid at the
-    database. Refusing here means a clearer error than the constraint's."""
+    """The actor is still resolved on this route even though nothing it returns
+    is written — it is what refuses a caller who is not a member of this
+    organization, and that check belongs on a write."""
     resp = client.post("/cases/c1/sessions/session-1/turns",
                        headers={"X-Clerk-Organization-Id": ORG},
                        json={"text": "hi"})
@@ -302,17 +306,78 @@ def test_create_session_mints_a_domain_valid_id(client, fake):
     # by the domain, so this asserts the format and not just uniqueness.
     assert resp.json()["session_id"] == "session-3"
     assert store.writes[0][1]["phase"] == "active-last-24-hr"
+    # The session is where the human is recorded — every session-scoped row
+    # resolves through this one field instead of carrying its own copy.
+    assert store.writes[0][1]["user_id"] == "usr-001"   # from the Clerk header
 
 
 def test_create_case_is_501_and_says_why(client):
     """Blocked, and loudly. A case inserted with invented `measures` /
     `tie_types` would satisfy the schema and describe nothing."""
     resp = client.post("/cases", headers=HEADERS, json={
-        "case_id": "x", "mode": "accounting",
+        # `name`, not `case_id`: the id is minted by the system, never supplied.
+        "name": "Chua A — Feb 2026", "mode": "accounting",
         "period_start": "2026-01-01", "period_end": "2026-01-31", "files": [],
     })
     assert resp.status_code == 501
     assert "blocked_on" in resp.json()["detail"]
+
+
+def test_create_case_accepts_no_period_and_no_files(client):
+    """Both optional as of the 2026-08-11 migration, and `/case/new` sends neither.
+
+    Reaching the 501 is the assertion: it means the body VALIDATED and stopped on the
+    remaining blockers, rather than 422-ing on absent fields. `files` omitted entirely
+    rather than `[]` — the two must not differ.
+    """
+    resp = client.post("/cases", headers=HEADERS, json={
+        "name": "Chua A", "mode": "accounting",
+    })
+    assert resp.status_code == 501
+
+    # ...and explicit nulls are the same request, not a different one.
+    resp = client.post("/cases", headers=HEADERS, json={
+        "name": "Chua A", "mode": "accounting",
+        "period_start": None, "period_end": None, "files": None,
+    })
+    assert resp.status_code == 501
+
+
+def test_create_case_rejects_half_a_period(client):
+    """`case_metadata_period_pair` in the schema; a 422 here so the user sees the field
+    name instead of a Postgres check violation rendered as a 500."""
+    for body in (
+        {"period_start": "2026-01-01"},
+        {"period_end": "2026-01-31"},
+    ):
+        resp = client.post("/cases", headers=HEADERS, json={
+            "name": "Chua A", "mode": "accounting", **body,
+        })
+        assert resp.status_code == 422, body
+
+
+def test_create_case_rejects_a_backwards_period(client):
+    """The other half of `case_metadata_period`. Checked before the 501 so a period that
+    could never be stored is never reported as merely 'not implemented'."""
+    resp = client.post("/cases", headers=HEADERS, json={
+        "name": "Chua A", "mode": "accounting",
+        "period_start": "2026-01-31", "period_end": "2026-01-01",
+    })
+    assert resp.status_code == 422
+
+
+def test_create_case_rejects_a_caller_supplied_id(client):
+    """Supplying `case_id` is a 422, not a silently ignored field.
+
+    The whole point of minting ids here is that a caller cannot choose one; a
+    model that quietly dropped an unexpected `case_id` would let a frontend go on
+    believing it had named the case.
+    """
+    resp = client.post("/cases", headers=HEADERS, json={
+        "case_id": "chosen-by-hand", "name": "n", "mode": "accounting",
+        "period_start": "2026-01-01", "period_end": "2026-01-31", "files": [],
+    })
+    assert resp.status_code == 422
 
 
 # --- the Clerk webhook -----------------------------------------------------

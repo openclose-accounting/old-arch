@@ -138,8 +138,10 @@ def build_case_metadata(case: dict) -> dict:
         "measures": registry["measures"],
         "tolerance_policies": catalogue["tolerance_policies"],
         "tie_types": catalogue["tie_types"],
-        "period_start": case["period"]["start"],
-        "period_end": case["period"]["end"],
+        # Optional since the 2026-08-11 migration, and both-or-neither by constraint. The
+        # authored cases below both carry one; a case that does not seeds without.
+        "period_start": (case.get("period") or {}).get("start"),
+        "period_end": (case.get("period") or {}).get("end"),
     }
 
 

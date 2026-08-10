@@ -52,7 +52,7 @@ record, never read a copy embedded in the message.
 | ----- | ---------- | ------ |
 | `/` | dashboard — every case in the organization | rebuild (disk → DB) |
 | `/case/[id]` | the workspace — file · work · chat | rebuild |
-| `/case/new` | create a case: upload workbooks, set period and mode | **new** |
+| `/case/new` | create a case: name it, pick a mode, optionally upload workbooks | **new** |
 | `/settings` | organization profile, members, workspace health | **new** |
 | `/onboarding` | first run — you, your organization, welcome | ✅ built |
 | `/sign-in/[[...sign-in]]` · `/sign-up/[[...sign-up]]` | Clerk | **new** |
@@ -76,7 +76,7 @@ freshly onboarded organization — an empty one.
 | Component | Job | Data |
 | --------- | --- | ---- |
 | `CaseGrid` | one card per case, the whole page body | `case_metadata` |
-| `CaseCard` | case id, period, mode, and the counts that say whether it needs attention | `case_overview` view |
+| `CaseCard` | case id, period (omitted when unset), mode, and the counts that say whether it needs attention | `case_overview` view |
 | `NewCaseButton` | to `/case/new` | — |
 | `EmptyState` | what a brand-new organization sees. **Load-bearing**: onboarding ends here, and without a route out of it the product dead-ends | — |
 
@@ -117,7 +117,7 @@ the fact that reconciliation happened to be the first thing rendered in it.
 
 | Component | Job | Data |
 | --------- | --- | ---- |
-| `CaseHeader` | case id, period, mode; the counts strip | `case_metadata`, `case_overview` |
+| `CaseHeader` | case id, period (omitted when unset), mode; the counts strip | `case_metadata`, `case_overview` |
 | `CaseSwitcher` | move between cases without going back to `/` | `case_metadata` |
 | `SessionSwitcher` | a case has **many** sessions; this picks which conversation is open | `session_metadata` |
 
@@ -215,8 +215,8 @@ dashboard with nothing on it.
 
 | Component | Job | Data |
 | --------- | --- | ---- |
-| `UploadDropzone` | the workbooks | writes `file_profiles` |
-| `CaseDetailsForm` | case id, mode (`accounting` \| `tax`), period start/end | writes `case_metadata` |
+| `UploadDropzone` | the workbooks — **optional**, a case may be opened empty and filled later | writes `file_profiles` |
+| `CaseDetailsForm` | case name, mode (`accounting` \| `tax`) — **no period**: the columns are nullable and the opener rarely knows it at intake; `case_prep.dims` only uses the bounds to break date ambiguity | writes `case_metadata` |
 | `FileOutletTable` | per-file outlet assignment — nullable, CCR has none | `file_profiles.outlet` |
 | `ExtractionProgress` | p1 running over each uploaded file | `file_profiles` presence per file |
 
@@ -468,8 +468,39 @@ router test passes against SQL naming a column that does not exist.
 
 | ID | Where | Open question |
 | -- | ----- | ------------- |
-| `F-02` | `/case/new` | blocked on p1 becoming a callable function rather than a CLI script |
+| `F-02` | `/case/new` | ~~blocked on p1 becoming a callable function~~ — **resolved**: `pipeline.db_runner.run_case` is a callable stage, with `python -m pipeline` over it. Now blocked only on `F-07` below |
+| `F-07` | `POST /cases` | **needs a schema change, owned by the migration session.** `case_metadata` needs (a) a `name` column — human-authored label, free to change; and (b) nothing else, because `case_id` is now minted by the API. Also still unproducible outside `store/project.py` / `seed_dev.build_case_metadata`: `measures`, `tolerance_policies`, `tie_types`, `registry_version`, `catalogue_version` |
 | `F-03` | `ChatPane` | streaming transport — polling or SSE, given `T-05` rules out `LISTEN`/`NOTIFY` |
 | `F-04` | `FilePane` | `CellHighlight` blocked by `dashboard.md` `P-01` — nothing mints `file_id`, so cell references don't resolve |
 | `F-05` | `Workspace` | the centre pane is specified around reconciliation because that is the only work that exists. What a second kind of work does to this layout is untested |
 | `F-06` | `FilePane` | **column ORDER is lost.** `p1_3_result.payload` is `jsonb`, which normalises object keys on write, so the grid's left-to-right order is arbitrary where the on-disk `3_result.json` preserved the spreadsheet's. Not recoverable at read time — needs an ordered `file_profiles.columns[]` (same `P-01`). Pinned by `test_file_demo_column_order_is_lost_to_jsonb` |
+
+## Handoff: ids are minted, not typed (for the migration session)
+
+The API half is done and green. `POST /cases` now takes a `name` and no `case_id`
+(`extra="forbid"`, so sending one is a 422 rather than a silently dropped field),
+`ReadModel.next_case_number()` mints `case-NNN` following the `case` ref_type, and
+the frontend form asks for "Case name". Two things are needed in the schema, which
+this session did not touch because `notes/table2.md` and
+`migrations/organization/001_init.sql` were open elsewhere:
+
+1. **`case_metadata.name`** — `text not null`. The label. `case_id` stays the
+   identifier every `Reference`, turn, question and finding points at, so a rename
+   must not be able to touch it. That separation is the whole point of the change.
+2. **Nothing for `case_id` itself.** Allocation is app-side under the same pattern
+   as `usr-NNN` and `session-N` (`coalesce(max(...))+1`), not a Postgres sequence —
+   `llm_calls.seq` is deliberately the only true identity column in the schema.
+
+One detail worth carrying into any migration that renumbers: `next_case_number()`
+filters `where case_id ~ '^case-[0-9]+$'`. Without it, `substring('chua-a-2026-02'
+from 6)` is `'-2026-02'` and `::int` raises — the allocator would fail on exactly
+the databases that have real cases. The two legacy slugs stay valid and are skipped
+rather than renumbered.
+
+~~**Unrelated but blocking, same session:** `migrations/adhoc/2026-08-11_session_user_id.sql`
+drops `by_user_id` from `turns`, but `routers/chat.py:88` still writes it.~~
+**RESOLVED.** The migration is applied to `organization-dev` and the writer fix landed
+with it: `chat.py` no longer sends the field, `cases.create_session` stamps
+`session_metadata.user_id` from `ActorDep`, and `read_model.get_chat` joins the session
+back on so the wire shape the frontend consumes is unchanged. `harness/orch/run.py`
+forwards its `by_user_id` argument to `ensure_session` instead of onto the turn.
