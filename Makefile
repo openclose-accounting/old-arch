@@ -1,16 +1,19 @@
-.PHONY: run list test test-acceptance install clean help client-api client-web client
+.PHONY: test test-acceptance install clean help client-api client-web client seed
 
-# Edit run-config.txt (file / backend / sheet / process / client / year / entity / state),
-# then: make run
-run:
-	@python3 run.py
+# `run` / `run-file` / `list` are gone with the disk pipeline CLI they drove.
+# The root `run.py`, `run-config.txt` and `client_audit.py` are now under
+# archive/root-disk-cli/: they ran p1/p2a2 through a `Workspace(cases_root=...)`
+# and wrote `cases/<id>/p1|p2a2/`, which was the last thing in the repo that
+# recreated the root `cases/` tree.
+#
+# The database-backed equivalents are `pipeline.db_runner.run_case` (workbook in
+# from `case_workbooks`, artifacts out to Bucket 7) and `seed` below. NOTE:
+# run_case currently has no CLI of its own — see `help`.
 
-# Override the config inline, e.g.  make run-file FILE=sales.xlsx PROCESS=p1,p2a2
-run-file:
-	@python3 run.py $(FILE) $(if $(PROCESS),--process $(PROCESS))
-
-list:
-	@python3 run.py --list
+# Authored dev data (organization, user, cases, workbook bytes) straight into a
+# tenant database. Nothing derived: derived rows come from running the pipeline.
+seed:
+	@python3 backend/store/seed_dev.py --organization $(or $(organization),organization-dev)
 
 test:
 	@python3 backend/services/p1-sheet-extractor/tests/test_pipeline.py
@@ -53,13 +56,18 @@ clean:
 	@echo "  system keeps sessions and artifacts in the Store, not on disk."
 
 help:
-	@echo "make run                      run the process(es) named in run-config.txt"
-	@echo "make run-file FILE=x.xlsx [PROCESS=p1,p2a2]  override the config inline"
-	@echo "make list                     list result folders for each stage"
+	@echo "make seed [organization=id]   authored dev data into a tenant database"
 	@echo "make test                     run all test suites (p2a, p3, p4 are archived under archive/backend/)"
 	@echo "make install                  install dependencies"
 	@echo "make clean                    remove tests/output results + caches"
 	@echo "make client-api               run the client-api FastAPI server (localhost:8000)"
 	@echo "make client-web               run the client Next.js dev server (localhost:3000)"
 	@echo "make client                   run client-api + client-web together"
-	@echo "  (to reset a session: python3 backend/harness/orch/run.py reset --case <id> --level session)"
+	@echo ""
+	@echo "The harness (a turn, an answer, a reset) is orch/run.py, on the database:"
+	@echo "  python3 backend/harness/orch/run.py turn  --organization <org> --case <id> \"<text>\""
+	@echo "  python3 backend/harness/orch/run.py reset --organization <org> --case <id> --level session"
+	@echo ""
+	@echo "GAP: running p1/p2a2 into the database has no CLI yet."
+	@echo "  pipeline.db_runner.run_case(store, case_id=..., case=...) is the entry point;"
+	@echo "  the disk CLI that used to do it is in archive/root-disk-cli/."

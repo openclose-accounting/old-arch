@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """CLI for the sheet extractor — local testing, no DB, no frontend.
 
-For the config-driven full pipeline (p1 -> p2a2), use the repo-root
-`run.py` / `run-config.txt` / `make run` instead. This script is for running
-p1 in isolation, with explicit args:
+The config-driven full pipeline that used to live at the repo root (`run.py` /
+`run-config.txt` / `make run`) is archived under `archive/root-disk-cli/` — it
+wrote its output to `cases/<id>/`. For p1 + p2a2 against the database, see
+`pipeline.db_runner.run_case`. This script is for running p1 in isolation, with
+explicit args:
 
     python run.py inbox/myfile.xlsx                 # ai backend (needs ANTHROPIC_API_KEY)
     python run.py inbox/myfile.xlsx --backend openai

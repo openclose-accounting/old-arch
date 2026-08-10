@@ -16,7 +16,11 @@ imports, not a stage.
 
 There are two backends for the same stage functions:
 
-- `runner.py`   — against a `Workspace` (a directory). What the CLI uses.
+- `runner.py`   — against a `Workspace` (a directory). This was what the root
+  `run.py` CLI used; that CLI is archived (archive/root-disk-cli/) because it
+  wrote `cases/<id>/p1|p2a2/`. Nothing in the live system calls this backend
+  now — `orch/tools_pipeline.py` still wraps it but is not wired into the
+  orchestrator's tool set, so its only remaining callers are tests.
 - `db_runner.py` — against a `Store`. Workbook in from `case_workbooks`,
   artifacts out to Bucket 7. No `cases/<id>/` directory at any point, which is
   what lets a worker on another machine run a case.
