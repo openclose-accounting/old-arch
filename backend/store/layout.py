@@ -198,6 +198,51 @@ _ALL = [
     # webhook do its job. That is the same seam `case_manifest` already uses.
     _spec("users", 1, "record", "b1-raw/users/{id}.json", "user_id", (),
           table="users", id_column="user_id", scope=GLOBAL),
+
+    # --- Bucket 7 — pipeline stage output (`table2.md` § Bucket 7). ---
+    #
+    # What the program EMITTED, as opposed to what the system CONCLUDED (B2).
+    # Stored verbatim: a payload round-trips byte-equivalent, and a projection
+    # that disagrees with one is a bug to find, not a fact to smooth over.
+    #
+    # `writable_by=("system",)` throughout — a stage is run by the harness, not
+    # authored by an agent. The p1 four are per-workbook and keyed by their own
+    # id (`fid-NNN`), because four workbooks make a bare file reference
+    # ambiguous; the p2a2 nine are per-CASE, because p2a2 assembles every
+    # workbook into one document and `case_id` already names it uniquely.
+    _spec("p1_1_fidelity", 7, "record", "p1/{id}/1_fidelity.json", "id", ("system",),
+          table="p1_1_fidelity", id_column="id", scope=CASE),
+    _spec("p1_2_schema", 7, "record", "p1/{id}/2_schema.json", "id", ("system",),
+          table="p1_2_schema", id_column="id", scope=CASE),
+    _spec("p1_3_result", 7, "record", "p1/{id}/3_result.json", "id", ("system",),
+          table="p1_3_result", id_column="id", scope=CASE),
+    _spec("p1_4_clean", 7, "record", "p1/{id}/4_clean.json", "id", ("system",),
+          table="p1_4_clean", id_column="id", scope=CASE),
+
+    _spec("p2a2_0_case", 7, "singleton", "p2a2/0_case.json", None, ("system",),
+          table="p2a2_0_case", scope=CASE),
+    _spec("p2a2_1_records", 7, "singleton", "p2a2/1_records.json", None, ("system",),
+          table="p2a2_1_records", scope=CASE),
+    _spec("p2a2_2_records_dims", 7, "singleton", "p2a2/2_records_dims.json", None,
+          ("system",), table="p2a2_2_records_dims", scope=CASE),
+    _spec("p2a2_3_records_values", 7, "singleton", "p2a2/3_records_values.json", None,
+          ("system",), table="p2a2_3_records_values", scope=CASE),
+    _spec("p2a2_3_formula_edges", 7, "singleton", "p2a2/3_formula_edges.json", None,
+          ("system",), table="p2a2_3_formula_edges", scope=CASE),
+    _spec("p2a2_4_folded_shape", 7, "singleton", "p2a2/4_folded_shape.json", None,
+          ("system",), table="p2a2_4_folded_shape", scope=CASE),
+    _spec("p2a2_5_folded_shape", 7, "singleton", "p2a2/5_folded_shape.json", None,
+          ("system",), table="p2a2_5_folded_shape", scope=CASE),
+    _spec("p2a2_5_formula_edges", 7, "singleton", "p2a2/5_formula_edges.json", None,
+          ("system",), table="p2a2_5_formula_edges", scope=CASE),
+    _spec("p2a2_5_case_shape", 7, "singleton", "p2a2/5_case_shape.json", None,
+          ("system",), table="p2a2_5_case_shape", scope=CASE),
+
+    # The workbook itself. Bucket 1 and `writable_by=()` for the same reason
+    # `case_manifest` and `users` are: the source is outside the system, so it
+    # arrives through `ingest_raw`, never through an entity's `write()`.
+    _spec("case_workbooks", 1, "record", "b1-raw/input/{id}", "file_id", (),
+          table="case_workbooks", id_column="file_id", scope=CASE),
 ]
 
 # Read-only views. Registered separately from `_ALL` because they are not

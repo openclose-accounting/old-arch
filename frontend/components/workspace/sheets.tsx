@@ -1,0 +1,172 @@
+import Link from "next/link";
+
+import { DetailSheet } from "@/components/shell/detail-sheet";
+import { VerdictBadge } from "@/components/workspace/recon-card";
+import type {
+  AuditRow,
+  ReconDetail,
+  TransactionDetail,
+} from "@/lib/types";
+import { hrefOpeningAudit, type QueryParams } from "@/lib/url";
+
+// The three overlays. Each resolves ONE Reference into the record behind it —
+// `assembler.md`'s rule applied to the UI: a chip carries {ref_type, ref_id} and
+// the record is fetched, never read out of the message that pointed at it.
+
+function Row({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div className="flex justify-between gap-4 border-b border-border py-1.5 text-sm last:border-0">
+      <span className="text-muted-foreground">{label}</span>
+      <span className="text-right">{value ?? "—"}</span>
+    </div>
+  );
+}
+
+export function ReconSheet({
+  recon,
+  params,
+}: {
+  recon: ReconDetail;
+  params: QueryParams;
+}) {
+  return (
+    <DetailSheet params={params} title={recon.about ?? recon.id}>
+      <div className="flex items-center gap-2">
+        <VerdictBadge verdict={recon.latest_verdict} />
+        <span className="text-xs text-muted-foreground">
+          {recon.recon_type} · {recon.attempts} attempt{recon.attempts === 1 ? "" : "s"}
+        </span>
+      </div>
+
+      <section>
+        <Row label="matched" value={recon.matched} />
+        <Row label="lhs" value={recon.lhs_sum} />
+        <Row label="rhs" value={recon.rhs_sum} />
+        {recon.nets_to_zero !== null && (
+          <Row label="nets to zero" value={String(recon.nets_to_zero)} />
+        )}
+      </section>
+
+      {recon.residuals.length > 0 && (
+        <section className="flex flex-col gap-1">
+          <h4 className="text-sm font-medium">Residuals</h4>
+          {recon.residuals.map((r) => (
+            <div key={r.day} className="flex justify-between text-xs">
+              <span className="text-muted-foreground">{r.day}</span>
+              <span className="tabular-nums text-destructive">{r.diff}</span>
+            </div>
+          ))}
+        </section>
+      )}
+
+      {/* The gate is written by code, never an LLM — it is the record of what was
+          checked, so it is shown verbatim rather than summarised. */}
+      {recon.gate && (
+        <section className="flex flex-col gap-1">
+          <h4 className="text-sm font-medium">Gate — {recon.gate.exit}</h4>
+          {recon.gate.checks.map((c) => (
+            <div key={c.check} className="flex justify-between gap-2 text-xs">
+              <span className="text-muted-foreground">{c.check}</span>
+              <span>{c.result}</span>
+            </div>
+          ))}
+        </section>
+      )}
+
+      <Link
+        href={hrefOpeningAudit(params, "recon", recon.id)}
+        className="text-xs text-muted-foreground hover:text-foreground"
+      >
+        How do we know this? →
+      </Link>
+    </DetailSheet>
+  );
+}
+
+export function TransactionSheet({
+  txn,
+  params,
+}: {
+  txn: TransactionDetail;
+  params: QueryParams;
+}) {
+  return (
+    <DetailSheet params={params} title={`Transaction ${txn.transaction_id}`}>
+      <section>
+        <Row label="value" value={txn.value_formatted ?? txn.value} />
+        <Row label="measure" value={txn.measure} />
+        <Row label="period" value={txn.dims.period} />
+        <Row label="grain" value={txn.dims.grain} />
+        <Row label="outlet" value={txn.dims.outlet} />
+      </section>
+
+      <section>
+        <h4 className="mb-1 text-sm font-medium">Provenance</h4>
+        <Row label="file" value={txn.source_file_name} />
+        <Row label="sheet" value={txn.source_tab} />
+        <Row label="cell" value={txn.source_cell} />
+      </section>
+
+      {txn.notes.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h4 className="text-sm font-medium">Notes</h4>
+          {txn.notes.map((n) => (
+            <div key={n.append_note_id} className="rounded-lg bg-muted p-2 text-xs">
+              <div className="mb-1 flex justify-between text-muted-foreground">
+                <span>{n.type.replace(/_/g, " ")}</span>
+                <span>{n.by_entity}</span>
+              </div>
+              <p className={n.status === "current" ? "" : "line-through opacity-60"}>
+                {n.message}
+              </p>
+            </div>
+          ))}
+        </section>
+      )}
+
+      <Link
+        href={hrefOpeningAudit(params, "transaction", txn.transaction_id)}
+        className="text-xs text-muted-foreground hover:text-foreground"
+      >
+        How do we know this? →
+      </Link>
+    </DetailSheet>
+  );
+}
+
+export function AuditSheet({
+  entries,
+  ref_type,
+  ref_id,
+  params,
+}: {
+  entries: AuditRow[];
+  ref_type: string;
+  ref_id: string;
+  params: QueryParams;
+}) {
+  return (
+    <DetailSheet params={params} title={`Audit — ${ref_type} ${ref_id}`}>
+      {entries.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No recorded activity.</p>
+      ) : (
+        <ol className="flex flex-col gap-2">
+          {entries.map((e, i) => (
+            <li key={`${e.ref_id}-${i}`} className="flex justify-between gap-3 text-xs">
+              <span className="text-muted-foreground tabular-nums">
+                {new Date(e.created_at).toLocaleString()}
+              </span>
+              <span className="flex-1">
+                {e.ref_type} {e.ref_id}
+              </span>
+              {/* by_entity and by_user_id travel together — reading one without
+                  the other turns every human action into an anonymous `human`,
+                  which is the question an audit trail exists to answer. */}
+              <span>{e.by_user_id ? `${e.by_entity} (${e.by_user_id})` : e.by_entity}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </DetailSheet>
+  );
+}

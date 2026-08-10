@@ -160,18 +160,35 @@ def test_log_and_record_apis_do_not_cross(store: JsonStore):
 
 def test_every_artifact_spec_is_wellformed():
     """The registry is transcription, so a transcription slip is what this
-    catches: 30 artifacts, every bucket in 1..6, no duplicate paths.
+    catches: 44 artifacts, every bucket in 1..7, no duplicate paths.
 
-    Was 24 before `table2.md` landed. The 6 added are `users`,
-    `orch_submitTo_user_streamingchunks` and the four read-only views; the
-    renames (`client_metadata`, `recon_data_definition`, `defects`) kept the
-    count flat and live on in `DEPRECATED_ALIASES`.
+    24 before `table2.md` landed, then 30 (`users`,
+    `orch_submitTo_user_streamingchunks`, four read-only views; the renames
+    `client_metadata` / `recon_data_definition` / `defects` kept the count flat
+    and live on in `DEPRECATED_ALIASES`). Now 44: Bucket 7 added four p1 stage
+    tables, nine p2a2 stage tables, and `case_workbooks`.
     """
-    assert len(ARTIFACTS) == 30
-    assert all(1 <= s.bucket <= 6 for s in ARTIFACTS.values())
+    assert len(ARTIFACTS) == 44
+    # 1..7 — `table2.md` added Bucket 7 for pipeline stage output, which is
+    # what the program EMITTED rather than what the system CONCLUDED (B2).
+    assert all(1 <= s.bucket <= 7 for s in ARTIFACTS.values())
     # Views carry no path — they are queries, not files.
     paths = [s.path for s in ARTIFACTS.values() if s.path]
     assert len(paths) == len(set(paths))
+
+
+def test_bucket_7_is_system_written_and_verbatim():
+    """B7 holds what a stage emitted. Only `system` may write it — a stage is
+    run by the harness, never authored by an agent — and `case_workbooks` is
+    B1, so no entity may write it at all."""
+    b7 = {n: s for n, s in ARTIFACTS.items() if s.bucket == 7}
+    assert len(b7) == 13, "4 p1 + 9 p2a2"
+    for name, spec in b7.items():
+        assert spec.writable_by == frozenset({"system"}), name
+        assert spec.table is not None, name
+        assert not spec.read_only, name
+    assert ARTIFACTS["case_workbooks"].bucket == 1
+    assert ARTIFACTS["case_workbooks"].writable_by == frozenset()
 
 
 def test_every_artifact_maps_to_a_real_relation():

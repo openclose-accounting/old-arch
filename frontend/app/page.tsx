@@ -2,40 +2,45 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
 
-import { getOnboardingStatus } from "@/app/onboarding/actions";
-import { apiFetch } from "@/lib/api";
-import type { CasesResponse } from "@/lib/types";
+import { CaseCard } from "@/components/dashboard/case-card";
+import { NoCases } from "@/components/dashboard/no-cases";
+import { Button } from "@/components/ui/button";
+import { listCases } from "@/lib/api/cases";
+import { getOnboardingStatus } from "@/lib/api/onboarding";
 
-export default async function CasePicker() {
-  // Signed-in users must have a provisioned organization before the dashboard
-  // means anything — `routing.py` refuses to serve one that isn't `ready`, so
-  // rendering a case list for a half-built organization would show data from
-  // nowhere. Signed-OUT visitors fall through unchanged: `proxy.ts` still gates
-  // nothing, and the disk-backed case list is what local development runs on.
+// The organization's cases. Also the gate: a signed-in user whose organization
+// is not provisioned has nothing here that could be legally queried, so they go
+// to the wizard rather than to an empty grid that looks like a bug.
+export default async function Dashboard() {
   const { userId, orgId } = await auth();
-  if (userId) {
-    const status = orgId ? await getOnboardingStatus(orgId) : null;
-    if (status?.status !== "ready") redirect("/onboarding");
-  }
+  if (!userId) redirect("/sign-in");
 
-  const { cases } = await apiFetch<CasesResponse>("/cases");
+  const status = orgId ? await getOnboardingStatus(orgId) : null;
+  if (status?.status !== "ready") redirect("/onboarding");
+
+  const { cases } = await listCases();
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-xl flex-col gap-4 p-12">
-      <h1 className="text-2xl font-semibold">tax audit</h1>
-      <p className="text-sm text-muted-foreground">Select a case to audit.</p>
-      <ul className="divide-y divide-border rounded-lg border border-border">
-        {cases.map((id) => (
-          <li key={id}>
-            <Link
-              href={`/case/${id}`}
-              className="block px-4 py-3 text-sm hover:bg-muted"
-            >
-              {id}
-            </Link>
-          </li>
-        ))}
-      </ul>
+    <main className="mx-auto flex min-h-screen max-w-5xl flex-col gap-6 p-8">
+      <header className="flex items-end justify-between">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-2xl font-semibold">Cases</h1>
+          <p className="text-sm text-muted-foreground">{status.name}</p>
+        </div>
+        {cases.length > 0 && (
+          <Button render={<Link href="/case/new" />}>New case</Button>
+        )}
+      </header>
+
+      {cases.length === 0 ? (
+        <NoCases />
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {cases.map((row) => (
+            <CaseCard key={row.case_id} row={row} />
+          ))}
+        </div>
+      )}
     </main>
   );
 }

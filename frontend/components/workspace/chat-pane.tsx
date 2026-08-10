@@ -1,0 +1,218 @@
+"use client";
+
+import { useEffect, useRef, useState, useTransition } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+
+import { sendTurn } from "@/app/case/[id]/actions";
+import { Button } from "@/components/ui/button";
+import type { ChatResponse, Reference, TurnRow } from "@/lib/types";
+import { hrefForReference, type QueryParams } from "@/lib/url";
+import { cn } from "@/lib/utils";
+
+// Right pane — the conversation.
+//
+// A client component because two things here are live: the composer, and the
+// reply arriving in chunks. Everything else on the page is server-rendered.
+
+// `reAct.md` measures ~200 chunks in ten seconds for one reply, so this polls
+// fast while a reply is open and stops entirely when none is. Polling rather
+// than LISTEN/NOTIFY is forced: `routing.md` T-05 rules that mechanism out on
+// Neon (scale-to-zero kills listeners; pooled connections have no session
+// features). See spec2 F-03 — SSE is the other candidate.
+const STREAM_POLL_MS = 700;
+const IDLE_POLL_MS = 4000;
+
+function ReferenceChips({
+  references,
+  params,
+}: {
+  references: Reference[];
+  params: QueryParams;
+}) {
+  if (references.length === 0) return null;
+  return (
+    <div className="mt-1.5 flex flex-wrap gap-1">
+      {references.map((r) => {
+        const href = hrefForReference(params, r);
+        const label = `${r.ref_type}:${r.ref_id}`;
+        return href ? (
+          <Link
+            key={label}
+            href={href}
+            className="rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground hover:text-foreground"
+          >
+            {r.ref_id}
+          </Link>
+        ) : (
+          <span
+            key={label}
+            className="rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground"
+          >
+            {r.ref_id}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+function Bubble({
+  children,
+  mine,
+}: {
+  children: React.ReactNode;
+  mine?: boolean;
+}) {
+  return (
+    <div
+      className={cn(
+        "max-w-[85%] rounded-xl px-3 py-2 text-sm whitespace-pre-wrap",
+        mine ? "self-end bg-primary text-primary-foreground" : "self-start bg-muted",
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+export function ChatPane({
+  caseId,
+  sessionId,
+  initial,
+  params,
+}: {
+  caseId: string;
+  sessionId: string | null;
+  initial: ChatResponse | null;
+  params: QueryParams;
+}) {
+  const router = useRouter();
+  const [chat, setChat] = useState<ChatResponse | null>(initial);
+  const [text, setText] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const bottom = useRef<HTMLDivElement>(null);
+
+  useEffect(() => setChat(initial), [initial]);
+
+  // Refresh the server-rendered tree while a reply is open. The workspace pane
+  // changes at the same time a reply lands — new recon results, closed
+  // questions — so refreshing the route is what keeps the two panes agreeing.
+  useEffect(() => {
+    if (!sessionId) return;
+    const streaming = chat?.streaming && !chat.streaming.done;
+    const interval = setInterval(
+      () => router.refresh(),
+      streaming ? STREAM_POLL_MS : IDLE_POLL_MS,
+    );
+    return () => clearInterval(interval);
+  }, [sessionId, chat?.streaming, router]);
+
+  useEffect(() => {
+    bottom.current?.scrollIntoView({ behavior: "smooth" });
+  }, [chat?.turns.length, chat?.streaming?.chunks.length]);
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!sessionId || !text.trim()) return;
+    const body = text;
+    setText("");
+    setError(null);
+    startTransition(async () => {
+      const res = await sendTurn(caseId, sessionId, { text: body });
+      if (!res.ok) {
+        setError(res.error);
+        setText(body);
+      }
+    });
+  }
+
+  const streamingText = chat?.streaming?.done
+    ? null
+    : chat?.streaming?.chunks.map((c) => c.text).join("");
+
+  return (
+    <div className="flex h-full flex-col overflow-hidden border-l border-border">
+      <div className="flex-1 overflow-auto p-3">
+        {!sessionId ? (
+          <p className="text-sm text-muted-foreground">
+            No conversation on this case yet.
+          </p>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {chat?.compaction && (
+              <p className="text-center text-xs text-muted-foreground">
+                earlier turns summarised ·{" "}
+                {chat.compaction.covers_turns.join(" – ")}
+              </p>
+            )}
+
+            {chat?.turns.map((t) => (
+              <Turn key={t.turn_id} turn={t} chat={chat} params={params} />
+            ))}
+
+            {/* Chunks while the reply is open; the stored fold once it closes.
+                Never both — `reply` is what the critic passed, and
+                re-concatenating chunks for a closed reply would render prose
+                that was never approved. */}
+            {streamingText && <Bubble>{streamingText}</Bubble>}
+
+            <div ref={bottom} />
+          </div>
+        )}
+      </div>
+
+      <form onSubmit={submit} className="flex flex-col gap-2 border-t border-border p-3">
+        {error && <p className="text-xs text-destructive">{error}</p>}
+        <textarea
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) submit(e);
+          }}
+          disabled={!sessionId || pending}
+          placeholder={sessionId ? "Ask about this case…" : "Start a conversation first"}
+          rows={2}
+          className="resize-none rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
+        />
+        <Button type="submit" size="sm" disabled={!sessionId || pending || !text.trim()}>
+          {pending ? "Sending…" : "Send"}
+        </Button>
+      </form>
+    </div>
+  );
+}
+
+function Turn({
+  turn,
+  chat,
+  params,
+}: {
+  turn: TurnRow;
+  chat: ChatResponse;
+  params: QueryParams;
+}) {
+  if (turn.type === "user") {
+    return <Bubble mine>{turn.text}</Bubble>;
+  }
+
+  if (turn.type === "assistant") {
+    // A `turns` row carries a `reply_id`, never the prose — the reply itself
+    // lives in `orch_submitTo_user` and is resolved here.
+    const reply = turn.reply_id ? chat.replies[turn.reply_id] : undefined;
+    if (!reply) return null;
+    return (
+      <div className="self-start">
+        <Bubble>{reply.reply}</Bubble>
+        <ReferenceChips references={reply.references} params={params} />
+      </div>
+    );
+  }
+
+  return (
+    <p className="self-center text-xs text-muted-foreground">
+      {turn.event?.replace(/_/g, " ")}
+    </p>
+  );
+}

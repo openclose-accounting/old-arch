@@ -349,19 +349,44 @@ class PgStore:
 
     def _write_exploded(self, spec, table, scope, record, by_entity) -> None:
         """Replace-all semantics, matching the file this artifact used to be:
-        writing the document overwrote it whole, so writing it here does too."""
+        writing the document overwrote it whole, so writing it here does too.
+
+        Batched, and that is not an optimisation detail. `case_all_transactions`
+        is 4993 rows for one real case; inserting them one statement at a time
+        against a remote Postgres is 4993 round trips, which took longer than
+        ten minutes against Neon and completed in seconds locally — the kind of
+        gap that only shows up once the database is not on localhost.
+        `executemany` pipelines them into one round trip per batch.
+
+        A single column list is computed across ALL rows and missing keys are
+        filled with None, because one statement needs one shape. A row that is
+        merely absent a key is not the same as a row with a wrong key: the
+        latter still raises through `_adapt`.
+        """
         rows = record.get(spec.explode_key) or []
         where, params = self._where(scope)
+        prepared: list[dict] = []
+        for r in rows:
+            row = dict(r)
+            row.update(scope)
+            prepared.append(self._adapt(table, self._stamp(table, row, spec, by_entity)))
+
         with self._pool.connection() as conn:
             with conn.transaction():
                 conn.execute(
                     sql.SQL("delete from {} where {}").format(sql.Identifier(table), where),
                     params,
                 )
-                for r in rows:
-                    row = dict(r)
-                    row.update(scope)
-                    self._insert(conn, table, self._stamp(table, row, spec, by_entity))
+                if not prepared:
+                    return
+                cols = sorted({c for row in prepared for c in row})
+                q = sql.SQL("insert into {t} ({c}) values ({v})").format(
+                    t=sql.Identifier(table),
+                    c=sql.SQL(", ").join(sql.Identifier(c) for c in cols),
+                    v=sql.SQL(", ").join(sql.Placeholder() for _ in cols),
+                )
+                conn.cursor().executemany(
+                    q, [[row.get(c) for c in cols] for row in prepared])
 
     def _upsert(self, table: str, row: dict) -> None:
         info = self._columns(table)

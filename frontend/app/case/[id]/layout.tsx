@@ -1,38 +1,21 @@
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
+import { auth } from "@clerk/nextjs/server";
 
-import { CaseSwitcher } from "@/components/shell/case-switcher";
-import { FreshnessBanner } from "@/components/shell/freshness-banner";
-import { RefreshButton } from "@/components/shell/refresh-button";
-import { apiFetch } from "@/lib/api";
-import type { CasesResponse, FreshnessResponse } from "@/lib/types";
+import { getOnboardingStatus } from "@/lib/api/onboarding";
 
-export default async function CaseLayout({
-  children,
-  params,
-}: {
-  children: ReactNode;
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = await params;
-  const { cases } = await apiFetch<CasesResponse>("/cases");
-  if (!cases.includes(id)) {
-    notFound();
-  }
-  const { token } = await apiFetch<FreshnessResponse>(`/cases/${id}/freshness`);
+// Thin, and only a gate. The case page renders its own header (`CaseHeader`) —
+// the old layout's title bar, freshness banner and refresh button were all
+// artefacts of reading pipeline output off disk, where a case could go stale
+// under you between renders.
+export default async function CaseLayout({ children }: { children: ReactNode }) {
+  const { userId, orgId } = await auth();
+  if (!userId) redirect("/sign-in");
 
-  return (
-    <div className="min-h-screen">
-      <header className="flex items-center justify-between border-b border-border px-4 py-3">
-        <div className="flex items-center gap-2 text-sm">
-          <span className="font-semibold">tax audit</span>
-          <span className="text-muted-foreground">— case:</span>
-          <CaseSwitcher cases={cases} currentId={id} />
-        </div>
-        <RefreshButton caseId={id} />
-      </header>
-      <FreshnessBanner caseId={id} initialToken={token} />
-      {children}
-    </div>
-  );
+  // Fail closed, matching routing.py: an organization that is not `ready` cannot
+  // be served, so there is nothing to render here rather than an error to catch.
+  const status = orgId ? await getOnboardingStatus(orgId) : null;
+  if (status?.status !== "ready") redirect("/onboarding");
+
+  return children;
 }

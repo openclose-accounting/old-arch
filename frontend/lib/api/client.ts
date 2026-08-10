@@ -1,0 +1,94 @@
+// The ONE place this app talks HTTP.
+//
+// Layering, and why it is this way:
+//
+//   Server Component  ──▶  lib/api/<resource>  ──▶  FastAPI
+//   Server Action     ──▶  lib/api/<resource>  ──▶  FastAPI
+//   Client Component  ──▶  Server Action (writes) or props (reads)
+//
+// One-way. Components never build a URL, never call `fetch`, and never learn a
+// backend path — they call a named function that returns a typed record. That is
+// what makes a backend route rename a one-file change instead of a grep.
+//
+// There is no `app/api/*` proxy layer mirroring the backend's routes, on purpose:
+// this app has a real backend, so a Next route handler that forwards to it is a
+// second network hop and a second place for the contract to drift. The single
+// exception is a handler that must physically live on the Next origin because
+// something external posts to it — today that is only the Clerk webhook.
+//
+// Reads happen in Server Components (no client round trip); writes happen in
+// Server Actions (`app/<route>/actions.ts`), which is also where the Clerk
+// session is verified. The backend trusts what it is handed, so a write path that
+// skips an action skips authentication.
+
+import { auth } from "@clerk/nextjs/server";
+
+// Server components reach the backend directly; the browser goes through the
+// "/api/*" rewrite in next.config.ts for same-origin fetches. 127.0.0.1 rather
+// than "localhost" — Node's fetch resolves "localhost" to ::1 first on this
+// machine, which collides with an unrelated process bound on port 8000 over IPv6.
+const SERVER_API_BASE = process.env.CLIENT_API_BASE ?? "http://127.0.0.1:8000";
+
+export function apiUrl(path: string): string {
+  const base = typeof window === "undefined" ? SERVER_API_BASE : "/api";
+  return `${base}${path}`;
+}
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly path: string,
+    message?: string,
+  ) {
+    super(message ?? `${path} failed: ${status}`);
+    this.name = "ApiError";
+  }
+}
+
+/** Raw call, no tenancy. Onboarding uses this — it runs before the organization
+ *  has a database, so there is no organization to scope to yet. Everything else
+ *  wants `scopedFetch`. */
+export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(apiUrl(path), { cache: "no-store", ...init });
+  if (!res.ok) throw new ApiError(res.status, path);
+  return res.json() as Promise<T>;
+}
+
+/** Every case-data call goes through here, so no call site can forget tenancy.
+ *
+ *  `routing.md`'s failure mode is serving one organization another's data, and
+ *  its answer is to fail closed. This is that rule on the frontend: no resolved
+ *  organization, no request — rather than a request that quietly lands wherever
+ *  the backend's default is. */
+export async function scopedFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const { orgId } = await auth();
+  if (!orgId) throw new ApiError(401, path, "No organization in session.");
+
+  const res = await fetch(apiUrl(path), {
+    cache: "no-store",
+    ...init,
+    headers: {
+      ...(init?.headers ?? {}),
+      // The organization the backend routes on. A header, not a path segment:
+      // `database.md` is tenant-blind by construction, so an organization id
+      // must never appear in a case-scoped URL.
+      "X-Clerk-Organization-Id": orgId,
+      ...(init?.body ? { "Content-Type": "application/json" } : {}),
+    },
+  });
+  if (!res.ok) throw new ApiError(res.status, path);
+  return res.json() as Promise<T>;
+}
+
+/** For reads whose absence is a normal state rather than an error — a case with
+ *  no session yet, a file that was never extracted. Returns null on 404 only;
+ *  every other failure still throws, because a 500 rendered as an empty state is
+ *  the silent degradation `agent-task.md` forbids. */
+export async function scopedFetchOrNull<T>(path: string): Promise<T | null> {
+  try {
+    return await scopedFetch<T>(path);
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) return null;
+    throw e;
+  }
+}

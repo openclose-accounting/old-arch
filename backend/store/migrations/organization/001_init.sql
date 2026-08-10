@@ -125,6 +125,27 @@ create domain session_ref         as text check (value ~ '^session-[0-9]+$');
 -- interchangeable. This is the id WE mint; `users.clerk_user_id` is the one Clerk minted.
 create domain user_ref            as text check (value ~ '^usr-[0-9]{3}$');
 
+-- Bucket 7 — one domain per p1 stage artifact, so a column's type says which table it
+-- points at. Declared here rather than beside those tables because `file_profiles` (B2)
+-- carries the pointers and is defined first; a domain must exist before a column uses it.
+create domain p1_1_fidelity_ref       as text check (value ~ '^fid-[0-9]{3}$');
+create domain p1_2_schema_ref         as text check (value ~ '^sch-[0-9]{3}$');
+create domain p1_3_result_ref         as text check (value ~ '^res-[0-9]{3}$');
+create domain p1_4_clean_ref          as text check (value ~ '^cln-[0-9]{3}$');
+
+-- Bucket 7 — one domain per p2a2 stage artifact, named for its table exactly as the p1
+-- ones are. `case_metadata` (B2) carries these pointers, so they are declared here for
+-- the same reason: the column that uses a domain cannot precede it.
+create domain p2a2_0_case_ref            as text check (value ~ '^pc0-[0-9]{3}$');
+create domain p2a2_1_records_ref         as text check (value ~ '^pc1-[0-9]{3}$');
+create domain p2a2_2_records_dims_ref    as text check (value ~ '^pc2-[0-9]{3}$');
+create domain p2a2_3_records_values_ref  as text check (value ~ '^pc3v-[0-9]{3}$');
+create domain p2a2_3_formula_edges_ref   as text check (value ~ '^pc3e-[0-9]{3}$');
+create domain p2a2_4_folded_shape_ref    as text check (value ~ '^pc4-[0-9]{3}$');
+create domain p2a2_5_folded_shape_ref    as text check (value ~ '^pc5f-[0-9]{3}$');
+create domain p2a2_5_formula_edges_ref   as text check (value ~ '^pc5e-[0-9]{3}$');
+create domain p2a2_5_case_shape_ref      as text check (value ~ '^pc5s-[0-9]{3}$');
+
 -- The Reference (`database.md § Data Struct`) as a reusable shape. Every plain
 -- `{ref_type, ref_id}` list uses this rather than restating the enum nine times;
 -- the ref_type list here is the one place it lives.
@@ -211,13 +232,20 @@ create domain case_all_transactions_j_edit_log as jsonb check (jsonb_matches_sch
 
 
 -- The transaction's coordinates. `outlet` is nullable — CCR is not outlet-scoped.
+-- All three dimension values are NULLABLE, and only `outlet` was written that way at
+-- first. Running the pipeline against real Neon (where `pg_jsonschema` actually
+-- validates, unlike a stubbed local test) rejected the write: of the 4993 records p2a2
+-- produces for chua-a-2026-02, `period` and `grain` are null on 187 (3.7%) and `outlet`
+-- on 3197 (64.0%). The keys stay `required` — the SHAPE is fixed, three keys always
+-- present — but a value may legitimately be absent. Same correction as `source_cell`
+-- and `dim_segment_index` on the table itself.
 create domain case_all_transactions_j_dims as jsonb check (jsonb_matches_schema($json${
   "type": "object",
   "additionalProperties": false,
   "required": ["period","grain","outlet"],
   "properties": {
-    "period": { "type": "string" },
-    "grain":  { "type": "string" },
+    "period": { "type": ["string","null"] },
+    "grain":  { "type": ["string","null"] },
     "outlet": { "type": ["string","null"] }
   }
 }$json$, value));
@@ -734,6 +762,29 @@ create table case_metadata (
   created_at         timestamptz                        not null,
   by_entity          entity_ref                         not null,
   by_user_id         user_ref                           references users(user_id),
+  -- B7 pointers — which p2a2 run produced this case's prepared artifacts. Named for the
+  -- table each references, exactly as `file_profiles` names its p1 pointers.
+  --
+  -- They sit on `case_metadata` and not on `file_profiles` because p2a2 output is
+  -- CASE-level: one `1_records.json` holds 4993 records drawn from all four workbooks at
+  -- once, so no single `file_id` describes it. `file_profiles` is the index of one
+  -- workbook; `case_metadata` is the index of the case, which is the right scope here.
+  --
+  -- FOREIGN KEYS are added by an `alter` in Bucket 7, and here they could not be
+  -- inline for two reasons: the referenced tables are defined later in this file, and
+  -- the reference is CIRCULAR — every p2a2 table points back at `case_metadata.case_id`.
+  -- That cycle is legal and fixes the write order: insert `case_metadata` with these
+  -- null, insert the p2a2 rows, then update the pointers. Nullable is what makes that
+  -- first insert possible at all.
+  p2a2_0_case_id           p2a2_0_case_ref,
+  p2a2_1_records_id        p2a2_1_records_ref,
+  p2a2_2_records_dims_id   p2a2_2_records_dims_ref,
+  p2a2_3_records_values_id p2a2_3_records_values_ref,
+  p2a2_3_formula_edges_id  p2a2_3_formula_edges_ref,
+  p2a2_4_folded_shape_id   p2a2_4_folded_shape_ref,
+  p2a2_5_folded_shape_id   p2a2_5_folded_shape_ref,
+  p2a2_5_formula_edges_id  p2a2_5_formula_edges_ref,
+  p2a2_5_case_shape_id     p2a2_5_case_shape_ref,
   constraint case_metadata_period check (period_end >= period_start),
   constraint case_metadata_by_entity_actor
     check ((by_entity = 'human') = (by_user_id is not null))
@@ -763,6 +814,18 @@ create table file_profiles (
   sheets        text[]                  not null,
   money_columns text[]                  not null,
   columns       file_profiles_j_columns not null,
+  -- B7 pointers — which p1 extraction produced this profile. Named for the table each
+  -- one references, so the column says where it points without a lookup. Nullable: a
+  -- profile can exist for a file whose p1 output predates Bucket 7.
+  --
+  -- The columns are declared here, with `file_profiles`, because that is where they
+  -- belong. Their FOREIGN KEYS are added by an `alter` in Bucket 7 and cannot live here:
+  -- the referenced tables are defined later in this file, and a forward reference is not
+  -- something Postgres will take.
+  p1_1_fidelity_id p1_1_fidelity_ref,
+  p1_2_schema_id   p1_2_schema_ref,
+  p1_3_result_id   p1_3_result_ref,
+  p1_4_clean_id    p1_4_clean_ref,
   primary key (case_id, file_id),
   constraint file_profiles_by_entity_actor
     check ((by_entity = 'human') = (by_user_id is not null))
@@ -782,9 +845,18 @@ create table case_all_transactions (
   source_file_name   text                             not null,
   source_tab         text                             not null,
   source_infile_path text                             not null,
-  source_cell        text                             not null,
+  -- NULLABLE, and not as slack. Both were `not null` until the pipeline was run
+  -- against this schema for real: of the 4993 records p2a2 produces for
+  -- chua-a-2026-02, **2121 (42.5%) have a null `source_cell`** and **187 (3.7%) a null
+  -- `dim_segment_index`**. Neither is missing data — a subtotal or derived row maps to
+  -- no single cell, and a record outside any dim segment has no index. A `not null`
+  -- here does not enforce an invariant, it just refuses 42% of a real case.
+  --
+  -- This is the same class as the `recon_data.side_a`/`side_b` entry under "Still
+  -- open": a constraint written from the spec rather than from the data.
+  source_cell        text,
   dims               case_all_transactions_j_dims     not null,
-  dim_segment_index  integer                          not null,
+  dim_segment_index  integer,
   dim_flags          text[]                           not null,
   value              numeric(18,4),
   value_formatted    text,
@@ -1248,6 +1320,337 @@ create view assembler_closure_violations as
        from jsonb_array_elements(coalesce(d.assembled, '[]'::jsonb)) as a
       where a -> 'ref' ->> 'ref_type' = r ->> 'ref_type'
         and a -> 'ref' ->> 'ref_id'   = r ->> 'ref_id');
+
+-- One table per phase, not one table partitioned by a `phase` enum, because
+-- `file_profiles` points AT each individually and a pointer into a four-way partitioned
+-- table cannot be a foreign key. It also keeps the common read cheap: the 24 kB
+-- `4_clean` never detoasts alongside the 327 kB `1_fidelity`.
+--
+-- `file_id` is safe to carry here even though p1 runs before anything profiles the
+-- workbook: it is `file-{i:03d}` minted from manifest ORDER (`project.py`
+-- `_project_file_profiles`), so it is knowable at extraction time. There is deliberately
+-- no FK from here to `file_profiles` — that row does not exist yet when p1 writes.
+create table p1_1_fidelity (
+  case_id    text          not null references case_metadata(case_id) on delete cascade,
+  id         p1_1_fidelity_ref  not null,
+  file_id    file_ref      not null,
+  created_at timestamptz   not null,
+  by_entity  entity_ref    not null,
+  by_user_id user_ref      references users(user_id),
+  backend    text          not null,
+  payload    jsonb         not null,   -- 1_fidelity.json, verbatim
+  primary key (case_id, id),
+  -- One fidelity row per file. This is the 1:1 from the B7 side.
+  constraint p1_1_fidelity_one_per_file unique (case_id, file_id),
+  -- The target of `file_profiles`' composite FK. Redundant as a uniqueness claim
+  -- (implied by the primary key) and required by Postgres, which will only reference
+  -- a column list that carries its own unique constraint.
+  constraint p1_1_fidelity_fileid_id unique (case_id, file_id, id),
+  constraint p1_1_fidelity_backend check (backend in ('ai','openai')),
+  -- An envelope check, not a schema. Validating a 327 kB cell store against a full JSON
+  -- Schema on every insert costs real time and catches nothing that happens; a truncated
+  -- or wrong-phase write is what happens.
+  constraint p1_1_fidelity_envelope check (
+    payload ?& array['file','path','backend','phase']
+    and payload ->> 'phase' = '1_fidelity'),
+  constraint p1_1_fidelity_by_entity_actor
+    check ((by_entity = 'human') = (by_user_id is not null))
+);
+
+create table p1_2_schema (
+  case_id    text        not null references case_metadata(case_id) on delete cascade,
+  id         p1_2_schema_ref  not null,
+  file_id    file_ref    not null,
+  created_at timestamptz not null,
+  by_entity  entity_ref  not null,
+  by_user_id user_ref    references users(user_id),
+  backend    text        not null,
+  payload    jsonb       not null,   -- 2_schema.json, verbatim
+  primary key (case_id, id),
+  constraint p1_2_schema_one_per_file unique (case_id, file_id),
+  constraint p1_2_schema_fileid_id    unique (case_id, file_id, id),
+  constraint p1_2_schema_backend check (backend in ('ai','openai')),
+  constraint p1_2_schema_envelope check (
+    payload ?& array['file','path','backend','phase']
+    and payload ->> 'phase' = '2_schema'),
+  constraint p1_2_schema_by_entity_actor
+    check ((by_entity = 'human') = (by_user_id is not null))
+);
+
+create table p1_3_result (
+  case_id    text        not null references case_metadata(case_id) on delete cascade,
+  id         p1_3_result_ref  not null,
+  file_id    file_ref    not null,
+  created_at timestamptz not null,
+  by_entity  entity_ref  not null,
+  by_user_id user_ref    references users(user_id),
+  backend    text        not null,
+  payload    jsonb       not null,   -- 3_result.json, verbatim
+  primary key (case_id, id),
+  constraint p1_3_result_one_per_file unique (case_id, file_id),
+  constraint p1_3_result_fileid_id    unique (case_id, file_id, id),
+  constraint p1_3_result_backend check (backend in ('ai','openai')),
+  constraint p1_3_result_envelope check (
+    payload ?& array['file','path','backend','phase']
+    and payload ->> 'phase' = '3_result'),
+  constraint p1_3_result_by_entity_actor
+    check ((by_entity = 'human') = (by_user_id is not null))
+);
+
+create table p1_4_clean (
+  case_id    text        not null references case_metadata(case_id) on delete cascade,
+  id         p1_4_clean_ref   not null,
+  file_id    file_ref    not null,
+  created_at timestamptz not null,
+  by_entity  entity_ref  not null,
+  by_user_id user_ref    references users(user_id),
+  backend    text        not null,
+  payload    jsonb       not null,   -- 4_clean.json, verbatim
+  primary key (case_id, id),
+  constraint p1_4_clean_one_per_file unique (case_id, file_id),
+  constraint p1_4_clean_fileid_id    unique (case_id, file_id, id),
+  constraint p1_4_clean_backend check (backend in ('ai','openai')),
+  constraint p1_4_clean_envelope check (
+    payload ?& array['file','path','backend','phase']
+    and payload ->> 'phase' = '4_clean'),
+  constraint p1_4_clean_by_entity_actor
+    check ((by_entity = 'human') = (by_user_id is not null))
+);
+
+-- p2a2 — one table per stage, mirroring p1. Two differences from the p1 tables above,
+-- both consequences of what p2a2 IS:
+--
+--   * CASE-SCOPED, not file-scoped. p2a2 assembles every workbook into one result, so
+--     there is exactly one row per case per stage and `case_id` IS the key. No surrogate
+--     id and no pointer table: with one row per case there is nothing to disambiguate,
+--     which is precisely why p1 needed `fid-NNN` (N files) and this does not.
+--   * NO `backend` column. p2a2 is deterministic and calls no LLM.
+--
+-- Where the payload carries its own `case_id`, a check pins it to the column — the same
+-- job the `phase` check does on the p1 tables: a payload written into the wrong row is
+-- caught rather than silently believed.
+create table p2a2_0_case (
+  case_id    text        not null primary key
+                         references case_metadata(case_id) on delete cascade,
+  id         p2a2_0_case_ref         not null,
+  created_at timestamptz not null,
+  by_entity  entity_ref  not null,
+  by_user_id user_ref    references users(user_id),
+  payload    jsonb       not null,   -- 0_case.json, verbatim
+  constraint p2a2_0_case_envelope check (
+    payload ?& array['case_id','files','period','mode']
+    and payload ->> 'case_id' = case_id),
+  -- The target of `case_metadata`'s composite FK. Trivially unique (case_id is
+  -- already the primary key) and required anyway: Postgres will only reference a
+  -- column list that carries its own unique constraint.
+  constraint p2a2_0_case_caseid_id unique (case_id, id),
+  constraint p2a2_0_case_by_entity_actor
+    check ((by_entity = 'human') = (by_user_id is not null))
+);
+
+-- The three record snapshots. Same 4993 rows, progressively enriched: assemble, then
+-- dims, then values. `{"records": [...]}` and nothing else — no `case_id` inside, which
+-- is why these three carry no payload-vs-column check.
+create table p2a2_1_records (
+  case_id    text        not null primary key
+                         references case_metadata(case_id) on delete cascade,
+  id         p2a2_1_records_ref      not null,
+  created_at timestamptz not null,
+  by_entity  entity_ref  not null,
+  by_user_id user_ref    references users(user_id),
+  payload    jsonb       not null,   -- 1_records.json, verbatim
+  constraint p2a2_1_records_envelope check (jsonb_typeof(payload -> 'records') = 'array'),
+  -- The target of `case_metadata`'s composite FK. Trivially unique (case_id is
+  -- already the primary key) and required anyway: Postgres will only reference a
+  -- column list that carries its own unique constraint.
+  constraint p2a2_1_records_caseid_id unique (case_id, id),
+  constraint p2a2_1_records_by_entity_actor
+    check ((by_entity = 'human') = (by_user_id is not null))
+);
+
+create table p2a2_2_records_dims (
+  case_id    text        not null primary key
+                         references case_metadata(case_id) on delete cascade,
+  id         p2a2_2_records_dims_ref not null,
+  created_at timestamptz not null,
+  by_entity  entity_ref  not null,
+  by_user_id user_ref    references users(user_id),
+  payload    jsonb       not null,   -- 2_records_dims.json, verbatim
+  constraint p2a2_2_records_dims_envelope check (jsonb_typeof(payload -> 'records') = 'array'),
+  -- The target of `case_metadata`'s composite FK. Trivially unique (case_id is
+  -- already the primary key) and required anyway: Postgres will only reference a
+  -- column list that carries its own unique constraint.
+  constraint p2a2_2_records_dims_caseid_id unique (case_id, id),
+  constraint p2a2_2_records_dims_by_entity_actor
+    check ((by_entity = 'human') = (by_user_id is not null))
+);
+
+create table p2a2_3_records_values (
+  case_id    text        not null primary key
+                         references case_metadata(case_id) on delete cascade,
+  id         p2a2_3_records_values_ref not null,
+  created_at timestamptz not null,
+  by_entity  entity_ref  not null,
+  by_user_id user_ref    references users(user_id),
+  payload    jsonb       not null,   -- 3_records_values.json, verbatim
+  constraint p2a2_3_records_values_envelope check (jsonb_typeof(payload -> 'records') = 'array'),
+  -- The target of `case_metadata`'s composite FK. Trivially unique (case_id is
+  -- already the primary key) and required anyway: Postgres will only reference a
+  -- column list that carries its own unique constraint.
+  constraint p2a2_3_records_values_caseid_id unique (case_id, id),
+  constraint p2a2_3_records_values_by_entity_actor
+    check ((by_entity = 'human') = (by_user_id is not null))
+);
+
+-- Formula edges and folded shape, at both the intermediate and final stage. The `3_`/`5_`
+-- and `4_`/`5_` pairs were compared and differ; keeping only the final would lose the
+-- intermediate result the final was derived from.
+create table p2a2_3_formula_edges (
+  case_id    text        not null primary key
+                         references case_metadata(case_id) on delete cascade,
+  id         p2a2_3_formula_edges_ref not null,
+  created_at timestamptz not null,
+  by_entity  entity_ref  not null,
+  by_user_id user_ref    references users(user_id),
+  payload    jsonb       not null,   -- 3_formula_edges.json, verbatim
+  constraint p2a2_3_formula_edges_envelope check (
+    payload ?& array['case_id','edges','stats'] and payload ->> 'case_id' = case_id),
+  -- The target of `case_metadata`'s composite FK. Trivially unique (case_id is
+  -- already the primary key) and required anyway: Postgres will only reference a
+  -- column list that carries its own unique constraint.
+  constraint p2a2_3_formula_edges_caseid_id unique (case_id, id),
+  constraint p2a2_3_formula_edges_by_entity_actor
+    check ((by_entity = 'human') = (by_user_id is not null))
+);
+
+create table p2a2_4_folded_shape (
+  case_id    text        not null primary key
+                         references case_metadata(case_id) on delete cascade,
+  id         p2a2_4_folded_shape_ref not null,
+  created_at timestamptz not null,
+  by_entity  entity_ref  not null,
+  by_user_id user_ref    references users(user_id),
+  payload    jsonb       not null,   -- 4_folded_shape.json, verbatim
+  constraint p2a2_4_folded_shape_envelope check (
+    payload ?& array['case_id','patterns','stats'] and payload ->> 'case_id' = case_id),
+  -- The target of `case_metadata`'s composite FK. Trivially unique (case_id is
+  -- already the primary key) and required anyway: Postgres will only reference a
+  -- column list that carries its own unique constraint.
+  constraint p2a2_4_folded_shape_caseid_id unique (case_id, id),
+  constraint p2a2_4_folded_shape_by_entity_actor
+    check ((by_entity = 'human') = (by_user_id is not null))
+);
+
+create table p2a2_5_folded_shape (
+  case_id    text        not null primary key
+                         references case_metadata(case_id) on delete cascade,
+  id         p2a2_5_folded_shape_ref not null,
+  created_at timestamptz not null,
+  by_entity  entity_ref  not null,
+  by_user_id user_ref    references users(user_id),
+  payload    jsonb       not null,   -- 5_folded_shape.json, verbatim
+  constraint p2a2_5_folded_shape_envelope check (
+    payload ?& array['case_id','patterns','stats'] and payload ->> 'case_id' = case_id),
+  -- The target of `case_metadata`'s composite FK. Trivially unique (case_id is
+  -- already the primary key) and required anyway: Postgres will only reference a
+  -- column list that carries its own unique constraint.
+  constraint p2a2_5_folded_shape_caseid_id unique (case_id, id),
+  constraint p2a2_5_folded_shape_by_entity_actor
+    check ((by_entity = 'human') = (by_user_id is not null))
+);
+
+create table p2a2_5_formula_edges (
+  case_id    text        not null primary key
+                         references case_metadata(case_id) on delete cascade,
+  id         p2a2_5_formula_edges_ref not null,
+  created_at timestamptz not null,
+  by_entity  entity_ref  not null,
+  by_user_id user_ref    references users(user_id),
+  payload    jsonb       not null,   -- 5_formula_edges.json, verbatim
+  constraint p2a2_5_formula_edges_envelope check (
+    payload ?& array['case_id','edges','stats'] and payload ->> 'case_id' = case_id),
+  -- The target of `case_metadata`'s composite FK. Trivially unique (case_id is
+  -- already the primary key) and required anyway: Postgres will only reference a
+  -- column list that carries its own unique constraint.
+  constraint p2a2_5_formula_edges_caseid_id unique (case_id, id),
+  constraint p2a2_5_formula_edges_by_entity_actor
+    check ((by_entity = 'human') = (by_user_id is not null))
+);
+
+create table p2a2_5_case_shape (
+  case_id    text        not null primary key
+                         references case_metadata(case_id) on delete cascade,
+  id         p2a2_5_case_shape_ref   not null,
+  created_at timestamptz not null,
+  by_entity  entity_ref  not null,
+  by_user_id user_ref    references users(user_id),
+  payload    jsonb       not null,   -- 5_case_shape.json, verbatim
+  constraint p2a2_5_case_shape_envelope check (
+    payload ?& array['case_id','files'] and payload ->> 'case_id' = case_id),
+  -- The target of `case_metadata`'s composite FK. Trivially unique (case_id is
+  -- already the primary key) and required anyway: Postgres will only reference a
+  -- column list that carries its own unique constraint.
+  constraint p2a2_5_case_shape_caseid_id unique (case_id, id),
+  constraint p2a2_5_case_shape_by_entity_actor
+    check ((by_entity = 'human') = (by_user_id is not null))
+);
+
+alter table file_profiles
+  -- Three columns on both sides. `file_id` appearing in the FK is the whole point:
+  -- it forces the pointer and the pointee to name the same file.
+  add constraint file_profiles_p1_1_fidelity_fk
+    foreign key (case_id, file_id, p1_1_fidelity_id)
+      references p1_1_fidelity(case_id, file_id, id),
+  add constraint file_profiles_p1_2_schema_fk
+    foreign key (case_id, file_id, p1_2_schema_id)
+      references p1_2_schema(case_id, file_id, id),
+  add constraint file_profiles_p1_3_result_fk
+    foreign key (case_id, file_id, p1_3_result_id)
+      references p1_3_result(case_id, file_id, id),
+  add constraint file_profiles_p1_4_clean_fk
+    foreign key (case_id, file_id, p1_4_clean_id)
+      references p1_4_clean(case_id, file_id, id);
+
+alter table case_metadata
+  add constraint case_metadata_p2a2_0_case_fk
+    foreign key (case_id, p2a2_0_case_id)
+      references p2a2_0_case(case_id, id),
+  add constraint case_metadata_p2a2_1_records_fk
+    foreign key (case_id, p2a2_1_records_id)
+      references p2a2_1_records(case_id, id),
+  add constraint case_metadata_p2a2_2_records_dims_fk
+    foreign key (case_id, p2a2_2_records_dims_id)
+      references p2a2_2_records_dims(case_id, id),
+  add constraint case_metadata_p2a2_3_records_values_fk
+    foreign key (case_id, p2a2_3_records_values_id)
+      references p2a2_3_records_values(case_id, id),
+  add constraint case_metadata_p2a2_3_formula_edges_fk
+    foreign key (case_id, p2a2_3_formula_edges_id)
+      references p2a2_3_formula_edges(case_id, id),
+  add constraint case_metadata_p2a2_4_folded_shape_fk
+    foreign key (case_id, p2a2_4_folded_shape_id)
+      references p2a2_4_folded_shape(case_id, id),
+  add constraint case_metadata_p2a2_5_folded_shape_fk
+    foreign key (case_id, p2a2_5_folded_shape_id)
+      references p2a2_5_folded_shape(case_id, id),
+  add constraint case_metadata_p2a2_5_formula_edges_fk
+    foreign key (case_id, p2a2_5_formula_edges_id)
+      references p2a2_5_formula_edges(case_id, id),
+  add constraint case_metadata_p2a2_5_case_shape_fk
+    foreign key (case_id, p2a2_5_case_shape_id)
+      references p2a2_5_case_shape(case_id, id);
+
+create table case_workbooks (
+  case_id      text        not null references case_metadata(case_id) on delete cascade,
+  file_id      file_ref    not null,
+  filename     text        not null,
+  content_hash text        not null,   -- sha256, the same one file_profiles carries
+  byte_size    integer     not null,
+  uploaded_at  timestamptz not null,
+  content      bytea       not null,   -- the workbook itself
+  primary key (case_id, file_id),
+  constraint case_workbooks_size check (byte_size > 0)
+);
 
 -- A1 — current-state projection, rewritten each round. Rebuildable by folding A2.
 -- Never injected into the model's context: the model mutates it through typed COMMIT

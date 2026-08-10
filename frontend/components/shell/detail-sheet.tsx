@@ -1,30 +1,40 @@
 import Link from "next/link";
 
-import { hrefClosingDetailSheet, type QueryParams } from "@/lib/url";
+import { hrefClosingOverlays, type QueryParams } from "@/lib/url";
 
-// The single physical slide-over sheet for both Transaction Template
-// Information and Transaction Information — selecting a cell in Source File
-// Demo (or Data List) can open either or both at once (see
-// hrefSelectingCell/hrefSelectingTemplate), and they render stacked inside
-// one sheet rather than two overlapping full-screen overlays. The sheet owns
-// the only close controls (backdrop click and the sticky [x close] link);
-// closing it closes both sections at once — neither section has its own.
-export function DetailSheet({ params, children }: { params: QueryParams; children: React.ReactNode }) {
+// The one physical slide-over. Every overlay in the workspace renders inside it,
+// and at most one is open at a time — two stacked slide-overs leaves the one
+// underneath with no close affordance.
+//
+// The sheet owns the only close controls (backdrop and the sticky link); no
+// section inside it carries its own.
+export function DetailSheet({
+  params,
+  title,
+  children,
+}: {
+  params: QueryParams;
+  title: string;
+  children: React.ReactNode;
+}) {
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
       <Link
-        href={hrefClosingDetailSheet(params)}
+        href={hrefClosingOverlays(params)}
         aria-label="close"
         className="absolute inset-0 bg-black/30"
       />
-      <div className="relative flex h-full w-full max-w-2xl flex-col divide-y divide-border overflow-y-auto border-l border-border bg-background shadow-xl">
-        <Link
-          href={hrefClosingDetailSheet(params)}
-          className="sticky top-0 z-10 flex justify-end bg-background px-4 py-2 text-sm text-muted-foreground hover:text-foreground"
-        >
-          [× close]
-        </Link>
-        {children}
+      <div className="relative flex h-full w-full max-w-2xl flex-col overflow-y-auto border-l border-border bg-background shadow-xl">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-background px-4 py-2">
+          <span className="text-sm font-medium">{title}</span>
+          <Link
+            href={hrefClosingOverlays(params)}
+            className="text-sm text-muted-foreground hover:text-foreground"
+          >
+            [× close]
+          </Link>
+        </div>
+        <div className="flex flex-col gap-4 p-4">{children}</div>
       </div>
     </div>
   );

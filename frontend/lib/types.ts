@@ -1,473 +1,94 @@
-// Mirrors backend/client-api/clientapi/api.py response shapes.
+// Mirrors the backend's response shapes.
+//
+// The source of truth for every shape here is `notes/table2.md` — these are the
+// wire projections of those tables and views, not a second model. When a shape
+// here and a column there disagree, table2.md wins.
+//
+// Superseded shapes (p3 categorization, p4 tie-board, the disk-backed p3recon
+// session) live in `archive/frontend/lib/`.
 
-export type Token = Array<[string, number]>;
+// --- shared -----------------------------------------------------------------
+
+/** `{ref_type, ref_id}` — `assembler.md`'s Reference. Everything the agent points
+ *  at travels as one of these; the UI resolves it, never a copy of the record. */
+export interface Reference {
+  ref_type: RefType;
+  ref_id: string;
+}
+
+export type RefType =
+  | "recon" | "recon-plan" | "transaction" | "transaction-group"
+  | "working-note" | "append-note" | "defect" | "file" | "column" | "cell"
+  | "objective" | "gap" | "task" | "question" | "turn" | "reply"
+  | "software-improvement" | "case";
+
+export type EntityRef = string;
+
+// --- dashboard --------------------------------------------------------------
+
+export type CaseMode = "accounting" | "tax";
+
+export interface CaseRow {
+  case_id: string;
+  mode: CaseMode;
+  period_start: string;
+  period_end: string;
+  created_at: string;
+  overview: CaseOverview;
+}
 
 export interface CasesResponse {
-  cases: string[];
+  cases: CaseRow[];
 }
 
-export interface FreshnessResponse {
-  token: Token;
+/** The `case_overview` view. Counts only, computed on call — every non-zero
+ *  count is a pointer to something worth fetching, a zero says don't bother. */
+export interface CaseOverview {
+  recons: { total: number; by_phase: Record<string, number> };
+  files: { total: number; superseded: number; with_append_note: number };
+  questions: { open: number; answered: number };
+  append_notes: { total: number; corrections: number };
+  software_defects: { total: number };
+  transactions: { rows: number; with_append_note: number };
+  prior_replies: number;
 }
 
-export interface CaseSummaryFileRow {
-  source_file_name: string;
-  record_count: number;
-  assigned_pct: number;
-  low_assignment: boolean;
+export interface CaseDetail {
+  case_id: string;
+  mode: CaseMode;
+  period_start: string;
+  period_end: string;
+  registry_version: string;
+  catalogue_version: string;
+  overview: CaseOverview;
 }
 
-export interface CaseSummary {
-  records: number;
-  files: number;
-  review_complete: boolean | null;
-  assigned: { count: number; pct: number };
-  flagged: { count: number; pct: number; by_type: Record<string, number> };
-  skipped: { count: number; pct: number };
-  by_file: CaseSummaryFileRow[];
-  token: Token;
-}
+// --- files ------------------------------------------------------------------
 
-export interface StatusSplitBucketRow {
-  pattern_id: string;
-  template: string;
-  source_file_name: string;
-  source_tab: string;
-  leaf_count: number;
-  hinted: boolean;
-  decided_by: string | null;
-  has_suggestion: boolean;
-  measure?: string;
-  flag_type?: string;
-  flag_description?: string;
-}
-
-export interface StatusSplitResponse {
-  summary: {
-    counts: { assigned: number; flagged: number; skipped: number };
-    source_mtimes: Token;
-  };
-  assigned: StatusSplitBucketRow[];
-  flagged: StatusSplitBucketRow[];
-  skipped: StatusSplitBucketRow[];
-}
-
-// --- Phase ③: p3 boards ---
-
-export type Bucket = "assigned" | "flagged" | "skipped";
-export type StatusDot = "hinted" | "flagged" | "skip" | "clean" | "suggested";
-
-export interface DimsCoverage {
-  grain: string;
-  period_min: string;
-  period_max: string;
-  outlet: string | null;
-}
-
-export interface PatternHypothesis {
-  basis: string;
-  related_pattern_id: string;
-  evidence: string;
-}
-
-export interface PatternHint {
-  pattern_id: string;
-  template: string;
-  junk_signals: string[];
-  hypotheses: PatternHypothesis[];
-  confidence: string;
-}
-
-export interface SuggestionEvidenceRow {
-  member_path: string;
-  value: number;
-  matched: string;
-  diff: number;
-}
-
-export interface PatternSuggestion {
-  pattern_id: string;
-  template: string;
-  suggested_measure: string;
-  confidence: string;
-  evidence: SuggestionEvidenceRow[];
-  status?: "proposed" | "accepted" | "rejected";
-}
-
-export interface PatternRow {
-  pattern_id: string;
-  template: string;
-  source_file_name: string;
-  source_tab: string;
-  leaf_count: number;
-  dims_coverage: DimsCoverage | null;
-  member_ids: string[];
-  samples: string[] | null;
-  measure: string | null;
-  flag_type: string | null;
-  flag_description: string | null;
-  decided_by: string | null;
-  hinted: boolean;
-  bucket: Bucket;
-  has_suggestion: boolean;
-  status_dots: StatusDot[];
-  hint?: PatternHint;
-  suggestion?: PatternSuggestion;
-}
-
-export interface PatternsResponse {
-  patterns: PatternRow[];
-  token: Token;
-}
-
-export interface EditLogEntry {
-  by: string;
-  at: string;
-  action: string;
-}
-
-export interface TransactionRecord {
-  transaction_id: string;
-  source_file_name: string;
-  source_tab: string;
-  source_infile_path: string;
-  dims: Record<string, string | null>;
-  dim_segment_index: number;
-  dim_flags: string[];
-  value: number;
-  value_formatted: string | null;
-  source_cell: string | null;
-  number_format: string | null;
-  measure: string | null;
-  pattern_id: string;
-  flag_type: string | null;
-  flag_description: string | null;
-  note: string | null;
-  edit_log: EditLogEntry[];
-  created_at: string;
-  updated_at: string;
-  usable?: boolean;
-  unusable_reason?: string | null;
-  in_period?: boolean;
-  node_role?: string;
-}
-
-export interface PatternDetail extends PatternRow {
-  member_leaves: TransactionRecord[];
-  token: Token;
-}
-
-export interface MeasureRow {
-  measure: string;
-  pattern_count: number;
-  leaf_count: number;
-  patterns: string[];
-  kind: string | null;
-  normal_side: string | null;
-  value_sum?: number;
-}
-
-export interface PinnedRow {
-  status: "flagged" | "skipped";
-  leaf_count: number;
-}
-
-export interface MeasuresResponse {
-  measures: MeasureRow[];
-  pinned: PinnedRow[];
-  token: Token;
-}
-
-// --- Phase ④: p4 recon (Join 3) ---
-
-export type TieStatus = "confirmed" | "rejected" | "insufficient";
-export type TieType =
-  | "completeness"
-  | "cash_custody"
-  | "balance_roll"
-  | "banking"
-  | "settlement"
-  | "aggregation";
-export type InstanceStatus = "match" | "within_tolerance" | "mismatch" | "one_sided";
-
-export interface TieSide {
-  source_file_name: string;
-  measures: string[];
-  agg: string | null;
-  period_shift_days: number;
-}
-
-export interface UnmatchedMeasure {
-  source_file_name: string;
-  measure: string;
-  reason: string;
-}
-
-export interface ResolvedFact {
-  transaction_id: string;
-  source_infile_path: string;
-  value: number | null;
-}
-
-export interface TieInstanceResult {
-  dims: Record<string, string | null>;
-  lhs_value: number | null;
-  rhs_value: number | null;
-  diff: number | null;
-  status: InstanceStatus;
-  explained_by: string | null;
-  lhs_ids: string[];
-  rhs_ids: string[];
-  lag_offset: number;
-  lhs_facts?: ResolvedFact[];
-  rhs_facts?: ResolvedFact[];
-}
-
-export interface TieRow {
-  tie_id: string;
-  tie_type: TieType;
-  lhs: TieSide;
-  rhs: TieSide;
-  align_on: string[];
-  tolerance: { policy: string };
-  rationale: string;
-  status: TieStatus | null;
-  checked: number;
-  matched: number;
-  within_tolerance: number;
-  mismatched: number;
-  one_sided: number;
-  score: number;
-  retry: string | null;
-  exception_count: number;
-}
-
-export interface TiesResponse {
-  ties: TieRow[];
-  unmatched_measures: UnmatchedMeasure[];
-  rejected_at_validation: unknown[];
-  token: Token;
-}
-
-export interface TieDetail extends TieRow {
-  instances: TieInstanceResult[];
-  tolerance_label: string | null;
-  exceptions: ExceptionRow[];
-  token: Token;
-}
-
-export interface DetectorHit {
-  detector: string;
-  confidence: string;
-  evidence: string;
-}
-
-export interface ExceptionRow {
-  exception_id: string;
-  tie_id: string;
-  dims: Record<string, string | null>;
-  diff: number | null;
-  isolated_to: { lhs_ids: string[]; rhs_ids: string[] };
-  detector_hits: DetectorHit[];
-  status: string;
-  cluster_id: string | null;
-  resolution: "explained" | null;
-  flag_type: string | null;
-  flag_description: string | null;
-  client_question: string | null;
-  evidence: string[];
-  cluster_signature: string | null;
-  session_id: string | null;
-  session_status: string | null;
-  session_turns: number | null;
-  lhs_facts: ResolvedFact[];
-  rhs_facts: ResolvedFact[];
-}
-
-export interface ExceptionsResponse {
-  exceptions: ExceptionRow[];
-  current_session_ids: string[];
-  token: Token;
-}
-
-export interface ReconSummary {
-  status: string | null;
-  facts: {
-    total: number;
-    unusable: number;
-    unusable_by_reason: Record<string, number>;
-    out_of_period: number;
-    reconcilable: number;
-    reconcilable_pct: number;
-  };
-  ties: { confirmed: number; rejected: number; insufficient: number };
-  instances: { matched: number; within_tolerance: number; mismatched: number; rejected_mismatched: number };
-  exceptions: { needs_human: number; auto_explained: number };
-  coverage: {
-    unmatched_measures: number;
-    unplaced_aggregates: number;
-    empty_graphs: number;
-    total_graphs: number;
-  };
-  token: Token;
-}
-
-export interface CoverageResponse {
-  unmatched_measures: UnmatchedMeasure[];
-  unplaced_by_file: { source_file_name: string; count: number }[];
-  unusable_by_reason: Record<string, number>;
-  out_of_period: number;
-  insufficient_tie_ids: string[];
-  token: Token;
-}
-
-export interface SessionDetail {
-  session_id: string;
-  report: Record<string, unknown> | null;
-  transcript: unknown[] | null;
-  dispatch: Record<string, unknown> | null;
-}
-
-// --- Phase ⑤: Transaction Journey (Join 4) ---
-
-export interface P1RowHit {
-  matched: boolean;
-  table_title: string | null;
-  row_key: string | null;
-  label: string | null;
-  value: number | null;
-  value_formatted: string | null;
-  source_cell: string | null;
-  captured_labels: string[];
-}
-
-export interface P1Stage {
-  ref: string;
-  row: P1RowHit | null;
-}
-
-export interface P2a2RecordStage {
-  transaction_id: string;
-  source_file_name: string;
-  source_tab: string;
-  source_infile_path: string;
-  dims?: Record<string, string | null>;
-  dim_segment_index?: number;
-  dim_flags?: string[];
-  value?: number;
-  value_formatted?: string | null;
-  source_cell?: string | null;
-}
-
-export interface GraphHit {
-  role: "parent" | "child";
-  source_file_name: string;
-  children?: string[];
-  parent?: string;
-  op: string;
-}
-
-export interface JourneyTieHit {
-  tie_id: string;
-  side: "lhs" | "rhs";
-  tie_type: TieType;
-  status: TieStatus | null;
-  checked: number;
-  matched: number;
-}
-
-export interface JourneyExceptionHit extends ExceptionRow {
-  side: "lhs" | "rhs";
-}
-
-export interface JourneyMeasureInfo {
-  status: "assigned" | "suggested" | "unassigned";
-  measure: string | null;
-  kind?: string | null;
-  normal_side?: string | null;
-  pattern_count?: number;
-  leaf_count?: number;
-  patterns?: string[];
-  value_sum?: number;
-}
-
-export interface Journey {
-  transaction_id: string;
-  current: TransactionRecord;
-  pattern: PatternRow | null;
-  measure: JourneyMeasureInfo;
-  p1: P1Stage | null;
-  p2a2_identity: P2a2RecordStage | null;
-  p2a2_dims: P2a2RecordStage | null;
-  p2a2_value: P2a2RecordStage | null;
-  graph_hits: GraphHit[];
-  graph_summary: { edge_count: number } | null;
-  ties: JourneyTieHit[];
-  exceptions: JourneyExceptionHit[];
-  token: Token;
-}
-
-// --- Phase ⑦: findings feed (audit-ui-shared.md §Findings Feed) ---
-
-export type FindingSeverity = "high" | "medium" | "info";
-export type FindingPhase = "p3" | "p4";
-
-export interface Finding {
-  finding_id: string;
-  phase: FindingPhase;
-  kind: string;
-  severity: FindingSeverity;
-  title: string;
-  description: string;
-  refs: {
-    files: string[];
-    pattern_ids: string[];
-    tie_ids: string[];
-    transaction_ids: string[];
-  };
-  for_agent: {
-    read: string[];
-    suspect_code: string[];
-  };
-  suggested_action: string;
-}
-
-export interface FindingsSummary {
-  counts: Record<FindingPhase, Record<FindingSeverity, number>>;
-  total: number;
-  generated_at: string | null;
-  source_mtimes: Token;
-}
-
-export interface FindingsResponse {
-  summary: FindingsSummary;
-  p3_findings: Finding[];
-  p4_findings: Finding[];
-  findings: Finding[];
-  token: Token;
-}
-
-// --- Files (docs/frontend/specs.md) — case file listing + p1 demo grid ---
-
+/** `file_profiles`. `file_id` is `file-NNN`; `key` is the mnemonic it replaces. */
 export interface CaseFileRow {
-  file: string;
+  file_id: string;
+  key: string;
+  filename: string;
   outlet: string | null;
+  uploaded_at: string;
+  superseded_by: string | null;
+  sheets: string[];
   prepped: boolean;
 }
 
 export interface CaseFilesResponse {
   files: CaseFileRow[];
-  token: Token;
 }
 
 export interface FileDemoCell {
-  value: number | string | null;
+  value: string | number | null;
   value_formatted: string | null;
   source_cell: string | null;
 }
 
 export interface FileDemoRow {
-  key: string | null;
+  key: string;
   cells: Record<string, FileDemoCell>;
 }
 
@@ -485,57 +106,259 @@ export interface FileDemoSheet {
 export interface FileDemoResponse {
   file: string;
   sheets: FileDemoSheet[];
-  token: Token;
 }
 
-// --- Phase ⑧: Bug Board (p3 spec §Bug Board, refs generalized) ---
+// --- sessions ---------------------------------------------------------------
 
-export type BugCategory =
-  | "wrong_measure"
-  | "missing_registry_measure"
-  | "bad_hint"
-  | "bad_suggestion"
-  | "structural"
-  | "wrong_pairing"
-  | "catalogue_gap"
-  | "extraction_gap"
-  | "other";
+export type SessionPhase = "active-last-24-hr" | "inactive" | "deleted";
 
-export type BugStatus = "open" | "closed";
-
-export interface BugRefs {
-  pattern_id?: string;
-  tie_id?: string;
-  exception_id?: string;
-}
-
-export interface Bug {
-  bug_id: string;
-  refs: BugRefs;
-  category: BugCategory;
+/** `session_metadata`. A case has many; Bucket 4 is scoped to one. */
+export interface SessionRow {
+  session_id: string;
   title: string;
-  description: string;
-  // frozen board-row copies keyed by ref kind, plus taken_at
-  snapshot: Record<string, unknown>;
-  status: BugStatus;
-  created_by: string;
+  phase: SessionPhase;
   created_at: string;
-  exported_at: string | null;
 }
 
-export interface BugsResponse {
-  case_id: string;
-  bugs: Bug[];
-  categories: BugCategory[];
+export interface SessionsResponse {
+  sessions: SessionRow[];
 }
 
-export interface BugExportResponse {
-  markdown: string;
-  path: string;
-  bug_ids: string[];
+// --- workspace: reconciliation ----------------------------------------------
+
+export type ReconPhase =
+  | "proposed" | "confirmed" | "tied" | "tied_with_open_exception"
+  | "waived" | "missing_document" | "open_exception";
+
+export type ReconVerdict =
+  | "MATCHED" | "GENUINE_VARIANCE" | "MATCHED_WITH_EXPLANATIONS"
+  | "LABEL_MISMATCH_RESOLVED" | "STRUCTURAL_MISPARSE_RESOLVED"
+  | "TAXONOMY_GAP" | "PARKED" | "BUDGET_EXHAUSTED" | "INVALID_OUTCOME";
+
+/** `recon_plan`. `recon_id` is nullable — a proposed plan can precede any recon. */
+export interface ReconPlanRow {
+  id: string;
+  recon_id: string | null;
+  about: string;
+  phase: ReconPhase;
 }
 
-// --- onboarding -----------------------------------------------------------
+export interface Residual {
+  day: string;
+  diff: number;
+}
+
+/** One row of `recon_data` folded with its latest `recon_data_results`, the shape
+ *  the `recon_data_report` view produces. */
+export interface ReconRow {
+  id: string;
+  about: string | null;
+  recon_type: "primary-recon" | "cross-recon";
+  attempts: number;
+  latest_verdict: ReconVerdict | null;
+  matched: string | null;
+  residual_days: string[];
+}
+
+export interface ReconDetail extends ReconRow {
+  side_a: unknown;
+  side_b: unknown;
+  lhs_sum: number | null;
+  rhs_sum: number | null;
+  residuals: Residual[];
+  net: Record<string, number> | null;
+  nets_to_zero: boolean | null;
+  gate: { exit: string; checks: Array<{ check: string; result: string; note?: string }> } | null;
+}
+
+export interface WorkspaceResponse {
+  plan: ReconPlanRow[];
+  recons: ReconRow[];
+}
+
+// --- workspace: questions & notes -------------------------------------------
+
+export type QuestionStatus = "open" | "answered" | "withdrawn";
+
+/** `questions`. Answering is a chat turn with `answers_question` set — never a
+ *  mutation on this record. */
+export interface QuestionRow {
+  id: string;
+  question: string;
+  kind: "fact" | "decision";
+  status: QuestionStatus;
+  asked_at: string | null;
+  blocks: Reference[];
+  answer: { text: string; answered_at: string; by_entity: EntityRef } | null;
+}
+
+export interface QuestionsResponse {
+  questions: QuestionRow[];
+}
+
+export type AppendNoteType =
+  | "question_queued" | "user_input" | "correction" | "general_note";
+
+/** `append_note_accrued`. */
+export interface AppendNoteRow {
+  append_note_id: string;
+  created_at: string;
+  by_entity: EntityRef;
+  appended_to: Reference[];
+  type: AppendNoteType;
+  message: string;
+  status: "current" | "superseded-or-inaccurate";
+}
+
+// --- workspace: findings ----------------------------------------------------
+
+/** The `orch_findings_log` view. `restates` is the previous seq for the same
+ *  reference — factual only, no correctness claim: a later reading is not
+ *  automatically the right one, and a contradiction between rounds is
+ *  information. */
+export interface FindingRow {
+  seq: number;
+  created_at: string;
+  by_entity: EntityRef;
+  source: string;
+  ref_type: RefType;
+  ref_id: string;
+  headline: Record<string, unknown>;
+  restates: number | null;
+}
+
+export interface FindingsResponse {
+  findings: FindingRow[];
+}
+
+// --- chat -------------------------------------------------------------------
+
+export type TurnType = "user" | "assistant" | "event";
+export type TurnEvent = "plan_accept" | "user_answer" | "recon_accept" | "recon_reject";
+
+/** `turns`, discriminated by `type` exactly as the table's own CHECK does. */
+export interface TurnRow {
+  turn_id: string;
+  created_at: string;
+  type: TurnType;
+  by_entity: EntityRef;
+  by_user_id: string | null;
+  // type = 'user'
+  text: string | null;
+  answers_question: string | null;
+  // type = 'assistant' — a Reference, never the prose
+  reply_id: string | null;
+  // type = 'event'
+  event: TurnEvent | null;
+}
+
+/** `orch_submitTo_user`. `reply` is the fold of the streaming chunks, stored
+ *  because the fold happens once, at close-out — and it is the fold the critic
+ *  passed, so a closed reply must render this and not re-concatenate chunks. */
+export interface ReplyRow {
+  reply_id: string;
+  created_at: string;
+  answers_turn: string;
+  reply: string;
+  references: Reference[];
+}
+
+export interface ChatResponse {
+  session_id: string;
+  turns: TurnRow[];
+  replies: Record<string, ReplyRow>;
+  compaction: CompactionRow | null;
+  /** Set while a reply is still streaming — render chunks, not `reply`. */
+  streaming: StreamingReply | null;
+}
+
+export interface StreamingReply {
+  reply_id: string;
+  chunks: Array<{ seq: number; text: string }>;
+  done: boolean;
+}
+
+/** `chat_compaction` — marks where the verbatim tail begins. */
+export interface CompactionRow {
+  compaction_id: string;
+  created_at: string;
+  covers_turns: string[];
+}
+
+// --- transactions -----------------------------------------------------------
+
+/** `case_all_transactions`. */
+export interface TransactionRow {
+  transaction_id: string;
+  source_file_name: string;
+  source_tab: string;
+  source_cell: string;
+  dims: { period: string; grain: string; outlet: string | null };
+  value: number | null;
+  value_formatted: string | null;
+  measure: string | null;
+  note: string | null;
+}
+
+export interface TransactionDetail extends TransactionRow {
+  dim_flags: string[];
+  edit_log: unknown[];
+  notes: AppendNoteRow[];
+}
+
+// --- audit ------------------------------------------------------------------
+
+/** The `audit_trail` view. `by_entity` and `by_user_id` travel together —
+ *  reading one without the other turns every human action into an anonymous
+ *  `human`, which is the question an audit trail exists to answer. */
+export interface AuditRow {
+  created_at: string;
+  by_entity: EntityRef;
+  by_user_id: string | null;
+  ref_type: RefType;
+  ref_id: string;
+}
+
+export interface AuditResponse {
+  entries: AuditRow[];
+}
+
+// --- settings ---------------------------------------------------------------
+
+/** Two homes, deliberately: `name` is control-plane routing metadata
+ *  (`organizations.name`), the rest is case metadata living inside the tenant
+ *  database (`organization_metadata`). `organization_metadata` has no name
+ *  column by design. */
+export interface OrganizationSettings {
+  organization_id: string;
+  name: string;
+  entity_type: string;
+  country: string;
+  client_notes: string[];
+}
+
+export interface MemberRow {
+  user_id: string;
+  email: string | null;
+  first_name: string | null;
+  last_name: string | null;
+  last_active_at: string | null;
+}
+
+export interface WorkspaceHealth {
+  schema_version: string | null;
+  db_status: string;
+  region_id: string;
+  provisioned_at: string | null;
+}
+
+export interface SettingsResponse {
+  organization: OrganizationSettings;
+  members: MemberRow[];
+  health: WorkspaceHealth;
+}
+
+// --- onboarding -------------------------------------------------------------
 // Mirrors backend/store/onboarding.py's `onboarding_status()`.
 //
 // `absent` is a normal answer, not an error: it describes a Clerk user who has

@@ -302,6 +302,53 @@ renders), `components/shell/case-switcher.tsx`, `components/shell/detail-sheet.t
 
 ---
 
+## Backend contract
+
+The frontend is built; most of what it calls is not. `lib/api/*` is the
+specification of these endpoints — a mismatch is a backend bug, not a frontend
+one, because the frontend's shapes come from `table2.md` and the backend's
+current ones come from disk.
+
+**Exists and correct:**
+
+| Endpoint | Serves |
+| -------- | ------ |
+| `POST /onboarding/organizations` · `GET /onboarding/status` | the wizard |
+
+**Exists, wrong shape** — these serve disk-backed pipeline output and must be
+re-pointed at the tenant database:
+
+| Endpoint | Was | Must become |
+| -------- | --- | ----------- |
+| `GET /cases` | `{cases: string[]}` from directory names | `{cases: CaseRow[]}` from `case_metadata` + `case_overview` |
+| `GET /cases/{id}/files` | `{file, outlet, prepped}` from `case.json` | `file_profiles` rows, keyed by `file_id` |
+| `GET /cases/{id}/files/{file}/demo` | reshaped `3_result.json` | same shape, from `case_all_transactions` |
+| `GET /cases/{id}/transactions/{txn}` | journey join over disk artifacts | `case_all_transactions` + its notes |
+
+**Missing entirely:**
+
+| Endpoint | Reads / writes |
+| -------- | -------------- |
+| `GET /cases/{id}` | `case_metadata` + `case_overview` |
+| `POST /cases` | `case_metadata` + `file_profiles`, then kicks p1 (`F-02`) |
+| `GET /cases/{id}/sessions` · `POST` | `session_metadata` |
+| `GET /cases/{id}/workspace` | `recon_plan` + `recon_data_report` |
+| `GET /cases/{id}/recons/{id}` | `recon_data` + `recon_data_results` |
+| `GET /cases/{id}/questions` | `questions` |
+| `GET /cases/{id}/findings` | `orch_findings_log` |
+| `GET /cases/{id}/notes` | `append_note_accrued` |
+| `GET /cases/{id}/audit` | `audit_trail` |
+| `GET /…/sessions/{sid}/chat` | `turns` + `orch_submitTo_user` + `chat_compaction` |
+| `GET /…/sessions/{sid}/chat/streaming` | `orch_submitTo_user_streamingchunks` |
+| `POST /…/sessions/{sid}/turns` | writes `turns` (`type='user'`), then enqueues |
+| `GET /settings` · `PATCH /settings/organization` | control plane + `organization_metadata` + `users` |
+| `POST /webhooks/clerk` | `users` via `PgStore.ingest_raw` |
+
+Every case-scoped call carries `X-Clerk-Organization-Id`. The backend resolves it
+through `routing.store_for()` and fails closed — there is no default
+organization, and an unscoped case query is the one failure `T-01` exists to make
+structurally impossible.
+
 ## Flag index — open items only
 
 | ID | Where | Open question |

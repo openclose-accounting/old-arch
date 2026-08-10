@@ -1,0 +1,348 @@
+"""db_runner.py — the pipeline with the database on both ends.
+
+`runner.py` runs the stages against a `Workspace` (a directory). This runs the
+same stage functions against a `Store`: the workbook is **fetched from
+`case_workbooks`**, p1 and p2a2 run in memory, and every artifact is **written
+back to its Bucket 7 table**. No `cases/<id>/p1/` directory is involved at any
+point, which is what lets a worker on another machine run a case.
+
+Three things here are load-bearing:
+
+1. **Ids are derived, never allocated.** `file-003` produces `fid-003`,
+   `sch-003`, `res-003`, `cln-003`. A counter would make a re-run mint new ids
+   for the same artifact, and `table2.md`'s 1:1 between a file and its stage
+   rows would quietly become 1:N.
+2. **p1 gets a real path, because openpyxl needs one.** The bytes come out of
+   Postgres into a temp file that is deleted in a `finally`. Nothing else in
+   this module touches the filesystem.
+3. **The circular FK dictates the write order for p2a2.** `case_metadata`
+   points at the p2a2 tables and every p2a2 table points back at
+   `case_metadata`, so: rows first, pointers second. `_link_case` is that
+   second step and it runs after every stage row is committed.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import os
+import re
+import tempfile
+from pathlib import Path
+from typing import Any
+
+from .runner import p1_pair, run_p1, run_p2a2
+
+# p1 phase -> (artifact, id prefix). The four numbered phases `table2.md`
+# Bucket 7 keeps; `5_llm_in`/`5_llm_out` are deliberately not stored.
+P1_PHASES: dict[str, tuple[str, str]] = {
+    "1_fidelity": ("p1_1_fidelity", "fid"),
+    "2_schema": ("p1_2_schema", "sch"),
+    "3_result": ("p1_3_result", "res"),
+    "4_clean": ("p1_4_clean", "cln"),
+}
+
+# p2a2 stage -> id prefix. `5_case_all_transactions` is absent on purpose: it is
+# already `case_all_transactions`, one row per transaction.
+P2A2_STAGES: dict[str, str] = {
+    "0_case": "pc0", "1_records": "pc1", "2_records_dims": "pc2",
+    "3_records_values": "pc3v", "3_formula_edges": "pc3e",
+    "4_folded_shape": "pc4", "5_folded_shape": "pc5f",
+    "5_formula_edges": "pc5e", "5_case_shape": "pc5s",
+}
+
+_FILE_ID = re.compile(r"^file-(\d{3})$")
+
+
+class PipelineIOError(Exception):
+    """The database could not supply, or could not accept, a stage's data."""
+
+
+def _seq_of(file_id: str) -> str:
+    m = _FILE_ID.match(file_id)
+    if not m:
+        raise PipelineIOError(f"{file_id!r} is not a file_ref (expected file-NNN)")
+    return m.group(1)
+
+
+# ------------------------------------------------------------------- input --
+
+def put_workbook(store, path: str | Path, *, case_id: str, file_id: str) -> dict:
+    """Load a workbook INTO the database. The counterpart of `fetch_workbook`.
+
+    Bucket 1, so it goes through `ingest_raw`: a workbook is an external source
+    and no entity may author it. `content_hash` is computed here rather than
+    taken on trust — it is what `file_profiles` later carries.
+    """
+    path = Path(path)
+    if not path.exists():
+        raise PipelineIOError(f"no such workbook: {path}")
+    blob = path.read_bytes()
+    store.ingest_raw("case_workbooks", {
+        "file_id": file_id,
+        "filename": path.name,
+        "content_hash": hashlib.sha256(blob).hexdigest(),
+        "byte_size": len(blob),
+        "uploaded_at": _now(),
+        "content": blob,
+    }, case_id=case_id)
+    return {"case_id": case_id, "file_id": file_id, "filename": path.name,
+            "byte_size": len(blob)}
+
+
+def fetch_workbook(store, *, case_id: str, file_id: str) -> tuple[str, bytes]:
+    """`(filename, bytes)` straight out of `case_workbooks`."""
+    from store.port import NotFound  # noqa: PLC0415 — avoids a package import cycle
+
+    try:
+        row = store.read("case_workbooks", case_id=case_id, id=file_id)
+    except NotFound:
+        raise PipelineIOError(
+            f"{file_id} is not in case_workbooks for {case_id} — upload it with "
+            f"put_workbook() before running p1"
+        ) from None
+    return row["filename"], bytes(row["content"])
+
+
+def list_workbooks(store, *, case_id: str) -> list[str]:
+    return store.list_ids("case_workbooks", case_id=case_id)
+
+
+# ---------------------------------------------------------------------- p1 --
+
+def run_p1_for_file(store, *, case_id: str, file_id: str, backend: str = "ai",
+                    sheets: list[str] | None = None, echo_log: bool = False) -> dict:
+    """Fetch one workbook from the database, extract it, write the four phase
+    rows back. **Expensive: one LLM call per sheet.**"""
+    filename, blob = fetch_workbook(store, case_id=case_id, file_id=file_id)
+
+    # openpyxl reads a path, not a buffer. This temp file is the only place
+    # the filesystem appears in the database-backed pipeline.
+    suffix = Path(filename).suffix or ".xlsx"
+    fd, tmp = tempfile.mkstemp(suffix=suffix, prefix="wb_")
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(blob)
+        record = run_p1(tmp, backend=backend, sheets=sheets, echo_log=echo_log)
+    finally:
+        Path(tmp).unlink(missing_ok=True)
+
+    written = _store_p1(store, record, case_id=case_id, file_id=file_id)
+    return {
+        "case_id": case_id, "file_id": file_id, "filename": filename,
+        "backend": record["backend"],
+        "sheets": [{"sheet": s["sheet"], "status": s.get("status"),
+                    "tables": len(s.get("tables") or [])} for s in record["sheets"]],
+        "written": written,
+    }
+
+
+def _store_p1(store, record: dict, *, case_id: str, file_id: str) -> dict[str, str]:
+    """The four phase payloads, verbatim, one row each."""
+    from sheet_extractor import pipeline as p1  # noqa: PLC0415
+
+    seq = _seq_of(file_id)
+    phases = p1.phases(record)
+    written: dict[str, str] = {}
+    for phase, (artifact, prefix) in P1_PHASES.items():
+        rid = f"{prefix}-{seq}"
+        store.write(artifact, {
+            "id": rid, "file_id": file_id,
+            "backend": record["backend"],
+            "payload": phases[phase],
+        }, case_id=case_id, by_entity="system")
+        written[artifact] = rid
+    _link_file(store, case_id=case_id, file_id=file_id, ids=written)
+    return written
+
+
+def _link_file(store, *, case_id: str, file_id: str, ids: dict[str, str]) -> bool:
+    """Point `file_profiles` at the four rows, if a profile exists yet.
+
+    p1 runs before anything profiles a workbook, so on a first pass there is
+    usually nothing to update — that is why the pointers are nullable. When a
+    profile IS present (a re-run), leaving it stale would be worse than either
+    extreme, so it is refreshed here.
+    """
+    from store.port import NotFound  # noqa: PLC0415
+
+    try:
+        profile = store.read("file_profiles", case_id=case_id, id=file_id)
+    except NotFound:
+        return False
+    store.write("file_profiles", {**profile,
+                "p1_1_fidelity_id": ids["p1_1_fidelity"],
+                "p1_2_schema_id": ids["p1_2_schema"],
+                "p1_3_result_id": ids["p1_3_result"],
+                "p1_4_clean_id": ids["p1_4_clean"]},
+                case_id=case_id, id=file_id, by_entity="system")
+    return True
+
+
+# -------------------------------------------------------------------- p2a2 --
+
+def run_p2a2_for_case(store, *, case_id: str, case: dict | None = None) -> dict:
+    """Read every workbook's p1 output back out of Bucket 7, assemble, and write
+    the nine stage rows plus `case_all_transactions`.
+
+    `case` is the manifest. When omitted it is read from `p2a2_0_case` if a
+    previous run stored it — otherwise the caller must supply it, because p2a2
+    is manifest-keyed and nothing else in the database carries `files[]` in the
+    shape it expects.
+    """
+    from store.port import NotFound  # noqa: PLC0415
+
+    if case is None:
+        try:
+            case = store.read("p2a2_0_case", case_id=case_id)["payload"]
+        except NotFound:
+            raise PipelineIOError(
+                f"no manifest for {case_id}: pass case=..., or run p2a2 once with it "
+                f"so p2a2_0_case holds it"
+            ) from None
+
+    p1_outputs = _load_p1_outputs(store, case_id=case_id, case=case)
+    case_prep, stages = run_p2a2(case, p1_outputs)
+    written = _store_p2a2(store, case_prep, stages, case=case, case_id=case_id)
+    return {
+        "case_id": case_id,
+        "files": sorted(p1_outputs),
+        "transactions": len(case_prep.case_all_transactions.get("records", [])),
+        "formula_edges": len(case_prep.formula_edges.get("edges", [])),
+        # Non-numeric `value`s nulled on the way in — see `_coerce_values`.
+        # Surfaced here so a caller cannot miss it.
+        "value_nulled": int(written.get("case_all_transactions_value_nulled", 0)),
+        "written": written,
+    }
+
+
+def _load_p1_outputs(store, *, case_id: str, case: dict) -> dict[str, tuple[dict, dict]]:
+    """`{filename: (4_clean, 3_result)}` — p2a2's input contract, from the
+    database instead of `cases/<id>/p1/r_<stem>/`.
+
+    Keyed by FILENAME because that is what p2a2 joins on (`rec.source_file_name`),
+    while Bucket 7 is keyed by `file_id`; `case_workbooks` is what maps between
+    them.
+    """
+    from store.port import NotFound  # noqa: PLC0415
+
+    by_name = {store.read("case_workbooks", case_id=case_id, id=fid)["filename"]: fid
+               for fid in store.list_ids("case_workbooks", case_id=case_id)}
+    out: dict[str, tuple[dict, dict]] = {}
+    missing: list[str] = []
+    for entry in case["files"]:
+        name = entry["file"]
+        fid = by_name.get(name)
+        if fid is None:
+            missing.append(f"{name} (no workbook in case_workbooks)")
+            continue
+        seq = _seq_of(fid)
+        try:
+            clean = store.read("p1_4_clean", case_id=case_id, id=f"cln-{seq}")["payload"]
+            result = store.read("p1_3_result", case_id=case_id, id=f"res-{seq}")["payload"]
+        except NotFound:
+            missing.append(f"{name} (no p1 output — run p1 first)")
+            continue
+        out[name] = (clean, result)
+    if missing:
+        raise PipelineIOError(
+            "p2a2 needs p1 output for every file in the manifest; missing: "
+            + "; ".join(missing)
+        )
+    return out
+
+
+def _store_p2a2(store, case_prep, stages: dict, *, case: dict, case_id: str) -> dict[str, str]:
+    """The nine stage payloads plus the transactions, then the pointer update.
+
+    Order matters and is not cosmetic: `case_metadata` points at these tables
+    and they point back at it, so the rows must exist before the pointers can
+    name them. See `table2.md` Bucket 7's circular-reference note.
+    """
+    payloads = {
+        "0_case": stages["0_case"],
+        "1_records": stages["1_records"],
+        "2_records_dims": stages["2_records_dims"],
+        "3_records_values": stages["3_records_values"],
+        "3_formula_edges": stages["3_formula_edges"],
+        "4_folded_shape": stages["4_folded_shape"],
+        "5_folded_shape": case_prep.folded_shape,
+        "5_formula_edges": case_prep.formula_edges,
+        "5_case_shape": case_prep.case_shape,
+    }
+    written: dict[str, str] = {}
+    for stage, prefix in P2A2_STAGES.items():
+        rid = f"{prefix}-001"   # one row per case, so the sequence is always 1
+        store.write(f"p2a2_{stage}", {"id": rid, "payload": payloads[stage]},
+                    case_id=case_id, by_entity="system")
+        written[f"p2a2_{stage}"] = rid
+
+    # Not a Bucket 7 row: the transactions are B2, one row per transaction, and
+    # the artifact's `explode_key` turns this one document into N of them.
+    txns, nulled = _coerce_values(case_prep.case_all_transactions)
+    store.write("case_all_transactions", txns, case_id=case_id, by_entity="system")
+    written["case_all_transactions"] = str(len(txns.get("records", [])))
+    if nulled:
+        written["case_all_transactions_value_nulled"] = str(nulled)
+
+    _link_case(store, case_id=case_id, ids=written)
+    return written
+
+
+def _coerce_values(doc: dict) -> tuple[dict, int]:
+    """`value` is `numeric(18,4)`; p2a2 sometimes puts a string there.
+
+    On chua-a-2026-02, 27 of 4993 records carry a DATE in `value` — e.g.
+    `'2/2/2026'`, with `source_infile_path` `'2/2/2026.1/2/2026'`. Those are
+    date header cells p2a2 classified as transactions. **That is a p2a2 defect,
+    not a schema one**: `value` is a money column and `numeric` is right.
+
+    The row is kept and `value` set null, which loses nothing — the raw string
+    is already in `value_formatted` — and the count is RETURNED, never
+    swallowed. That is `project.py`'s rule applied here: write null, count it,
+    never substitute a plausible value and never drop the row. A silent coerce
+    would make a date and a genuinely blank cell indistinguishable.
+    """
+    records = doc.get("records") or []
+    nulled = 0
+    out = []
+    for rec in records:
+        v = rec.get("value")
+        if v is not None and not isinstance(v, (int, float)):
+            rec = {**rec, "value": None}
+            nulled += 1
+        out.append(rec)
+    return ({**doc, "records": out}, nulled)
+
+
+def _link_case(store, *, case_id: str, ids: dict[str, str]) -> None:
+    """Step 3 of the circular-FK write order: point `case_metadata` at the rows."""
+    profile = store.read("case_metadata", case_id=case_id)
+    store.write("case_metadata", {**profile, **{
+        f"p2a2_{stage}_id": ids[f"p2a2_{stage}"] for stage in P2A2_STAGES
+    }}, case_id=case_id, by_entity="system")
+
+
+# ------------------------------------------------------------- the whole run --
+
+def run_case(store, *, case_id: str, case: dict, backend: str = "ai",
+             echo_log: bool = False) -> dict:
+    """Every workbook through p1, then p2a2 — database in, database out."""
+    by_name = {store.read("case_workbooks", case_id=case_id, id=fid)["filename"]: fid
+               for fid in list_workbooks(store, case_id=case_id)}
+    p1_results = []
+    for entry in case["files"]:
+        fid = by_name.get(entry["file"])
+        if fid is None:
+            raise PipelineIOError(
+                f"{entry['file']!r} is in the manifest but not in case_workbooks — "
+                f"upload it with put_workbook() first"
+            )
+        p1_results.append(run_p1_for_file(store, case_id=case_id, file_id=fid,
+                                          backend=backend, echo_log=echo_log))
+    return {"p1": p1_results,
+            "p2a2": run_p2a2_for_case(store, case_id=case_id, case=case)}
+
+
+def _now() -> Any:
+    import datetime as _dt
+    return _dt.datetime.now(_dt.timezone.utc)

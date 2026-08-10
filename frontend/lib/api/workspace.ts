@@ -1,0 +1,57 @@
+// The centre pane's data — what the system has concluded about the case.
+//
+// Reconciliation is the only kind of work that exists today, so most of this
+// resource is recon-shaped. The route it feeds is not (see spec2.md `F-05`).
+
+import type {
+  AppendNoteRow,
+  FindingsResponse,
+  QuestionsResponse,
+  ReconDetail,
+  WorkspaceResponse,
+} from "@/lib/types";
+
+import { scopedFetch, scopedFetchOrNull } from "./client";
+
+/** `recon_plan` + the `recon_data_report` view, in one call: the workspace always
+ *  renders both and splitting them would be two round trips for one screen. */
+export async function getWorkspace(caseId: string): Promise<WorkspaceResponse> {
+  return scopedFetch<WorkspaceResponse>(`/cases/${encodeURIComponent(caseId)}/workspace`);
+}
+
+export async function getRecon(caseId: string, reconId: string): Promise<ReconDetail | null> {
+  return scopedFetchOrNull<ReconDetail>(
+    `/cases/${encodeURIComponent(caseId)}/recons/${encodeURIComponent(reconId)}`,
+  );
+}
+
+/** Open questions block work; answered ones are history. The caller decides
+ *  which it wants — the workspace shows open, the audit sheet shows both. */
+export async function listQuestions(
+  caseId: string,
+  status?: "open" | "answered",
+): Promise<QuestionsResponse> {
+  const q = status ? `?status=${status}` : "";
+  return scopedFetch<QuestionsResponse>(`/cases/${encodeURIComponent(caseId)}/questions${q}`);
+}
+
+/** The `orch_findings_log` view — recon results, working notes and append notes
+ *  as one ordered feed. Read, never assembled client-side: the view already
+ *  computes `restates`, and rebuilding that here would be a second
+ *  implementation of "what changed". */
+export async function listFindings(caseId: string, since = 0): Promise<FindingsResponse> {
+  return scopedFetch<FindingsResponse>(
+    `/cases/${encodeURIComponent(caseId)}/findings?since=${since}`,
+  );
+}
+
+/** Notes appended to one record, by reference. */
+export async function listNotes(
+  caseId: string,
+  ref?: { ref_type: string; ref_id: string },
+): Promise<{ notes: AppendNoteRow[] }> {
+  const q = ref ? `?ref_type=${ref.ref_type}&ref_id=${encodeURIComponent(ref.ref_id)}` : "";
+  return scopedFetch<{ notes: AppendNoteRow[] }>(
+    `/cases/${encodeURIComponent(caseId)}/notes${q}`,
+  );
+}
