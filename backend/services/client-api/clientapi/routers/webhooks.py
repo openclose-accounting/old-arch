@@ -1,0 +1,152 @@
+"""webhooks.py — Clerk's user events landing in the tenant database.
+
+`users` is a PROJECTION of Clerk (`table2.md` B1), not an auth table. Nothing
+here authenticates anybody; it keeps the rows that `by_user_id` points at in step
+with the identity provider. Without it, a name changed in Clerk never reaches the
+database, and a second member invited to an organization has no row for any
+human-authored record to reference.
+
+Not tenant-scoped by header
+---------------------------
+Every other case route takes `X-Clerk-Organization-Id` from a verified browser
+session. This one cannot: the caller is Clerk, via the Next handler at
+`frontend/app/api/webhooks/clerk/route.ts`, and the organization arrives in the
+BODY. Signature verification happens there — `verifyWebhook` against
+`CLERK_WEBHOOK_SIGNING_SECRET` — which is the trust boundary for this route, the
+same posture `onboarding.py` documents for its two Clerk ids.
+
+Bucket 1, so `ingest_raw`
+-------------------------
+No entity may "write" B1; the entity ban is absolute. `ingest_raw` is the seam a
+loader uses instead, and `users` arrives through it for the same reason a
+workbook does: the source is outside the system.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
+
+from ..deps import ensure_store_importable
+from ..deps import router as get_router
+
+router = APIRouter(tags=["webhooks"])
+
+#: Events that carry a full user payload we can project.
+_USER_EVENTS = {"user.created", "user.updated"}
+#: Events that carry `public_user_data` — the only ones Clerk sends WITH an
+#: organization attached, and therefore the only ones the Next handler forwards.
+_MEMBERSHIP_EVENTS = {
+    "organizationMembership.created",
+    "organizationMembership.updated",
+}
+#: Acknowledged and deliberately ignored — see `_IGNORED_REASON`.
+_IGNORED_EVENTS = {
+    "organizationMembership.deleted",
+    "user.deleted",
+    "organization.deleted",
+}
+
+_IGNORED_REASON = (
+    "users rows are never deleted: every by_user_id in the database is a foreign "
+    "key into this table, so removing one would orphan the audit trail it exists "
+    "to support. There is no soft-delete column either — membership is Clerk's "
+    "fact, not the tenant database's."
+)
+
+
+class ClerkEvent(BaseModel):
+    clerk_organization_id: str
+    type: str
+    data: dict[str, Any]
+
+
+def _primary_email(data: dict) -> str | None:
+    """Clerk sends every address plus a pointer at the primary one.
+
+    Falls back to the first address rather than null when the pointer is absent:
+    an account always has at least one address at this point, and `users.email` is
+    `unique` but nullable, so a null is a real value meaning "none on file".
+    """
+    addresses = data.get("email_addresses") or []
+    primary_id = data.get("primary_email_address_id")
+    for a in addresses:
+        if a.get("id") == primary_id:
+            return a.get("email_address")
+    return addresses[0].get("email_address") if addresses else None
+
+
+def _projection(event: ClerkEvent) -> dict | None:
+    """The Clerk event -> the columns `users` holds. `None` = not projectable."""
+    d = event.data
+    if event.type in _USER_EVENTS:
+        return {
+            "clerk_user_id": d.get("id"),
+            "email": _primary_email(d),
+            "first_name": d.get("first_name"),
+            "last_name": d.get("last_name"),
+        }
+    if event.type in _MEMBERSHIP_EVENTS:
+        # A membership event carries a REDUCED user record. `identifier` is the
+        # email; there is no `email_addresses` array on this shape.
+        pud = d.get("public_user_data") or {}
+        return {
+            "clerk_user_id": pud.get("user_id"),
+            "email": pud.get("identifier"),
+            "first_name": pud.get("first_name"),
+            "last_name": pud.get("last_name"),
+        }
+    return None
+
+
+@router.post("/webhooks/clerk")
+def clerk_webhook(event: ClerkEvent):
+    r = get_router()
+
+    # Imported here, not at module scope, because `backend/` reaches `sys.path`
+    # at runtime. Asked for explicitly rather than relying on `get_router()`
+    # having done it as a side effect — that coupling breaks the moment anything
+    # supplies its own router, which is exactly what the tests do.
+    ensure_store_importable()
+    from store import routing as R
+
+    try:
+        ref = r.resolve_organization(event.clerk_organization_id)
+    except R.UnknownOrganization:
+        # 202, not 404. This fires between sign-up and onboarding, when the
+        # organization genuinely has no database yet — and a 4xx would make Clerk
+        # retry an event that can never succeed.
+        return {"status": "ignored", "reason": "organization not provisioned"}
+    except R.OrganizationNotReady:
+        # 503 so Clerk DOES retry: provisioning finishes in seconds, and dropping
+        # the event would leave the member permanently absent.
+        raise HTTPException(status_code=503, detail="organization not ready; retry")
+
+    if event.type in _IGNORED_EVENTS:
+        return {"status": "ignored", "reason": _IGNORED_REASON}
+
+    projected = _projection(event)
+    if projected is None:
+        return {"status": "ignored", "reason": f"unhandled event type {event.type!r}"}
+    if not projected["clerk_user_id"]:
+        raise HTTPException(status_code=422, detail="event carries no clerk user id")
+
+    organization_id = ref.organization_id
+    read = r.read_model_for(organization_id)
+    store = r.store_for(organization_id)
+
+    # Clerk's id is the natural key; ours is the primary key. Look up first so a
+    # repeat event UPDATES the existing row rather than minting a second
+    # `usr-NNN` for the same person — which would split one accountant's history
+    # across two ids without violating a single constraint.
+    existing = read.user_by_clerk_id(projected["clerk_user_id"])
+    user_id = existing["user_id"] if existing else f"usr-{read.next_user_number():03d}"
+
+    store.ingest_raw("users", projected, id=user_id)
+    return {
+        "status": "updated" if existing else "created",
+        "user_id": user_id,
+        "organization_id": organization_id,
+    }

@@ -53,7 +53,7 @@ _PATH_LOCK = threading.Lock()
 _PATH_READY = False
 
 
-def _ensure_store_importable() -> None:
+def ensure_store_importable() -> None:
     global _PATH_READY
     if _PATH_READY:
         return
@@ -96,7 +96,7 @@ def router() -> Any:
         return _ROUTER
     with _ROUTER_LOCK:
         if _ROUTER is None:
-            _ensure_store_importable()
+            ensure_store_importable()
             from store.routing import Router
 
             _ROUTER = Router(_control_plane_dsn())
@@ -154,7 +154,7 @@ def tenant(
             detail="no organization in session (X-Clerk-Organization-Id is required)",
         )
 
-    _ensure_store_importable()
+    ensure_store_importable()
     from store import routing as R
 
     r = router()

@@ -406,3 +406,18 @@ def test_next_session_number_is_max_not_count(seeded, pool):
         c.commit()
     # A count would say 3 here and reuse session-3, silently merging conversations.
     assert seeded.next_session_number(CASE) == 8
+
+
+def test_next_user_number_never_reuses(seeded, pool):
+    """`users` rows are never deleted — every `by_user_id` in the database is an
+    FK into this table. Reusing a number would re-point one accountant's whole
+    history at another."""
+    assert seeded.next_user_number() == 2
+    with pool.connection() as c:
+        c.execute(
+            "insert into users (user_id, clerk_user_id, created_at) "
+            "values ('usr-042', 'user_2zzz', %s)",
+            (NOW,),
+        )
+        c.commit()
+    assert seeded.next_user_number() == 43

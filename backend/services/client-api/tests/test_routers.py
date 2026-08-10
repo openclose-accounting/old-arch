@@ -25,6 +25,10 @@ from fastapi.testclient import TestClient
 from clientapi import deps
 from clientapi.api import app
 
+# `backend/` reaches sys.path at runtime, so `store` is not importable at
+# collection time. The webhook tests need the real routing exceptions.
+deps.ensure_store_importable()
+
 ORG = "org_test"
 HEADERS = {"X-Clerk-Organization-Id": ORG, "X-Clerk-User-Id": "user_2abc"}
 
@@ -309,3 +313,167 @@ def test_create_case_is_501_and_says_why(client):
     })
     assert resp.status_code == 501
     assert "blocked_on" in resp.json()["detail"]
+
+
+# --- the Clerk webhook -----------------------------------------------------
+#
+# Not covered by the `tenant` override above: the webhook resolves its
+# organization from the request BODY, because the caller is Clerk rather than a
+# browser session. So these patch the router instead.
+
+
+class FakeRouter:
+    def __init__(self, read, store, *, resolve_error=None):
+        self._read, self._store, self._error = read, store, resolve_error
+        self.resolved: list[str] = []
+
+    def resolve_organization(self, clerk_organization_id):
+        self.resolved.append(clerk_organization_id)
+        if self._error:
+            raise self._error
+        return FakeRef()
+
+    def read_model_for(self, organization_id):
+        return self._read
+
+    def store_for(self, organization_id):
+        return self._store
+
+
+class IngestStore(FakeStore):
+    def __init__(self):
+        super().__init__()
+        self.ingested: list[tuple] = []
+
+    def ingest_raw(self, artifact, record, *, case_id=None, id=None):
+        self.ingested.append((artifact, record, id))
+
+
+class UsersRead(FakeRead):
+    """A `users` table with one known member, and an id allocator."""
+
+    def __init__(self, existing=("user_2abc",)):
+        super().__init__()
+        self._existing = set(existing)
+
+    def user_by_clerk_id(self, clerk_user_id):
+        return {"user_id": "usr-001"} if clerk_user_id in self._existing else None
+
+    def next_user_number(self):
+        return 7
+
+
+@pytest.fixture()
+def hook(monkeypatch):
+    from clientapi.routers import webhooks
+
+    read, store = UsersRead(), IngestStore()
+    router = FakeRouter(read, store)
+    monkeypatch.setattr(webhooks, "get_router", lambda: router)
+    return router, read, store
+
+
+MEMBERSHIP = {
+    "clerk_organization_id": "org_1",
+    "type": "organizationMembership.created",
+    "data": {"public_user_data": {
+        "user_id": "user_2new", "identifier": "new@b.c",
+        "first_name": "Nadia", "last_name": "K"}},
+}
+
+
+def test_webhook_creates_a_user_with_a_freshly_minted_id(hook):
+    _, _, store = hook
+    with TestClient(app) as c:
+        body = c.post("/webhooks/clerk", json=MEMBERSHIP).json()
+    assert body == {"status": "created", "user_id": "usr-007", "organization_id": "org-1"}
+
+    artifact, record, user_id = store.ingested[0]
+    assert artifact == "users"          # Bucket 1 — via ingest_raw, never write()
+    assert user_id == "usr-007"
+    assert record == {"clerk_user_id": "user_2new", "email": "new@b.c",
+                      "first_name": "Nadia", "last_name": "K"}
+
+
+def test_webhook_updates_rather_than_minting_a_second_id(hook):
+    """A repeat event must not split one person's history across two `usr-NNN`."""
+    _, _, store = hook
+    event = {**MEMBERSHIP, "data": {"public_user_data": {
+        "user_id": "user_2abc", "identifier": "a@b.c",
+        "first_name": "Ada", "last_name": "L"}}}
+    with TestClient(app) as c:
+        body = c.post("/webhooks/clerk", json=event).json()
+    assert body["status"] == "updated"
+    assert body["user_id"] == "usr-001"
+    assert store.ingested[0][2] == "usr-001"
+
+
+def test_webhook_picks_the_primary_email_from_a_user_event(hook):
+    _, _, store = hook
+    event = {
+        "clerk_organization_id": "org_1",
+        "type": "user.updated",
+        "data": {
+            "id": "user_2new",
+            "primary_email_address_id": "idb",
+            "email_addresses": [
+                {"id": "ida", "email_address": "old@b.c"},
+                {"id": "idb", "email_address": "primary@b.c"},
+            ],
+            "first_name": "N", "last_name": "K",
+        },
+    }
+    with TestClient(app) as c:
+        assert c.post("/webhooks/clerk", json=event).status_code == 200
+    assert store.ingested[0][1]["email"] == "primary@b.c"
+
+
+def test_webhook_never_deletes_a_user(hook):
+    """`users` rows are FK targets for every by_user_id in the database."""
+    _, _, store = hook
+    with TestClient(app) as c:
+        body = c.post("/webhooks/clerk", json={
+            "clerk_organization_id": "org_1",
+            "type": "organizationMembership.deleted",
+            "data": {"public_user_data": {"user_id": "user_2abc"}},
+        }).json()
+    assert body["status"] == "ignored"
+    assert store.ingested == []
+
+
+def test_webhook_ignores_unhandled_event_types(hook):
+    _, _, store = hook
+    with TestClient(app) as c:
+        body = c.post("/webhooks/clerk", json={
+            "clerk_organization_id": "org_1", "type": "session.created", "data": {},
+        }).json()
+    assert body["status"] == "ignored"
+    assert store.ingested == []
+
+
+def test_webhook_acknowledges_an_unprovisioned_organization(monkeypatch):
+    """202-shaped, not 4xx: this fires between sign-up and onboarding, and a
+    4xx would make Clerk retry an event that can never succeed."""
+    from clientapi.routers import webhooks
+    from store import routing as R
+
+    router = FakeRouter(UsersRead(), IngestStore(),
+                        resolve_error=R.UnknownOrganization("nope"))
+    monkeypatch.setattr(webhooks, "get_router", lambda: router)
+    with TestClient(app) as c:
+        resp = c.post("/webhooks/clerk", json=MEMBERSHIP)
+    assert resp.status_code == 200
+    assert resp.json()["status"] == "ignored"
+
+
+def test_webhook_asks_clerk_to_retry_while_provisioning(monkeypatch):
+    """503 so the event is redelivered — provisioning finishes in seconds, and
+    dropping it would leave the member permanently absent."""
+    from clientapi.routers import webhooks
+    from store import routing as R
+
+    router = FakeRouter(UsersRead(), IngestStore(),
+                        resolve_error=R.OrganizationNotReady("org-1", "pending", "db"))
+    monkeypatch.setattr(webhooks, "get_router", lambda: router)
+    with TestClient(app) as c:
+        assert c.post("/webhooks/clerk", json=MEMBERSHIP).status_code == 503

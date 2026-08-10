@@ -517,6 +517,19 @@ class PgReadModel:
         )
         return (row["n"] if row else 0) + 1
 
+    def next_user_number(self) -> int:
+        """`user_ref` is `usr-NNN` — the id WE mint, never Clerk's.
+
+        Max, not count, and for a sharper reason than sessions: `users` rows are
+        never deleted (every `by_user_id` in the database is an FK into this
+        table), so a gap only ever means a row that IS there. Reusing a number
+        would re-point every historical action of one accountant at another.
+        """
+        row = self._one(
+            "select coalesce(max(substring(user_id from 5)::int), 0) as n from users"
+        )
+        return (row["n"] if row else 0) + 1
+
 
 # ---------------------------------------------------------------------------
 # p1 payload -> grid

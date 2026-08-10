@@ -348,21 +348,34 @@ because every human-authored table carries
 | `POST /…/sessions/{sid}/turns` | writes `turns` (`type='user'`), attributed via `deps.actor` |
 | `GET /settings` · `PATCH /settings/organization` | control plane + `organization_metadata` + `users` |
 | `POST /onboarding/organizations` · `GET /onboarding/status` | the wizard (unchanged) |
+| `POST /webhooks/clerk` | `users` via `PgStore.ingest_raw` (Bucket 1). Organization comes from the BODY, not a header — the caller is Clerk, and the Next handler verifies the Svix signature |
 
 **Not implemented:**
 
 | Endpoint | Why |
 | -------- | --- |
 | `POST /cases` | 501. `F-02` (p1 is a CLI script, not a callable stage), plus `case_metadata.measures` / `tolerance_policies` / `tie_types` have no producer outside `store/project.py`'s disk projection |
-| `POST /webhooks/clerk` | the Next route exists; the `users` upsert via `PgStore.ingest_raw` does not |
 
-**Still disk-backed, retired in D4:** `patterns`, `measures`, `status-split`,
-`case-summary`, `freshness`, `bugs`, and both `recon/*` families — the harness
-(step C) still reads that tree.
+**Retired in D4.** `patterns`, `measures`, `status-split`, `case-summary`,
+`freshness`, `refresh`, `recon-legacy/*` and `bugs` are gone, along with the ten
+modules behind them (`joins`, `registry`, `status_split`, `findings`,
+`findings_p3`, `findings_p4`, `recon`, `bugs`, `journey`, `files`) and their
+tests. All of it is in `archive/backend/client-api-disk/`, not deleted. Nothing
+referenced them: not the frontend, not the harness, not the Makefile — only their
+own tests.
+
+NOTE on the suite: archiving those tests also removed the 17 long-standing
+client-api failures (`4993 != 4961` and friends). They were not fixed — the code
+under test was retired, and the fixture drift they describe is still real for
+anything that reads that tree.
+
+**Still disk-backed:** `/cases/{id}/recon/*`, served by `recon_bridge.py`. The
+frontend does not call it — the workspace and chat routers replaced it — but step
+C is actively rewriting that module, so retiring it belongs to that step.
 
 **Tests.** `client-api/tests/test_routers.py` proves the wiring with every query
-stubbed (16 cases, no database); `store/tests/test_read_model.py` proves the SQL
-against a populated Postgres (19 cases). Neither is sufficient alone — a stubbed
+stubbed (23 cases, no database); `store/tests/test_read_model.py` proves the SQL
+against a populated Postgres (20 cases). Neither is sufficient alone — a stubbed
 router test passes against SQL naming a column that does not exist.
 
 ## Flag index — open items only

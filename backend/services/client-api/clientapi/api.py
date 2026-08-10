@@ -1,19 +1,30 @@
-"""FastAPI app — thin routes over joins.py. No endpoint hand-codes a
-pipeline path; every path goes through resolve.py via joins.py."""
-from __future__ import annotations
+"""FastAPI app — thin routes over the tenant database.
 
-from pathlib import Path
+Step D moved every route the frontend calls onto Postgres; they live in
+`routers/`, one module per `frontend/lib/api/*.ts` module, and each resolves its
+organization through `deps.tenant`. This file is now the assembly point plus the
+one route family that has not moved yet.
+
+What is left here, and why
+--------------------------
+`/cases/{id}/recon/*` — the pre-step-D session surface, served by
+`recon_bridge.py` off the on-disk harness tree. The frontend does not call it
+(the new workspace and chat routers replaced it), but the harness refactor in
+step C is actively rewriting `recon_bridge`, so retiring it is that step's call
+to make, not this one's.
+
+Everything else that read from disk — patterns, measures, status-split,
+case-summary, freshness, refresh, recon-legacy, bugs, and the modules behind
+them — is in `archive/backend/client-api-disk/`.
+"""
+from __future__ import annotations
 
 from fastapi import FastAPI, HTTPException
 
-from . import bugs as bugs_module
-from . import joins, recon
 from . import recon_bridge
 from . import routers as _routers
 from .onboarding import router as onboarding_router
-from .findings import write_findings
-from .resolve import find_cases_root, freshness_token
-from .status_split import read_or_regenerate_status_split, write_status_split
+from .resolve import find_cases_root
 
 app = FastAPI(title="tax audit client-api")
 
@@ -21,213 +32,25 @@ app = FastAPI(title="tax audit client-api")
 # organization has a database. See `onboarding.py`.
 app.include_router(onboarding_router)
 
-# Step D — the database-backed routes the frontend actually calls. Registered
-# BEFORE the disk routes below, which matters: FastAPI matches in registration
-# order, so a path served by both would otherwise resolve to whichever the file
-# happened to define first. The five disk handlers that collided outright
-# (`GET /cases`, `/files`, `/files/{f}/demo`, `/transactions/{id}`, `/findings`)
-# are gone rather than shadowed — a route that can never be reached is worse than
-# no route, because it still reads as live code.
-#
-# What remains below is disk-backed and NOT yet replaced: patterns, measures,
-# status-split, case-summary, freshness, bugs, and both recon families. Those go
-# in step D4, once the harness (step C) no longer needs the tree they read.
+# The database-backed routes: cases, files, workspace, records, chat, settings,
+# and the Clerk webhook.
 for _r in _routers.ALL:
     app.include_router(_r)
 
 
-def _case_dir(case_id: str) -> Path:
+def _case_dir(case_id: str):
+    """Disk lookup, for the `/recon/*` family only.
+
+    Every other route asks the DATABASE whether a case exists (`deps.require_case`).
+    This one still asks the filesystem because `recon_bridge` reads the harness
+    tree, and the two must agree about what "case exists" means or the bridge
+    404s on cases it can actually serve.
+    """
     root = find_cases_root()
     case_dir = root / "cases" / case_id
     if not case_dir.is_dir():
         raise HTTPException(status_code=404, detail=f"no such case: {case_id!r}")
     return case_dir
-
-
-@app.get("/cases/{case_id}/freshness")
-def get_freshness(case_id: str):
-    case_dir = _case_dir(case_id)
-    return {"token": freshness_token(case_dir)}
-
-
-@app.get("/cases/{case_id}/patterns")
-def get_patterns(
-    case_id: str,
-    file: str | None = None,
-    status: str | None = None,
-    hinted: bool | None = None,
-    has_suggestion: bool | None = None,
-    measure: str | None = None,
-    q: str | None = None,
-):
-    case_dir = _case_dir(case_id)
-    rows = joins.build_join1(case_dir)
-
-    if file is not None:
-        rows = [r for r in rows if r["source_file_name"] == file]
-    if status is not None:
-        rows = [r for r in rows if r["bucket"] == status]
-    if hinted is not None:
-        rows = [r for r in rows if r["hinted"] == hinted]
-    if has_suggestion is not None:
-        rows = [r for r in rows if r["has_suggestion"] == has_suggestion]
-    if measure is not None:
-        rows = [r for r in rows if r["measure"] and measure.lower() in r["measure"].lower()]
-    if q is not None:
-        needle = q.lower()
-        rows = [
-            r for r in rows
-            if needle in r["template"].lower() or needle in r["pattern_id"].lower()
-        ]
-
-    return {"patterns": rows, "token": freshness_token(case_dir)}
-
-
-@app.get("/cases/{case_id}/patterns/{pattern_id}")
-def get_pattern_detail(case_id: str, pattern_id: str):
-    case_dir = _case_dir(case_id)
-    detail = joins.build_pattern_detail(case_dir, pattern_id)
-    if detail is None:
-        raise HTTPException(status_code=404, detail=f"no such pattern: {pattern_id!r}")
-    return {**detail, "token": freshness_token(case_dir)}
-
-
-@app.get("/cases/{case_id}/measures")
-def get_measures(case_id: str):
-    case_dir = _case_dir(case_id)
-    result = joins.build_measures(case_dir)
-    return {**result, "token": freshness_token(case_dir)}
-
-
-@app.get("/cases/{case_id}/status-split")
-def get_status_split(case_id: str):
-    case_dir = _case_dir(case_id)
-    return read_or_regenerate_status_split(case_dir)
-
-
-@app.get("/cases/{case_id}/case-summary")
-def get_case_summary(case_id: str):
-    case_dir = _case_dir(case_id)
-    result = joins.build_case_summary(case_dir)
-    return {**result, "token": freshness_token(case_dir)}
-
-
-@app.post("/cases/{case_id}/refresh")
-def post_refresh(case_id: str):
-    """Regenerates client/status/* AND client/audit/* unconditionally (unlike
-    the GET endpoints' stale-check)."""
-    case_dir = _case_dir(case_id)
-    split = write_status_split(case_dir)
-    findings = write_findings(case_dir)
-    return {**split, "findings_summary": findings["summary"], "token": freshness_token(case_dir)}
-
-
-# ---------------------------------------------------------------------------
-# OLD p4-reconciliation reader routes (pre-flip naming: this data comes from
-# the archived batch pipeline, not the p3-recon session). Moved off
-# `/cases/{id}/recon/*` — per task.md precondition (0), that path belongs to
-# the new session now — onto `/cases/{id}/recon-legacy/*` so both can coexist
-# without either numbering claiming the canonical path. Only Overview's
-# ReconSummary widget still reads this; nothing here writes.
-# ---------------------------------------------------------------------------
-
-@app.get("/cases/{case_id}/recon-legacy/summary")
-def get_recon_summary(case_id: str):
-    case_dir = _case_dir(case_id)
-    result = recon.build_recon_summary(case_dir)
-    return {**result, "token": freshness_token(case_dir)}
-
-
-@app.get("/cases/{case_id}/recon-legacy/ties")
-def get_recon_ties(case_id: str):
-    case_dir = _case_dir(case_id)
-    result = recon.build_tie_join(case_dir)
-    return {**result, "token": freshness_token(case_dir)}
-
-
-@app.get("/cases/{case_id}/recon-legacy/ties/{tie_id}")
-def get_recon_tie_detail(case_id: str, tie_id: str):
-    case_dir = _case_dir(case_id)
-    detail = recon.build_tie_detail(case_dir, tie_id)
-    if detail is None:
-        raise HTTPException(status_code=404, detail=f"no such tie: {tie_id!r}")
-    return {**detail, "token": freshness_token(case_dir)}
-
-
-@app.get("/cases/{case_id}/recon-legacy/exceptions")
-def get_recon_exceptions(case_id: str):
-    case_dir = _case_dir(case_id)
-    result = recon.build_exception_join(case_dir)
-    return {**result, "token": freshness_token(case_dir)}
-
-
-@app.get("/cases/{case_id}/recon-legacy/coverage")
-def get_recon_coverage(case_id: str):
-    case_dir = _case_dir(case_id)
-    result = recon.build_coverage(case_dir)
-    return {**result, "token": freshness_token(case_dir)}
-
-
-@app.get("/cases/{case_id}/recon-legacy/sessions/{r_id}")
-def get_recon_session(case_id: str, r_id: str):
-    case_dir = _case_dir(case_id)
-    detail = recon.session_detail(case_dir, r_id)
-    if detail is None:
-        raise HTTPException(status_code=404, detail=f"no such session: {r_id!r}")
-    return detail
-
-
-@app.get("/cases/{case_id}/recon-legacy/planner-session")
-def get_recon_planner_session(case_id: str):
-    case_dir = _case_dir(case_id)
-    detail = recon.planner_session(case_dir)
-    if detail is None:
-        raise HTTPException(status_code=404, detail="no planner session recorded for this case")
-    return detail
-
-
-@app.get("/cases/{case_id}/bugs")
-def get_bugs(case_id: str):
-    case_dir = _case_dir(case_id)
-    return {**bugs_module.read_bugs(case_dir), "categories": list(bugs_module.CATEGORIES)}
-
-
-@app.post("/cases/{case_id}/bugs", status_code=201)
-def post_bug(case_id: str, payload: dict):
-    case_dir = _case_dir(case_id)
-    try:
-        bug = bugs_module.create_bug(
-            case_dir,
-            refs=payload.get("refs") or {},
-            category=payload.get("category", ""),
-            title=payload.get("title", ""),
-            description=payload.get("description", ""),
-            created_by=payload.get("created_by", "local"),
-        )
-    except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc))
-    return bug
-
-
-@app.patch("/cases/{case_id}/bugs/{bug_id}")
-def patch_bug(case_id: str, bug_id: str, payload: dict):
-    case_dir = _case_dir(case_id)
-    try:
-        bug = bugs_module.update_bug(case_dir, bug_id, payload)
-    except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc))
-    if bug is None:
-        raise HTTPException(status_code=404, detail=f"no such bug: {bug_id!r}")
-    return bug
-
-
-@app.post("/cases/{case_id}/bugs/export")
-def post_bugs_export(case_id: str, payload: dict | None = None):
-    case_dir = _case_dir(case_id)
-    try:
-        return bugs_module.export_markdown(case_dir, (payload or {}).get("bug_ids"))
-    except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc))
 
 
 # ---------------------------------------------------------------------------
