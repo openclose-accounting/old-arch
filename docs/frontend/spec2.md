@@ -416,12 +416,48 @@ test asserted `cases/<id>/recon/`, while the orchestrator wrote
 had been failing ever since while still mutating the working tree. `make test`
 now exits 0 for the first time — by removing a stale test, not by fixing 10 bugs.
 
-**Still on disk, and superseded rather than ported:** `agents/session_loop.py`
-and `recon_runtime`'s `_ToolContext` still write the legacy `p3/session-N/` tree.
-`session_loop.drain_session` has NO callers — its only one was `recon_bridge`.
-`agents/reset_session.py` (and `make reset-recon`) existed only to clear the v1
-orchestrator's output, so it is now vestigial. None of these are reached by the
-suite or by `orch/run.py`, so none of them recreate `cases/`.
+**Nothing writes to disk on the live path any more.** Three separate things had to
+go, and only the first was visible as "stale documentation":
+
+1. `agents/session_loop.py` (inbox.jsonl/turns.jsonl + a flock), with
+   `agent_chat.py`/`agent_intent.py`, which only it imported, and
+   `reset_session.py` + `make reset-recon`, which only cleared the v1 output.
+2. **`llm_client._log_call` appended to `cases/<id>/sessions/session-<n>/`
+   unconditionally** — on every LLM call, in Postgres mode, regardless of Store.
+   The `AUDIT_SINK` → Bucket 5 path was additive on top of it, so a real turn
+   would have resurrected `cases/` even after it was archived. The suite never
+   caught this because no test makes a live call. The sink is now the only
+   destination, which makes wiring it load-bearing rather than additive.
+3. The **root `run.py` / `run-config.txt` / `client_audit.py`** disk pipeline CLI
+   (`archive/root-disk-cli/`), which drove p1/p2a2 through
+   `Workspace(cases_root=ROOT/"cases")`. `client_audit.py` was already broken — it
+   imports `clientapi.findings`, archived in step D.
+
+Its database replacement is `python -m pipeline` (`backend/pipeline/__main__.py`)
+and `make pipeline`. `db_runner` had been database-in/database-out since the port
+but had **no entry point and zero callers**, so there was no way to produce derived
+rows from a terminal. p2a2 is manifest-keyed and `case_metadata` has no `files`
+column by design, so the CLI reconstructs the manifest from `p2a2_0_case`, else
+from `case_workbooks` — verified against the dev organization for both seeded cases.
+
+**`recon_runtime.py`: 998 → 213 lines.** Only `FILE_NAMES`, `TIE_CATALOG`,
+`_cellstore()` and `_gate_detail()` were reachable, all via `recon_adapter`.
+`handle()`, `_ToolContext` (520 lines), `session_digest()`, `_bootstrap()` and the
+jsonl writers were reached through exactly one caller — `session_loop.drain_session`
+— so they died with it. Full original at
+`archive/backend/agents-legacy-v1/recon_runtime_full.py`. This also retired
+`agents/legacy_session.py` (its own docstring said to retire it with `session_loop`
+and `orchestrator`, both now archived) and `p3-reconciliation/`'s
+`session_store.py`, `findings_log.py`, `memory_store.py` and `timeline.py`.
+
+**Unreachable but deliberately NOT archived.** `suba_tie.py`/`suba_crosstie.py`
+hold `cross_tie_resolve`, which `suba_tie_ai.py`'s docstring explicitly says stays
+on the deterministic path — "real follow-up work, not silently dropped". Dead by
+reachability is not the same as dead by intent. `agent_recon.py` is in the same
+position: nothing imports it since `_ToolContext` (which injected its tools) went,
+but it is design.md §7.1 and its successor is not built. `contracts/hypothesis.py`
+is re-exported by `contracts/__init__.py`, so it is a published schema surface, not
+dead code, even though its one consumer (`memory_store`) is archived.
 
 **Tests.** `client-api/tests/test_routers.py` proves the wiring with every query
 stubbed (23 cases, no database); `store/tests/test_read_model.py` proves the SQL
