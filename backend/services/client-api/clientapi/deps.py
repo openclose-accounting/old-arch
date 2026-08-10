@@ -231,9 +231,7 @@ def actor(
             detail="no user in session (X-Clerk-User-Id is required for writes)",
         )
 
-    row = t.read._one(
-        "select user_id from users where clerk_user_id = %s", (x_clerk_user_id,)
-    )
+    row = t.read.user_by_clerk_id(x_clerk_user_id)
     if row is None:
         raise HTTPException(
             status_code=403,

@@ -58,7 +58,10 @@ def create_session(case_id: str, body: NewSession, t: Tenant = TenantDep):
     require_case(t, case_id)
 
     now = _dt.datetime.now(_dt.timezone.utc)
-    session_id = f"session-{now.strftime('%Y%m%dT%H%M%S')}"
+    # `session-N`, because `session_ref` is `^session-[0-9]+$`. A timestamped id
+    # would be more obviously unique and would be rejected by the domain — the
+    # schema decided this, not this route.
+    session_id = f"session-{t.read.next_session_number(case_id)}"
     t.store.write(
         "session_metadata",
         {

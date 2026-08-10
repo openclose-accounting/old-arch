@@ -296,6 +296,16 @@ class PgReadModel:
         if latest is None:
             return None
 
+        # A CLOSED reply is not streaming, whatever `since` says. Returning its
+        # chunks would be wrong twice over: `get_chat` embeds this call, so every
+        # chat load would carry a finished reply's full chunk list; and the client
+        # must render the stored fold for a closed reply — that fold is what the
+        # critic passed, and re-concatenating chunks would show prose nobody
+        # approved. `done` therefore only ever appears as false on a returned
+        # envelope; the client learns a reply finished by getting null.
+        if latest["done"]:
+            return None
+
         chunks = self._all(
             """
             select seq, text
@@ -305,11 +315,7 @@ class PgReadModel:
             """,
             (case_id, latest["reply_id"], since),
         )
-        # A finished reply with no unsent chunks is not "streaming" — say so with
-        # None rather than an empty envelope the client would have to special-case.
-        if latest["done"] and not chunks:
-            return None
-        return {"reply_id": latest["reply_id"], "chunks": chunks, "done": latest["done"]}
+        return {"reply_id": latest["reply_id"], "chunks": chunks, "done": False}
 
     # -- workspace ----------------------------------------------------------
 
@@ -485,6 +491,32 @@ class PgReadModel:
             """
         )
 
+    def user_by_clerk_id(self, clerk_user_id: str) -> dict | None:
+        """Clerk's id -> the one we mint. `usr-NNN`, not `user_2ab…`: the prefixes
+        must not read as interchangeable, which is why the schema keeps both."""
+        return self._one(
+            "select user_id from users where clerk_user_id = %s", (clerk_user_id,)
+        )
+
+    # -- id allocation ------------------------------------------------------
+
+    def next_session_number(self, case_id: str) -> int:
+        """`session_ref` is `^session-[0-9]+$` — sequential, not a timestamp.
+
+        Numeric max, not a count: sessions are never hard-deleted (`deleted` is a
+        phase), but a count would still be wrong the moment any gap exists, and
+        reusing a retired session's id would silently merge two conversations.
+        """
+        row = self._one(
+            """
+            select coalesce(max(substring(session_id from 9)::int), 0) as n
+              from session_metadata
+             where case_id = %s
+            """,
+            (case_id,),
+        )
+        return (row["n"] if row else 0) + 1
+
 
 # ---------------------------------------------------------------------------
 # p1 payload -> grid
@@ -494,11 +526,24 @@ class PgReadModel:
 def _reshape_p1_result(payload: Any, file_id: str) -> dict:
     """`3_result.json` -> the pane's `{file, sheets[tables[columns, rows]]}`.
 
-    Lifted verbatim from the disk implementation (`client-api/files.py`) rather
-    than rewritten, because the payload is byte-identical to the file it replaced
-    — the only thing step D changes is where the bytes come from. Column order is
-    first-seen across the table's rows, which is what makes the grid's columns
-    follow the spreadsheet's rather than sorting alphabetically.
+    Lifted from the disk implementation (`client-api/files.py`) rather than
+    rewritten: it is the same document, and the only thing step D changes is
+    where the bytes come from.
+
+    KNOWN DEFECT — column ORDER is not preserved, and cannot be recovered here.
+    On disk, `3_result.json` is text, so the `values` object's key order WAS the
+    spreadsheet's column order and "first seen across the rows" reproduced it.
+    `p1_3_result.payload` is `jsonb`, which normalises object keys (shortest
+    first, then bytewise) and discards the authored order at write time. The
+    result is a DETERMINISTIC but ARBITRARY order — `["Date", "Amount"]` for a
+    sheet whose columns are Amount then Date.
+
+    Not fixable in this function: the information is gone before it arrives. The
+    fix is an explicitly ordered column list, which is exactly what
+    `file_profiles.columns[]` is for — unbuilt today (`dashboard.md` P-01,
+    `spec2.md` F-04). Until then the grid shows the right cells under the right
+    headers in the wrong left-to-right order. Sorting them here would be neither
+    more correct nor more honest.
     """
     if isinstance(payload, (str, bytes)):
         payload = json.loads(payload)

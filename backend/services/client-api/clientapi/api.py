@@ -7,13 +7,12 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException
 
 from . import bugs as bugs_module
-from . import files as files_module
-from . import journey as journey_module
 from . import joins, recon
 from . import recon_bridge
+from . import routers as _routers
 from .onboarding import router as onboarding_router
-from .findings import read_or_regenerate_findings, write_findings
-from .resolve import find_cases_root, freshness_token, list_cases
+from .findings import write_findings
+from .resolve import find_cases_root, freshness_token
 from .status_split import read_or_regenerate_status_split, write_status_split
 
 app = FastAPI(title="tax audit client-api")
@@ -22,6 +21,20 @@ app = FastAPI(title="tax audit client-api")
 # organization has a database. See `onboarding.py`.
 app.include_router(onboarding_router)
 
+# Step D — the database-backed routes the frontend actually calls. Registered
+# BEFORE the disk routes below, which matters: FastAPI matches in registration
+# order, so a path served by both would otherwise resolve to whichever the file
+# happened to define first. The five disk handlers that collided outright
+# (`GET /cases`, `/files`, `/files/{f}/demo`, `/transactions/{id}`, `/findings`)
+# are gone rather than shadowed — a route that can never be reached is worse than
+# no route, because it still reads as live code.
+#
+# What remains below is disk-backed and NOT yet replaced: patterns, measures,
+# status-split, case-summary, freshness, bugs, and both recon families. Those go
+# in step D4, once the harness (step C) no longer needs the tree they read.
+for _r in _routers.ALL:
+    app.include_router(_r)
+
 
 def _case_dir(case_id: str) -> Path:
     root = find_cases_root()
@@ -29,11 +42,6 @@ def _case_dir(case_id: str) -> Path:
     if not case_dir.is_dir():
         raise HTTPException(status_code=404, detail=f"no such case: {case_id!r}")
     return case_dir
-
-
-@app.get("/cases")
-def get_cases():
-    return {"cases": list_cases()}
 
 
 @app.get("/cases/{case_id}/freshness")
@@ -112,15 +120,6 @@ def post_refresh(case_id: str):
     split = write_status_split(case_dir)
     findings = write_findings(case_dir)
     return {**split, "findings_summary": findings["summary"], "token": freshness_token(case_dir)}
-
-
-@app.get("/cases/{case_id}/findings")
-def get_findings(case_id: str):
-    """Auto-regenerates when the recorded freshness token is stale, else
-    serves straight off disk — same safety net as GET /status-split."""
-    case_dir = _case_dir(case_id)
-    result = read_or_regenerate_findings(case_dir)
-    return {**result, "token": freshness_token(case_dir)}
 
 
 # ---------------------------------------------------------------------------
@@ -229,30 +228,6 @@ def post_bugs_export(case_id: str, payload: dict | None = None):
         return bugs_module.export_markdown(case_dir, (payload or {}).get("bug_ids"))
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
-
-
-@app.get("/cases/{case_id}/files")
-def get_case_files(case_id: str):
-    case_dir = _case_dir(case_id)
-    return {"files": files_module.list_case_files(case_dir), "token": freshness_token(case_dir)}
-
-
-@app.get("/cases/{case_id}/files/{file_name}/demo")
-def get_case_file_demo(case_id: str, file_name: str):
-    case_dir = _case_dir(case_id)
-    demo = files_module.build_file_demo(case_dir, file_name)
-    if demo is None:
-        raise HTTPException(status_code=404, detail=f"file not prepped or not found: {file_name!r}")
-    return {**demo, "token": freshness_token(case_dir)}
-
-
-@app.get("/cases/{case_id}/transactions/{txn_id}")
-def get_transaction_journey(case_id: str, txn_id: str):
-    case_dir = _case_dir(case_id)
-    result = journey_module.build_journey(case_dir, txn_id)
-    if result is None:
-        raise HTTPException(status_code=404, detail=f"no such transaction: {txn_id!r}")
-    return {**result, "token": freshness_token(case_dir)}
 
 
 # ---------------------------------------------------------------------------

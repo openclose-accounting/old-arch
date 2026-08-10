@@ -1,0 +1,311 @@
+"""test_routers.py — the database-backed routes, without a database.
+
+What this proves and what it does not
+-------------------------------------
+PROVES: the wiring. That every path the frontend calls is registered, that each
+one reaches the right `ReadModel` method with the right arguments, that the
+tenancy dependency refuses an unscoped request, and that the validation at the
+boundary (`status` enum, paired ref filters) rejects before any SQL runs.
+
+DOES NOT PROVE: the SQL. Every query in `read_model.py` is stubbed here. The
+queries are proven against a real Postgres in `store/tests/` — the same split
+`test_pg_store.py` and the disk suites already use, and the reason this file can
+run in 40ms with no container.
+
+`dependency_overrides` on `deps.tenant` is the seam. That the whole surface can
+be faked at ONE function is the useful signal: it means no route resolves a
+organization on its own, which is the property `T-01` asks for.
+"""
+
+from __future__ import annotations
+
+import pytest
+from fastapi.testclient import TestClient
+
+from clientapi import deps
+from clientapi.api import app
+
+ORG = "org_test"
+HEADERS = {"X-Clerk-Organization-Id": ORG, "X-Clerk-User-Id": "user_2abc"}
+
+
+class FakeRead:
+    """Records calls, returns shapes. Every method the routers touch."""
+
+    def __init__(self) -> None:
+        self.calls: list[tuple] = []
+
+    def _log(self, *args):
+        self.calls.append(args)
+
+    def list_cases(self):
+        self._log("list_cases")
+        return [{"case_id": "chua-a-2026-02", "mode": "accounting", "overview": {}}]
+
+    def get_case(self, case_id):
+        self._log("get_case", case_id)
+        return {"case_id": case_id, "mode": "accounting"} if case_id == "c1" else None
+
+    def list_sessions(self, case_id):
+        self._log("list_sessions", case_id)
+        return [{"session_id": "session-1", "title": "t", "phase": "inactive"}]
+
+    def next_session_number(self, case_id):
+        return 3
+
+    def list_files(self, case_id):
+        self._log("list_files", case_id)
+        return [{"file_id": "file-001", "prepped": True}]
+
+    def file_demo(self, case_id, file_id):
+        self._log("file_demo", case_id, file_id)
+        return {"file": file_id, "sheets": []} if file_id == "file-001" else None
+
+    def get_workspace(self, case_id):
+        self._log("get_workspace", case_id)
+        return {"plan": [], "recons": []}
+
+    def get_recon(self, case_id, recon_id):
+        self._log("get_recon", case_id, recon_id)
+        return {"id": recon_id} if recon_id == "recon-01" else None
+
+    def list_questions(self, case_id, status=None):
+        self._log("list_questions", case_id, status)
+        return []
+
+    def list_findings(self, case_id, since=0):
+        self._log("list_findings", case_id, since)
+        return []
+
+    def list_notes(self, case_id, ref_type=None, ref_id=None):
+        self._log("list_notes", case_id, ref_type, ref_id)
+        return []
+
+    def get_transaction(self, case_id, transaction_id):
+        self._log("get_transaction", case_id, transaction_id)
+        return {"transaction_id": transaction_id} if transaction_id == "t1" else None
+
+    def audit_trail(self, case_id, ref_type=None, ref_id=None):
+        self._log("audit_trail", case_id, ref_type, ref_id)
+        return []
+
+    def get_chat(self, case_id, session_id):
+        self._log("get_chat", case_id, session_id)
+        return {"session_id": session_id, "turns": []} if session_id == "session-1" else None
+
+    def get_streaming(self, case_id, session_id, since=0):
+        self._log("get_streaming", case_id, session_id, since)
+        return None
+
+    def organization_profile(self):
+        return {"organization_id": "org-1", "entity_type": "sdn-bhd",
+                "country": "MY", "client_notes": []}
+
+    def list_members(self):
+        return [{"user_id": "usr-001", "email": "a@b.c"}]
+
+    def user_by_clerk_id(self, clerk_user_id):
+        return {"user_id": "usr-001"} if clerk_user_id == "user_2abc" else None
+
+
+class FakeStore:
+    def __init__(self) -> None:
+        self.writes: list[tuple] = []
+        self.appends: list[tuple] = []
+        self.turns: list[dict] = []
+
+    def exists(self, artifact, **kw):
+        # Only "c1" is a real case; everything else 404s through require_case.
+        return kw.get("case_id") == "c1"
+
+    def read(self, artifact, **kw):
+        return self.turns
+
+    def write(self, artifact, record, **kw):
+        self.writes.append((artifact, record, kw))
+
+    def append(self, artifact, entry, **kw):
+        self.appends.append((artifact, entry, kw))
+        return len(self.appends)
+
+
+class FakeRef:
+    organization_id = "org-1"
+    name = "Test Organization"
+    schema_version = "001"
+    db_status = "ready"
+    region_id = "ap-southeast-1"
+
+
+@pytest.fixture()
+def fake():
+    read, store = FakeRead(), FakeStore()
+
+    def _tenant():
+        return deps.Tenant(organization_id="org-1", ref=FakeRef(), store=store, read=read)
+
+    app.dependency_overrides[deps.tenant] = _tenant
+    yield read, store
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture()
+def client(fake):
+    return TestClient(app)
+
+
+# --- tenancy ---------------------------------------------------------------
+
+
+def test_case_routes_refuse_without_organization_header():
+    """The whole point of `T-01`, as a test: no organization, no data.
+
+    No dependency override here — this exercises the real `deps.tenant`, and it
+    must refuse BEFORE any router body runs. A 401 rather than an empty list is
+    the difference between "you are not scoped" and "your organization has no
+    cases", and only one of those is true.
+    """
+    with TestClient(app) as c:
+        for path in ("/cases", "/cases/c1", "/cases/c1/workspace",
+                     "/cases/c1/files", "/settings"):
+            assert c.get(path).status_code == 401, path
+
+
+def test_every_frontend_path_is_registered():
+    """`lib/api/*.ts` is the contract; this is the list, spelled out.
+
+    Written as literals rather than derived from the app, so that deleting a
+    route breaks this test instead of quietly agreeing with itself.
+    """
+    paths = app.openapi()["paths"]
+    for p in (
+        "/cases",
+        "/cases/{case_id}",
+        "/cases/{case_id}/sessions",
+        "/cases/{case_id}/sessions/{session_id}/chat",
+        "/cases/{case_id}/sessions/{session_id}/chat/streaming",
+        "/cases/{case_id}/sessions/{session_id}/turns",
+        "/cases/{case_id}/files",
+        "/cases/{case_id}/files/{file_id}/demo",
+        "/cases/{case_id}/workspace",
+        "/cases/{case_id}/recons/{recon_id}",
+        "/cases/{case_id}/questions",
+        "/cases/{case_id}/findings",
+        "/cases/{case_id}/notes",
+        "/cases/{case_id}/transactions/{transaction_id}",
+        "/cases/{case_id}/audit",
+        "/settings",
+        "/settings/organization",
+    ):
+        assert p in paths, p
+
+
+# --- reads -----------------------------------------------------------------
+
+
+def test_list_cases(client, fake):
+    read, _ = fake
+    body = client.get("/cases", headers=HEADERS).json()
+    assert body["cases"][0]["case_id"] == "chua-a-2026-02"
+    assert ("list_cases",) in read.calls
+
+
+def test_unknown_case_is_404_not_empty(client):
+    """A case id from another organization must not read as "exists but empty"."""
+    assert client.get("/cases/nope/workspace", headers=HEADERS).status_code == 404
+    assert client.get("/cases/nope/files", headers=HEADERS).status_code == 404
+
+
+def test_file_demo_404_when_not_extracted(client):
+    assert client.get("/cases/c1/files/file-001/demo", headers=HEADERS).status_code == 200
+    assert client.get("/cases/c1/files/file-999/demo", headers=HEADERS).status_code == 404
+
+
+def test_questions_status_filter_is_passed_through(client, fake):
+    read, _ = fake
+    client.get("/cases/c1/questions?status=open", headers=HEADERS)
+    assert ("list_questions", "c1", "open") in read.calls
+
+
+def test_questions_rejects_unknown_status(client):
+    """422 at the boundary, not a 500 from the enum cast downstream."""
+    assert client.get("/cases/c1/questions?status=bogus",
+                      headers=HEADERS).status_code == 422
+
+
+def test_findings_since_is_a_cursor(client, fake):
+    read, _ = fake
+    client.get("/cases/c1/findings?since=12", headers=HEADERS)
+    assert ("list_findings", "c1", 12) in read.calls
+
+
+@pytest.mark.parametrize("path", ["/cases/c1/notes", "/cases/c1/audit"])
+def test_half_a_reference_is_rejected(client, path):
+    """`ref_type` alone would silently widen to "every note of this type"."""
+    assert client.get(f"{path}?ref_type=transaction", headers=HEADERS).status_code == 422
+    assert client.get(f"{path}?ref_id=t1", headers=HEADERS).status_code == 422
+    assert client.get(f"{path}?ref_type=transaction&ref_id=t1",
+                      headers=HEADERS).status_code == 200
+
+
+def test_settings_joins_both_databases(client):
+    body = client.get("/settings", headers=HEADERS).json()
+    # control plane
+    assert body["organization"]["name"] == "Test Organization"
+    assert body["health"]["db_status"] == "ready"
+    # tenant database
+    assert body["organization"]["country"] == "MY"
+    assert body["members"][0]["user_id"] == "usr-001"
+
+
+# --- writes ----------------------------------------------------------------
+
+
+def test_post_turn_writes_a_user_turn_attributed_to_the_actor(client, fake):
+    _, store = fake
+    resp = client.post("/cases/c1/sessions/session-1/turns",
+                       headers=HEADERS, json={"text": "why is CV50 unmatched?"})
+    assert resp.status_code == 202
+    assert resp.json()["turn_id"] == "turn-001"
+
+    artifact, entry, kw = store.appends[0]
+    assert artifact == "turns"
+    assert entry["type"] == "user"
+    assert entry["by_user_id"] == "usr-001"      # resolved from the Clerk header
+    assert kw["by_entity"] == "human"
+    assert kw["session"] == "session-1"
+
+
+def test_post_turn_refuses_without_an_actor(client):
+    """`turns_by_entity_actor` makes an unattributed human turn invalid at the
+    database. Refusing here means a clearer error than the constraint's."""
+    resp = client.post("/cases/c1/sessions/session-1/turns",
+                       headers={"X-Clerk-Organization-Id": ORG},
+                       json={"text": "hi"})
+    assert resp.status_code == 401
+
+
+def test_post_turn_404s_on_unknown_session(client):
+    assert client.post("/cases/c1/sessions/session-9/turns",
+                       headers=HEADERS, json={"text": "hi"}).status_code == 404
+
+
+def test_create_session_mints_a_domain_valid_id(client, fake):
+    _, store = fake
+    resp = client.post("/cases/c1/sessions", headers=HEADERS, json={"title": "Q1 review"})
+    assert resp.status_code == 201
+    # `session_ref` is `^session-[0-9]+$` — a timestamped id would be rejected
+    # by the domain, so this asserts the format and not just uniqueness.
+    assert resp.json()["session_id"] == "session-3"
+    assert store.writes[0][1]["phase"] == "active-last-24-hr"
+
+
+def test_create_case_is_501_and_says_why(client):
+    """Blocked, and loudly. A case inserted with invented `measures` /
+    `tie_types` would satisfy the schema and describe nothing."""
+    resp = client.post("/cases", headers=HEADERS, json={
+        "case_id": "x", "mode": "accounting",
+        "period_start": "2026-01-01", "period_end": "2026-01-31", "files": [],
+    })
+    assert resp.status_code == 501
+    assert "blocked_on" in resp.json()["detail"]

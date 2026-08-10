@@ -61,7 +61,7 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
  *  organization, no request — rather than a request that quietly lands wherever
  *  the backend's default is. */
 export async function scopedFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  const { orgId } = await auth();
+  const { orgId, userId } = await auth();
   if (!orgId) throw new ApiError(401, path, "No organization in session.");
 
   const res = await fetch(apiUrl(path), {
@@ -73,6 +73,12 @@ export async function scopedFetch<T>(path: string, init?: RequestInit): Promise<
       // `database.md` is tenant-blind by construction, so an organization id
       // must never appear in a case-scoped URL.
       "X-Clerk-Organization-Id": orgId,
+      // Who is acting. Sent on every call rather than only on writes, because
+      // the alternative is each write path remembering to add it — and the
+      // schema does not treat this as optional: every human-authored table
+      // carries `check ((by_entity = 'human') = (by_user_id is not null))`, so a
+      // turn posted without it is rejected by Postgres, not stored anonymously.
+      ...(userId ? { "X-Clerk-User-Id": userId } : {}),
       ...(init?.body ? { "Content-Type": "application/json" } : {}),
     },
   });

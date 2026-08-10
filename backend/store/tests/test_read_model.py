@@ -1,0 +1,408 @@
+"""test_read_model.py — the SQL behind the client, against a real Postgres.
+
+The complement to `client-api/tests/test_routers.py`: that file proves the
+wiring with every query stubbed, this one proves the queries with no HTTP
+involved. Neither is sufficient alone — a stubbed router test passes happily
+against SQL that names a column that does not exist, which is the bug class
+this file exists to catch.
+
+Populated on purpose. Running these against the dev seed would prove almost
+nothing: the seed is "only what a human authored", so it has no recons, no
+sessions and no findings, and every list would come back empty whether the SQL
+were right or wrong. Each fixture here inserts the rows needed to make the
+result non-trivial.
+
+Reuses `conftest.py`'s `pool` — one schema per test off the shared container.
+"""
+
+from __future__ import annotations
+
+import datetime as _dt
+import json
+
+import pytest
+
+from store.read_model import PgReadModel
+
+NOW = _dt.datetime(2026, 2, 1, 9, 0, tzinfo=_dt.timezone.utc)
+CASE = "chua-a-2026-02"
+
+_EMPTY_MEASURES = json.dumps({})
+_EMPTY_POLICIES = json.dumps({})
+_EMPTY_TIE_TYPES = json.dumps({})
+
+
+@pytest.fixture()
+def seeded(pool):
+    """One case with a bit of everything the client reads."""
+    with pool.connection() as c:
+        c.execute(
+            """
+            insert into users (user_id, clerk_user_id, email, first_name, last_name, created_at)
+            values ('usr-001', 'user_2abc', 'a@b.c', 'Ada', 'L', %s)
+            """,
+            (NOW,),
+        )
+        c.execute(
+            """
+            insert into organization_metadata
+              (only_row, organization_id, entity_type, country, client_notes,
+               created_at, updated_at, by_entity)
+            values (true, 'organization-dev', 'sdn_bhd', 'Malaysia', '{}', %s, %s, 'system')
+            """,
+            (NOW, NOW),
+        )
+        c.execute(
+            """
+            insert into case_metadata
+              (case_id, mode, registry_version, measures, catalogue_version,
+               tolerance_policies, tie_types, period_start, period_end,
+               created_at, by_entity)
+            values (%s, 'accounting', 'acc-1.0', %s, '1.0', %s, %s,
+                    '2026-02-01', '2026-02-28', %s, 'system')
+            """,
+            (CASE, _EMPTY_MEASURES, _EMPTY_POLICIES, _EMPTY_TIE_TYPES, NOW),
+        )
+        # --- files, and one p1 extraction ---
+        #
+        # Inserted with a null pointer and updated after `p1_3_result` exists:
+        # `file_profiles_p1_3_result_fk` points forward, and `p1_3_result` is
+        # keyed by the file it describes, so the two reference each other. Same
+        # circular-FK dance the schema spells out for `case_metadata`'s p2a2
+        # pointers, and the reason those columns are nullable at all.
+        c.execute(
+            """
+            insert into file_profiles
+              (case_id, file_id, key, filename, content_hash, outlet, uploaded_at,
+               by_entity, sheets, money_columns, columns, p1_3_result_id)
+            values (%s, 'file-001', 'SS', 'sales.xlsx', 'h1', 'SS', %s, 'system',
+                    '{Sheet1}', '{}', '[]', null),
+                   (%s, 'file-002', 'CC', 'cash.xlsx',  'h2', null, %s, 'system',
+                    '{Sheet1}', '{}', '[]', null)
+            """,
+            (CASE, NOW, CASE, NOW),
+        )
+        c.execute(
+            """
+            insert into p1_3_result (case_id, id, file_id, created_at, by_entity, backend, payload)
+            values (%s, 'res-001', 'file-001', %s, 'system', 'openai', %s)
+            """,
+            (CASE, NOW, json.dumps({
+                "file": "sales.xlsx", "path": "/x", "backend": "openai", "phase": "3_result",
+                "sheets": [{"sheet": "Sheet1", "tables": [{
+                    "table_title": "Sales",
+                    "rows": [
+                        {"key": "r1", "values": {"Amount": {"value": 10},
+                                                 "Date": {"value": "2026-02-01"}}},
+                        {"key": "r2", "values": {"Amount": {"value": 20}}},
+                    ]}]}],
+            })),
+        )
+        c.execute(
+            "update file_profiles set p1_3_result_id = 'res-001' "
+            "where case_id = %s and file_id = 'file-001'",
+            (CASE,),
+        )
+        # --- a transaction, and a note on it ---
+        c.execute(
+            """
+            insert into case_all_transactions
+              (case_id, transaction_id, source_file_name, source_tab, source_infile_path,
+               source_cell, dims, dim_flags, value, value_formatted, note,
+               edit_log, created_at, updated_at)
+            values (%s, '1d53e6f1', 'sales.xlsx', 'Sheet1', '/x', 'B2',
+                    %s, '{}', 10.0, '10.00', null, '[]', %s, %s)
+            """,
+            (CASE, json.dumps({"period": "2026-02", "grain": "day", "outlet": "SS"}), NOW, NOW),
+        )
+        c.execute(
+            """
+            insert into append_note_accrued
+              (case_id, append_note_id, created_at, by_entity, session_id, appended_to,
+               type, message, empirical_evidence, status)
+            values (%s, 'note-001', %s, 'profiler', 'session-1', %s,
+                    'general_note', 'looks off', '{}', 'current'),
+                   (%s, 'note-002', %s, 'profiler', 'session-1', %s,
+                    'correction', 'unrelated', '{}', 'current')
+            """,
+            (CASE, NOW, json.dumps([{"ref_type": "transaction", "ref_id": "1d53e6f1"}]),
+             CASE, NOW, json.dumps([{"ref_type": "file", "ref_id": "file-002"}])),
+        )
+        # --- recon: a definition, two attempts, and a plan row ---
+        c.execute(
+            """
+            insert into recon_data (case_id, id, recon_type, about, side_a, side_b,
+                                    created_at, by_entity)
+            values (%s, 'recon-01', 'primary-recon', 'cash vs sales', %s, %s, %s, 'system')
+            """,
+            (CASE, json.dumps({"k": "a"}), json.dumps({"k": "b"}), NOW),
+        )
+        for attempt, verdict, lhs in ((1, "GENUINE_VARIANCE", 90), (2, "MATCHED", 100)):
+            c.execute(
+                """
+                insert into recon_data_results
+                  (case_id, recon_id, attempt, created_at, session_id, by_entity,
+                   verdict, matched, lhs_sum, rhs_sum, residuals, gate)
+                values (%s, 'recon-01', %s, %s, 'session-1', 'agent-recon',
+                        %s, 'yes', %s, 100, %s, %s)
+                """,
+                (CASE, attempt, NOW, verdict, lhs,
+                 json.dumps([{"day": f"2026-02-0{attempt}", "diff": 10 - attempt}]),
+                 json.dumps({"exit": "not_gated", "checks": []})),
+            )
+        c.execute(
+            """
+            insert into recon_plan (case_id, id, recon_id, about, phase, created_at, by_entity)
+            values (%s, 'plan-01', 'recon-01', 'tie cash', 'tied', %s, 'system')
+            """,
+            (CASE, NOW),
+        )
+        # --- questions ---
+        c.execute(
+            """
+            insert into questions (case_id, id, created_at, by_entity, session_id,
+                                   question, kind, status, blocks, answer)
+            values (%s, 'q-01', %s, 'orchestrator', 'session-1', 'why?', 'fact', 'open', '[]', null),
+                   (%s, 'q-02', %s, 'orchestrator', 'session-1', 'when?', 'decision',
+                    'answered', '[]', %s)
+            """,
+            (CASE, NOW, CASE, NOW,
+             json.dumps({"text": "friday", "answered_at": NOW.isoformat(), "by_entity": "human"})),
+        )
+        # --- a session, a user turn, a reply with chunks ---
+        c.execute(
+            """
+            insert into session_metadata (case_id, session_id, created_at, title, phase)
+            values (%s, 'session-1', %s, 'First look', 'active-last-24-hr')
+            """,
+            (CASE, NOW),
+        )
+        c.execute(
+            """
+            insert into turns (case_id, session_id, turn_id, created_at, type,
+                               by_entity, by_user_id, text)
+            values (%s, 'session-1', 'turn-001', %s, 'user', 'human', 'usr-001', 'hello')
+            """,
+            (CASE, NOW),
+        )
+        c.execute(
+            """
+            insert into orch_submitTo_user
+              (case_id, reply_id, created_at, by_entity, answers_turn, reply, "references")
+            values (%s, 'reply-001', %s, 'orchestrator', 'turn-001', 'hi back', '[]')
+            """,
+            (CASE, NOW),
+        )
+        c.execute(
+            """
+            insert into orch_submitTo_user_streamingchunks (case_id, reply_id, seq, text)
+            values (%s, 'reply-001', 1, 'hi '), (%s, 'reply-001', 2, 'back')
+            """,
+            (CASE, CASE),
+        )
+        c.commit()
+    return PgReadModel(pool)
+
+
+# --- dashboard -------------------------------------------------------------
+
+
+def test_list_cases_joins_the_overview_view(seeded):
+    cases = seeded.list_cases()
+    assert [c["case_id"] for c in cases] == [CASE]
+    ov = cases[0]["overview"]
+    assert ov["files"]["total"] == 2
+    assert ov["transactions"]["rows"] == 1
+    assert ov["questions"] == {"open": 1, "answered": 1}
+    assert ov["recons"]["by_phase"] == {"tied": 1}
+
+
+def test_get_case_carries_the_versions_the_list_omits(seeded):
+    detail = seeded.get_case(CASE)
+    assert detail["registry_version"] == "acc-1.0"
+    assert detail["catalogue_version"] == "1.0"
+    assert seeded.get_case("nope") is None
+
+
+# --- files -----------------------------------------------------------------
+
+
+def test_prepped_is_derived_from_the_p1_pointer(seeded):
+    files = {f["file_id"]: f for f in seeded.list_files(CASE)}
+    assert files["file-001"]["prepped"] is True
+    assert files["file-002"]["prepped"] is False
+    assert files["file-001"]["outlet"] == "SS"
+
+
+def test_file_demo_reshapes_the_stored_payload(seeded):
+    demo = seeded.file_demo(CASE, "file-001")
+    table = demo["sheets"][0]["tables"][0]
+    assert table["table_title"] == "Sales"
+    assert set(table["columns"]) == {"Amount", "Date"}
+    assert [r["key"] for r in table["rows"]] == ["r1", "r2"]
+    assert table["rows"][0]["cells"]["Amount"]["value"] == 10
+
+
+def test_file_demo_column_order_is_lost_to_jsonb():
+    """Pins a known defect so it cannot be mistaken for working.
+
+    The payload is inserted Amount-then-Date and comes back Date-then-Amount:
+    `jsonb` normalises object key order on write (shortest key first), so the
+    spreadsheet's column order is destroyed before any query runs. On disk this
+    worked, because the file was text.
+
+    Asserted rather than skipped: this is the visible regression from moving p1
+    output into Postgres, and the fix is an ordered `file_profiles.columns[]`
+    (`dashboard.md` P-01). When that lands, this test SHOULD fail — that is the
+    signal to delete it.
+    """
+    payload = {"sheets": [{"sheet": "S", "tables": [{
+        "table_title": None,
+        "rows": [{"key": "r1", "values": {"Amount": {}, "Date": {}}}],
+    }]}]}
+    # The dict here is still in authored order; what the database returns is not.
+    from store.read_model import _reshape_p1_result
+    assert _reshape_p1_result(payload, "file-001")["sheets"][0]["tables"][0]["columns"] \
+        == ["Amount", "Date"], "pure-Python reshape preserves order; jsonb is what loses it"
+
+
+def test_file_demo_is_none_before_p1_runs(seeded):
+    assert seeded.file_demo(CASE, "file-002") is None
+
+
+# --- workspace -------------------------------------------------------------
+
+
+def test_workspace_returns_plan_and_recon_report(seeded):
+    ws = seeded.get_workspace(CASE)
+    assert [p["id"] for p in ws["plan"]] == ["plan-01"]
+    assert ws["plan"][0]["phase"] == "tied"
+    assert len(ws["recons"]) == 1
+    # The view folds in the LATEST attempt, not the first.
+    assert ws["recons"][0]["latest_verdict"] == "MATCHED"
+    assert ws["recons"][0]["attempts"] == 2
+
+
+def test_get_recon_agrees_with_the_report_about_latest(seeded):
+    """Two definitions of "latest" is how a directory row and its detail drift."""
+    detail = seeded.get_recon(CASE, "recon-01")
+    report = seeded.get_workspace(CASE)["recons"][0]
+    assert detail["latest_verdict"] == report["latest_verdict"] == "MATCHED"
+    assert detail["attempts"] == report["attempts"] == 2
+    assert detail["residual_days"] == report["residual_days"]
+    # …plus the bulky fields the directory leaves out
+    assert detail["side_a"] == {"k": "a"}
+    assert float(detail["lhs_sum"]) == 100.0
+    assert detail["gate"]["exit"] == "not_gated"
+
+
+def test_get_recon_unknown_is_none(seeded):
+    assert seeded.get_recon(CASE, "recon-99") is None
+
+
+def test_questions_filter(seeded):
+    assert len(seeded.list_questions(CASE)) == 2
+    assert [q["id"] for q in seeded.list_questions(CASE, "open")] == ["q-01"]
+    answered = seeded.list_questions(CASE, "answered")
+    assert answered[0]["answer"]["text"] == "friday"
+
+
+def test_findings_view_orders_and_cursors(seeded):
+    findings = seeded.list_findings(CASE)
+    # 2 recon results + 2 append notes
+    assert len(findings) == 4
+    seqs = [f["seq"] for f in findings]
+    assert seqs == sorted(seqs)
+    # `since` is a seq, not an offset
+    assert seeded.list_findings(CASE, since=seqs[1]) == findings[2:]
+
+
+def test_notes_filter_by_reference(seeded):
+    assert len(seeded.list_notes(CASE)) == 2
+    only = seeded.list_notes(CASE, "transaction", "1d53e6f1")
+    assert [n["append_note_id"] for n in only] == ["note-001"]
+
+
+# --- records ---------------------------------------------------------------
+
+
+def test_transaction_carries_its_notes(seeded):
+    txn = seeded.get_transaction(CASE, "1d53e6f1")
+    assert txn["source_cell"] == "B2"
+    assert txn["dims"]["outlet"] == "SS"
+    assert [n["append_note_id"] for n in txn["notes"]] == ["note-001"]
+    assert seeded.get_transaction(CASE, "deadbeef") is None
+
+
+def test_audit_trail_unions_and_narrows(seeded):
+    entries = seeded.audit_trail(CASE)
+    kinds = {e["ref_type"] for e in entries}
+    assert {"recon-plan", "question", "append-note", "reply"} <= kinds
+    narrowed = seeded.audit_trail(CASE, "question", "q-01")
+    assert len(narrowed) == 1 and narrowed[0]["ref_id"] == "q-01"
+
+
+# --- chat ------------------------------------------------------------------
+
+
+def test_chat_returns_replies_as_a_map(seeded):
+    chat = seeded.get_chat(CASE, "session-1")
+    assert [t["turn_id"] for t in chat["turns"]] == ["turn-001"]
+    assert chat["compaction"] is None
+    assert seeded.get_chat(CASE, "session-9") is None
+
+
+def test_streaming_is_open_until_the_assistant_turn_lands(seeded, pool):
+    """The assistant turn IS the completion signal — there is no status column
+    to fall out of sync with it."""
+    streaming = seeded.get_streaming(CASE, "session-1")
+    assert streaming["reply_id"] == "reply-001"
+    assert streaming["done"] is False
+    assert [c["text"] for c in streaming["chunks"]] == ["hi ", "back"]
+    # …and `since` skips what the client already holds
+    assert [c["seq"] for c in seeded.get_streaming(CASE, "session-1", since=1)["chunks"]] == [2]
+
+    with pool.connection() as c:
+        c.execute(
+            """
+            insert into turns (case_id, session_id, turn_id, created_at, type,
+                               by_entity, reply_id)
+            values (%s, 'session-1', 'turn-002', %s, 'assistant', 'orchestrator', 'reply-001')
+            """,
+            (CASE, NOW),
+        )
+        c.commit()
+    # Closed, and with nothing unsent -> not streaming at all.
+    assert seeded.get_streaming(CASE, "session-1") is None
+    # The chat fold now resolves the reply the assistant turn points at.
+    chat = seeded.get_chat(CASE, "session-1")
+    assert chat["replies"]["reply-001"]["reply"] == "hi back"
+
+
+# --- settings & allocation -------------------------------------------------
+
+
+def test_organization_profile_and_members(seeded):
+    prof = seeded.organization_profile()
+    assert prof["entity_type"] == "sdn_bhd" and prof["country"] == "Malaysia"
+    assert [m["user_id"] for m in seeded.list_members()] == ["usr-001"]
+
+
+def test_user_lookup_by_clerk_id(seeded):
+    assert seeded.user_by_clerk_id("user_2abc")["user_id"] == "usr-001"
+    assert seeded.user_by_clerk_id("user_nope") is None
+
+
+def test_next_session_number_is_max_not_count(seeded, pool):
+    assert seeded.next_session_number(CASE) == 2
+    with pool.connection() as c:
+        c.execute(
+            """
+            insert into session_metadata (case_id, session_id, created_at, title, phase)
+            values (%s, 'session-7', %s, 'later', 'inactive')
+            """,
+            (CASE, NOW),
+        )
+        c.commit()
+    # A count would say 3 here and reuse session-3, silently merging conversations.
+    assert seeded.next_session_number(CASE) == 8

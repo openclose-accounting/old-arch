@@ -302,59 +302,75 @@ renders), `components/shell/case-switcher.tsx`, `components/shell/detail-sheet.t
 
 ---
 
-## Backend contract
+## Backend contract — built in step D
 
-The frontend is built; most of what it calls is not. `lib/api/*` is the
-specification of these endpoints — a mismatch is a backend bug, not a frontend
-one, because the frontend's shapes come from `table2.md` and the backend's
-current ones come from disk.
+`lib/api/*` is the specification of these endpoints; the backend now implements
+it against the tenant database. A mismatch is a backend bug, not a frontend one,
+because both sides' shapes come from `table2.md`.
 
-**Exists and correct:**
+**How it is wired.** Two ports, split by consumer rather than by storage:
 
-| Endpoint | Serves |
-| -------- | ------ |
-| `POST /onboarding/organizations` · `GET /onboarding/status` | the wizard |
+    X-Clerk-Organization-Id -> deps.tenant -> Router -> PgStore      (writes)
+                                                     -> PgReadModel  (reads)
 
-**Exists, wrong shape** — these serve disk-backed pipeline output and must be
-re-pointed at the tenant database:
+`port.Store` stays exactly as the harness needs it — artifact in, artifact out.
+It structurally cannot serve this frontend: `case_metadata` is a CASE-scoped
+singleton with no `id_column`, so "list the organization's cases" has no
+expression in it; `questions?status=open` is `list_ids` + N reads; and
+`case_all_transactions` carries `explode_key`, so a read returns all 4993 rows
+in one envelope. Growing `Store` a `where` clause would make the protocol a query
+language, which is what stops it being swappable — so `store/read_model.py` is a
+second port, Postgres-only and deliberately without a `JsonStore` twin.
 
-| Endpoint | Was | Must become |
-| -------- | --- | ----------- |
-| `GET /cases` | `{cases: string[]}` from directory names | `{cases: CaseRow[]}` from `case_metadata` + `case_overview` |
-| `GET /cases/{id}/files` | `{file, outlet, prepped}` from `case.json` | `file_profiles` rows, keyed by `file_id` |
-| `GET /cases/{id}/files/{file}/demo` | reshaped `3_result.json` | same shape, from `case_all_transactions` |
-| `GET /cases/{id}/transactions/{txn}` | journey join over disk artifacts | `case_all_transactions` + its notes |
+`deps.tenant` is the single place an organization is resolved, and it fails
+closed: no header 401 · unknown organization 404 · not ready 409 · schema behind
+503. `deps.actor` resolves `X-Clerk-User-Id` into `users.user_id` for writes,
+because every human-authored table carries
+`check ((by_entity = 'human') = (by_user_id is not null))`.
 
-**Missing entirely:**
+**Implemented and covered:**
 
 | Endpoint | Reads / writes |
 | -------- | -------------- |
-| `GET /cases/{id}` | `case_metadata` + `case_overview` |
-| `POST /cases` | `case_metadata` + `file_profiles`, then kicks p1 (`F-02`) |
+| `GET /cases` · `GET /cases/{id}` | `case_metadata` + the `case_overview` view |
 | `GET /cases/{id}/sessions` · `POST` | `session_metadata` |
-| `GET /cases/{id}/workspace` | `recon_plan` + `recon_data_report` |
-| `GET /cases/{id}/recons/{id}` | `recon_data` + `recon_data_results` |
-| `GET /cases/{id}/questions` | `questions` |
-| `GET /cases/{id}/findings` | `orch_findings_log` |
-| `GET /cases/{id}/notes` | `append_note_accrued` |
-| `GET /cases/{id}/audit` | `audit_trail` |
+| `GET /cases/{id}/files` | `file_profiles`; `prepped` derived from `p1_3_result_id` |
+| `GET /cases/{id}/files/{file_id}/demo` | `p1_3_result.payload` — **not** `case_all_transactions`, which has no sheet/table/cell structure |
+| `GET /cases/{id}/workspace` | `recon_plan` + the `recon_data_report` view |
+| `GET /cases/{id}/recons/{id}` | `recon_data` + latest `recon_data_results` |
+| `GET /cases/{id}/questions` | `questions`, filtered by status |
+| `GET /cases/{id}/findings` | the `orch_findings_log` view, `since` as a seq cursor |
+| `GET /cases/{id}/notes` | `append_note_accrued`, `@>` containment on `appended_to` |
+| `GET /cases/{id}/transactions/{id}` | `case_all_transactions` + its notes |
+| `GET /cases/{id}/audit` | the `audit_trail` view |
 | `GET /…/sessions/{sid}/chat` | `turns` + `orch_submitTo_user` + `chat_compaction` |
 | `GET /…/sessions/{sid}/chat/streaming` | `orch_submitTo_user_streamingchunks` |
-| `POST /…/sessions/{sid}/turns` | writes `turns` (`type='user'`), then enqueues |
+| `POST /…/sessions/{sid}/turns` | writes `turns` (`type='user'`), attributed via `deps.actor` |
 | `GET /settings` · `PATCH /settings/organization` | control plane + `organization_metadata` + `users` |
-| `POST /webhooks/clerk` | `users` via `PgStore.ingest_raw` |
+| `POST /onboarding/organizations` · `GET /onboarding/status` | the wizard (unchanged) |
 
-Every case-scoped call carries `X-Clerk-Organization-Id`. The backend resolves it
-through `routing.store_for()` and fails closed — there is no default
-organization, and an unscoped case query is the one failure `T-01` exists to make
-structurally impossible.
+**Not implemented:**
+
+| Endpoint | Why |
+| -------- | --- |
+| `POST /cases` | 501. `F-02` (p1 is a CLI script, not a callable stage), plus `case_metadata.measures` / `tolerance_policies` / `tie_types` have no producer outside `store/project.py`'s disk projection |
+| `POST /webhooks/clerk` | the Next route exists; the `users` upsert via `PgStore.ingest_raw` does not |
+
+**Still disk-backed, retired in D4:** `patterns`, `measures`, `status-split`,
+`case-summary`, `freshness`, `bugs`, and both `recon/*` families — the harness
+(step C) still reads that tree.
+
+**Tests.** `client-api/tests/test_routers.py` proves the wiring with every query
+stubbed (16 cases, no database); `store/tests/test_read_model.py` proves the SQL
+against a populated Postgres (19 cases). Neither is sufficient alone — a stubbed
+router test passes against SQL naming a column that does not exist.
 
 ## Flag index — open items only
 
 | ID | Where | Open question |
 | -- | ----- | ------------- |
-| `F-01` | `/` | `GET /cases` still lists directories off disk; must query `case_metadata` scoped to the resolved organization |
 | `F-02` | `/case/new` | blocked on p1 becoming a callable function rather than a CLI script |
 | `F-03` | `ChatPane` | streaming transport — polling or SSE, given `T-05` rules out `LISTEN`/`NOTIFY` |
 | `F-04` | `FilePane` | `CellHighlight` blocked by `dashboard.md` `P-01` — nothing mints `file_id`, so cell references don't resolve |
 | `F-05` | `Workspace` | the centre pane is specified around reconciliation because that is the only work that exists. What a second kind of work does to this layout is untested |
+| `F-06` | `FilePane` | **column ORDER is lost.** `p1_3_result.payload` is `jsonb`, which normalises object keys on write, so the grid's left-to-right order is arbitrary where the on-disk `3_result.json` preserved the spreadsheet's. Not recoverable at read time — needs an ordered `file_profiles.columns[]` (same `P-01`). Pinned by `test_file_demo_column_order_is_lost_to_jsonb` |

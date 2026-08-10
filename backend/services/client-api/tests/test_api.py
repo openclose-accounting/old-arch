@@ -2,17 +2,18 @@ from fastapi.testclient import TestClient
 
 from clientapi import api as api_module
 from clientapi import joins
+from clientapi import journey as journey_module
 from clientapi.api import app
+from clientapi.findings import read_or_regenerate_findings
 
 client = TestClient(app)
 
-
-def test_get_cases_lists_fixtures():
-    resp = client.get("/cases")
-    assert resp.status_code == 200
-    cases = resp.json()["cases"]
-    assert "chua-a-2026-02" in cases
-    assert "mike-a-2024" in cases
+# Step D removed four route-level tests from this file: `/cases`,
+# `/cases/{id}/findings`, `/cases/{id}/transactions/{id}` and
+# `/cases/{id}/files*` are no longer served off disk, so tests asserting the
+# disk shapes were asserting a contract that no longer exists. Their
+# replacements are in `test_routers.py`, against the database-backed routes.
+# What remains here covers the disk routes that are still live.
 
 
 def test_freshness_chua():
@@ -167,15 +168,6 @@ def test_recon_mike_endpoints_are_sane():
         assert resp.status_code == 200
 
 
-def test_findings_chua():
-    resp = client.get("/cases/chua-a-2026-02/findings")
-    assert resp.status_code == 200
-    data = resp.json()
-    assert data["summary"]["total"] == len(data["findings"])
-    assert len(data["findings"]) == len(data["p3_findings"]) + len(data["p4_findings"])
-    assert "token" in data
-
-
 def test_refresh_regenerates_findings(tmp_path, mike_dir, monkeypatch):
     import shutil
 
@@ -220,17 +212,6 @@ def test_bugs_routes_roundtrip(tmp_path, mike_dir, monkeypatch):
     assert (dest / exported["path"]).exists()
 
 
-def test_transaction_journey_ok_and_404():
-    resp = client.get("/cases/chua-a-2026-02/transactions/1d53e6f1")
-    assert resp.status_code == 200
-    data = resp.json()
-    assert data["current"]["measure"] == "cash_on_hand.receipts"
-    assert "token" in data
-
-    resp_404 = client.get("/cases/chua-a-2026-02/transactions/does-not-exist")
-    assert resp_404.status_code == 404
-
-
 def test_no_p4_case_serves_all_endpoints(no_p4_dir, monkeypatch):
     """Proves the endpoint code path against a case that never ran p4 —
     the fixture isn't reachable via HTTP routing (it lives in a tmp dir,
@@ -259,11 +240,15 @@ def test_no_p4_case_serves_all_endpoints(no_p4_dir, monkeypatch):
     recon_coverage = api_module.get_recon_coverage(case_id="no-p4")
     assert "unusable_by_reason" in recon_coverage
 
+    # These two moved off `api_module` in step D — `/transactions/{id}` and
+    # `/findings` are database-backed now. The disk builders they wrapped are
+    # unchanged and still worth proving against a case that never ran p4, so the
+    # assertions call them directly rather than through routes that are gone.
     any_txn_id = next(iter(joins.build_join2(no_p4_dir)))
-    journey = api_module.get_transaction_journey(case_id="no-p4", txn_id=any_txn_id)
+    journey = journey_module.build_journey(no_p4_dir, any_txn_id)
     assert journey["ties"] == []
 
-    findings = api_module.get_findings(case_id="no-p4")
+    findings = read_or_regenerate_findings(no_p4_dir)
     p4_kinds = {f["kind"] for f in findings["p4_findings"]}
     assert findings["p3_findings"]  # p3 ran, so p3 findings exist
     # p4 never ran: no p4 finding may fire off missing artifacts
