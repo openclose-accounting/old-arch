@@ -1,17 +1,17 @@
 # Task — Sheet Extractor (local, no DB / no frontend)
 
-Implementation tracker for `backend/p1-sheet-extractor/`. Scope is deliberately
+Implementation tracker for `backend/services/p1-sheet-extractor/`. Scope is deliberately
 tiny: **drop an `.xlsx` into the repo-root `input/`, point the tool at it, get
 structured JSON.** No database, no API server, no UI. Results are written to
 `tests/output/r_<file-stem>/`, one folder per input file (mirrors p2a's own
 `tests/output/r_<client_id>/` convention — see the archived
 [p2b-design.md](../archive/p2b-transaction-categorization/p2b-design.md)'s
 Implementation status section; p2b itself has since been archived and
-replaced by [p3](../p3-categorization/p3-task.md)).
+replaced by [p3](../archive/p3-categorization/p3-task.md)).
 
 > **Directory rename note.** This tracker originally described
 > `backend/sheet-extractor/` and a `test-log/`-based run index — neither exists
-> anymore. The module is `backend/p1-sheet-extractor/`, output goes to
+> anymore. The module is `backend/services/p1-sheet-extractor/`, output goes to
 > `tests/output/r_<name>/`, and the CLI is invoked directly with `python` when
 > run in isolation. The `make`-based config-driven workflow (`make install`/
 > `make run`/`make list`/`make test`) now lives at the repo root, covering
@@ -26,7 +26,7 @@ and the real-file findings + generalization audit in [`old-p1-patterns.md`](./ol
 
 ```
 input/                         # drop .xlsx files here (mike-a.xlsx, chua-a.xlsx, chua-b.xlsx) — shared across p1/p2a/p2a2/p3
-backend/p1-sheet-extractor/
+backend/services/p1-sheet-extractor/
   run.py                       # CLI entry (isolated p1 runs — explicit args, no config file)
   requirements.txt
   tests/
@@ -50,7 +50,7 @@ repo root — see `/Users/shannon.chu/Code/tax/run-config.txt` and `make run`. T
 p1 in isolation instead:
 
 ```bash
-cd backend/p1-sheet-extractor
+cd backend/services/p1-sheet-extractor
 pip install -r requirements.txt
 # API keys live in the repo-root .env (shared with p3) — see /Users/shannon.chu/Code/tax/.env.example
 python run.py mike-a.xlsx --backend openai        # bare filename resolves against repo-root input/

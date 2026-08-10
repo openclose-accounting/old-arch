@@ -1,7 +1,7 @@
 "use server";
 
 // Server actions for the onboarding wizard. These are the only place the Clerk
-// session is verified — `backend/client-api/clientapi/onboarding.py` trusts the
+// session is verified — `backend/services/client-api/clientapi/onboarding.py` trusts the
 // ids in the request body, so nothing may reach it without passing through here.
 
 import { auth, clerkClient } from "@clerk/nextjs/server";

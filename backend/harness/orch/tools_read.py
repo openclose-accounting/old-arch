@@ -1,0 +1,525 @@
+"""tools_read.py — `case_overview()`, the database read tools, and the orch's
+own state reads. `tools.md §§ 1–3` is the catalogue: exactly those names, no
+more and no fewer.
+
+Two rules that shape the whole file:
+
+**The tool array is static across every phase.** It is the first prompt-cache
+block, so swapping it per phase invalidates the entire prefix including the
+system prompt at every transition. Phase order is enforced at the dispatcher
+(⑤), never by changing the array.
+
+**Descriptions carry static routing guidance only** — never counts, never live
+data (M-12). A count in a description invalidates the whole prefix on every
+case edit, which is the worst possible placement for the most volatile data.
+That is what `case_overview()` is for.
+
+Each tool is a function **plus** its schema, kept adjacent so they cannot
+drift, and the `tools` array is built from the same registry the dispatcher
+uses.
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from store.port import NotFound  # noqa: E402
+from store.refs import REF_TYPES, Reference, register_resolver  # noqa: E402
+
+_REGISTRY: dict[str, dict] = {}
+
+
+def tool(name: str, description: str, params: dict | None = None,
+         required: list[str] | None = None):
+    """Bind a function to its OpenAI schema at the point of definition."""
+    def _wrap(fn):
+        _REGISTRY[name] = {
+            "fn_name": fn.__name__,
+            "schema": {
+                "type": "function",
+                "function": {
+                    "name": name,
+                    "description": description,
+                    "parameters": {
+                        "type": "object",
+                        "properties": params or {},
+                        "required": required or [],
+                    },
+                },
+            },
+        }
+        fn._tool_name = name
+        return fn
+    return _wrap
+
+
+class ReadTools:
+    """Every read the orchestrator can perform. Nothing here mutates state:
+    that is what makes an extra THINK iteration cost tokens and nothing else.
+
+    The single exception is `fetched[]`, the retrieval ledger — appended via
+    the store's `resolve()` rather than at each call site, so it cannot be
+    forgotten (M-11 / M-23).
+    """
+
+    def __init__(self, store, case_id: str, *, session: str | None = None,
+                 thread: str | None = None, state=None):
+        self.store = store
+        self.case_id = case_id
+        self.session = session
+        self.thread = thread
+        self.state = state
+
+    # -- ledger ------------------------------------------------------------
+
+    def _note_fetch(self, ref_type: str, ref_id: str) -> None:
+        if self.state is None:
+            return
+        entry = {"ref_type": ref_type, "ref_id": ref_id}
+        if entry not in self.state.fetched:
+            self.state.fetched.append(entry)
+
+    def _r(self, artifact, **kw):
+        return self.store.read(artifact, case_id=self.case_id, **kw)
+
+    # ================================================================ 1 · nav
+
+    @tool("case_overview",
+          "Counts only, computed live. The navigation layer: every non-zero number "
+          "means there is something here worth fetching, and nothing more. Call this "
+          "first in any run — it is how you find out what exists on this case.")
+    def case_overview(self) -> dict:
+        recons = self.store.list_ids("recon_data_definition", case_id=self.case_id)
+        by_phase: dict[str, int] = {}
+        for pid in self.store.list_ids("recon_plan", case_id=self.case_id):
+            phase = self._r("recon_plan", id=pid).get("phase") or "unknown"
+            by_phase[phase] = by_phase.get(phase, 0) + 1
+
+        files = self.store.list_ids("file_profiles", case_id=self.case_id)
+        notes = self._r("append_note_accrued")
+        noted_files = {
+            n.get("pointed_at", {}).get("ref_id", "").split("!")[0]
+            for n in notes if n.get("pointed_at")
+        }
+        superseded = sum(
+            1 for f in files if self._r("file_profiles", id=f).get("superseded_by")
+        )
+
+        questions = [self._r("questions", id=q)
+                     for q in self.store.list_ids("questions", case_id=self.case_id)]
+        try:
+            txns = self._r("case_all_transactions").get("records", [])
+        except NotFound:
+            txns = []
+
+        return {
+            "case_id": self.case_id,
+            "recons": {"total": len(recons), "by_phase": by_phase},
+            "files": {"total": len(files),
+                      "with_append_note": len(noted_files & set(files)),
+                      "superseded": superseded},
+            "questions": {"open": sum(1 for q in questions if q.get("status") == "open"),
+                          "answered": sum(1 for q in questions if q.get("status") == "answered")},
+            "append_notes": {"total": len(notes),
+                             "corrections": sum(1 for n in notes
+                                                if n.get("note_type") == "correction")},
+            "defects": {"total": len(self.store.list_ids("defects", case_id=self.case_id))},
+            "transactions": {"rows": len(txns),
+                             "with_append_note": sum(1 for t in txns if t.get("note"))},
+            "prior_replies": len(self.store.list_ids("orch_submitTo_user", case_id=self.case_id)),
+        }
+
+    # =========================================================== 2 · database
+
+    @tool("query_recons",
+          "List every recon on the case with its latest verdict and residual days. "
+          "Use to orient before fetching one in full.",
+          {"recon_type": {"type": "string",
+                          "description": "optional filter: primary-recon | cross-recon"}})
+    def query_recons(self, recon_type: str | None = None) -> list[dict]:
+        try:
+            rows = self._r("recon_data_report").get("recons", [])
+        except NotFound:
+            rows = []
+        if recon_type:
+            rows = [r for r in rows if r.get("recon_type") == recon_type]
+        return rows
+
+    @tool("get_recon",
+          "One recon in full: its definition and its LATEST result. Use when you need "
+          "the residual detail behind a headline. Pass include_history for the full "
+          "append-only series of attempts.",
+          {"id": {"type": "string", "description": "e.g. recon-004"},
+           "include_history": {"type": "boolean"}},
+          ["id"])
+    def get_recon(self, id: str, include_history: bool = False) -> dict:
+        defn = self._r("recon_data_definition", id=id)
+        results = self._r("recon_data_results", id=id)
+        self._note_fetch("recon", id)
+        # Latest-by-default (R-30): no caller gets a stale result by accident.
+        out = dict(defn)
+        out["results"] = results if include_history else (results[-1:] if results else [])
+        out["attempts"] = len(results)
+        return out
+
+    @tool("query_transactions",
+          "Transactions filtered by period, outlet or source file. Returns rows, so "
+          "prefer a narrow filter — this is the largest artifact on the case.",
+          {"period": {"type": "string"}, "outlet": {"type": "string"},
+           "source_file_name": {"type": "string"}, "limit": {"type": "integer"}})
+    def query_transactions(self, period: str | None = None, outlet: str | None = None,
+                           source_file_name: str | None = None, limit: int = 50) -> list[dict]:
+        rows = self._r("case_all_transactions").get("records", [])
+        if period:
+            rows = [r for r in rows if r.get("dims", {}).get("period") == period]
+        if outlet:
+            rows = [r for r in rows if r.get("dims", {}).get("outlet") == outlet]
+        if source_file_name:
+            rows = [r for r in rows if r.get("source_file_name") == source_file_name]
+        return rows[:limit]
+
+    @tool("get_transaction", "One transaction row by id.",
+          {"id": {"type": "string"}}, ["id"])
+    def get_transaction(self, id: str) -> dict:
+        for r in self._r("case_all_transactions").get("records", []):
+            if r.get("transaction_id") == id:
+                self._note_fetch("transaction", id)
+                return r
+        raise NotFound(f"no transaction {id!r}")
+
+    @tool("get_transaction_group", "One transaction group by id.",
+          {"id": {"type": "string"}}, ["id"])
+    def get_transaction_group(self, id: str) -> dict:
+        self._note_fetch("transaction-group", id)
+        return self._r("transaction_group", id=id)
+
+    @tool("query_transaction_groups", "Transaction groups, optionally by measure or period.",
+          {"measure": {"type": "string"}, "period": {"type": "string"}})
+    def query_transaction_groups(self, measure: str | None = None,
+                                 period: str | None = None) -> list[dict]:
+        out = []
+        for gid in self.store.list_ids("transaction_group", case_id=self.case_id):
+            g = self._r("transaction_group", id=gid)
+            if measure and g.get("measure") != measure:
+                continue
+            if period and g.get("period") != period:
+                continue
+            out.append(g)
+        return out
+
+    @tool("get_file_profile",
+          "A file's profile: content hash, per-sheet header row, date axis, money "
+          "columns and the profiler's anomaly notes. This is how you learn a file's "
+          "shape — there is no tool that reads raw cells.",
+          {"file_id": {"type": "string", "description": "e.g. file-001"}}, ["file_id"])
+    def get_file_profile(self, file_id: str) -> dict:
+        self._note_fetch("file", file_id)
+        return self._r("file_profiles", id=file_id)
+
+    @tool("get_append_notes",
+          "Append-notes attached to a record — corrections and general notes, including "
+          "the profiler's data-quality findings. Pass a ref to filter to one target.",
+          {"ref_id": {"type": "string"}, "note_type": {"type": "string"}})
+    def get_append_notes(self, ref_id: str | None = None,
+                         note_type: str | None = None) -> list[dict]:
+        notes = self._r("append_note_accrued")
+        if ref_id:
+            notes = [n for n in notes
+                     if (n.get("pointed_at") or {}).get("ref_id", "").startswith(ref_id)]
+        if note_type:
+            notes = [n for n in notes if n.get("note_type") == note_type]
+        return notes
+
+    @tool("get_case_metadata",
+          "The case's period, mode, and the registry/tie-catalogue snapshot in force "
+          "when it was created.")
+    def get_case_metadata(self) -> dict:
+        self._note_fetch("case", self.case_id)
+        return self._r("case_metadata")
+
+    @tool("get_client_metadata", "Facts about the entity: client id, entity type, country.")
+    def get_client_metadata(self) -> dict:
+        return self._r("client_metadata")
+
+    @tool("get_recon_plan",
+          "agent-recon's per-recon plan entries with their phase. Pass an id for one.",
+          {"id": {"type": "string"}})
+    def get_recon_plan(self, id: str | None = None):
+        if id:
+            self._note_fetch("recon-plan", id)
+            return self._r("recon_plan", id=id)
+        return [self._r("recon_plan", id=p)
+                for p in self.store.list_ids("recon_plan", case_id=self.case_id)]
+
+    @tool("get_working_notes",
+          "Case-scoped working notes — hypotheses and their findings. These are shared "
+          "case knowledge, not run narrative.",
+          {"id": {"type": "string"}, "note_type": {"type": "string"}})
+    def get_working_notes(self, id: str | None = None, note_type: str | None = None):
+        ids = [id] if id else self.store.list_ids("case_state_working_notes",
+                                                  case_id=self.case_id)
+        out = []
+        for wid in ids:
+            for entry in self._r("case_state_working_notes", id=wid):
+                if note_type and entry.get("note_type") != note_type:
+                    continue
+                out.append(entry)
+        if id:
+            self._note_fetch("working-note", id)
+        return out
+
+    @tool("get_open_questions",
+          "Every question still awaiting an answer, whoever raised it. You are the only "
+          "entity that speaks to the user, so this is how you learn what is outstanding — "
+          "and it is also how you avoid asking something that has already been asked.")
+    def get_open_questions(self) -> list[dict]:
+        # status = "open" ONLY, never by_entity. A profiler data-quality question
+        # needs an answer as much as one the orch asked itself; filtering by
+        # entity strands those forever. by_entity comes back as a FIELD.
+        return [q for q in self._all_questions() if q.get("status") == "open"]
+
+    @tool("get_question", "One question by id, with its answer if it has one.",
+          {"id": {"type": "string"}}, ["id"])
+    def get_question(self, id: str) -> dict:
+        self._note_fetch("question", id)
+        return self._r("questions", id=id)
+
+    def _all_questions(self) -> list[dict]:
+        return [self._r("questions", id=q)
+                for q in self.store.list_ids("questions", case_id=self.case_id)]
+
+    @tool("get_chat_compaction",
+          "The compacted conversation so far, in buckets: decisions, open threads, user "
+          "constraints. The most recent turn is already in your context verbatim.")
+    def get_chat_compaction(self) -> dict:
+        try:
+            return self._r("chat_compaction", session=self.session)
+        except NotFound:
+            return {"covers_turns": [], "decisions": [], "open_questions": [],
+                    "user_constraints": []}
+
+    @tool("get_findings_log",
+          "Findings before your cursor. Use this to follow a `restates` pointer into a "
+          "round that compaction has already dropped, or to see every reading of one "
+          "record in order — which is what makes a disagreement inspectable.",
+          {"from_seq": {"type": "integer"}, "ref_id": {"type": "string"}})
+    def get_findings_log(self, from_seq: int = 0, ref_id: str | None = None) -> list[dict]:
+        from orch.findings import build_findings_log  # local: avoids a cycle
+        entries = build_findings_log(self.store, self.case_id)
+        if ref_id:
+            entries = [e for e in entries if e.get("ref", {}).get("ref_id") == ref_id]
+        return [e for e in entries if e["seq"] > from_seq]
+
+    @tool("get_defects", "Data-quality defects surfaced on this case.",
+          {"id": {"type": "string"}})
+    def get_defects(self, id: str | None = None):
+        if id:
+            self._note_fetch("defect", id)
+            return self._r("defects", id=id)
+        return [self._r("defects", id=d)
+                for d in self.store.list_ids("defects", case_id=self.case_id)]
+
+    @tool("get_prior_session_reports",
+          "Replies already sent to the user on this case. Read before answering so you "
+          "do not repeat or contradict an earlier answer.",
+          {"id": {"type": "string"}})
+    def get_prior_session_reports(self, id: str | None = None):
+        if id:
+            self._note_fetch("reply", id)
+            return self._r("orch_submitTo_user", id=id)
+        return [self._r("orch_submitTo_user", id=r)
+                for r in self.store.list_ids("orch_submitTo_user", case_id=self.case_id)]
+
+    # ========================================================= 3 · orch state
+
+    @tool("get_orch_plan",
+          "One gap in full — its resolution plan and all of its evidence. The hot plan "
+          "render is recitation only, so this is where the detail behind it lives.",
+          {"gap_id": {"type": "string"}}, ["gap_id"])
+    def get_orch_plan(self, gap_id: str) -> dict:
+        from dataclasses import asdict
+        self._note_fetch("gap", gap_id)
+        return asdict(self.state.gap(gap_id))
+
+    @tool("get_orch_working_notes", "Your own earlier reasoning notes, by round.",
+          {"round": {"type": "integer"}})
+    def get_orch_working_notes(self, round: int | None = None) -> list[dict]:
+        notes = self.state.orch_working_notes if self.state else []
+        return [n for n in notes if round is None or n.get("round") == round]
+
+    @tool("get_round_history",
+          "Prior rounds: verdicts, what was dispatched, and the state hash. Use when you "
+          "suspect the loop is repeating itself.",
+          {"round": {"type": "integer"}})
+    def get_round_history(self, round: int | None = None) -> list[dict]:
+        rows = self.store.read("orch_state_accrued", case_id=self.case_id,
+                               session=self.session, thread=self.thread)
+        return [r for r in rows if round is None or r.get("round") == round]
+
+    # ============================================================== dispatch
+
+    def call(self, name: str, args: dict):
+        entry = _REGISTRY.get(name)
+        if entry is None:
+            raise KeyError(f"unknown read tool {name!r}")
+        return getattr(self, entry["fn_name"])(**args)
+
+
+READ_TOOL_NAMES: tuple[str, ...] = tuple(_REGISTRY)
+
+
+def read_tool_schemas() -> list[dict]:
+    return [e["schema"] for e in _REGISTRY.values()]
+
+
+def is_read_tool(name: str) -> bool:
+    return name in _REGISTRY
+
+
+# ============================================================== resolvers ==
+#
+# The read-tool set and the resolver registry are THE SAME OBJECT rather than
+# two lists that can disagree. `test_every_ref_type_has_a_resolver` (①) is what
+# holds this closed: a Reference the orch is handed with no tool to follow it
+# is a dead pointer.
+
+def _tools(store, ctx) -> ReadTools:
+    return ReadTools(store, ctx["case_id"], session=ctx.get("session"),
+                     thread=ctx.get("thread"), state=ctx.get("state"))
+
+
+def _safe(fn):
+    def _inner(ref: Reference, *, store, ctx):
+        try:
+            return fn(ref, store, ctx)
+        except NotFound:
+            return None
+    return _inner
+
+
+register_resolver("recon")(_safe(lambda r, s, c: _tools(s, c).get_recon(r.ref_id)))
+register_resolver("recon-plan")(_safe(lambda r, s, c: _tools(s, c).get_recon_plan(r.ref_id)))
+register_resolver("transaction")(_safe(lambda r, s, c: _tools(s, c).get_transaction(r.ref_id)))
+register_resolver("transaction-group")(
+    _safe(lambda r, s, c: _tools(s, c).get_transaction_group(r.ref_id)))
+register_resolver("file")(_safe(lambda r, s, c: _tools(s, c).get_file_profile(r.ref_id)))
+register_resolver("question")(_safe(lambda r, s, c: _tools(s, c).get_question(r.ref_id)))
+register_resolver("defect")(_safe(lambda r, s, c: _tools(s, c).get_defects(r.ref_id)))
+register_resolver("reply")(_safe(lambda r, s, c: _tools(s, c).get_prior_session_reports(r.ref_id)))
+register_resolver("case")(_safe(lambda r, s, c: _tools(s, c).get_case_metadata()))
+
+
+@register_resolver("working-note")
+@_safe
+def _resolve_working_note(ref, store, ctx):
+    entries = _tools(store, ctx).get_working_notes(id=ref.ref_id)
+    return entries[-1] if entries else None
+
+
+@register_resolver("append-note")
+@_safe
+def _resolve_append_note(ref, store, ctx):
+    for n in store.read("append_note_accrued", case_id=ctx["case_id"]):
+        if n.get("append_note_id") == ref.ref_id:
+            return n
+    return None
+
+
+@register_resolver("software-improvement")
+@_safe
+def _resolve_software_improvement(ref, store, ctx):
+    for row in store.read("software_improvements", case_id=ctx["case_id"],
+                          session=ctx.get("session")):
+        if row.get("id") == ref.ref_id:
+            return row
+    return None
+
+
+@register_resolver("turn")
+@_safe
+def _resolve_turn(ref, store, ctx):
+    for t in store.read("turns", case_id=ctx["case_id"], session=ctx.get("session")):
+        if t.get("turn_id") == ref.ref_id:
+            return t
+    return None
+
+
+@register_resolver("objective")
+@_safe
+def _resolve_objective(ref, store, ctx):
+    st = ctx.get("state")
+    if st is None:
+        return None
+    for o in st.objectives:
+        if o.id == ref.ref_id:
+            return {"id": o.id, "text": o.text, "status": st.objective_status(o.id)}
+    return None
+
+
+@register_resolver("gap")
+@_safe
+def _resolve_gap(ref, store, ctx):
+    from dataclasses import asdict
+    st = ctx.get("state")
+    return asdict(st.gap(ref.ref_id)) if st else None
+
+
+@register_resolver("task")
+@_safe
+def _resolve_task(ref, store, ctx):
+    from dataclasses import asdict
+    st = ctx.get("state")
+    return asdict(st.task(ref.ref_id)) if st else None
+
+
+# `column` and `cell` resolve to a DESCRIPTOR, never to a value.
+#
+# This is the capability boundary, not an oversight. Bucket 1 is unreachable
+# from the orch — there is no raw-cell tool, which is what justifies the second
+# agent layer existing at all. But `cell` is a ref_type, so a Reference to one
+# must still be followable or the closure test fails and the orch can be handed
+# a pointer it cannot use. The resolution is: say what the cell IS (which file,
+# which sheet, which append-notes point at it) without saying what it CONTAINS.
+
+def _parse_cell_ref(ref_id: str) -> dict:
+    parts = ref_id.split("!")
+    return {
+        "file_id": parts[0] if parts else None,
+        "sheet": parts[1] if len(parts) > 1 else None,
+        "cell": parts[2] if len(parts) > 2 else None,
+    }
+
+
+@register_resolver("cell")
+@_safe
+def _resolve_cell(ref, store, ctx):
+    loc = _parse_cell_ref(ref.ref_id)
+    t = _tools(store, ctx)
+    notes = [n for n in t.get_append_notes()
+             if (n.get("pointed_at") or {}).get("ref_id") == ref.ref_id]
+    return {**loc, "append_notes": notes,
+            "value": None,
+            "note": "cell values are not readable from the orch layer — "
+                    "dispatch a recon task to have them read"}
+
+
+@register_resolver("column")
+@_safe
+def _resolve_column(ref, store, ctx):
+    loc = _parse_cell_ref(ref.ref_id)
+    profile = _tools(store, ctx).get_file_profile(loc["file_id"])
+    sheet = (profile.get("sheets") or {}).get(loc["sheet"], {})
+    return {**loc,
+            "is_money_column": loc["cell"] in (profile.get("money_columns") or []),
+            "header_row": sheet.get("header_row"),
+            "data_row_start": sheet.get("data_row_start"),
+            "data_row_end": sheet.get("data_row_end"),
+            "value": None}
+
+
+assert set(REF_TYPES) <= set(__import__("store.refs", fromlist=["RESOLVERS"]).RESOLVERS), (
+    "every ref_type must have a resolver — see ①'s closure test"
+)

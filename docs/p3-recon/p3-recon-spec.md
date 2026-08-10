@@ -47,7 +47,7 @@ whose `ties.py`-based single-pass reconciler is the seed code p3 reuses (verifie
 internals, the Sub-R harness pattern, the tolerance catalogue). p3 is the
 redesign of that work as a **live, event-driven, human-in-the-loop session** rather
 than a batch pass. It also supersedes the old *numbering*: the current repo's
-`backend/p3-categorization/` + `backend/p4-reconciliation/` are the reverse of the
+`archive/backend/p3-categorization/` + `archive/backend/p4-reconciliation/` are the reverse of the
 locked vocabulary; adopting p3-recon includes the one atomic flip (see
 `[p3-recon-task.md](./p3-recon-task.md)` ⓪).
 
@@ -118,8 +118,8 @@ from the client repo + prep cache. An unprepped file is **invisible**, not
 degraded — `get_prepared_data` reports `status: missing`, never a raw dump.
 
 > **Migration landmine (tracked in the task file).** The pN vocabulary is the
-> *reverse* of the current repo (`backend/p3-categorization/`,
-> `backend/p4-reconciliation/`, per-case `cases/<id>/p3|p4/`). The flip is one
+> *reverse* of the current repo (`archive/backend/p3-categorization/`,
+> `archive/backend/p4-reconciliation/`, per-case `cases/<id>/p3|p4/`). The flip is one
 > atomic move; the two numberings never coexist in live code paths. The session
 > dir is named `recon/` (not `p3/`) deliberately, to stay unambiguous across the
 > flip.
@@ -709,7 +709,7 @@ phase-level change, out of scope this iteration (see
 
 ## Runtime status (2026-07-20) — live chat→recon pipeline
 
-The event-driven runtime now exists (`backend/agents/session_loop.py` +
+The event-driven runtime now exists (`backend/harness/agents/session_loop.py` +
 `recon_runtime.py` + `agent_intent.py` + `agent_chat.py` +
 `llm_client.py`), consuming the v2 layout above. Deliberate deltas from
 this spec, all narrowings rather than redesigns:
@@ -763,7 +763,7 @@ this spec, all narrowings rather than redesigns:
 7. **Two concurrency bugs found and fixed while building this**, both
    worth knowing about for anyone else touching this runtime:
    - `uvicorn --reload`'s default watch scope is only the directory it's
-     run from (`backend/client-api/`) — edits to `backend/agents/` or
+     run from (`backend/services/client-api/`) — edits to `backend/harness/agents/` or
      `backend/services/p3-reconciliation/` are silently invisible to a
      running dev server until it's restarted. Fixed by starting it with
      explicit `--reload-dir` flags for all three.

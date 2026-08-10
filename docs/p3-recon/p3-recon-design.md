@@ -557,8 +557,8 @@ row-per-transaction record model is a phase-level change ([general-ard.md](../ge
 ## Implementation note (2026-07-20)
 
 The orchestrator loop above now has a first live implementation:
-`backend/agents/session_loop.py` (drain + route + commit, synchronous per
-POST instead of the 2s tick) and `backend/agents/recon_runtime.py` (the
+`backend/harness/agents/session_loop.py` (drain + route + commit, synchronous per
+POST instead of the 2s tick) and `backend/harness/agents/recon_runtime.py` (the
 event-driven successor to the legacy one-shot `orchestrator.py` — event-driven,
 v2 split layout, real open questions instead of simulated answers).
 `agent_intent` (3-way: chat/recon/answer) and `agent_chat` (digest-grounded
@@ -568,7 +568,7 @@ status" for the precise deltas.
 ## Implementation note (2026-07-21) — the workers are LLM-backed now
 
 The previous note's "unbuilt: LLM-backed workers, the battery is heuristic"
-is out of date. `backend/agents/suba_tie_ai.py` is the real `ai` backend
+is out of date. `backend/harness/agents/suba_tie_ai.py` is the real `ai` backend
 this doc's §7.4 always specified: a model runs the actual multi-turn
 tool-calling loop (`resolve_side`/`verify_tie`/`reverse_lookup`/`read_cell`/
 `resolve_formula` → `submit_outcome` or `ask_recon_agent`) for
@@ -650,7 +650,7 @@ both `session-0` and the live v2 sessions.
 ## Design addendum (2026-07-22) — agent_recon: decision-output mode + `tie_data` (planned, not yet implemented)
 
 Everything in this section is agreed design, not shipped code — nothing
-below exists in `backend/agents/agent_recon.py` yet. It's recorded here
+below exists in `backend/harness/agents/agent_recon.py` yet. It's recorded here
 ahead of implementation because it changes agent_recon's tool surface and
 output contract, both of which this doc treats as load-bearing elsewhere.
 This note went through two shapes in one sitting: first a decision-object

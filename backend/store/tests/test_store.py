@@ -14,6 +14,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "backend"))
+sys.path.insert(0, str(ROOT / "backend" / "harness"))
 
 from store.json_store import JsonStore  # noqa: E402
 from store.layout import ARTIFACTS, DEPRECATED_ALIASES  # noqa: E402

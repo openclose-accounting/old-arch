@@ -4,7 +4,7 @@
     {
       "name": "client-api",
       "runtimeExecutable": "uvicorn",
-      "runtimeArgs": ["clientapi.api:app", "--port", "8000", "--app-dir", "backend/client-api"],
+      "runtimeArgs": ["clientapi.api:app", "--port", "8000", "--app-dir", "backend/services/client-api"],
       "port": 8000
     },
     {

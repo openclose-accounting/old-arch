@@ -6,14 +6,14 @@ join values/formulas once, fold repeating structure, and emit the four
 artifacts p3/p4 consume. No LLM, no registry, no UI.
 
 Design references: [`p2a2-spec.md`](./p2a2-spec.md), [`p2a2-design.md`](./p2a2-design.md).
-Downstream consumer: [`p3`](../p3-categorization/p3-spec.md).
-Supersedes: [`p2a`](../p2a-shape-board/p2a-task.md) (kept in place — its
+Downstream consumer: [`p3`](../archive/p3-categorization/p3-spec.md).
+Supersedes: [`p2a`](../archive/p2a-shape-board/p2a-task.md) (kept in place — its
 `ids.py` hash function is ported here verbatim).
 
 ## Layout
 
 ```
-backend/p2a2-case-prep/
+backend/services/p2a2-case-prep/
   run.py                       # CLI entry: case.json → 4 artifacts
   case_prep/
     models.py                  # Case, Record, Pattern, FormulaEdge (shared contract)
@@ -36,7 +36,7 @@ manifest lives at `cases/<case_id>/case.json`.
 ## How to run locally (target)
 
 ```bash
-cd backend/p2a2-case-prep
+cd backend/services/p2a2-case-prep
 python run.py ../../cases/chua-a-2026-02/case.json
 # reads each manifest file's p1 pair from p1's tests/output/r_<file-stem>/
 # (override with --p1-root), writes cases/chua-a-2026-02/p2a2/*
@@ -157,7 +157,7 @@ python run.py ../../cases/chua-a-2026-02/case.json
 - [x] Root `run.py` / `run-config.txt`: add `p2a2` stage (case-manifest
       keyed, unlike the per-file p1 stage) — `--case <case_id or path>`.
       Also made p1/p2a/p2b's pipeline imports lazy (per-stage) so the root
-      CLI no longer hard-crashes when `backend/p2b-transaction-categorization/`
+      CLI no longer hard-crashes when `archive/backend/p2b-transaction-categorization/`
       is absent (pre-existing, unrelated to p2a2 — flagged separately)
 
 ## Tests
@@ -167,7 +167,7 @@ Fixtures: the two case manifests above + committed p1 outputs. Mirror p1/p2a
 
 - [x] Golden files for all four §5 artifacts, both fixtures — persisted at
       `cases/<case_id>/p2a2/5_*.json`; golden tests in
-      `backend/p2a2-case-prep/tests/test_pipeline.py` assert against them
+      `backend/services/p2a2-case-prep/tests/test_pipeline.py` assert against them
 - [x] Every design edge case (design
       [Edge cases](./p2a2-design.md#edge-cases-test-fixtures)) — one test each
       (18 tests total, all passing)

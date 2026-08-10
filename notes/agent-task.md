@@ -15,7 +15,7 @@ artifacts) · [`tools.md`](./tools.md) (tool catalogue) · [`database.md`](./dat
 
 ## Status — as of 2026-08-05
 
-**⓪ complete. ①–⑩ not started. No harness code exists yet** — `backend/store/`, `backend/orch/` and
+**⓪ complete. ①–⑩ not started. No harness code exists yet** — `backend/store/`, `backend/harness/orch/` and
 `sandbox/` are all still absent, so an executor picking this up starts at ① with a clean tree.
 
 | Item | State | Note |
@@ -81,7 +81,7 @@ document assumes them.
 | Decision | Chosen | Consequence |
 | -------- | ------ | ----------- |
 | **Storage** | a `Store` **port** with a **JSON-file adapter** | no engine or DDL work now — **shapes still follow `database.md` exactly**; the relational store (`R-48`) implements the same port later. The change feed becomes an in-process notify |
-| **Recon layer** | an **adapter** over the existing `backend/agents/` recon code | boundary 2/2′ is real from day one; agent-recon is not rewritten to spec in v1 |
+| **Recon layer** | an **adapter** over the existing `backend/harness/agents/` recon code | boundary 2/2′ is real from day one; agent-recon is not rewritten to spec in v1 |
 | **Close-out** | **full** — draft → critic → assemble → emit | `R-12`/`R-13` ship whole, including critic-rejection reopening a gap. Costs 2 LLM calls per run |
 
 **What "no database" means precisely.** The agents still read and write every artifact
@@ -102,7 +102,7 @@ backend/store/
   project.py           # one-shot: pipeline stage files -> canonical B2/B3 artifacts
   refs.py              # Reference type + resolver registry (assembler.md R-53)
 
-backend/orch/
+backend/harness/orch/
   run.py               # CLI: turn / answer / show
   loop.py              # the five-phase driver
   observe.py           # phase 1 — context assembly, round 1 vs round N
@@ -115,7 +115,7 @@ backend/orch/
   prompts.py           # system prompt (C1) + close-out/critic prompts
   tests/
 
-backend/agents/
+backend/harness/agents/
   recon_adapter.py     # NEW — recon_id in, recon_agent_submitTo_orch out
   (existing recon_runtime / suba_* / harness / verifier, minimally touched)
 ```
@@ -123,7 +123,7 @@ backend/agents/
 Run target:
 
 ```bash
-python3 backend/orch/run.py turn --root sandbox --case chua-a-2026-02 "reconcile the card family for February"
+python3 backend/harness/orch/run.py turn --root sandbox --case chua-a-2026-02 "reconcile the card family for February"
 ```
 
 ---
@@ -371,7 +371,7 @@ provenance — and v1 emits `transaction_group` empty regardless. **Trigger to r
 ## ① Store port + JSON adapter
 
 The seam that lets the relational decision stay deferred. **Nothing above this layer may open a file
-or know a path.** If any module in `backend/orch/` contains `open(`, `Path(`, or a directory name,
+or know a path.** If any module in `backend/harness/orch/` contains `open(`, `Path(`, or a directory name,
 that is a bug in ①'s API, not a convenience.
 
 **Files to create:**
@@ -540,7 +540,7 @@ class Store(Protocol):
 python3 -m pytest backend/store/tests -q
 ```
 
-is green with one `xfail`, and `grep -rn "open(\|Path(" backend/orch/` returns nothing (once ⑤ exists).
+is green with one `xfail`, and `grep -rn "open(\|Path(" backend/harness/orch/` returns nothing (once ⑤ exists).
 
 **⏭ Deferred:** real change feed, typed event scopes, `chunk` events, any SQL. **Trigger:** a second
 process, or a frontend subscribing.
@@ -677,7 +677,7 @@ that quietly drops half the residuals looks identical to one that worked.
 Everything else is a rename. These three change shape, and getting them wrong is silent.
 
 **`recon_data` — two legacy sources, one artifact.** The definition lives in `TIE_CATALOG`
-(`backend/agents/recon_runtime.py:381`, built by `_build_tie_catalog()`); the results live in
+(`backend/harness/agents/recon_runtime.py:381`, built by `_build_tie_catalog()`); the results live in
 `cases/<id>/p3/session-9/work/tie/<tie_id>.json` as a **list of rounds**, each with `1_dispatch`,
 `2.5_gate`, `3_outcome`.
 
@@ -735,7 +735,7 @@ python3 -m pytest backend/store/tests/test_project.py -q
 
 ## ③ Orch state — A1, A2, and the plan render
 
-**File:** `backend/orch/state.py` (+ `backend/orch/tests/test_state.py`).
+**File:** `backend/harness/orch/state.py` (+ `backend/harness/orch/tests/test_state.py`).
 
 The **whole point of this module** is that the model never sees `orch_state.json` and never rewrites
 it. It emits typed patches; code applies them; code renders a terse plan back. If you find yourself
@@ -778,7 +778,7 @@ serialising the state into a prompt, stop — that is the pattern this design re
       assert the plan and `resolved_by` evidence survive intact. This is `M-03`, and ⑩ depends on it.
 - [ ] `test_render_plan_omits_detail` — the render contains no `resolution_plan` text.
 
-**Done when:** `python3 -m pytest backend/orch/tests/test_state.py -q` is green.
+**Done when:** `python3 -m pytest backend/harness/orch/tests/test_state.py -q` is green.
 
 **⏭ Deferred:** `A1 = fold(A2)` (`M-15`). **Trigger:** replay or state recovery is needed for real.
 
@@ -786,7 +786,7 @@ serialising the state into a prompt, stop — that is the pattern this design re
 
 ## ④ Read tools
 
-**Files:** `backend/orch/tools_read.py`, `backend/orch/tests/test_tools_read.py`.
+**Files:** `backend/harness/orch/tools_read.py`, `backend/harness/orch/tests/test_tools_read.py`.
 
 `tools.md § 1–3` is the catalogue — implement exactly those names, no more and no fewer. The tool
 array is **static across every phase**; it is the first prompt-cache block, so swapping it per phase
@@ -847,7 +847,7 @@ invalidates the entire prefix including the system prompt at every transition.
 **Done when:**
 
 ```bash
-python3 -m pytest backend/orch/tests/test_tools_read.py backend/store/tests -q
+python3 -m pytest backend/harness/orch/tests/test_tools_read.py backend/store/tests -q
 ```
 
 is green **with no `xfail` remaining** — ①'s marker is deleted here, and that deletion is the signal
@@ -857,8 +857,8 @@ that ④ is actually finished.
 
 ## ⑤ THINK + COMMIT
 
-**Files:** `backend/orch/loop.py`, `backend/orch/tools_action.py`, `backend/orch/prompts.py`,
-`backend/orch/tests/test_loop.py`.
+**Files:** `backend/harness/orch/loop.py`, `backend/harness/orch/tools_action.py`, `backend/harness/orch/prompts.py`,
+`backend/harness/orch/tests/test_loop.py`.
 
 A round is **one code step + N LLM calls (N ≥ 1) + one code step**. THINK and COMMIT are *not* two API
 calls — they are one loop that transitions.
@@ -940,7 +940,7 @@ while True:
 **Done when:**
 
 ```bash
-python3 -m pytest backend/orch/tests/test_loop.py -q
+python3 -m pytest backend/harness/orch/tests/test_loop.py -q
 ```
 
 is green, **and** one real round runs end-to-end against the stub adapter: `runs/<run_id>/round-1/`
@@ -951,7 +951,7 @@ suite with no round on disk means the loop has never actually executed.
 
 ## ⑥ OBSERVE + orch_findings_log
 
-**Files:** `backend/orch/observe.py`, `backend/orch/findings.py`, `backend/orch/tests/test_observe.py`.
+**Files:** `backend/harness/orch/observe.py`, `backend/harness/orch/findings.py`, `backend/harness/orch/tests/test_observe.py`.
 
 `observe(...)` is **pure and deterministic**: same state ⇒ same messages array. No LLM call, no
 fetching on the model's behalf. That is what makes a round debuggable and replayable, and it is why
@@ -1019,7 +1019,7 @@ complete; too far back and it never converges at all.
 **Done when:**
 
 ```bash
-python3 -m pytest backend/orch/tests/test_observe.py -q
+python3 -m pytest backend/harness/orch/tests/test_observe.py -q
 ```
 
 is green, **and** `runs/<run_id>/round-1/observe.md` is readable prose you can check by eye — that
@@ -1030,7 +1030,7 @@ the tests say.
 
 ## ⑦ orch-gate
 
-**Files:** `backend/orch/gate.py`, `backend/orch/tests/test_gate.py`.
+**Files:** `backend/harness/orch/gate.py`, `backend/harness/orch/tests/test_gate.py`.
 
 **Pure function, no I/O, no LLM:** `gate(state: OrchState, defects, notes) -> GateResult`. That is
 what makes it testable exhaustively, and testability is the point — this is the oracle the entire
@@ -1090,19 +1090,19 @@ class GateResult:
 **Done when:**
 
 ```bash
-python3 -m pytest backend/orch/tests/test_gate.py -q
+python3 -m pytest backend/harness/orch/tests/test_gate.py -q
 ```
 
-is green and `grep -n "store\|open(\|llm" backend/orch/gate.py` returns nothing. The purity of this
+is green and `grep -n "store\|open(\|llm" backend/harness/orch/gate.py` returns nothing. The purity of this
 module is checkable by grep, so check it by grep — it is the oracle the whole design rests on.
 
 ---
 
 ## ⑧ agent-recon adapter — boundary 2/2′
 
-**Files:** `backend/agents/recon_adapter.py` (new) + minimal edits to `harness.py`,
+**Files:** `backend/harness/agents/recon_adapter.py` (new) + minimal edits to `harness.py`,
 `recon_runtime.py`, `agent_recon.py`, and the `suba_tie*.py` renames.
-**Tests:** `backend/agents/tests/test_recon_adapter.py`.
+**Tests:** `backend/harness/agents/tests/test_recon_adapter.py`.
 
 Adapter, not rewrite. The existing loop keeps working; what changes is what crosses the boundary.
 
@@ -1147,7 +1147,7 @@ raw access leaks up.
       real-LLM path, so if a heuristic branch is still reachable from the adapter, cut it out of the
       reachable set rather than leaving it as a silent fallback.
 
-**Tests — `backend/agents/tests/test_recon_adapter.py`:**
+**Tests — `backend/harness/agents/tests/test_recon_adapter.py`:**
 
 - [ ] `test_adapter_takes_an_id_not_a_definition` — assert the signature; a definition passed in is
       a `TypeError` (`R-43`).
@@ -1170,7 +1170,7 @@ raw access leaks up.
 **Done when:**
 
 ```bash
-python3 -m pytest backend/agents/tests -q
+python3 -m pytest backend/harness/agents/tests -q
 ```
 
 is green, **and** one real recon runs end-to-end through the adapter against `chua-a-2026-02`,
@@ -1189,8 +1189,8 @@ complete without it. Also deferred: one task per round, which keeps `R-58a` corr
 
 ## ⑨ CLOSE-OUT — full, including critic
 
-**Files:** `backend/orch/closeout.py`, additions to `backend/orch/prompts.py`,
-`backend/orch/tests/test_closeout.py`.
+**Files:** `backend/harness/orch/closeout.py`, additions to `backend/harness/orch/prompts.py`,
+`backend/harness/orch/tests/test_closeout.py`.
 
 Phase 5 is **the only phase that speaks** (`reAct.md § 7.1`). It is reached only via the gate, and it
 is five stages in a fixed order. The order is not stylistic — three of the four bugs this design
@@ -1303,7 +1303,7 @@ manifest's `flags`, not from the model's say-so.
       — write the turn **last**, so the worst case is a reply on disk that the conversation has not
       picked up yet, rather than a conversation citing a reply that does not exist.
 
-**Tests — `backend/orch/tests/test_closeout.py`:**
+**Tests — `backend/harness/orch/tests/test_closeout.py`:**
 
 - [ ] `test_critic_rejection_emits_nothing` — stubbed critic returns `passed: false`; assert **zero**
       `orch_submitTo_user`, zero assistant turns, and one gap re-opened.
@@ -1335,7 +1335,7 @@ manifest's `flags`, not from the model's say-so.
 **Done when:**
 
 ```bash
-python3 -m pytest backend/orch/tests/test_closeout.py -q
+python3 -m pytest backend/harness/orch/tests/test_closeout.py -q
 ```
 
 **⏭ Deferred:** token-level streaming into `reply_chunks[]` (`R-41`), and `R-47`'s UI collapsing.
@@ -1345,8 +1345,8 @@ python3 -m pytest backend/orch/tests/test_closeout.py -q
 
 ## ⑩ Entry point, turn routing, acceptance
 
-**Files:** `backend/orch/run.py`, `backend/orch/intent.py`,
-`backend/orch/tests/test_entry.py`, `backend/orch/tests/test_acceptance.py`.
+**Files:** `backend/harness/orch/run.py`, `backend/harness/orch/intent.py`,
+`backend/harness/orch/tests/test_entry.py`, `backend/harness/orch/tests/test_acceptance.py`.
 
 There is no user and no UI, so turns are injected at the CLI — but **everything downstream of the
 write is the real harness**, including the router above the orch. The CLI is an input device, not a
@@ -1355,10 +1355,10 @@ simulation: it writes a record and triggers on an id, exactly as a frontend woul
 ### ⑩.1 The four commands
 
 ```bash
-python3 backend/orch/run.py turn   --root sandbox --case chua-a-2026-02 "<text>"
-python3 backend/orch/run.py answer --root sandbox --case chua-a-2026-02 <q-id> "<text>"
-python3 backend/orch/run.py show   --root sandbox --case chua-a-2026-02 [--thread <turn-id>]
-python3 backend/orch/run.py reset  --root sandbox --case chua-a-2026-02 --level <session|state|derived>
+python3 backend/harness/orch/run.py turn   --root sandbox --case chua-a-2026-02 "<text>"
+python3 backend/harness/orch/run.py answer --root sandbox --case chua-a-2026-02 <q-id> "<text>"
+python3 backend/harness/orch/run.py show   --root sandbox --case chua-a-2026-02 [--thread <turn-id>]
+python3 backend/harness/orch/run.py reset  --root sandbox --case chua-a-2026-02 --level <session|state|derived>
 ```
 
 - [ ] **`turn`** — writes to `turns.jsonl` **first**, then triggers the orch with the turn **id**,
@@ -1445,7 +1445,7 @@ Not a CLI flag and **not the orch's job** (`reAct.md § 2.2`). Given a turn, it 
       in ⑦, and that is the single most valuable assertion in the suite: it is the original bug,
       caught by machine.
 
-**Tests — `backend/orch/tests/test_entry.py`:**
+**Tests — `backend/harness/orch/tests/test_entry.py`:**
 
 - [ ] `test_turn_is_written_before_trigger` — assert the record exists at trigger time, and that the
       trigger receives an **id**, not the text.
@@ -1463,7 +1463,7 @@ Not a CLI flag and **not the orch's job** (`reAct.md § 2.2`). Given a turn, it 
 - [ ] `test_reset_levels_are_nested` — `session` ⊂ `state` ⊂ `derived`, and none of the three removes
       anything under `b1-raw/`.
 
-**Tests — `backend/orch/tests/test_acceptance.py`** (the real end-to-end, real LLM, one per run):
+**Tests — `backend/harness/orch/tests/test_acceptance.py`** (the real end-to-end, real LLM, one per run):
 
 - [ ] `test_golden_case_manifest` — full run, compare against `expected_manifest.json`.
 - [ ] `test_every_resolved_by_resolves` — over the final state.
@@ -1475,8 +1475,8 @@ Not a CLI flag and **not the orch's job** (`reAct.md § 2.2`). Given a turn, it 
 **Done when:**
 
 ```bash
-python3 backend/orch/run.py turn --root sandbox --case chua-a-2026-02 "reconcile the card family for February"
-python3 -m pytest backend/orch/tests -q
+python3 backend/harness/orch/run.py turn --root sandbox --case chua-a-2026-02 "reconcile the card family for February"
+python3 -m pytest backend/harness/orch/tests -q
 python3 -m pytest -m acceptance -q
 ```
 

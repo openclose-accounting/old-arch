@@ -1,34 +1,30 @@
 # Edit this, then run:  make run
 #
 # file     — the .xlsx to extract (looked up in input/ if not a full path)
-# backend  — openai | ai   (p1's extraction; p3's categorization and p4's
-#             reconciliation also accept heuristic)
+# backend  — openai | ai   (p1's extraction)
 #             p1 always calls an LLM (one full-sheet snapshot call per sheet) —
 #             heuristic is not a valid choice for p1.
 # sheet    — a single sheet name, or blank for all sheets   (p1 only)
-# process  — which stage(s) to run: p1, p2a2, p2a, p3, p4 — comma-separated, or `all`
-#             (a stage you skip is read back from its last output on disk, so
-#             `process = p3` reuses the most recent p2a2 results for `case`;
-#             `process = p4` reuses the most recent p3 results for `case`)
-# client   — client id, used as p2a's output folder name (defaults to the
-#             file's stem, e.g. mike-a.xlsx -> mike-a, if left blank)
-# year     — tax year (p2a)
-# entity   — individual | sole_prop | s_corp | partnership   (p2a)
-# state    — state code, blank for entities with no state   (p2a)
-# case     — case_id under cases/ (or a direct path to a case.json) — p2a2/p3/p4
-#             only, keyed by case manifest instead of a single file
-# delay    — seconds to pause before each upstream LLM call (p1 and p3 both
-#             respect this). Use it to space out requests and avoid 429
-#             rate-limit errors when running many/large sheets or patterns
-#             back-to-back. Blank or 0 = no delay.
+# process  — which stage(s) to run: p1, p2a2 — comma-separated, or `all`
+#             (a stage you skip is read back from its last output on disk)
+#             Three stages are ARCHIVED under archive/backend/ and are not
+#             runnable here: p2a (superseded by p2a2), p3 (categorization) and
+#             p4 (reconciliation — now the live p3-recon session, not a batch
+#             stage). See docs/p2a2-case-prep/p2a2-spec.md and
+#             docs/p3-recon/p3-recon-spec.md.
+# case     — case_id under cases/ (or a direct path to a case.json) — p2a2 only,
+#             keyed by case manifest instead of a single file
+# delay    — seconds to pause before each upstream LLM call (p1 respects this).
+#             Use it to space out requests and avoid 429 rate-limit errors when
+#             running many/large sheets back-to-back. Blank or 0 = no delay.
+#
+# Client metadata (entity type, tax year, state) is no longer set here — it comes
+# from the onboarding wizard and the case manifest. The old client/year/entity/
+# state keys existed only for p2a and went with it.
 
 file    = chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx
 backend = openai
 sheet   =
-process = p4
-client  =
-year    = 2024
-entity  = individual
-state   = ID
+process = p2a2
 case    = chua-a-2026-02
 delay   = 0

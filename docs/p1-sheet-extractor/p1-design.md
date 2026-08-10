@@ -113,7 +113,7 @@ structure only. Never a value — even though it was shown real ones.**
 This is the "map the table headers, sub-headers, and how rows/columns relate" step —
 i.e. find the one ind var and its N de vars per table. Implemented as a single LLM
 call per sheet in `sheet_extractor/part2_snapshot.py` (`build_snapshot` +
-`snapshot_schema`); see `docs.md` (in `backend/p1-sheet-extractor/`) for the working
+`snapshot_schema`); see `docs.md` (in `backend/services/p1-sheet-extractor/`) for the working
 log of how this design was arrived at, and
 [`p1-adr.md`](./p1-adr.md) Topic 31 for why it replaced an earlier, values-free
 version of Part 2.

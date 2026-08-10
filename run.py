@@ -1,29 +1,38 @@
 #!/usr/bin/env python3
-"""Root CLI for the pipeline — p1 (sheet extraction) -> p2a2 (case prep) -> p4
-(reconciliation, old numbering). p2a (shape & board) remains as an independent
-legacy stage; p2b (its categorization partner) has been archived and replaced
-by p3.
+"""Root CLI for the batch pipeline — p1 (sheet extraction) -> p2a2 (case prep).
 
-p3 (categorization, old numbering) has been **archived**
-(`backend/archive/p3-categorization/`) ahead of the locked pN vocabulary flip
-(p3 = reconciliation, p4 = categorization, always — see
-`docs/p3-recon/p3-recon-spec.md`). It is no longer a runnable stage here; p4
-still reads its historical output at `cases/<case>/p3/6_case_all_transactions.json`
-where that already exists on disk from a prior run.
+Three stages that used to run here are **archived**, each superseded rather than
+deleted; every one is still readable under `archive/backend/`:
+
+  * p2a (shape & board) -> `archive/backend/p2a-shape-board/`, superseded by
+    p2a2 (`docs/p2a2-case-prep/p2a2-spec.md`: "p2a2 supersedes p2a"). p2a2 keeps
+    its transaction_id minting and no-AI rule, and drops `board.json`, per-file
+    scoping, and `position_map.json`.
+  * p3 (categorization, old numbering) -> `archive/backend/p3-categorization/`
+  * p4 (reconciliation, old numbering) -> `archive/backend/p4-reconciliation/`,
+    superseded by p3-recon, which is a live event-driven session under
+    `backend/services/p3-reconciliation/` + `backend/harness/`, not a batch pass.
+
+The last two sit either side of the locked pN vocabulary flip (p3 =
+reconciliation, p4 = categorization, always — `docs/p3-recon/p3-recon-spec.md`).
+None are runnable from this CLI; `--process p2a|p3|p4` fails with a pointer.
+Historical p3/p4 output stays under `cases/<case>/p3|p4/` and the client-api
+still serves it (`/recon-legacy/*`).
 
     python run.py                                    # everything from run-config.txt
-    python run.py mike-a.xlsx --process p1,p2a        # just the first two stages
+    python run.py mike-a.xlsx --process p1            # just extraction
     python run.py --process p2a2 --case chua-a-2026-02   # case-manifest-keyed, not file-keyed
-    python run.py --process p4 --case chua-a-2026-02     # p4 also case-keyed, reads p3's archived output
     python run.py --list                              # show result folders for each stage
 
 Edit run-config.txt for the common case; CLI flags override it. A stage you don't
 run is read back from its own last output on disk.
 
-Unlike p1/p2a (keyed by a single file), p2a2/p4 are keyed by a case: p2a2 reads
-`cases/<case>/case.json` (or a direct path via --case) and every listed file's
-p1 pair; p4 reads p2a2's formula_edges/case_shape plus the case's existing p3
-output. None of them need --client/--year/--entity/--state.
+p1 is keyed by a single file; p2a2 is keyed by a case, reading
+`cases/<case>/case.json` (or a direct path via --case) and every listed file's p1
+pair. Client metadata (entity type, tax year) is no longer a CLI concern — it
+comes from the onboarding wizard and the case manifest (`store/onboarding.py`,
+`store/project.py`); the `--client/--year/--entity/--state` flags existed only
+for p2a and went with it.
 
 Stage modules are imported lazily, only for the stage(s) actually requested —
 so e.g. `--process p1` still works even if another stage's backend directory
@@ -41,20 +50,32 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 CONFIG = ROOT / "run-config.txt"
 
-P1_DIR = ROOT / "backend" / "p1-sheet-extractor"
-P2A2_DIR = ROOT / "backend" / "p2a2-case-prep"
-P2A_DIR = ROOT / "backend" / "p2a-shape-board"
-P4_DIR = ROOT / "backend" / "p4-reconciliation"
+P1_DIR = ROOT / "backend" / "services" / "p1-sheet-extractor"
+P2A2_DIR = ROOT / "backend" / "services" / "p2a2-case-prep"
 INPUT = ROOT / "input"
 CASES_ROOT = ROOT / "cases"
 
-for d in (P1_DIR, P2A2_DIR, P2A_DIR, P4_DIR):
+for d in (P1_DIR, P2A2_DIR):
     sys.path.insert(0, str(d))
 # `backend/` itself, for the `pipeline` package — the stage-agnostic entry
 # point this CLI and `orch/tools_pipeline.py` both call.
 sys.path.insert(0, str(ROOT / "backend"))
 
-STAGES = ("p1", "p2a2", "p2a", "p4")
+STAGES = ("p1", "p2a2")
+
+# Named so an archived stage fails with a pointer instead of "unknown stage" —
+# the stage is gone from live code paths, not from the vocabulary. The note is
+# per-stage because what survives differs: p3/p4 left case output that the
+# client-api still serves, p2a wrote only to its own tests/output/ and has no
+# consumer at all.
+ARCHIVED_STAGES = {
+    "p2a": ("archive/backend/p2a-shape-board/",
+            "superseded by p2a2; it wrote only to its own tests/output/, nothing reads it"),
+    "p3": ("archive/backend/p3-categorization/",
+           "historical output under cases/<case>/p3/ is still served by the client-api"),
+    "p4": ("archive/backend/p4-reconciliation/",
+           "historical output under cases/<case>/p4/ is still served by the client-api"),
+}
 
 
 def read_config() -> dict:
@@ -109,6 +130,11 @@ def resolve_process(raw: str) -> list[str]:
     if raw == "all":
         return list(STAGES)
     requested = {p.strip() for p in raw.split(",") if p.strip()}
+    archived = requested & ARCHIVED_STAGES.keys()
+    if archived:
+        detail = "; ".join(f"{s} -> {ARCHIVED_STAGES[s][0]} ({ARCHIVED_STAGES[s][1]})"
+                           for s in sorted(archived))
+        raise ValueError(f"archived and no longer runnable here: {detail}")
     unknown = requested - set(STAGES)
     if unknown:
         raise ValueError(f"unknown process(es): {', '.join(sorted(unknown))} "
@@ -117,24 +143,19 @@ def resolve_process(raw: str) -> list[str]:
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description="Run the sheet -> shape/board -> case-prep -> reconciliation pipeline.")
+    ap = argparse.ArgumentParser(description="Run the sheet-extraction -> case-prep pipeline (p1 -> p2a2).")
     ap.add_argument("file", nargs="?", help="path/name of the .xlsx (default: run-config.txt)")
-    ap.add_argument("--process", help="p1,p2a2,p2a,p4 (comma-separated) or `all` — overrides run-config.txt "
-                    "(p3/categorization is archived — see backend/archive/p3-categorization/)")
+    ap.add_argument("--process", help="p1,p2a2 (comma-separated) or `all` — overrides run-config.txt "
+                    "(p2a, p3 and p4 are archived — see archive/backend/)")
     ap.add_argument("--sheet", action="append", dest="sheets",
                     help="sheet name (repeatable); default = all sheets")
     ap.add_argument("--backend", choices=["ai", "openai", "heuristic"],
                     help="override the backend from run-config.txt. p1 needs ai/openai "
-                         "(it always calls an LLM); heuristic is p4-only.")
+                         "(it always calls an LLM).")
     ap.add_argument("--no-ai", action="store_true", help="shorthand for --backend heuristic")
     ap.add_argument("--formatted", action="store_true",
                     help="p1's clean output (Part 4) uses formatted values, e.g. $36,400.40")
-    ap.add_argument("--client", dest="client_id", help="client id (default: the file's stem)")
-    ap.add_argument("--year", type=int, dest="tax_year")
-    ap.add_argument("--entity", dest="entity_type",
-                    choices=["individual", "sole_prop", "s_corp", "partnership"])
-    ap.add_argument("--state", help="omit for entities with no state")
-    ap.add_argument("--case", help="p2a2/p4 only: case_id under cases/, or a direct path to case.json")
+    ap.add_argument("--case", help="p2a2 only: case_id under cases/, or a direct path to case.json")
     ap.add_argument("--delay", type=float,
                     help="seconds to pause before each upstream LLM call (p1) — "
                          "overrides run-config.txt's `delay`, helps avoid 429s")
@@ -145,10 +166,7 @@ def main(argv=None) -> int:
         legacy_p1 = P1_DIR / "tests" / "output"
         results = sorted(p.name for p in legacy_p1.glob("r_*") if p.is_dir()) if legacy_p1.exists() else []
         print("p1 (no --case yet): " + (", ".join(results) if results else "(no results yet)"))
-        for label, out_dir in (("p2a", P2A_DIR / "tests" / "output"),):
-            results = sorted(p.name for p in out_dir.glob("r_*") if p.is_dir()) if out_dir.exists() else []
-            print(f"{label}: " + (", ".join(results) if results else "(no results yet)"))
-        for label, glob in (("p1", "*/p1/r_*"), ("p2a2", "*/p2a2"), ("p3 (archived, historical output only)", "*/p3"), ("p4", "*/p4")):
+        for label, glob in (("p1", "*/p1/r_*"), ("p2a2", "*/p2a2"), ("p3 (archived, historical output only)", "*/p3"), ("p4 (archived, historical output only)", "*/p4")):
             if label == "p1":
                 results = sorted(f"{p.parent.parent.name}/{p.name}" for p in CASES_ROOT.glob(glob)) if CASES_ROOT.exists() else []
             else:
@@ -172,16 +190,9 @@ def main(argv=None) -> int:
         processes = resolve_process(args.process or cfg.get("process"))
     except ValueError as e:
         ap.error(str(e))
-    client_id = args.client_id or cfg.get("client") or (Path(file).stem if file else None)
-    tax_year = args.tax_year or (int(cfg["year"]) if cfg.get("year") else None)
-    entity_type = args.entity_type or cfg.get("entity") or None
-    state = args.state if args.state is not None else (cfg.get("state") or None)
-
-    if "p2a" in processes and not (client_id and tax_year and entity_type):
-        ap.error("p2a needs --client/--year/--entity (or set client/year/entity in run-config.txt)")
     case_arg = args.case or cfg.get("case")
-    if ("p2a2" in processes or "p4" in processes) and not case_arg:
-        ap.error("p2a2/p4 need --case <case_id or path to case.json> (or set case = in run-config.txt)")
+    if "p2a2" in processes and not case_arg:
+        ap.error("p2a2 needs --case <case_id or path to case.json> (or set case = in run-config.txt)")
 
     # p1 is file-keyed but, when run as part of a case (--case given), its output
     # is written under cases/<case_id>/p1/ instead of the legacy backend location —
@@ -201,7 +212,6 @@ def main(argv=None) -> int:
         p1_out_dir = case_p1_dir if case_p1_dir and case_p1_dir.exists() else legacy_p1_dir
     else:
         p1_out_dir = None
-    p2a_out_dir = P2A_DIR / "tests" / "output" / f"r_{client_id}" if client_id else None
 
     # ---- p1 — sheet extraction --------------------------------------------------
     p1_clean = None
@@ -210,7 +220,7 @@ def main(argv=None) -> int:
             ap.error("no file: pass one, or set `file =` in run-config.txt")
         if backend not in ("ai", "openai"):
             ap.error("p1 needs backend ai or openai — it always calls an LLM "
-                     "(a full-sheet snapshot per sheet); heuristic is p4-only")
+                     "(a full-sheet snapshot per sheet)")
         path = resolve_file(file)
         if not path.exists():
             print(f"file not found: {path}", file=sys.stderr)
@@ -254,53 +264,11 @@ def main(argv=None) -> int:
             return 2
         print(f"[p2a2] saved: cases/{res.out_dirs['p2a2'].parent.name}/p2a2/")
 
-    if "p2a" in processes:
-        if p1_out_dir is None or not (p1_out_dir / "4_clean.json").exists():
-            print(f"[p2a] no p1 output for {stem!r} — run p1 first "
-                  f"(expected {p1_out_dir}/4_clean.json)", file=sys.stderr)
-            return 2
-        p1_clean = json.loads((p1_out_dir / "4_clean.json").read_text())
-
-    # ---- p2a — shape & board ------------------------------------------------------
-    if "p2a" in processes:
-        from shape_board import pipeline as p2a_pipeline
-        p2a_out_dir = p2a_pipeline.run_and_persist(p1_clean, client_id, tax_year, entity_type, state)
-        print(f"[p2a] saved: backend/p2a-shape-board/tests/output/{p2a_out_dir.name}/")
-
-    # ---- p4 — reconciliation (case-keyed, reads p2a2 + the case's existing p3 output) --
-    # p3 (categorization, old numbering) is archived (backend/archive/p3-categorization/)
-    # and no longer a runnable stage here — p4 reads its historical output from disk
-    # where a prior run already produced cases/<case>/p3/6_case_all_transactions.json.
-    if "p4" in processes:
-        try:
-            case_id, case_path = resolve_case(case_arg)
-        except FileNotFoundError as e:
-            print(f"[p4] case manifest not found: {case_arg!r} (looked for {e})", file=sys.stderr)
-            return 2
-        p2a2_dir = CASES_ROOT / case_id / "p2a2"
-        p3_dir = CASES_ROOT / case_id / "p3"
-        required_p2a2 = ("0_case.json", "5_formula_edges.json", "5_case_shape.json")
-        required_p3 = ("6_case_all_transactions.json",)
-        if not all((p2a2_dir / f).exists() for f in required_p2a2):
-            print(f"[p4] no p2a2 output for {case_id!r} — run p2a2 first "
-                  f"(expected {p2a2_dir}/{{{','.join(required_p2a2)}}})", file=sys.stderr)
-            return 2
-        if not all((p3_dir / f).exists() for f in required_p3):
-            print(f"[p4] no p3 output for {case_id!r} — p3 (categorization) is archived "
-                  f"and no longer runnable here; this case needs a prior p3 run's output "
-                  f"already on disk (expected {p3_dir}/{{{','.join(required_p3)}}})", file=sys.stderr)
-            return 2
-        case = json.loads((p2a2_dir / "0_case.json").read_text())
-        formula_edges = json.loads((p2a2_dir / "5_formula_edges.json").read_text())
-        case_shape = json.loads((p2a2_dir / "5_case_shape.json").read_text())
-        case_all_transactions = json.loads((p3_dir / "6_case_all_transactions.json").read_text())
-
-        if backend not in ("ai", "openai", "heuristic"):
-            ap.error("p4 needs backend ai, openai, or heuristic")
-        from recon import pipeline as p4_pipeline
-        p4_out_dir = p4_pipeline.run_and_persist(case, case_all_transactions, formula_edges, case_shape,
-                                                  cases_root=CASES_ROOT, backend=backend)
-        print(f"[p4] saved: cases/{p4_out_dir.parent.name}/p4/")
+    # p4-reconciliation (old numbering) is archived — superseded by p3-recon, the
+    # live event-driven session (docs/p3-recon/p3-recon-spec.md "Supersedes"). It
+    # ran here as a batch pass; that entry point is gone. Its historical output
+    # under cases/<case>/p4/ stays on disk and the client-api still serves it via
+    # /recon-legacy/*. `resolve_process` rejects `--process p4` with a pointer.
 
     return 0
 

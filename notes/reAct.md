@@ -1019,7 +1019,7 @@ the same shape as `R-40`.
 ### 10.1.1 · `ensure_file_profiled` — the p1/p2 pipeline as a tool ✅
 
 Bucket 2 (`file_profiles/`, `case_all_transactions`, …) is produced by the p1/p2 pipeline, which today
-exists only as CLIs — `backend/p1-sheet-extractor`, `p2a-shape-board`, `p2a2-case-prep`, driven by the
+exists only as CLIs — `backend/services/p1-sheet-extractor`, `p2a-shape-board`, `p2a2-case-prep`, driven by the
 root `run.py`. Nothing an agent can call. So if a client re-sends a corrected workbook mid-session, no
 agent can process it and every downstream read is against stale derived data.
 

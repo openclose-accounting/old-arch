@@ -35,7 +35,7 @@ given the same inputs.
 ### Seam A — p1 + manifest → p2a2 (input contract)
 
 Three inputs, per spec §0. What each provides, verified against the real
-artifacts on disk (`backend/p1-sheet-extractor/tests/output/r_<file-stem>/`):
+artifacts on disk (`backend/services/p1-sheet-extractor/tests/output/r_<file-stem>/`):
 
 | p2a2 needs | Source | How it's obtained |
 | --------- | ------ | ----------------- |

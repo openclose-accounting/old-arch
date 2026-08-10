@@ -61,7 +61,7 @@ new case-scoped session entrypoint.
 ## ⓪ Preconditions (migration + fixtures)
 
 - [ ] **The pN vocabulary flip (the landmine).** Current repo is the *reverse* of
-      the locked vocabulary: `backend/p3-categorization/`, `backend/p4-reconciliation/`,
+      the locked vocabulary: `archive/backend/p3-categorization/`, `archive/backend/p4-reconciliation/`,
       per-case `cases/<id>/p3|p4/`. One **atomic** move; the two numberings must
       never coexist in live code paths. Concretely: old `p4-reconciliation/recon/`
       lifts — `ties.py` → `services/p3-reconciliation/verifier.py`, `models.py` →
@@ -145,7 +145,7 @@ new case-scoped session entrypoint.
 acceptance fixture, LLM-free.*
 
 - [x] `orchestrator.py` — built as a real, sequential single-writer driver
-      (`backend/agents/orchestrator.py`) that profiles, drafts + approves the
+      (`backend/harness/agents/orchestrator.py`) that profiles, drafts + approves the
       plan, runs every tie, commits findings/hypotheses, escalates cross-family,
       and closes the session — against the **real workbooks**, not a fixture.
       **Simplified vs. the full design:** this is a straight-line script, not
@@ -199,7 +199,7 @@ acceptance fixture, LLM-free.*
       is done in `_close_session`, not yet as a standing "refuse to persist a
       drifted snapshot" guard on every write — **partial**, tracked below.
 - [x] **Acceptance — verified for real, not narrated:** running
-      `python3 backend/agents/orchestrator.py` against the real chua workbooks
+      `python3 backend/harness/agents/orchestrator.py` against the real chua workbooks
       writes `cases/chua-a-2026-02/recon/` and reproduces every golden number:
       the 9-entry plan, TIE-1 `MATCHED` 28/28 (RM8,637.45), TIE-2 `MATCHED`
       224/224, TIE-3 `LABEL_MISMATCH_RESOLVED` 28/28, card families
@@ -208,13 +208,13 @@ acceptance fixture, LLM-free.*
       Feb-5/11 `residual_correlation` escalation (RM1,736.00/RM2,051.00) →
       `xtie-001` `TAXONOMY_GAP`, the full PARK→ask_user→answer→re-dispatch
       chain on `SUMMARY!E22`, and findings `L40`/`E22`/`A17`/`B19`/`T38`.
-      Covered by `backend/agents/tests/test_orchestrator.py` (8 tests, all
+      Covered by `backend/harness/agents/tests/test_orchestrator.py` (8 tests, all
       passing) — part of `make test`.
 
 ## Phase 4 — platform-api + agent_intent/agent_chat + the recon page ✅ (partial)
 
 - [x] `platform-api` routes — added to the existing `client-api` (grows into
-      platform-api per spec) at `backend/client-api/clientapi/recon_session.py`
+      platform-api per spec) at `backend/services/client-api/clientapi/recon_session.py`
       + wired into `api.py`: session/plan/ties/{id}/followups/chat (GET),
       actions/chat (POST, 202 always, append-only). **Real path collision
       found and fixed:** the OLD p4-reconciliation reader already owns
@@ -228,8 +228,8 @@ acceptance fixture, LLM-free.*
       orchestrator is still a manual `python3 orchestrator.py` run, not
       something platform-api spawns).
 - [x] `agent_intent.py` / `agent_chat.py` — **built (2026-07-20)** at
-      `backend/agents/agent_intent.py` / `agent_chat.py`, plus the shared LLM
-      wrapper `backend/agents/llm_client.py` (OpenAI SDK — the repo's `.env`
+      `backend/harness/agents/agent_intent.py` / `agent_chat.py`, plus the shared LLM
+      wrapper `backend/harness/agents/llm_client.py` (OpenAI SDK — the repo's `.env`
       carries `OPENAI_API_KEY`/`OPENAI_BASE_URL`/`OPENAI_MODEL`, not Anthropic
       creds). Intent is a narrowed route set (`chat` | `recon` | `answer`),
       not the spec's full 5-way taxonomy: stage-1 deterministic fast paths
@@ -274,7 +274,7 @@ acceptance fixture, LLM-free.*
       than assuming the one fixed narrative a hardcoded battery guaranteed.
       Found and fixed two real concurrency bugs surfaced by real LLM calls
       taking 30-50s instead of milliseconds: `uvicorn --reload`'s default
-      watch scope excludes `backend/agents/`+`backend/services/` (fixed via
+      watch scope excludes `backend/harness/agents/`+`backend/services/` (fixed via
       explicit `--reload-dir` flags); `session_loop`'s drain lock was
       in-process only and didn't stop a second process (a live server's 5s
       poll) from re-draining the same event mid-battery (fixed with a
@@ -298,7 +298,7 @@ acceptance fixture, LLM-free.*
 
 ## Phase 5 — cross-tie + hardening + audit/timeline views + client-memory scaffold ✅ (partial)
 
-- [x] `suba_crosstie.py` — built at `backend/agents/suba_crosstie.py`:
+- [x] `suba_crosstie.py` — built at `backend/harness/agents/suba_crosstie.py`:
       `escalation_candidates()` wraps `residuals.net_residuals` with the
       `min_families=3` escalation gate (2-family is swap-netting's job, not
       an escalation), `run()` dispatches the cross-tie check. Wired into the
@@ -333,8 +333,8 @@ acceptance fixture, LLM-free.*
       inherited hint re-validate, V3?) — untestable with only one case on
       disk; needs a second real case to build against.
 
-All of the above covered by `backend/agents/tests/test_orchestrator.py`
-(now 10 tests) and exercised by the same real `python3 backend/agents/orchestrator.py`
+All of the above covered by `backend/harness/agents/tests/test_orchestrator.py`
+(now 10 tests) and exercised by the same real `python3 backend/harness/agents/orchestrator.py`
 run — nothing here is narrated, everything is re-run and re-verified.
 
 ---
@@ -355,7 +355,7 @@ paragraph for the transcript.
       — read-only query tool over `work/tie/*.json` + `findings.jsonl` +
       the coverage plan; never touches `CellStore`. One tool, not a
       separate history call — `include_history` is a flag on the same
-      call. Built at `backend/agents/recon_runtime.py`'s `_ToolContext.tie_data`.
+      call. Built at `backend/harness/agents/recon_runtime.py`'s `_ToolContext.tie_data`.
 - [x] `get_plan_status(family?)`, `get_findings_digest(types?, since_seq?)`,
       `get_open_questions()` — the remaining read tools agent_recon needs
       to pull its own context on demand, replacing what `wake()` used to
@@ -422,7 +422,7 @@ paragraph for the transcript.
       core-text call lands). More than one `ask_user` in a turn is legal.
       No state persists between turns beyond what's on disk; each inbound
       event gets a fresh `_ToolContext` instance, not a continued one.
-      Built at `backend/agents/agent_recon.py`'s `run_loop()`.
+      Built at `backend/harness/agents/agent_recon.py`'s `run_loop()`.
 - [x] Turn/tool-call budget for agent_recon's loop (`_MAX_TURNS=14`,
       `_MAX_TOOL_CALLS=48` — generous vs. `suba_tie_ai`'s, since one
       "accept the plan" event fans out into many `subA_tie` dispatches
@@ -475,7 +475,7 @@ this pass: the model initially confirmed the plan via `amend_plan` and
 then stopped, narrating "proceeding to the next step" without actually
 dispatching anything — the system prompt now explicitly forbids ending a
 turn on "confirmed" without going on to dispatch. Covered by updated
-`backend/client-api/tests/test_recon_session.py` (all passing except one
+`backend/services/client-api/tests/test_recon_session.py` (all passing except one
 pre-existing, unrelated flake in `test_get_recon_chat_projects_turns_and_pending_inbox`
 that fails identically on the pre-Phase-6 code).
 

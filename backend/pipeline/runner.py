@@ -21,7 +21,7 @@ from typing import Any
 
 _BACKEND = Path(__file__).resolve().parents[1]
 for _stage in ("p1-sheet-extractor", "p2a2-case-prep"):
-    _p = str(_BACKEND / _stage)
+    _p = str(_BACKEND / "services" / _stage)
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
@@ -121,7 +121,7 @@ def p1_pair(record: dict) -> tuple[dict, dict]:
 
 def run_p2a2(case: dict, p1_outputs: dict) -> tuple[Any, dict]:
     """Case prep. Already pure upstream — re-exported so callers import one
-    module rather than reaching into `backend/p2a2-case-prep/`."""
+    module rather than reaching into `backend/services/p2a2-case-prep/`."""
     from case_prep import pipeline as p2a2
 
     return p2a2.run(case, p1_outputs)

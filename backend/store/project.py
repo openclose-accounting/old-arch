@@ -29,7 +29,7 @@ _HERE = Path(__file__).resolve()
 REPO = _HERE.parents[2]
 sys.path.insert(0, str(REPO / "backend"))
 sys.path.insert(0, str(REPO / "backend" / "services" / "p3-reconciliation"))
-sys.path.insert(0, str(REPO / "backend" / "agents"))
+sys.path.insert(0, str(REPO / "backend" / "harness" / "agents"))
 
 from store.json_store import JsonStore  # noqa: E402
 from store.layout import spec_for  # noqa: E402

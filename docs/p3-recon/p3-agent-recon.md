@@ -8,13 +8,13 @@ here is grounded in the real code and a real captured `llm_calls.jsonl`**
 the design docs — where code and design diverge, this doc follows the code
 and says so.
 
-Code: [`backend/agents/agent_recon.py`](../../backend/agents/agent_recon.py)
+Code: [`backend/harness/agents/agent_recon.py`](../../backend/harness/agents/agent_recon.py)
 (loop + tool schemas + system prompt),
-[`backend/agents/recon_runtime.py`](../../backend/agents/recon_runtime.py)
+[`backend/harness/agents/recon_runtime.py`](../../backend/harness/agents/recon_runtime.py)
 (invocation + tool *implementations*),
-[`backend/agents/session_loop.py`](../../backend/agents/session_loop.py)
+[`backend/harness/agents/session_loop.py`](../../backend/harness/agents/session_loop.py)
 (the drain that calls it),
-[`backend/agents/llm_client.py`](../../backend/agents/llm_client.py) (the
+[`backend/harness/agents/llm_client.py`](../../backend/harness/agents/llm_client.py) (the
 raw call).
 
 ---

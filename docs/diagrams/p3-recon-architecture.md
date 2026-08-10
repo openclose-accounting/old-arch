@@ -20,19 +20,19 @@ flowchart LR
     xlsx[("raw .xlsx<br/>input/")]
 
     subgraph P1["p1 · extraction"]
-        p1[sheet_extractor<br/>backend/p1-sheet-extractor<br/>1 LLM call per sheet]
+        p1[sheet_extractor<br/>backend/services/p1-sheet-extractor<br/>1 LLM call per sheet]
     end
 
     subgraph P2["p2a2 · case-prep"]
-        p2[case_prep<br/>backend/p2a2-case-prep<br/>records · dims · values · fold · formulas]
+        p2[case_prep<br/>backend/services/p2a2-case-prep<br/>records · dims · values · fold · formulas]
     end
 
     subgraph P3["p3 · reconciliation  (THIS — current/locked)"]
-        p3[session-driven agents + services<br/>backend/agents + backend/services/p3-reconciliation]
+        p3[session-driven agents + services<br/>backend/harness/agents + backend/services/p3-reconciliation]
     end
 
     subgraph P4["p4 · categorization  (deferred — name-only folder)"]
-        p4[backend/agents/p4-categorization<br/>not built]
+        p4[backend/harness/agents/p4-categorization<br/>not built]
     end
 
     xlsx --> p1 --> |"cases/&lt;id&gt;/p1/r_&lt;file&gt;/"| p2
@@ -46,9 +46,9 @@ flowchart LR
 
 **Flow:**
 1. Raw `.xlsx` files land in `input/`.
-2. **p1 extraction** (`backend/p1-sheet-extractor`) makes one LLM call per sheet and writes `cases/<id>/p1/r_<file>/`.
-3. **p2a2 case-prep** (`backend/p2a2-case-prep`) folds every file's p1 output plus `case.json` into case-scoped facts — records, dims, values, `folded_shape`, `formula_edges`, `case_shape` — under `cases/<id>/p2a2/`.
-4. **p3 reconciliation** (current/locked — `backend/agents` + `backend/services/p3-reconciliation`) consumes those p2a2 facts, and separately reads the raw `.xlsx` again directly via `cellstore.py` (it doesn't trust p1/p2a2 for cell-level values).
+2. **p1 extraction** (`backend/services/p1-sheet-extractor`) makes one LLM call per sheet and writes `cases/<id>/p1/r_<file>/`.
+3. **p2a2 case-prep** (`backend/services/p2a2-case-prep`) folds every file's p1 output plus `case.json` into case-scoped facts — records, dims, values, `folded_shape`, `formula_edges`, `case_shape` — under `cases/<id>/p2a2/`.
+4. **p3 reconciliation** (current/locked — `backend/harness/agents` + `backend/services/p3-reconciliation`) consumes those p2a2 facts, and separately reads the raw `.xlsx` again directly via `cellstore.py` (it doesn't trust p1/p2a2 for cell-level values).
 5. p3 produces confirmed ties, which would feed **p4 categorization** — but that stage is deferred and the folder is name-only, so this last step doesn't run yet.
 
 **Old, still-runnable-but-legacy path**, kept only because `run.py --process p4` still points at it:
@@ -56,7 +56,7 @@ flowchart LR
 ```mermaid
 flowchart LR
     old_p3[("cases/&lt;id&gt;/p3/6_case_all_transactions.json<br/>OLD categorization output (archived code)")]
-    old_p4[OLD p4-reconciliation<br/>backend/p4-reconciliation/recon/ties.py<br/>batch, no sessions]
+    old_p4[OLD p4-reconciliation<br/>archive/backend/p4-reconciliation/recon/ties.py<br/>batch, no sessions]
     old_p3 --> old_p4 --> out[("cases/&lt;id&gt;/p4/*<br/>legacy recon output<br/>wiped by `make clean`")]
 ```
 
@@ -69,7 +69,7 @@ flowchart LR
 
 ## 2. p3-recon process topology — who talks to whom, and exactly what decides what
 
-Three processes, shared disk, **no HTTP between the two backends** — the orchestrator never receives a request directly, and platform-api never touches session state directly. This section goes one level deeper than §1/§3's boxes: the actual `if`-conditions inside `agent_intent.classify_intent()` and `recon_runtime.handle()` (both read directly from `backend/agents/agent_intent.py` and `backend/agents/recon_runtime.py`), because "classify it" / "route it" is where most of the real behavior lives.
+Three processes, shared disk, **no HTTP between the two backends** — the orchestrator never receives a request directly, and platform-api never touches session state directly. This section goes one level deeper than §1/§3's boxes: the actual `if`-conditions inside `agent_intent.classify_intent()` and `recon_runtime.handle()` (both read directly from `backend/harness/agents/agent_intent.py` and `backend/harness/agents/recon_runtime.py`), because "classify it" / "route it" is where most of the real behavior lives.
 
 ### 2.1 Process topology
 
@@ -77,13 +77,13 @@ Three processes, shared disk, **no HTTP between the two backends** — the orche
 flowchart TB
     FE["frontend (Next.js)<br/>components/p3recon/*"]
 
-    subgraph API["platform-api (FastAPI) — backend/client-api"]
+    subgraph API["platform-api (FastAPI) — backend/services/client-api"]
         routes["/cases/{id}/recon/*<br/>recon_session.py"]
     end
 
     inbox[("inbox.jsonl<br/>cases/&lt;id&gt;/sessions/session-&lt;n&gt;/")]
 
-    subgraph RT["orchestrator runtime — backend/agents (single writer)"]
+    subgraph RT["orchestrator runtime — backend/harness/agents (single writer)"]
         loop["session_loop.py<br/>drains inbox"]
         intent["agent_intent.py<br/>classify_intent() → recon | answer | chat"]
         chat["agent_chat.py<br/>LLM reply, no state writes"]
@@ -365,7 +365,7 @@ flowchart TB
         p3old[("archive/p3/, archive/p4/<br/>(old categorization/recon)")]
     end
 
-    subgraph CAPI["backend/client-api (clientapi)"]
+    subgraph CAPI["backend/services/client-api (clientapi)"]
         joins[joins.py / resolve.py / journey.py<br/>4 backend joins]
         findings["findings.py<br/>findings = f(artifacts), pure, no LLM"]
         api[api.py<br/>~14 GET endpoints]
@@ -393,7 +393,7 @@ Note the two live generations feeding the same shell: the **Reconciliation** tab
 
 **Flow:**
 1. Pipeline artifacts accumulate on disk from three sources: current p1/p2a2 output, the new live p3-recon session trees, and old archived p3/p4 categorization/reconciliation output.
-2. `joins.py` / `resolve.py` / `journey.py` in `backend/client-api` read across all of those and produce four backend joins (pattern join, record map, tie join, reverse indexes).
+2. `joins.py` / `resolve.py` / `journey.py` in `backend/services/client-api` read across all of those and produce four backend joins (pattern join, record map, tie join, reverse indexes).
 3. `findings.py` is a **pure function** over those joins — no LLM call, deterministic — and writes `cases/<id>/client/audit/{findings,p3_findings,p4_findings,summary}.json`.
 4. This can be triggered two ways: on demand via `POST /cases/{id}/refresh`, or offline/serverless via `python -m client_audit cases/<id>` (the `client_audit.py` shim at the repo root).
 5. `api.py` exposes ~14 GET endpoints as reshapes of the same joins plus the written findings files.

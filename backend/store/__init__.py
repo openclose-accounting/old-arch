@@ -2,7 +2,7 @@
 registry.
 
 This package is the seam that keeps the relational decision deferred
-(`notes/agent-task.md` ①). Nothing in `backend/orch/` may open a file or know
+(`notes/agent-task.md` ①). Nothing in `backend/harness/orch/` may open a file or know
 a path; everything above this layer names an *artifact*, never a location.
 
 The engine is JSON files. The *schema* — artifact names, field names, bucket
