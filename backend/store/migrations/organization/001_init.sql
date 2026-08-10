@@ -68,8 +68,14 @@ create type task_status as enum ('queued','dispatched','returned','failed');
 
 create type orch_note_type as enum ('observation','decision','replan');
 
+-- `continue` is NEW — `database.md` fixes this enum at the four TERMINAL verdicts.
+-- `orch_state_accrued` takes one row per ROUND, and most rounds do not conclude, so
+-- without it the log can only record the last round of a run and the stall detector
+-- (which compares consecutive rounds) has nothing to compare. `gate.py` already models
+-- an unfinished round as `verdict = None` and already renders it with this exact word;
+-- this makes the column able to hold what the harness has always written.
 create type orch_verdict as enum (
-  'goal_met','goal_met_with_exceptions','converged','budget_hit');
+  'goal_met','goal_met_with_exceptions','converged','budget_hit','continue');
 
 create type assembled_kind as enum (
   'reconciliation','file_explanation','transaction','calculation',

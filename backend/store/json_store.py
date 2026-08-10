@@ -21,15 +21,18 @@ from __future__ import annotations
 import datetime as _dt
 import json
 import os
+import shutil
 import threading
 from pathlib import Path
 from typing import Any, Callable
 
 from .layout import (
     ANY_WRITER_BUCKETS,
+    ARTIFACTS,
     NO_WRITER_BUCKETS,
     REF_TYPE_OF,
     ArtifactSpec,
+    buckets_for_level,
     spec_for,
 )
 from .port import BucketViolation, NotFound, UnknownArtifact
@@ -157,6 +160,15 @@ class JsonStore:
             if p.is_file() and p.name.endswith(suffix)
         )
 
+    def list_threads(self, *, case_id: str, session: str) -> list[str]:
+        """Derived from `orch_state`'s own path template, not a second copy of
+        it — `{thread}`'s parent directory IS the thread set."""
+        head, _, _ = spec_for("orch_state").path.partition("{thread}")
+        base = self._case_root(case_id) / head.replace("{session}", session)
+        if not base.is_dir():
+            return []
+        return sorted(p.name for p in base.iterdir() if p.is_dir())
+
     # ----------------------------------------------------------------- write --
 
     def write(self, artifact: str, record: dict, *, case_id: str, by_entity: str,
@@ -187,7 +199,8 @@ class JsonStore:
         self._notify(artifact, ref, case_id=case_id, thread=thread)
         return ref
 
-    def ingest_raw(self, artifact: str, record: dict, *, case_id: str) -> None:
+    def ingest_raw(self, artifact: str, record: dict, *, case_id: str,
+                   id: str | None = None) -> None:
         """Bucket 1 ingestion — the projection loading raw input.
 
         # OPEN: `agent-task.md` ①.1 gives `case_manifest` `writable_by: (none)`,
@@ -199,7 +212,13 @@ class JsonStore:
         spec = self._spec(artifact)
         if spec.bucket != 1:
             raise ValueError(f"ingest_raw is Bucket 1 only; {artifact} is Bucket {spec.bucket}")
-        path = self._path(spec, case_id=case_id, id=None, session=None, thread=None)
+        # `users` and `case_workbooks` are record-kind B1 artifacts, so they
+        # need an id exactly as `write()` does. Without this the file adapter
+        # could ingest the manifest and nothing else, while `PgStore` ingested
+        # all three — a divergence test_parity.py caught on its first run.
+        if spec.kind == "record" and id is None and spec.id_field:
+            id = record.get(spec.id_field)
+        path = self._path(spec, case_id=case_id, id=id, session=None, thread=None)
         self._atomic_write(path, json.dumps(record, indent=2, default=str))
 
     def _atomic_write(self, path: Path, text: str) -> None:
@@ -243,6 +262,58 @@ class JsonStore:
 
         self._notify(artifact, None, case_id=case_id, thread=thread)
         return seq
+
+    # ------------------------------------------------------------ claim/reset --
+
+    def claim_turn(self, *, case_id: str, session: str, turn_id: str,
+                   by_thread: str) -> bool:
+        """Compare-and-set on `handled_by`. See `port.Store.claim_turn`.
+
+        Rewriting the log is the file engine's only way to express an update,
+        so it stays — but it happens under the same per-path lock `append()`
+        uses (so a claim and an append cannot interleave) and through
+        `_atomic_write` (so a crash mid-rewrite cannot truncate the log, which
+        the original `path.write_text` could).
+        """
+        spec = self._spec("turns")
+        path = self._path(spec, case_id=case_id, id=None, session=session, thread=None)
+        with self._lock_for(path):
+            rows = []
+            if path.exists():
+                rows = [json.loads(l) for l in path.read_text().splitlines() if l.strip()]
+            target = next((r for r in rows if r.get("turn_id") == turn_id), None)
+            if target is None:
+                raise NotFound(f"turn {turn_id!r} not found in {session} of case {case_id!r}")
+            if target.get("handled_by"):
+                return False
+            target["handled_by"] = by_thread
+            target["handled_at"] = _now()
+            self._atomic_write(
+                path, "\n".join(json.dumps(r, default=str) for r in rows) + "\n")
+            return True
+
+    @staticmethod
+    def _dirs_for(buckets: frozenset[int]) -> set[str]:
+        """The top-level directories those buckets live in, read back off the
+        specs. `{"b4-session", "b5-audit"}` for a session reset — but nobody
+        types those strings twice."""
+        return {spec.path.split("/", 1)[0]
+                for spec in ARTIFACTS.values()
+                if spec.bucket in buckets and spec.path}
+
+    def reset(self, *, case_id: str, level: str) -> None:
+        buckets = buckets_for_level(level)
+        assert not (buckets & NO_WRITER_BUCKETS), "reset must never include Bucket 1"
+        case = self._case_root(case_id)
+        # Compared before and after, not merely asserted present: a case that
+        # has not been ingested yet has no `b1-raw/` at all, and the original
+        # form of this check ("b1-raw exists, or the case does not") failed on
+        # one — asserting the precondition rather than the invariant.
+        raw = case / "b1-raw"
+        had_raw = raw.exists()
+        for name in sorted(self._dirs_for(buckets)):
+            shutil.rmtree(case / name, ignore_errors=True)
+        assert raw.exists() == had_raw, "reset must never touch b1-raw"
 
     # ------------------------------------------------------------- subscribe --
 

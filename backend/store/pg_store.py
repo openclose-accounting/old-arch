@@ -33,6 +33,7 @@ nobody. Callers pass `by_user_id` in the record.
 from __future__ import annotations
 
 import datetime as _dt
+import json
 import threading
 from typing import Any, Callable
 
@@ -43,9 +44,11 @@ from psycopg.types.json import Jsonb
 
 from .layout import (
     ANY_WRITER_BUCKETS,
+    ARTIFACTS,
     NO_WRITER_BUCKETS,
     REF_TYPE_OF,
     ArtifactSpec,
+    buckets_for_level,
     spec_for,
 )
 from .port import BucketViolation, NotFound, StoreError, UnknownArtifact
@@ -54,6 +57,18 @@ from .refs import Reference
 
 def _now() -> _dt.datetime:
     return _dt.datetime.now(_dt.timezone.utc)
+
+
+def _jsonb(value: Any) -> Jsonb:
+    """`default=str`, exactly as `JsonStore` serialises.
+
+    Not a detail: a jsonb payload that contains a timestamp is ordinary here —
+    a question's `answer`, a working note, anything read back out of Postgres
+    (where `created_at` returns as a `datetime`) and written into a nested
+    structure. psycopg's stock dumper raises `TypeError` on it, so the file
+    store accepted those documents and this one did not.
+    """
+    return Jsonb(value, dumps=lambda v: json.dumps(v, default=str))
 
 
 class _ColumnInfo:
@@ -283,6 +298,18 @@ class PgStore:
             cur = conn.cursor(row_factory=tuple_row)
             return [r[0] for r in cur.execute(q, params).fetchall()]
 
+    def list_threads(self, *, case_id: str, session: str) -> list[str]:
+        """`select distinct thread` — the scope column, which is why this is not
+        `list_ids`. See `port.Store.list_threads`."""
+        spec = self._spec("orch_state")
+        table = self._table(spec)
+        col = spec.scope[-1]      # "thread"; taken from the scope, never typed twice
+        q = sql.SQL("select distinct {c} from {t} where case_id = %s and session_id = %s "
+                    "order by {c}").format(c=sql.Identifier(col), t=sql.Identifier(table))
+        with self._pool.connection() as conn:
+            cur = conn.cursor(row_factory=tuple_row)
+            return [r[0] for r in cur.execute(q, (case_id, session)).fetchall()]
+
     # ----------------------------------------------------------------- write --
 
     def _adapt(self, table: str, record: dict) -> dict:
@@ -303,7 +330,7 @@ class PgStore:
         for k, v in record.items():
             if k in info.generated:
                 continue  # e.g. llm_calls.seq — the database allocates it
-            out[k] = Jsonb(v) if (k in info.json and not isinstance(v, Jsonb)) else v
+            out[k] = _jsonb(v) if (k in info.json and not isinstance(v, Jsonb)) else v
         return out
 
     def write(self, artifact: str, record: dict, *, case_id: str | None = None,
@@ -521,6 +548,118 @@ class PgStore:
             q = sql.SQL("select count(*) + 1 from {t} where {w}").format(
                 t=sql.Identifier(table), w=where)
         return int(conn.cursor(row_factory=tuple_row).execute(q, params).fetchone()[0])
+
+    # ------------------------------------------------------------ claim/reset --
+
+    def claim_turn(self, *, case_id: str, session: str, turn_id: str,
+                   by_thread: str) -> bool:
+        """One conditional UPDATE. See `port.Store.claim_turn`.
+
+        `where handled_by is null` IS the compare-and-set: the loser's update
+        matches zero rows and it learns that from `rowcount`, without a read
+        first and without a lock the caller has to remember to take.
+        """
+        spec = self._spec("turns")
+        table = self._table(spec)
+        idc = sql.Identifier(spec.id_column)
+        with self._pool.connection() as conn:
+            cur = conn.execute(
+                sql.SQL("update {t} set handled_by = %s, handled_at = %s "
+                        "where case_id = %s and session_id = %s and {id} = %s "
+                        "and handled_by is null").format(t=sql.Identifier(table), id=idc),
+                (by_thread, _now(), case_id, session, turn_id),
+            )
+            if cur.rowcount:
+                return True
+            # Zero rows is ambiguous — already claimed, or no such turn. Only
+            # the second is a bug, so they must not collapse into one answer.
+            present = conn.execute(
+                sql.SQL("select 1 from {t} where case_id = %s and session_id = %s "
+                        "and {id} = %s").format(t=sql.Identifier(table), id=idc),
+                (case_id, session, turn_id),
+            ).fetchone()
+        if present is None:
+            raise NotFound(f"turn {turn_id!r} not found in {session} of case {case_id!r}")
+        return False
+
+    def _reset_tables(self, buckets: frozenset[int]) -> set[str]:
+        """The case-scoped tables those buckets own.
+
+        Two deliberate exclusions, both places where the row model and the
+        directory model genuinely differ rather than places this is incomplete:
+
+        - **`case_metadata`**, even though it is Bucket 2 and `b2-derived/` on
+          disk contains it. In Postgres it is the case's identity row and every
+          Bucket 1 table hangs off it by `on delete cascade` — deleting it
+          would take `case_workbooks` with it, and no level of reset may reach
+          Bucket 1. The row stays and the next projection overwrites it.
+        - **`scope=GLOBAL` artifacts** (`organization_metadata`, `users`). They
+          have no `case_id` to scope a delete by; on disk they sit under a
+          case's `b2-derived/` only because a file needs somewhere to live.
+        """
+        out = set()
+        for spec in ARTIFACTS.values():
+            if spec.bucket not in buckets or spec.read_only or spec.table is None:
+                continue
+            if "case_id" not in spec.scope or spec.name == "case_metadata":
+                continue
+            out.add(spec.table)
+        return out
+
+    @staticmethod
+    def _children_first(conn, tables: set[str]) -> list[str]:
+        """Order `tables` so a referencing table is deleted before the table it
+        references. Read off `pg_constraint` rather than assumed from the
+        migration's line order, so a new foreign key cannot silently reorder
+        this into a violation."""
+        oids: dict[int, str] = {}
+        for t in sorted(tables):
+            row = conn.execute("select to_regclass(%s)::oid", (t,)).fetchone()
+            if row and row[0]:
+                oids[row[0]] = t
+        edges = conn.execute(
+            "select conrelid, confrelid from pg_constraint "
+            " where contype = 'f' and conrelid = any(%s) and confrelid = any(%s) "
+            "   and conrelid <> confrelid",
+            (list(oids), list(oids)),
+        ).fetchall()
+
+        indeg = {t: 0 for t in oids.values()}
+        children: dict[str, list[str]] = {t: [] for t in oids.values()}
+        for child_oid, parent_oid in edges:
+            child, parent = oids[child_oid], oids[parent_oid]
+            children[child].append(parent)
+            indeg[parent] += 1
+
+        ready = sorted(t for t, d in indeg.items() if d == 0)
+        order: list[str] = []
+        while ready:
+            t = ready.pop(0)
+            order.append(t)
+            for parent in children[t]:
+                indeg[parent] -= 1
+                if indeg[parent] == 0:
+                    ready.append(parent)
+            ready.sort()
+        # A cycle would leave rows unvisited. Emit them anyway — `on delete
+        # cascade` covers the real graph — rather than silently skipping.
+        order.extend(sorted(set(oids.values()) - set(order)))
+        return order
+
+    def reset(self, *, case_id: str, level: str) -> None:
+        buckets = buckets_for_level(level)
+        assert not (buckets & NO_WRITER_BUCKETS), "reset must never include Bucket 1"
+        tables = self._reset_tables(buckets)
+        if not tables:
+            return
+        with self._pool.connection() as conn:
+            with conn.transaction():
+                for t in self._children_first(conn, tables):
+                    conn.execute(
+                        sql.SQL("delete from {} where case_id = %s").format(
+                            sql.Identifier(t)),
+                        (case_id,),
+                    )
 
     # ------------------------------------------------------------- subscribe --
 

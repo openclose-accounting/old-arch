@@ -122,7 +122,7 @@ def thread_for(store, case_id: str, routing: Routing, turn_id: str, *,
     if routing.intent == "answer" and routing.question_id:
         q = store.read("questions", case_id=case_id, id=routing.question_id)
         origin = q.get("session_id")
-        for t in _threads(store, case_id, session):
+        for t in store.list_threads(case_id=case_id, session=session):
             st = store.read("orch_state", case_id=case_id, session=session, thread=t)
             blocked = [g for g in st.get("orch_plan", [])
                        if (g.get("blocked_on") or {}).get("ref_id") == routing.question_id]
@@ -131,10 +131,3 @@ def thread_for(store, case_id: str, routing: Routing, turn_id: str, *,
         if origin:
             return origin
     return turn_id
-
-
-def _threads(store, case_id: str, session: str) -> list[str]:
-    base = (store.root / "cases" / case_id / "b4-session" / session / "orch" / "threads")
-    if not base.exists():
-        return []
-    return sorted(p.name for p in base.iterdir() if p.is_dir())

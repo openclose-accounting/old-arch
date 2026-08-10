@@ -14,9 +14,16 @@ Design decisions made here that the source docs don't cover (both specs
 predate each other and were never reconciled):
 
 - **"recon session exists"** now means "this case has been projected into
-  sandbox/" (`b1-raw/case_manifest.json` present) — a case-readiness check,
-  not a conversation-started check. The two coincide in practice because
-  there is no user-visible way to open a chat before that.
+  sandbox/" (`case_metadata` present) — a case-readiness check, not a
+  conversation-started check. The two coincide in practice because there is
+  no user-visible way to open a chat before that. It reads `case_metadata`
+  and not the manifest because `case_manifest` deliberately has no table
+  (`table2.md` B1 keeps it an on-disk ingest input), so a manifest check is
+  one the database could never answer.
+- **`started_at`** likewise comes from `case_metadata.created_at` rather than
+  the manifest's, for the same reason. On a projected case that value is the
+  plan's `approved_at` anchor rather than the manifest's own timestamp — a
+  different instant, both meaning "when this case's data came into being".
 - **plan_status** (old: one entry per coverage-plan family, human-confirmed)
   is derived per-recon from the latest recon_data result: a verdict/residual
   reading, not a human accept/decline. There is no plan-confirmation gate in
@@ -48,7 +55,7 @@ import threading
 from pathlib import Path
 from typing import Optional
 
-from .resolve import find_cases_root
+from .resolve import find_repo_root
 
 SESSION = "session-1"  # matches backend.orch.run.SESSION — one thread-set per case
 
@@ -58,14 +65,19 @@ _PATH_READY = False
 
 
 def _sandbox_root(root: Optional[Path] = None) -> Path:
-    return (root or find_cases_root()) / "sandbox"
+    """The orchestrator's scratch JsonStore root.
+
+    Off the REPO root, not the cases root: those are different directories now
+    that the case tree is a detached fixture under `tests/fixtures/cases/`, and
+    `sandbox/` is generated scratch that belongs beside the code."""
+    return (root or find_repo_root()) / "sandbox"
 
 
 def _ensure_backend_on_path() -> None:
     global _PATH_READY
     if _PATH_READY:
         return
-    repo = find_cases_root()
+    repo = find_repo_root()   # backend/ lives at the repo root, not beside cases/
     for p in (repo / "backend", repo / "backend" / "harness" / "agents"):
         sp = str(p)
         if sp not in sys.path:
@@ -73,8 +85,24 @@ def _ensure_backend_on_path() -> None:
     _PATH_READY = True
 
 
-def _store():
+def _store(organization_id: Optional[str] = None):
+    """The bridge's Store — the ONE place the adapter is chosen.
+
+    `organization_id=None` is the file sandbox: the v1 single-tenant path the
+    routes still take, because client-api has no auth yet (see onboarding.py's
+    TRUST note) and so has no organization on the request to route by. Passing
+    one routes to that organization's database instead, through the same
+    `Router.store_for` every other caller uses.
+
+    Every reader below goes through here, so wiring Clerk into the routes is a
+    change to this function's CALLERS and to nothing else in this module.
+    """
     _ensure_backend_on_path()
+    if organization_id:
+        from store.onboarding import router
+
+        return router().store_for(organization_id)
+
     from store.json_store import JsonStore
 
     return JsonStore(_sandbox_root())
@@ -95,12 +123,24 @@ def _case_lock(case_id: str) -> threading.Lock:
 # --------------------------------------------------------------- existence --
 
 def recon_session_exists(case_id: str) -> bool:
-    return (_sandbox_root() / "cases" / case_id / "b1-raw" / "case_manifest.json").exists()
+    return _store().exists("case_metadata", case_id=case_id)
+
+
+def _turns_token(turns: list[dict]) -> Optional[int]:
+    """A change counter over the conversation, replacing `turns.jsonl`'s mtime.
+
+    The frontend only ever compares it to the last one it saw, so it has to
+    move on every change and nothing more. Two things change the log — a turn
+    is appended, or a turn gets claimed — so each contributes 1, which makes
+    the token strictly increasing without a clock the database does not have.
+    """
+    if not turns:
+        return None
+    return sum(2 if t.get("handled_by") else 1 for t in turns)
 
 
 def freshness_token(case_id: str) -> Optional[int]:
-    path = _sandbox_root() / "cases" / case_id / "b4-session" / SESSION / "turns.jsonl"
-    return path.stat().st_mtime_ns if path.exists() else None
+    return _turns_token(_store().read("turns", case_id=case_id, session=SESSION))
 
 
 # ------------------------------------------------------------------ reads --
@@ -171,32 +211,43 @@ def _plan_status_for(defn: dict, results: list[dict], questions: list[dict]) -> 
 
 
 def _created_after(record: dict, epoch: _dt.datetime) -> bool:
-    raw = record.get("created_at")
-    if not raw:
+    ts = _as_datetime(record.get("created_at"))
+    if ts is None:
         return True  # no timestamp to compare — err toward showing it
+    return ts >= epoch
+
+
+def _as_datetime(raw):
+    if isinstance(raw, _dt.datetime):
+        return raw
+    if not raw:
+        return None
     try:
-        return _dt.datetime.fromisoformat(raw) >= epoch
-    except ValueError:
-        return True
-
-
-def _chat_epoch_path(store, case_id: str) -> Path:
-    return store.root / "cases" / case_id / "b4-session" / SESSION / "chat_started_at.json"
+        return _dt.datetime.fromisoformat(raw)
+    except (TypeError, ValueError):
+        return None
 
 
 def _chat_started_at(store, case_id: str):
-    """The timestamp of the last "New chat" (bridge-private marker, not a
-    harness artifact — see create_new_session). None if the session has
-    never been reset, in which case nothing gets filtered."""
-    import json as _json
+    """When the current conversation began — `session_metadata.created_at`.
 
-    path = _chat_epoch_path(store, case_id)
-    if not path.exists():
-        return None
+    This used to be `chat_started_at.json`, a bridge-private file that was not
+    a harness artifact at all: no spec, no table, no bucket. It did not need to
+    be one. `session_metadata` is already session-scoped and already carries a
+    `created_at`, and "when this session was created" is precisely the
+    question, so the marker was a second copy of a fact the schema had.
+
+    None when the session row does not exist — a case that has never had a
+    "New chat" — in which case nothing gets filtered, exactly as before.
+    """
+    _ensure_backend_on_path()
+    from store.port import NotFound
+
     try:
-        return _dt.datetime.fromisoformat(_json.loads(path.read_text())["started_at"])
-    except (ValueError, KeyError, _json.JSONDecodeError):
+        row = store.read("session_metadata", case_id=case_id, session=SESSION)
+    except NotFound:
         return None
+    return _as_datetime(row.get("created_at"))
 
 
 def get_session(case_id: str) -> dict:
@@ -227,12 +278,13 @@ def get_session(case_id: str) -> dict:
         chat_questions = [q for q in questions if _created_after(q, epoch)]
     pending_questions = [_question_row(q) for q in chat_questions]
 
-    manifest = store.root / "cases" / case_id / "b1-raw" / "case_manifest.json"
-    started_at = None
-    if manifest.exists():
-        import json as _json
+    _ensure_backend_on_path()
+    from store.port import NotFound
 
-        started_at = _json.loads(manifest.read_text()).get("created_at")
+    try:
+        started_at = store.read("case_metadata", case_id=case_id).get("created_at")
+    except NotFound:
+        started_at = None
 
     severities = {"warning": 0, "cosmetic": 0, "blocking": 0}
     for n in store.read("append_note_accrued", case_id=case_id):
@@ -257,15 +309,12 @@ def get_session(case_id: str) -> dict:
 
 
 def _round_count(store, case_id: str) -> int:
-    root = store.root / "cases" / case_id / "b4-session" / SESSION / "orch" / "threads"
-    if not root.is_dir():
-        return 0
-    total = 0
-    for thread_dir in root.iterdir():
-        f = thread_dir / "orch_state_accrued.jsonl"
-        if f.exists():
-            total += sum(1 for line in f.read_text().splitlines() if line.strip())
-    return total
+    """Rounds across every thread of this session — the same walk, through the
+    port instead of the threads directory."""
+    return sum(
+        len(store.read("orch_state_accrued", case_id=case_id, session=SESSION, thread=t))
+        for t in store.list_threads(case_id=case_id, session=SESSION)
+    )
 
 
 def _question_row(q: dict) -> dict:
@@ -372,6 +421,30 @@ def get_followups(case_id: str) -> dict:
     }
 
 
+def _turn_text(store, case_id: str, turn: dict) -> Optional[str]:
+    """The prose for one chat row.
+
+    An assistant turn carries a reply REFERENCE and no text — `turns_shape`
+    requires it, because the reply is assembled and re-assembled in
+    `orch_submitTo_user` and a copy on the turn is a second version that goes
+    stale. So the rail resolves it. A turn that does carry text (a user turn,
+    or an assistant turn written before this changed) is returned as-is.
+    """
+    if turn.get("text") is not None:
+        return turn["text"]
+    reply_id = turn.get("reply_id")
+    if not reply_id:
+        return None
+
+    _ensure_backend_on_path()
+    from store.port import NotFound
+
+    try:
+        return store.read("orch_submitTo_user", case_id=case_id, id=reply_id).get("reply")
+    except NotFound:
+        return None
+
+
 def get_chat(case_id: str, *, since: int = 0) -> list[dict]:
     store = _store()
     turns = store.read("turns", case_id=case_id, session=SESSION)
@@ -379,9 +452,12 @@ def get_chat(case_id: str, *, since: int = 0) -> list[dict]:
     for t in turns:
         rows.append({
             "speaker": "user" if t.get("by_entity") == "human" else "agent",
-            "text": t.get("text"), "ts": t.get("created_at"),
+            "text": _turn_text(store, case_id, t), "ts": t.get("created_at"),
             "event_id": t.get("event_id") or t.get("turn_id"),
-            "pending": not t.get("handled", True),
+            # Only a USER turn can be pending: an assistant turn is output, not
+            # an input waiting to be picked up, so it has no claim to be
+            # missing. (Was `not handled`, on a flag both kinds carried.)
+            "pending": t.get("type") == "user" and t.get("handled_by") is None,
         })
     return rows[since:]
 
@@ -429,23 +505,18 @@ def create_new_session(case_id: str) -> dict:
     harness's own `reset --level session`. Case-level recon truth (b2/b3)
     is deliberately kept — see module docstring.
 
-    Also stamps chat_started_at.json — a bridge-private marker (not a
-    harness artifact) that get_session() uses to stop re-surfacing
-    already-open questions as fresh cards the instant this new chat opens."""
-    import json as _json
-    import shutil
-
+    Writes the new `session_metadata` row immediately rather than letting the
+    first turn create it. Its `created_at` IS the epoch get_session() uses to
+    stop re-surfacing already-open questions as fresh cards — and between the
+    click and the first message there would otherwise be no row, no epoch, and
+    a window in which every old question re-announces itself.
+    """
     store = _store()
-    root = Path(store.root)
-    case_dir = root / "cases" / case_id
-
-    for name in ("b4-session", "b5-audit"):
-        shutil.rmtree(case_dir / name, ignore_errors=True)
-    shutil.rmtree(root / "runs", ignore_errors=True)
-
-    epoch_path = _chat_epoch_path(store, case_id)
-    epoch_path.parent.mkdir(parents=True, exist_ok=True)
-    epoch_path.write_text(_json.dumps(
-        {"started_at": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="milliseconds")}))
-
+    # `level="session"` is the same reset the CLI exposes: b4 + b5, never b2/b3.
+    store.reset(case_id=case_id, level="session")
+    store.write("session_metadata", {
+        "session_id": SESSION,
+        "title": "new chat",
+        "phase": "active-last-24-hr",
+    }, case_id=case_id, by_entity="system", session=SESSION)
     return {"session": SESSION, "previous": SESSION, "created": True}

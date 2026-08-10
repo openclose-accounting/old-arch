@@ -171,11 +171,15 @@ _ALL = [
     _spec("software_defects", 6, "record", "b6-deliverables/software_defects/{id}.json", "id",
           ("orchestrator", "system"),
           table="software_defects", id_column="id", scope=CASE),
-    _spec("orch_submitTo_user", 6, "record", "b6-deliverables/orch_submitTo_user/{id}.json", "id",
-          ("orchestrator",),
+    # `id_field="reply_id"`, matching `id_column`. These two carried BOTH an
+    # `id` key and a `reply_id` key holding the same string; `id` is not a
+    # column and Postgres rejected the write outright.
+    _spec("orch_submitTo_user", 6, "record", "b6-deliverables/orch_submitTo_user/{id}.json",
+          "reply_id", ("orchestrator",),
           table="orch_submitto_user", id_column="reply_id", scope=CASE),
     _spec("orch_submitTo_user_assembler_details", 6, "record",
-          "b6-deliverables/orch_submitTo_user_assembler_details/{id}.json", "id", ("system",),
+          "b6-deliverables/orch_submitTo_user_assembler_details/{id}.json", "reply_id",
+          ("system",),
           table="orch_submitto_user_assembler_details", id_column="reply_id", scope=CASE),
     # NEW — `table2.md` divergence #20 normalised `reply_chunks[]` out of the
     # reply record: at ~200 appends per reply an array column means 200
@@ -265,6 +269,28 @@ ARTIFACTS: dict[str, ArtifactSpec] = {s.name: s for s in _ALL + _VIEWS}
 # emptiness — see JsonStore._check_writable.
 ANY_WRITER_BUCKETS = frozenset({5})
 NO_WRITER_BUCKETS = frozenset({1})
+
+# `reset --level X` clears these buckets. Three levels, each strictly wider
+# than the last, and NONE of them includes Bucket 1 — the raw workbooks and the
+# manifest are the only things in the system that cannot be regenerated.
+#
+# Expressed in BUCKETS rather than directory names because `PgStore` has no
+# directories. `JsonStore` derives `b4-session/` &c. back out of the specs, so
+# the two adapters cannot drift on what a level means.
+RESET_LEVELS: dict[str, frozenset[int]] = {
+    "session": frozenset({4, 5}),
+    "state": frozenset({4, 5, 3}),
+    "derived": frozenset({4, 5, 3, 2}),
+}
+
+
+def buckets_for_level(level: str) -> frozenset[int]:
+    try:
+        return RESET_LEVELS[level]
+    except KeyError:
+        raise ValueError(
+            f"unknown reset level {level!r} — known: {', '.join(sorted(RESET_LEVELS))}"
+        ) from None
 
 
 # Pre-`table2.md` artifact names, kept resolvable so the ~40 existing call

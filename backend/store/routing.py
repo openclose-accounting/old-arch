@@ -290,6 +290,23 @@ class Router:
         ref = self.resolve_organization_by_id(organization_id)
         return factory(self.pool_for(ref), ref)
 
+    def read_model_for(self, organization_id: str):
+        """The `ReadModel` port (`read_model.py`), bound to that organization's database.
+
+        Beside `store_for` and sharing its pool, which is the whole reason it
+        lives on `Router` rather than being constructed at the call site: T-08
+        caps how many connections a Neon project will give us, so a second pool
+        per organization would halve the organizations one process can serve.
+
+        Same fail-closed lookup as `store_for` — a read model is not a weaker
+        thing than a store, and an unresolvable organization must not become a
+        readable one.
+        """
+        from .read_model import pg_read_model_factory
+
+        ref = self.resolve_organization_by_id(organization_id)
+        return pg_read_model_factory(self.pool_for(ref), ref)
+
     # -- lifecycle ----------------------------------------------------------
 
     def close(self) -> None:

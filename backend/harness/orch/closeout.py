@@ -294,7 +294,9 @@ def emit(store, state, draft: dict, references: list[dict]) -> str:
     reply_id = f"reply-{n + 1:03d}"
 
     store.write("orch_submitTo_user", {
-        "id": reply_id,
+        # `reply_id` only. It used to carry an `id` key holding the same
+        # string; `id` is this record's id FIELD on disk and not a column, so
+        # the duplicate was invisible until Postgres rejected it.
         "reply_id": reply_id,
         "answers_turn": state.answers_turn,
         "reply": draft.get("draft_reply", ""),
@@ -305,15 +307,21 @@ def emit(store, state, draft: dict, references: list[dict]) -> str:
 
     details = assemble_details(store, state, references)
     store.write("orch_submitTo_user_assembler_details",
-                {"id": reply_id, "reply_id": reply_id, **details},
+                {"reply_id": reply_id, **details},
                 case_id=state.case_id, by_entity="system", id=reply_id)
 
     store.append("turns", {
         "turn_id": f"turn-{_next_turn_no(store, state):03d}",
         "type": "assistant",
-        "text": draft.get("draft_reply", ""),
+        # A REFERENCE, never the prose. `turns_shape` requires `text is null`
+        # on an assistant turn, and the reason is not merely schema tidiness:
+        # the reply is edited and re-assembled in `orch_submitTo_user`, and a
+        # copy of it here is a second version that silently goes stale.
+        # `recon_bridge._turn_text` resolves it for the chat rail.
         "reply_id": reply_id,
-        "handled": True,
+        # No `handled` flag either: an assistant turn is output, never an input
+        # waiting to be picked up, so there is nothing to claim. Readers ask
+        # "is this a user turn without a claim?" — see recon_bridge.get_chat.
     }, case_id=state.case_id, by_entity="orchestrator", session=state.session)
     return reply_id
 

@@ -45,8 +45,24 @@ class Store(Protocol):
         return the parsed object. A missing record raises `NotFound`."""
         ...
 
+    def exists(self, artifact: str, *, case_id: str, id: str | None = None,
+               session: str | None = None, thread: str | None = None) -> bool:
+        """Presence without the payload. Both adapters already had this; it was
+        missing from the protocol, which is how call sites ended up testing for
+        a *file* instead (`recon_bridge`'s manifest check)."""
+        ...
+
     def list_ids(self, artifact: str, *, case_id: str,
                  session: str | None = None, thread: str | None = None) -> list[str]:
+        ...
+
+    def list_threads(self, *, case_id: str, session: str) -> list[str]:
+        """Which orchestrator threads exist on this case+session.
+
+        Not expressible through `list_ids`: `thread` is a SCOPE, not an id —
+        it appears in the path/primary key of `orch_state`, never as a record
+        id. Two call sites walked the threads directory to answer this, which
+        is the only reason they needed a filesystem."""
         ...
 
     def write(self, artifact: str, record: dict, *, case_id: str, by_entity: str,
@@ -58,6 +74,29 @@ class Store(Protocol):
                id: str | None = None, session: str | None = None,
                thread: str | None = None) -> int:
         """Returns the seq the store allocated."""
+        ...
+
+    def claim_turn(self, *, case_id: str, session: str, turn_id: str,
+                   by_thread: str) -> bool:
+        """Mark a turn handled, and say whether THIS caller is the one that did.
+
+        A compare-and-set, not a flag write. The disk original was a
+        read-modify-write of the whole log with a plain boolean — two workers
+        both read `false` and both proceed, which is exactly the race
+        `turns.handled_by` (a claiming *thread* id, not a bool) was put in the
+        schema to prevent. Returns False when someone else already holds it.
+
+        The one mutation in an otherwise append-only log, and it is deliberate:
+        the claim is state about a turn, not another event in the stream.
+        """
+        ...
+
+    def reset(self, *, case_id: str, level: str) -> None:
+        """Discard this case's work down to `level` (see layout.RESET_LEVELS).
+
+        Never touches Bucket 1: the raw workbooks and the manifest are the one
+        thing that cannot be regenerated, so every level stops above them.
+        """
         ...
 
     def subscribe(self, fn: Callable[[str, "Reference | None"], None], *,

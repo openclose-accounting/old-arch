@@ -9,6 +9,16 @@ triggers on an id, exactly as a frontend would.
     run.py answer --root sandbox --case <id> <q-id> "<text>"
     run.py show   --root sandbox --case <id> [--thread <turn-id>]
     run.py reset  --root sandbox --case <id> --level <session|state|derived>
+
+`--root` and `--organization` select the STORE, and are the only difference
+between running on files and running on Postgres:
+
+    run.py turn --root sandbox        --case <id> "<text>"   # JsonStore
+    run.py turn --organization org-01 --case <id> "<text>"   # PgStore
+
+Both stay reachable on purpose. The disk path needs no database and no
+credentials, which is what keeps the tests hermetic and keeps a developer able
+to run the harness on a laptop with nothing provisioned.
 """
 
 from __future__ import annotations
@@ -33,9 +43,30 @@ from orch.gate import gate  # noqa: E402
 from orch.tools_action import ActionTools  # noqa: E402
 from orch.tools_read import ReadTools  # noqa: E402
 from store.json_store import JsonStore  # noqa: E402
+from store.layout import RESET_LEVELS, buckets_for_level  # noqa: E402
+from store.port import NotFound  # noqa: E402
 from store.refs import Reference, UnresolvableReference, resolve  # noqa: E402
 
 SESSION = "session-1"
+DEFAULT_ROOT = "sandbox"
+
+
+def open_store(args):
+    """The one place the CLI decides which adapter it is talking to.
+
+    `router()` is imported lazily so that the `--root` path never needs
+    psycopg, a control-plane DSN, or a network — a harness you cannot run
+    without provisioning first is a harness nobody runs.
+    """
+    if args.organization and args.root:
+        raise SystemExit(
+            "--root and --organization are mutually exclusive: --root runs on "
+            "files, --organization runs on that organization's database")
+    if args.organization:
+        from store.onboarding import router  # noqa: PLC0415 — see docstring
+
+        return router().store_for(args.organization)
+    return JsonStore(args.root or DEFAULT_ROOT)
 
 
 def _now() -> str:
@@ -55,38 +86,85 @@ def _wire_audit_sink(store, case_id: str) -> None:
 
 # -------------------------------------------------------------------- turns --
 
+def ensure_session(store, case_id: str) -> None:
+    """Create this case's session row if it does not exist yet.
+
+    On disk, writing a turn just creates a file and nothing has to exist
+    first. In Postgres `turns` is FK'd to `session_metadata`, which is FK'd to
+    `case_metadata` — so the very first turn fails on the foreign key unless
+    the session row is there. The harness creates it rather than the seed
+    because a session is created by USING the app, not by seeding one.
+
+    `created_at` is taken from the case, not from the clock, and that is
+    load-bearing rather than tidy: `recon_bridge` reads this column as the
+    epoch for "questions raised since this conversation started". Stamping it
+    `now()` here would make a case's own projected questions look older than
+    its first message and silently drop them from the chat rail. An explicit
+    "New chat" DOES stamp `now()` (see `recon_bridge.create_new_session`) —
+    that is the event this epoch is meant to track, and the only one.
+    """
+    if store.exists("session_metadata", case_id=case_id, session=SESSION):
+        return
+    row = {"session_id": SESSION, "title": "case conversation",
+           "phase": "active-last-24-hr"}
+    try:
+        row["created_at"] = store.read("case_metadata", case_id=case_id)["created_at"]
+    except NotFound:
+        pass  # unprojected case — let the store stamp it
+    store.write("session_metadata", row, case_id=case_id, by_entity="system",
+                session=SESSION)
+
+
 def write_turn(store, case_id: str, *, text: str, type_: str = "user",
-               by_entity: str = "human", extra: dict | None = None) -> str:
+               by_entity: str = "human", by_user_id: str | None = None,
+               extra: dict | None = None) -> str:
+    """`by_user_id` names the human a `by_entity='human'` turn belongs to.
+
+    Not optional in Postgres: `turns_by_entity_actor` enforces
+    `(by_entity = 'human') = (by_user_id is not null)`, so a human turn with
+    nobody attached is rejected at the database. That is deliberate — the
+    alternative is attributing an accountant's answer to nobody — and it is
+    not re-checked here, because duplicating a constraint in Python is how the
+    two drift. Callers get the id from Clerk.
+    """
+    ensure_session(store, case_id)
     turns = store.read("turns", case_id=case_id, session=SESSION)
     turn_id = f"turn-{len(turns) + 1:03d}"
-    store.append("turns", {"turn_id": turn_id, "type": type_, "text": text,
-                           "handled": False, **(extra or {})},
-                 case_id=case_id, by_entity=by_entity, session=SESSION)
+    # No `handled` field: handled-ness is `handled_by`, written by claim_turn.
+    # An absent claim is an unhandled turn, which is also what the schema says.
+    row = {"turn_id": turn_id, "type": type_, "text": text, **(extra or {})}
+    if by_user_id:
+        row["by_user_id"] = by_user_id
+    store.append("turns", row, case_id=case_id, by_entity=by_entity, session=SESSION)
     return turn_id
 
 
-def _mark_handled(store, case_id: str, turn_id: str) -> None:
-    """Set AFTER the round completes, not before it starts — that is what makes
-    a re-trigger a resume rather than a no-op over unfinished work (R-37)."""
-    path = (store.root / "cases" / case_id / "b4-session" / SESSION / "turns.jsonl")
-    rows = [json.loads(l) for l in path.read_text().splitlines() if l.strip()]
-    for r in rows:
-        if r.get("turn_id") == turn_id:
-            r["handled"] = True
-    path.write_text("\n".join(json.dumps(r, default=str) for r in rows) + "\n")
+def _mark_handled(store, case_id: str, turn_id: str, thread: str) -> None:
+    """Claimed AFTER the round completes, not before it starts — that is what
+    makes a re-trigger a resume rather than a no-op over unfinished work
+    (R-37). Claiming on pick-up would serialize two workers over one turn as
+    well, but it would also make a crashed round permanently unresumable, so
+    the timing here is unchanged and only the WRITE became atomic.
+
+    A False return means another thread claimed it first; the round's own
+    output has already landed either way, so there is nothing to undo.
+    """
+    store.claim_turn(case_id=case_id, session=SESSION, turn_id=turn_id,
+                     by_thread=thread)
 
 
 def _is_handled(store, case_id: str, turn_id: str) -> bool:
     for t in store.read("turns", case_id=case_id, session=SESSION):
         if t.get("turn_id") == turn_id:
-            return bool(t.get("handled"))
+            return t.get("handled_by") is not None
     return False
 
 
 # ------------------------------------------------------------------ driver --
 
 def trigger(store, case_id: str, turn_id: str, *, explicit_question_id: str | None = None,
-            worker=None, max_rounds: int = S.MAX_ROUNDS) -> dict:
+            worker=None, max_rounds: int = S.MAX_ROUNDS,
+            debug_dir: Path | None = None) -> dict:
     """The whole database-first rule: triggered with an ID, never with text."""
     _wire_audit_sink(store, case_id)
 
@@ -106,7 +184,10 @@ def trigger(store, case_id: str, turn_id: str, *, explicit_question_id: str | No
             "status": "open", "kind": "decision", "session_id": SESSION,
             "asked_at": _now(), "answer": {}, "blocks": [],
         }, case_id=case_id, by_entity="intent-classifier", id=qid)
-        _mark_handled(store, case_id, turn_id)
+        # No thread was opened — the turn was answered with a question, so it
+        # claims itself. Threads are named after their originating turn, which
+        # is why a turn id is a valid claimant here.
+        _mark_handled(store, case_id, turn_id, turn_id)
         return {"routing": routing.intent, "asked": qid}
 
     if routing.intent == "answer" and routing.question_id:
@@ -119,8 +200,8 @@ def trigger(store, case_id: str, turn_id: str, *, explicit_question_id: str | No
     state = _load_or_create(store, case_id, thread, text, turn_id)
 
     result = drive(store, state, user_query=_thread_query(store, case_id, state, text),
-                   worker=worker, max_rounds=max_rounds)
-    _mark_handled(store, case_id, turn_id)
+                   worker=worker, max_rounds=max_rounds, debug_dir=debug_dir)
+    _mark_handled(store, case_id, turn_id, thread)
     return {"routing": routing.intent, "thread": thread, **result}
 
 
@@ -146,9 +227,9 @@ def _load_or_create(store, case_id: str, thread: str, text: str, turn_id: str):
 
 
 def drive(store, state, *, user_query: str, worker=None,
-          max_rounds: int = S.MAX_ROUNDS) -> dict:
+          max_rounds: int = S.MAX_ROUNDS, debug_dir: Path | None = None) -> dict:
     """The five-phase driver. Rounds until the gate routes to close-out."""
-    rundir = L.RunDir(store.root, f"{state.answers_turn}-{state.session}")
+    rundir = L.RunDir(debug_dir, f"{state.answers_turn}-{state.session}")
     reads = ReadTools(store, state.case_id, session=state.session,
                       thread=state.answers_turn, state=state)
     actions = ActionTools(store, state, session=state.session)
@@ -271,26 +352,27 @@ def _resolver(store, state):
 # --------------------------------------------------------------- commands --
 
 def cmd_turn(args) -> int:
-    store = JsonStore(args.root)
+    store = open_store(args)
     # DATABASE FIRST: write, then trigger with the id — never the text.
     turn_id = write_turn(store, args.case, text=args.text)
-    out = trigger(store, args.case, turn_id, worker=_worker(args))
+    out = trigger(store, args.case, turn_id, worker=_worker(args),
+                  debug_dir=args.debug_dir)
     print(json.dumps(out, indent=2, default=str))
     return 0
 
 
 def cmd_answer(args) -> int:
-    store = JsonStore(args.root)
+    store = open_store(args)
     turn_id = write_turn(store, args.case, text=args.text)
     out = trigger(store, args.case, turn_id, explicit_question_id=args.question_id,
-                  worker=_worker(args))
+                  worker=_worker(args), debug_dir=args.debug_dir)
     print(json.dumps(out, indent=2, default=str))
     return 0
 
 
 def cmd_show(args) -> int:
-    store = JsonStore(args.root)
-    threads = intent._threads(store, args.case, SESSION)
+    store = open_store(args)
+    threads = store.list_threads(case_id=args.case, session=SESSION)
     thread = args.thread or (threads[-1] if threads else None)
     if not thread:
         print("no threads on this case yet")
@@ -312,23 +394,18 @@ def cmd_show(args) -> int:
     return 0
 
 
-_LEVELS = {
-    "session": ["b4-session", "b5-audit"],
-    "state": ["b4-session", "b5-audit", "b3-state"],
-    "derived": ["b4-session", "b5-audit", "b3-state", "b2-derived"],
-}
-
-
 def cmd_reset(args) -> int:
     """Three levels, each strictly wider than the last, and NONE of them
-    touches b1-raw/ or input/."""
-    root = Path(args.root)
-    case = root / "cases" / args.case
-    for name in _LEVELS[args.level]:
-        shutil.rmtree(case / name, ignore_errors=True)
-    shutil.rmtree(root / "runs", ignore_errors=True)
-    assert (case / "b1-raw").exists() or not case.exists(), "reset must never touch b1-raw"
-    print(f"reset {args.case} to level {args.level}: removed {_LEVELS[args.level]}")
+    touches b1-raw/ or input/. The levels themselves live in `layout.py`, in
+    buckets — a directory list here would be a second definition that only one
+    of the two stores could honour."""
+    store = open_store(args)
+    store.reset(case_id=args.case, level=args.level)
+    # The debug directory is not the store's, so the store does not clear it.
+    if getattr(args, "debug_dir", None):
+        shutil.rmtree(args.debug_dir, ignore_errors=True)
+    print(f"reset {args.case} to level {args.level}: "
+          f"cleared buckets {sorted(buckets_for_level(args.level))}")
     return 0
 
 
@@ -341,8 +418,18 @@ def _worker(args):
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="run.py")
-    ap.add_argument("--root", default="sandbox")
+    # Neither has a default: which store to use must be a choice, and a
+    # silent fallback to "sandbox" is how a --organization typo ends up
+    # writing to a local directory instead of failing.
+    ap.add_argument("--root", default=None,
+                    help=f"run on files under this root (default {DEFAULT_ROOT!r})")
+    ap.add_argument("--organization", default=None,
+                    help="run on this organization's database instead of --root")
     ap.add_argument("--case", default="chua-a-2026-02")
+    # Off by default. Nothing reads these transcripts back, and making them a
+    # side effect of the store's root is what tied the driver to a filesystem.
+    ap.add_argument("--debug-dir", default=None, type=Path,
+                    help="write per-round rendered context here (debugging only)")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     t = sub.add_parser("turn")
@@ -364,7 +451,7 @@ def main(argv=None) -> int:
     r = sub.add_parser("reset")
     # Refuse to run without an explicit level; a bare reset that guesses is how
     # a case gets wiped.
-    r.add_argument("--level", required=True, choices=sorted(_LEVELS))
+    r.add_argument("--level", required=True, choices=sorted(RESET_LEVELS))
     r.set_defaults(fn=cmd_reset)
 
     args = ap.parse_args(argv)

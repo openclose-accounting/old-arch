@@ -47,7 +47,11 @@ def _projected(tmp_path_factory):
 
 @pytest.fixture()
 def bridge_root(_projected, monkeypatch):
-    monkeypatch.setattr(recon_bridge, "find_cases_root", lambda: _projected)
+    # recon_bridge resolves its sandbox/ off the REPO root and api.py resolves
+    # case dirs off the CASES root; this tmp tree stands in for both, so both
+    # seams get patched. The bridge no longer touches find_cases_root at all —
+    # it reads case readiness through the port — so only api.py's is patched.
+    monkeypatch.setattr(recon_bridge, "find_repo_root", lambda: _projected)
     monkeypatch.setattr(api_module, "find_cases_root", lambda: _projected)
     return _projected
 
@@ -60,7 +64,7 @@ def fresh_root(tmp_path, monkeypatch):
     (tmp_path / "cases" / CASE).mkdir(parents=True)
     store = JsonStore(tmp_path / "sandbox")
     project.run(SRC, store, CASE)
-    monkeypatch.setattr(recon_bridge, "find_cases_root", lambda: tmp_path)
+    monkeypatch.setattr(recon_bridge, "find_repo_root", lambda: tmp_path)
     monkeypatch.setattr(api_module, "find_cases_root", lambda: tmp_path)
     return tmp_path
 
@@ -194,3 +198,36 @@ def test_questions_raised_after_new_chat_still_show(fresh_root):
 
     after = client.get(f"/cases/{CASE}/recon/session").json()
     assert any(q["question_id"] == "q-99" for q in after["pending_questions"])
+
+
+def test_chat_resolves_an_assistant_reply_reference(fresh_root):
+    """An assistant turn carries `reply_id` and no text (`turns_shape`), so the
+    rail has to resolve the prose from `orch_submitTo_user`. Without this the
+    agent's messages render blank."""
+    store = recon_bridge._store()
+    store.write("orch_submitTo_user", {
+        "id": "reply-001", "reply_id": "reply-001",
+        "reply": "The card family ties for February.", "references": [],
+    }, case_id=CASE, by_entity="orchestrator", id="reply-001")
+    store.append("turns", {"turn_id": "turn-001", "type": "assistant",
+                           "reply_id": "reply-001"},
+                 case_id=CASE, by_entity="orchestrator", session=recon_bridge.SESSION)
+
+    rows = client.get(f"/cases/{CASE}/recon/chat").json()["rows"]
+    assert [r["speaker"] for r in rows] == ["agent"]
+    assert rows[0]["text"] == "The card family ties for February."
+    assert rows[0]["pending"] is False, "an assistant turn is output, never pending"
+
+
+def test_chat_marks_an_unclaimed_user_turn_pending(fresh_root):
+    store = recon_bridge._store()
+    store.append("turns", {"turn_id": "turn-001", "type": "user", "text": "hello"},
+                 case_id=CASE, by_entity="human", session=recon_bridge.SESSION)
+
+    rows = client.get(f"/cases/{CASE}/recon/chat").json()["rows"]
+    assert rows[0] == {"speaker": "user", "text": "hello", "ts": rows[0]["ts"],
+                       "event_id": "turn-001", "pending": True}
+
+    store.claim_turn(case_id=CASE, session=recon_bridge.SESSION,
+                     turn_id="turn-001", by_thread="turn-001")
+    assert client.get(f"/cases/{CASE}/recon/chat").json()["rows"][0]["pending"] is False

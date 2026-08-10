@@ -239,3 +239,162 @@ def test_reference_is_hashable_and_rejects_unknown_types():
     assert len({Reference("recon", "recon-004"), Reference("recon", "recon-004")}) == 1
     with pytest.raises(ValueError):
         Reference("tie", "tie-004")
+
+
+# --------------------------------------------------- C0: the new port ops --
+#
+# Deliberately mirrors test_pg_store.py's C0 block assertion for assertion.
+# The two adapters agreeing here is what makes the harness's store swappable;
+# where they cannot agree (Bucket 1 under a `derived` reset) the difference is
+# asserted rather than papered over.
+
+SESSION = "session-1"
+
+
+def _turn(store: JsonStore, turn_id: str) -> None:
+    store.append("turns", {"turn_id": turn_id, "type": "user", "text": "hi"},
+                 case_id=CASE, by_entity="orchestrator", session=SESSION)
+
+
+def _thread(store: JsonStore, thread: str) -> None:
+    _turn(store, thread)
+    store.write("orch_state", {
+        "resumed_by": [], "goal": {}, "orch_plan": [], "tasks": [],
+        "orch_working_notes": [], "convergence": {}, "budget": {}, "fetched": {},
+    }, case_id=CASE, by_entity="orchestrator", session=SESSION, thread=thread)
+
+
+def test_list_threads_is_the_scope_not_an_id(store: JsonStore):
+    assert store.list_threads(case_id=CASE, session=SESSION) == []
+    _thread(store, "turn-002")
+    _thread(store, "turn-001")
+    assert store.list_threads(case_id=CASE, session=SESSION) == ["turn-001", "turn-002"]
+
+
+def test_claim_turn_is_compare_and_set(store: JsonStore):
+    """The race this replaces: the old `_mark_handled` read the whole log,
+    edited one row and wrote it all back, so the second writer's stale copy
+    silently dropped the first writer's mark."""
+    _turn(store, "turn-001")
+
+    assert store.claim_turn(case_id=CASE, session=SESSION,
+                            turn_id="turn-001", by_thread="turn-001") is True
+    assert store.claim_turn(case_id=CASE, session=SESSION,
+                            turn_id="turn-001", by_thread="turn-009") is False
+
+    row = store.read("turns", case_id=CASE, session=SESSION)[0]
+    assert row["handled_by"] == "turn-001", "the loser must not overwrite the winner"
+    assert row["handled_at"] is not None
+
+
+def test_claim_turn_on_a_missing_turn_raises(store: JsonStore):
+    _turn(store, "turn-001")
+    with pytest.raises(NotFound):
+        store.claim_turn(case_id=CASE, session=SESSION,
+                         turn_id="turn-404", by_thread="turn-001")
+
+
+def test_claim_turn_preserves_the_rest_of_the_log(store: JsonStore):
+    """A rewrite is the file engine's only way to express an update, so the
+    thing to prove is that it is not lossy."""
+    for i in (1, 2, 3):
+        _turn(store, f"turn-{i:03d}")
+    store.claim_turn(case_id=CASE, session=SESSION,
+                     turn_id="turn-002", by_thread="turn-002")
+
+    rows = store.read("turns", case_id=CASE, session=SESSION)
+    assert [r["turn_id"] for r in rows] == ["turn-001", "turn-002", "turn-003"]
+    assert [r["seq"] for r in rows] == [1, 2, 3], "seq must survive the rewrite"
+    assert [r.get("handled_by") for r in rows] == [None, "turn-002", None]
+
+
+def test_claim_turn_and_append_do_not_interleave(store: JsonStore):
+    """Both take the same per-path lock, so a concurrent append cannot land
+    inside a claim's read-modify-write and be lost."""
+    _turn(store, "turn-001")
+    errors: list[BaseException] = []
+
+    def claim():
+        try:
+            store.claim_turn(case_id=CASE, session=SESSION,
+                             turn_id="turn-001", by_thread="turn-001")
+        except BaseException as e:  # noqa: BLE001
+            errors.append(e)
+
+    def append(i):
+        try:
+            _turn(store, f"turn-{i:03d}")
+        except BaseException as e:  # noqa: BLE001
+            errors.append(e)
+
+    threads = [threading.Thread(target=claim)] + [
+        threading.Thread(target=append, args=(i,)) for i in range(2, 12)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    assert not errors
+    rows = store.read("turns", case_id=CASE, session=SESSION)
+    assert len(rows) == 11, "no append may be lost to the claim's rewrite"
+    assert sorted(r["seq"] for r in rows) == list(range(1, 12))
+
+
+def test_reset_session_keeps_case_truth(store: JsonStore):
+    _thread(store, "turn-001")
+    store.write("questions", {"id": "q-01", "text": "why?", "status": "open"},
+                case_id=CASE, by_entity="orchestrator", id="q-01")
+    store.write("case_metadata", {"case_id": CASE, "mode": "accounting"},
+                case_id=CASE, by_entity="system")
+
+    store.reset(case_id=CASE, level="session")
+
+    assert store.read("turns", case_id=CASE, session=SESSION) == []
+    assert store.list_threads(case_id=CASE, session=SESSION) == []
+    assert store.list_ids("questions", case_id=CASE) == ["q-01"], \
+        "level=session must leave Bucket 3 alone"
+    assert store.read("case_metadata", case_id=CASE)["case_id"] == CASE
+
+
+def test_reset_state_clears_bucket_3_too(store: JsonStore):
+    store.write("questions", {"id": "q-01", "text": "why?", "status": "open"},
+                case_id=CASE, by_entity="orchestrator", id="q-01")
+    store.write("recon_data", {"id": "recon-001", "about": "cash"},
+                case_id=CASE, by_entity="system", id="recon-001")
+
+    store.reset(case_id=CASE, level="state")
+
+    assert store.list_ids("questions", case_id=CASE) == []
+    assert store.list_ids("recon_data", case_id=CASE) == ["recon-001"], \
+        "level=state must leave Bucket 2 alone"
+
+
+def test_no_reset_level_reaches_bucket_1(store: JsonStore):
+    store.ingest_raw("case_manifest", {"case_id": CASE}, case_id=CASE)
+
+    store.reset(case_id=CASE, level="derived")
+
+    assert store.read("case_manifest", case_id=CASE)["case_id"] == CASE
+
+
+def test_reset_rejects_an_unknown_level(store: JsonStore):
+    with pytest.raises(ValueError, match="unknown reset level"):
+        store.reset(case_id=CASE, level="everything")
+
+
+def test_both_adapters_implement_the_whole_port():
+    """The check that `exists` failed for years: it was on both adapters and
+    absent from `port.Store`, so call sites could not rely on it and reached
+    for the filesystem instead. A method the protocol names and an adapter
+    lacks is caught here rather than at the first swap.
+    """
+    from store.port import Store
+
+    pytest.importorskip("psycopg")
+    from store.pg_store import PgStore
+
+    declared = {n for n in vars(Store) if not n.startswith("_")}
+    assert declared, "the protocol must declare something"
+    for impl in (JsonStore, PgStore):
+        missing = sorted(n for n in declared if not callable(getattr(impl, n, None)))
+        assert not missing, f"{impl.__name__} does not implement: {missing}"

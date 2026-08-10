@@ -12,11 +12,7 @@ on a machine without it. `PGSTORE_TEST_DSN` overrides and skips the container.
 
 from __future__ import annotations
 
-import os
-import subprocess
 import sys
-import time
-import uuid
 from pathlib import Path
 
 import pytest
@@ -25,80 +21,14 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "backend"))
 
 psycopg = pytest.importorskip("psycopg")
-from psycopg_pool import ConnectionPool  # noqa: E402
 
 from store.layout import ARTIFACTS  # noqa: E402
 from store.pg_store import PgStore  # noqa: E402
 from store.port import BucketViolation, NotFound, StoreError, UnknownArtifact  # noqa: E402
 from store.refs import Reference  # noqa: E402
 
-MIGRATIONS = ROOT / "backend" / "store" / "migrations" / "organization"
+# `dsn` and `pool` come from conftest.py — test_parity.py shares them.
 CASE = "case-01"
-CONTAINER = "pgstore_test"
-PORT = 55440
-
-
-def _docker_ok() -> bool:
-    try:
-        return subprocess.run(["docker", "info"], capture_output=True, timeout=15).returncode == 0
-    except (OSError, subprocess.SubprocessError):
-        return False
-
-
-@pytest.fixture(scope="session")
-def dsn() -> str:
-    if os.environ.get("PGSTORE_TEST_DSN"):
-        return os.environ["PGSTORE_TEST_DSN"]
-    if not _docker_ok():
-        pytest.skip("docker unavailable and PGSTORE_TEST_DSN unset")
-
-    subprocess.run(["docker", "rm", "-f", CONTAINER], capture_output=True)
-    subprocess.run(
-        ["docker", "run", "-d", "--name", CONTAINER, "-e", "POSTGRES_PASSWORD=test",
-         "-p", f"{PORT}:5432", "postgres:16"],
-        check=True, capture_output=True,
-    )
-    url = f"postgresql://postgres:test@127.0.0.1:{PORT}/postgres"
-    for _ in range(60):
-        try:
-            with psycopg.connect(url, connect_timeout=2) as c:
-                c.execute("select 1")
-            break
-        except psycopg.Error:
-            time.sleep(1)
-    else:  # pragma: no cover
-        pytest.fail("postgres container never became ready")
-
-    # pg_jsonschema is not in the stock image. The domains only need the
-    # function to EXIST at parse time; validation itself is covered against
-    # real Neon, not here.
-    with psycopg.connect(url, autocommit=True) as c:
-        c.execute("create or replace function jsonb_matches_schema(schema json, instance jsonb) "
-                  "returns boolean language sql immutable as $$ select true $$")
-    yield url
-    subprocess.run(["docker", "rm", "-f", CONTAINER], capture_output=True)
-
-
-@pytest.fixture()
-def pool(dsn):
-    """A fresh schema per test — isolation without a container per test."""
-    schema = f"t{uuid.uuid4().hex[:12]}"
-    with psycopg.connect(dsn, autocommit=True) as c:
-        c.execute(f"create schema {schema}")
-    p = ConnectionPool(dsn, min_size=1, max_size=3, open=True,
-                       kwargs={"options": f"-csearch_path={schema},public"})
-    files = sorted(MIGRATIONS.glob("*.sql"))
-    with p.connection() as conn:
-        for f in files:
-            body = f.read_text()
-            if "create extension" in body:
-                continue  # stubbed above, in `public`
-            conn.execute(body)
-        conn.commit()
-    yield p
-    p.close()
-    with psycopg.connect(dsn, autocommit=True) as c:
-        c.execute(f"drop schema {schema} cascade")
 
 
 @pytest.fixture()
@@ -381,3 +311,145 @@ def test_every_db_backed_artifact_is_queryable(store: PgStore):
                 store.read(name, **call)
             except NotFound:
                 pass
+
+
+# --------------------------------------------------- C0: the new port ops --
+
+SESSION = "session-1"   # == _session()'s default sid, reused below
+
+
+def _turn(store: PgStore, turn_id: str) -> None:
+    store.append("turns", {"turn_id": turn_id, "type": "user", "text": "hi"},
+                 case_id=CASE, by_entity="orchestrator", session=SESSION)
+
+
+def _thread(store: PgStore, thread: str) -> None:
+    """orch_state is FK'd to a real turn, so a thread needs its turn first."""
+    _turn(store, thread)
+    store.write("orch_state", {
+        "resumed_by": [], "goal": {}, "orch_plan": [], "tasks": [],
+        "orch_working_notes": [], "convergence": {}, "budget": {}, "fetched": {},
+    }, case_id=CASE, by_entity="orchestrator", session=SESSION, thread=thread)
+
+
+def test_list_threads_is_the_scope_not_an_id(store: PgStore):
+    """`thread` never appears as a record id, so `list_ids` cannot answer this
+    — which is why two call sites were listing directories instead."""
+    _session(store)
+    assert store.list_threads(case_id=CASE, session=SESSION) == []
+    _thread(store, "turn-002")
+    _thread(store, "turn-001")
+    assert store.list_threads(case_id=CASE, session=SESSION) == ["turn-001", "turn-002"]
+
+
+def test_claim_turn_is_compare_and_set(store: PgStore):
+    """The race the disk read-modify-write had: the second claimant must be
+    told it lost, not silently overwrite the first."""
+    _session(store)
+    _turn(store, "turn-001")
+
+    assert store.claim_turn(case_id=CASE, session=SESSION,
+                            turn_id="turn-001", by_thread="turn-001") is True
+    assert store.claim_turn(case_id=CASE, session=SESSION,
+                            turn_id="turn-001", by_thread="turn-009") is False
+
+    row = store.read("turns", case_id=CASE, session=SESSION)[0]
+    assert row["handled_by"] == "turn-001", "the loser must not overwrite the winner"
+    assert row["handled_at"] is not None
+
+
+def test_claim_turn_on_a_missing_turn_raises(store: PgStore):
+    """`False` means 'someone else has it'. A turn that does not exist is a
+    bug, and collapsing the two answers into one hides it."""
+    _session(store)
+    with pytest.raises(NotFound):
+        store.claim_turn(case_id=CASE, session=SESSION,
+                         turn_id="turn-404", by_thread="turn-001")
+
+
+def test_reset_session_keeps_case_truth(store: PgStore):
+    _session(store)
+    _thread(store, "turn-001")
+    store.write("questions", {"id": "q-01", "session_id": SESSION, "question": "why?",
+                              "kind": "fact", "status": "open", "blocks": []},
+                case_id=CASE, by_entity="orchestrator")
+
+    store.reset(case_id=CASE, level="session")
+
+    assert store.read("turns", case_id=CASE, session=SESSION) == []
+    assert store.list_threads(case_id=CASE, session=SESSION) == []
+    assert store.list_ids("questions", case_id=CASE) == ["q-01"], \
+        "level=session must leave Bucket 3 alone"
+    assert store.read("case_metadata", case_id=CASE)["case_id"] == CASE
+
+
+def test_reset_state_clears_bucket_3_too(store: PgStore):
+    _session(store)
+    store.write("questions", {"id": "q-01", "session_id": SESSION, "question": "why?",
+                              "kind": "fact", "status": "open", "blocks": []},
+                case_id=CASE, by_entity="orchestrator")
+    store.write("recon_data", {"id": "recon-001", "recon_type": "primary-recon",
+                               "about": "cash", "side_a": {}, "side_b": {}},
+                case_id=CASE, by_entity="system")
+
+    store.reset(case_id=CASE, level="state")
+
+    assert store.list_ids("questions", case_id=CASE) == []
+    assert store.list_ids("recon_data", case_id=CASE) == ["recon-001"], \
+        "level=state must leave Bucket 2 alone"
+
+
+def test_no_reset_level_reaches_bucket_1(store: PgStore):
+    """`case_workbooks` cascades from `case_metadata`, so a reset that deleted
+    the case row would silently destroy the one thing that cannot be
+    regenerated. This is why `_reset_tables` holds `case_metadata` back."""
+    store.ingest_raw("case_workbooks", {
+        "file_id": "file-001", "filename": "a.xlsx", "content_hash": "abc",
+        "byte_size": 4, "uploaded_at": "2026-01-01T00:00:00Z", "content": b"data",
+    }, case_id=CASE, id="file-001")
+
+    store.reset(case_id=CASE, level="derived")
+
+    assert store.list_ids("case_workbooks", case_id=CASE) == ["file-001"]
+    assert store.read("case_metadata", case_id=CASE)["case_id"] == CASE
+
+
+# ------------------------------------------- C2: the harness on Postgres --
+
+def test_write_turn_creates_the_session_row(store: PgStore):
+    """`turns` -> `session_metadata` -> `case_metadata`. On disk the first turn
+    just creates a file; here the FK chain has to be satisfied first, and the
+    harness is what satisfies it."""
+    sys.path.insert(0, str(ROOT / "backend" / "harness"))
+    from orch import run as R
+
+    turn_id = R.write_turn(store, CASE, text="reconcile the cards",
+                           by_entity="orchestrator")
+
+    assert turn_id == "turn-001"
+    assert store.read("session_metadata", case_id=CASE, session=R.SESSION)["case_id"] == CASE
+    assert store.read("turns", case_id=CASE, session=R.SESSION)[0]["text"] \
+        == "reconcile the cards"
+
+
+def test_session_created_at_comes_from_the_case_not_the_clock(store: PgStore):
+    """recon_bridge reads this column as the "questions since this chat began"
+    epoch — stamping it now() would silently hide the case's own projected
+    questions from the chat rail on the very first message."""
+    sys.path.insert(0, str(ROOT / "backend" / "harness"))
+    from orch import run as R
+
+    R.write_turn(store, CASE, text="hi", by_entity="orchestrator")
+    case_ts = store.read("case_metadata", case_id=CASE)["created_at"]
+    sess_ts = store.read("session_metadata", case_id=CASE, session=R.SESSION)["created_at"]
+    assert sess_ts == case_ts
+
+
+def test_write_turn_is_idempotent_about_the_session(store: PgStore):
+    sys.path.insert(0, str(ROOT / "backend" / "harness"))
+    from orch import run as R
+
+    R.write_turn(store, CASE, text="one", by_entity="orchestrator")
+    R.write_turn(store, CASE, text="two", by_entity="orchestrator")
+    assert [t["turn_id"] for t in store.read("turns", case_id=CASE, session=R.SESSION)] \
+        == ["turn-001", "turn-002"]

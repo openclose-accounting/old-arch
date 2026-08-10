@@ -187,10 +187,15 @@ class OrchState:
     # ------------------------------------------------------- serialisation --
 
     def as_dict(self) -> dict:
+        # `session_id` / `thread`, not `session` / `answers_turn`. Same two
+        # values, but these are the SCOPING columns and the schema names them
+        # so; under the old names the document was fine on disk and rejected
+        # outright by Postgres. `from_dict` still reads the old names so state
+        # already written to a sandbox keeps loading.
         d = {
             "case_id": self.case_id,
-            "session": self.session,
-            "answers_turn": self.answers_turn,
+            "session_id": self.session,
+            "thread": self.answers_turn,
             "resumed_by": self.resumed_by,
             "created_at": self.created_at,
             "updated_at": self.updated_at,
@@ -209,8 +214,11 @@ class OrchState:
             "fetched": self.fetched,
             "synthesis": self.synthesis,
         }
-        if self.last_verdict is not None:
-            d["last_verdict"] = self.last_verdict
+        # `last_verdict` is deliberately NOT persisted. It is `{round, verdict}`
+        # of the newest `orch_state_accrued` row — A2 already holds both, and
+        # `orch_state` has no column for it because A1 is a fold of A2, not a
+        # place to keep a second copy of its last entry. Nothing reads it back;
+        # it stays an in-memory convenience for the driver.
         return d
 
     @classmethod
@@ -218,8 +226,10 @@ class OrchState:
         goal = d.get("goal", {})
         s = cls(
             case_id=d["case_id"],
-            session=d["session"],
-            answers_turn=d["answers_turn"],
+            # The old names are still accepted so state written before the
+            # rename keeps loading off disk. New writes only use the new ones.
+            session=d.get("session_id") or d["session"],
+            answers_turn=d.get("thread") or d["answers_turn"],
             user_intent=goal.get("user_intent", ""),
             # status is dropped on load and recomputed — it is not the model's
             # to persist, and a stale one must never be believed.
@@ -266,7 +276,11 @@ def append_round(store, state: OrchState, *, round_no: int, verdict: str,
     store.append("orch_state_accrued", {
         "round": round_no,
         "session_id": state.session,
-        "answers_turn": state.answers_turn,
+        # `thread`, not `answers_turn`: they are the same value, but this is a
+        # scoping COLUMN and the schema names it `thread`. Under the old name
+        # the row was fine on disk and rejected by Postgres — caught by
+        # test_parity.py.
+        "thread": state.answers_turn,
         "verdict": verdict,
         "manifest": manifest,
         # STATUS ONLY — the snapshot is for the stall detector, not a copy of

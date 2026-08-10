@@ -214,7 +214,7 @@ def test_answer_resumes_thread(store, monkeypatch):
     out = R.trigger(store, CASE, turn_id, explicit_question_id="q-02")
 
     assert out["thread"] == "turn-001", "the answer must resume the original thread"
-    threads = intent._threads(store, CASE, R.SESSION)
+    threads = store.list_threads(case_id=CASE, session=R.SESSION)
     assert threads == ["turn-001"], f"a second thread was created: {threads}"
 
     back = S.load(store, CASE, R.SESSION, "turn-001")
@@ -237,7 +237,7 @@ def test_new_query_while_blocked_makes_a_new_thread(store, scripted):
     turn_id = R.write_turn(store, CASE, text="now check the cash tie instead")
     out = R.trigger(store, CASE, turn_id)
     assert out["thread"] == turn_id != "turn-001"
-    assert set(intent._threads(store, CASE, R.SESSION)) == {"turn-001", turn_id}
+    assert set(store.list_threads(case_id=CASE, session=R.SESSION)) == {"turn-001", turn_id}
 
 
 def test_retrigger_is_idempotent(store, scripted):
@@ -245,10 +245,10 @@ def test_retrigger_is_idempotent(store, scripted):
     turn_id = R.write_turn(store, CASE, text="reconcile the card family")
     R.trigger(store, CASE, turn_id)
     assert R._is_handled(store, CASE, turn_id)
-    threads_after_first = intent._threads(store, CASE, R.SESSION)
+    threads_after_first = store.list_threads(case_id=CASE, session=R.SESSION)
 
     R.trigger(store, CASE, turn_id)
-    assert intent._threads(store, CASE, R.SESSION) == threads_after_first
+    assert store.list_threads(case_id=CASE, session=R.SESSION) == threads_after_first
     assert len(store.list_ids("orch_submitTo_user", case_id=CASE)) <= 2
 
 
@@ -273,13 +273,19 @@ def test_audit_sink_never_breaks_a_call(store):
 
 def test_reset_levels_are_nested(store):
     case = store.root / "cases" / CASE
-    assert R._LEVELS["session"] == ["b4-session", "b5-audit"]
-    assert set(R._LEVELS["session"]) < set(R._LEVELS["state"]) < set(R._LEVELS["derived"])
+    # Levels are buckets now, not directory names — the directories are
+    # derived from the registry so the two stores cannot disagree.
+    from store.layout import RESET_LEVELS
+    assert RESET_LEVELS["session"] == frozenset({4, 5})
+    assert RESET_LEVELS["session"] < RESET_LEVELS["state"] < RESET_LEVELS["derived"]
+    assert 1 not in RESET_LEVELS["derived"], "no level may reach Bucket 1"
 
     class A:
         root = str(store.root)
+        organization = None      # --root selects JsonStore; see run.open_store
         case = CASE
         level = "state"
+        debug_dir = None
 
     R.cmd_reset(A())
     assert (case / "b1-raw").is_dir(), "reset must never touch b1-raw"
@@ -307,3 +313,43 @@ def test_no_silent_exit(store, scripted):
 def _fresh_state(store, thread):
     return S.OrchState(case_id=CASE, session=R.SESSION, answers_turn=thread,
                        user_intent="reconcile")
+
+
+# ------------------------------------------------- C1: which store to use --
+
+class _Args:
+    def __init__(self, root=None, organization=None):
+        self.root = root
+        self.organization = organization
+
+
+def test_root_selects_the_file_store(tmp_path):
+    st = R.open_store(_Args(root=str(tmp_path)))
+    assert isinstance(st, R.JsonStore) and st.root == tmp_path
+
+
+def test_neither_flag_falls_back_to_the_default_root():
+    assert R.open_store(_Args()).root == Path(R.DEFAULT_ROOT)
+
+
+def test_root_and_organization_are_mutually_exclusive():
+    """A silent precedence rule is how a mistyped --organization ends up
+    writing to a local directory instead of failing."""
+    with pytest.raises(SystemExit, match="mutually exclusive"):
+        R.open_store(_Args(root="sandbox", organization="organization-dev"))
+
+
+def test_organization_routes_through_the_router(monkeypatch):
+    """The organization path must go through `Router.store_for` and nowhere
+    else — that is what makes one process able to serve N organizations."""
+    seen = []
+
+    class _Router:
+        def store_for(self, organization_id):
+            seen.append(organization_id)
+            return "the-pg-store"
+
+    import store.onboarding as onboarding
+    monkeypatch.setattr(onboarding, "router", lambda: _Router())
+    assert R.open_store(_Args(organization="organization-dev")) == "the-pg-store"
+    assert seen == ["organization-dev"]

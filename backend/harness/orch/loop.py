@@ -47,13 +47,19 @@ class RoundResult:
 
 
 class RunDir:
-    """`runs/<run_id>/` — the rendered context. NOT canonical: nothing reads it
-    back, no ref_type resolves into it, deleting it changes no behaviour. It is
-    what you read when the orch does something stupid, and without it an agent
-    harness is debugged by inference."""
+    """`<debug-dir>/<run_id>/` — the rendered context. NOT canonical: nothing
+    reads it back, no ref_type resolves into it, deleting it changes no
+    behaviour. It is what you read when the orch does something stupid, and
+    without it an agent harness is debugged by inference.
 
-    def __init__(self, root: Path | None, run_id: str):
-        self.dir = (Path(root) / "runs" / run_id) if root else None
+    `base` is an explicit debug directory, off by default. It used to be the
+    store's root, which is the only reason a *store* had to have a filesystem
+    for this — a debugging convenience is not a reason to deny the harness a
+    database.
+    """
+
+    def __init__(self, base: Path | None, run_id: str):
+        self.dir = (Path(base) / run_id) if base else None
 
     def write(self, round_no: int, name: str, payload) -> None:
         if self.dir is None:
