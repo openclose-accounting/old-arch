@@ -76,8 +76,12 @@ def _now() -> str:
 # ------------------------------------------------------------------- audit --
 
 def _wire_audit_sink(store, case_id: str) -> None:
-    """Every LLM call also lands in Bucket 5 under the sandbox root. Uses the
-    one wrapper's sink hook — not a second client."""
+    """Every LLM call lands in Bucket 5 of whichever Store is open — files under
+    the sandbox root, or the `llm_calls` table on Postgres. Uses the one
+    wrapper's sink hook, not a second client. This is now the ONLY destination:
+    llm_client used to also append to the legacy `cases/` tree unconditionally,
+    so wiring this was previously additive and is now load-bearing — an unwired
+    sink means the calls are not logged at all."""
     def sink(row):
         store.append("llm_calls", row, case_id=case_id, by_entity="system",
                      session=SESSION)

@@ -4,9 +4,11 @@ The engine is files; the schema is `database.md`. Three things here are not
 conveniences and must survive any rewrite:
 
 1. **The root is a constructor argument.** No module-level path constant
-   anywhere in this file. `orchestrator.py:44`'s `RECON_ROOT = CASE_ROOT /
-   "p3" / "session-0"` is the counter-example — hardcoded, which is why it can
-   only ever run once and refuses to clobber itself.
+   anywhere in this file. The counter-example is `RECON_ROOT = CASE_ROOT /
+   "p3" / "session-0"` in the legacy v1 orchestrator (now
+   `archive/backend/agents-legacy-v1/orchestrator.py:41`) — hardcoded, which is
+   why it could only ever run once, refused to clobber itself, and rebuilt the
+   repo's `cases/` tree as a side effect of running the test suite.
 2. **Singleton writes are atomic** (tmp + `os.replace`). A crash mid-write must
    never leave a half-parsed `orch_state.json`, which is the one file the whole
    loop resumes from.

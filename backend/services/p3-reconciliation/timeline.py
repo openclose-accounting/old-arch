@@ -42,8 +42,10 @@ def _tie_outcome(recon_dir: Path, entry: dict) -> Optional[tuple[Path, dict]]:
     per tie — a round-major JSON array (each entry's own `round` +
     `dispatched_to` header, `3_outcome` nested inside) — this reads the
     highest `round`'s `3_outcome`. Falls back to v1's `work/tie/<id>/a<n>/
-    3_outcome.json` per-attempt-folder layout for the frozen session-0
-    fixture (orchestrator.py), which still uses it verbatim."""
+    3_outcome.json` per-attempt-folder layout, which no live writer produces
+    any more — the legacy v1 orchestrator that did is archived, as is the
+    session-0 tree it wrote. The fallback is kept only so the archived trees
+    stay readable if replayed."""
     tie_id = entry.get("tie_id")
     if not tie_id:
         return None

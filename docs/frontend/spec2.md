@@ -378,10 +378,50 @@ locates SOURCE, not data, and runs once per process rather than per request.
 fixed the two-roots bug it still carried (it walked to the CASES root and
 appended `/backend`).
 
-`recon_session.py` stays in the package but is dead to it: the HARNESS imports it
-(`agents/session_loop.py`, `agents/recon_runtime.py`, `agents/llm_client.py`) for
-the legacy `p3/session-N/` tree. It belongs under `backend/harness/` and should
-move there with its importers when step C4 retires that tree.
+`recon_session.py` has moved out, to `backend/harness/agents/legacy_session.py`
+— its only importers were in the harness, so it was a harness module sitting in
+the API package and making the harness depend on the API.
+
+**The live harness path no longer touches the filesystem either.** `_cellstore`
+builds its workbooks from `case_workbooks` through `pipeline.db_runner`, and
+`ensure_file_profiled` hashes those same bytes, so a recon reads what the SYSTEM
+holds rather than whatever is in the checkout. Verified against Neon: the runtime
+reads real cells (`SS!R9 = 116.6`, eight non-zero tender totals) with no file
+open. The orch's `RunDir` transcripts are off unless `--debug-dir` is passed.
+
+Three fixes fell out of that, each a real defect rather than churn:
+
+* **`JsonStore` corrupted binary payloads.** `ingest_raw` used
+  `json.dumps(..., default=str)`, so a workbook was stored as its Python *repr*
+  and read back as a string that was not the file. Now base64, self-describing
+  via a `_b64` key. Round-trip is byte-exact against all four workbooks.
+* **`JsonStore.list_ids` returned empty strings** for any artifact whose path has
+  no extension — `name[:-len("")]` is `name[:0]`. `case_workbooks`
+  (`b1-raw/input/{id}`) reported four files as four empty ids.
+* **`project.py` never put the workbooks in the store.** It `shutil.copyfile`d
+  them to `b1-raw/input/<filename>` only when the store had a filesystem root —
+  so a database projection produced a case with no workbooks at all, and a file
+  projection produced copies keyed by a name no `Store` call looks up.
+
+**Root `cases/` is retired.** The tree moved to `archive/cases/` (ignored, not
+tracked — it is output, not source). Removing the directory was not enough on its
+own: `make test` rebuilt it every run, because `agents/tests/test_orchestrator.py`
+invoked the legacy v1 orchestrator, whose module-level `CASE_ROOT = ROOT /
+"cases" / CASE_ID` has no override. Both are now
+`archive/backend/agents-legacy-v1/`.
+
+That also explains the 10 `agents` failures, which were never product bugs: the
+test asserted `cases/<id>/recon/`, while the orchestrator wrote
+`cases/<id>/p3/session-0/`. The v1→v2 layout rename desynced them, and the test
+had been failing ever since while still mutating the working tree. `make test`
+now exits 0 for the first time — by removing a stale test, not by fixing 10 bugs.
+
+**Still on disk, and superseded rather than ported:** `agents/session_loop.py`
+and `recon_runtime`'s `_ToolContext` still write the legacy `p3/session-N/` tree.
+`session_loop.drain_session` has NO callers — its only one was `recon_bridge`.
+`agents/reset_session.py` (and `make reset-recon`) existed only to clear the v1
+orchestrator's output, so it is now vestigial. None of these are reached by the
+suite or by `orch/run.py`, so none of them recreate `cases/`.
 
 **Tests.** `client-api/tests/test_routers.py` proves the wiring with every query
 stubbed (23 cases, no database); `store/tests/test_read_model.py` proves the SQL

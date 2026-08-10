@@ -1,4 +1,4 @@
-.PHONY: run list test test-acceptance install clean help client-api client-web client reset-recon
+.PHONY: run list test test-acceptance install clean help client-api client-web client
 
 # Edit run-config.txt (file / backend / sheet / process / client / year / entity / state),
 # then: make run
@@ -38,21 +38,19 @@ client-web:
 client:
 	$(MAKE) -j2 client-api client-web
 
-# Archives cases/<id>/p3/ (every session-<N>/) -> p3-<ts>/ (p1/p2a2
-# untouched) so a fresh `python3 backend/harness/agents/orchestrator.py` starts
-# clean. For just clearing the chat while keeping ties/plan, use the "New
-# chat" button in the UI instead (POST /recon/new-session — no wipe).
-# Defaults to chua-a-2026-02 if case= is omitted.
-reset-recon:
-	@python3 backend/harness/agents/reset_session.py $(case)
+# `reset-recon` is gone with the v1 disk session tree it cleared (reset_session.py
+# is now under archive/backend/agents-legacy-v1/). Sessions live in the Store, so
+# resetting one is the live loop's own subcommand — it takes a level, because
+# "new chat" and "throw away the derived state" are different operations:
+#   python3 backend/harness/orch/run.py reset --case <id> --level <session|state|derived>
 
 clean:
 	@rm -rf backend/services/p1-sheet-extractor/tests/output/r_* backend/services/p1-sheet-extractor/__pycache__ backend/services/p1-sheet-extractor/*/__pycache__
 	@rm -rf backend/services/p3-reconciliation/__pycache__ backend/services/p3-reconciliation/*/__pycache__ backend/contracts/__pycache__
 	@rm -rf __pycache__
-	@echo "cleaned tests/output + pycache for p1. Historical cases/*/p3 and"
-	@echo "  cases/*/p4 output is left in place — p3/p4 are archived and cannot"
-	@echo "  regenerate it, and the client-api still serves it via /recon-legacy/*."
+	@echo "cleaned tests/output + pycache for p1. Nothing else to clean: the"
+	@echo "  historical cases/ tree is now under archive/cases/, and the live"
+	@echo "  system keeps sessions and artifacts in the Store, not on disk."
 
 help:
 	@echo "make run                      run the process(es) named in run-config.txt"
@@ -64,4 +62,4 @@ help:
 	@echo "make client-api               run the client-api FastAPI server (localhost:8000)"
 	@echo "make client-web               run the client Next.js dev server (localhost:3000)"
 	@echo "make client                   run client-api + client-web together"
-	@echo "make reset-recon [case=id]     archive cases/<id>/p3/ so a rerun starts clean (p1/p2a2 kept)"
+	@echo "  (to reset a session: python3 backend/harness/orch/run.py reset --case <id> --level session)"

@@ -7,11 +7,20 @@ suba_tie_ai.py and agent_recon.wake() call through `complete_with_tools` —
 any future sub-agent that gains a real LLM call should too, rather than
 starting a second log or a second client construction.
 
-Every call is logged into the CALLING session's own
-cases/<id>/sessions/session-<n>/llm_calls.jsonl — one file per session, every
-agent/actor appending to the same log, mirroring the llm_in/llm_out capture
-convention docs/p3-recon/p3-recon-spec.md already specifies per-artifact
-(§4.1), just consolidated per-session instead of split across work/ dirs.
+Every call is logged through `AUDIT_SINK` into the Store's session-scoped
+`llm_calls` log (Bucket 5) — one log per session, every agent/actor appending
+to the same place, mirroring the llm_in/llm_out capture convention
+docs/p3-recon/p3-recon-spec.md already specifies per-artifact (§4.1), just
+consolidated per-session instead of split across work/ dirs. Whichever Store
+is open decides where that lands: `b5-audit/<session>/llm_calls.jsonl` on
+files, the `llm_calls` table on Postgres.
+
+There is deliberately NO filesystem fallback. This used to *also* append to
+`cases/<id>/sessions/session-<n>/llm_calls.jsonl` unconditionally, which meant
+a Postgres run still wrote the repo's `cases/` tree on every single LLM call —
+the one write that would have quietly resurrected that tree after it was
+archived. Nothing ever read those files back.
+
 `case_id` and `actor` are required, not optional, precisely so nothing calls
 through here anonymously — every row in that log is attributable.
 """
@@ -19,22 +28,17 @@ through here anonymously — every row in that log is attributable.
 from __future__ import annotations
 
 import datetime as _dt
-import json
 import os
-import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "services" / "client-api"))
-from legacy_session import _session_dir  # noqa: E402
-
 _ENV_LOADED = False
 
-# Optional second destination for the audit row, set by the orch harness so
-# calls also land in the sandbox's Bucket 5 (`b5-audit/<session>/llm_calls.jsonl`)
-# rather than only in the legacy cases/ tree. A hook rather than a parameter
-# because every existing caller would otherwise have to thread it through, and
-# rather than a second client because there must only ever be one.
+# The ONE destination for the audit row, set by the orch harness (`run.py`'s
+# `_wire_audit_sink`) so calls land in Bucket 5 of whichever Store is open.
+# A hook rather than a parameter because every existing caller would otherwise
+# have to thread it through, and rather than a second client because there must
+# only ever be one.
 # Signature: fn(row: dict) -> None. Failures here must never break a call.
 AUDIT_SINK = None
 
@@ -46,21 +50,20 @@ def set_audit_sink(fn) -> None:
 
 def _log_call(*, case_id: str, actor: str, request: dict,
               response=None, error: str | None = None) -> None:
+    # `case_id` stays required but is not part of the row: the sink is wired per
+    # case by the orch, which scopes the append itself. It is kept in the
+    # signature so no call site can log anonymously (see the module docstring),
+    # and so that a process handling two cases has to confront the fact that
+    # AUDIT_SINK is one global bound to one of them.
     row = {
         "ts": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="milliseconds"),
         "actor": actor, "request": request, "response": response, "error": error,
     }
-    if AUDIT_SINK is not None:
-        try:
-            AUDIT_SINK(row)
-        except Exception:
-            pass  # logging must never break the actual call
+    if AUDIT_SINK is None:
+        return  # unwired (a direct library call, not an orch run) — nothing to log to
     try:
-        log_path = _session_dir(case_id) / "llm_calls.jsonl"
-        log_path.parent.mkdir(parents=True, exist_ok=True)
-        with log_path.open("a") as f:
-            f.write(json.dumps(row, default=str) + "\n")
-    except OSError:
+        AUDIT_SINK(row)
+    except Exception:
         pass  # logging must never break the actual call
 
 

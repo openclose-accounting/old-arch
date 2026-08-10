@@ -15,7 +15,18 @@ __pycache__/
 # cases/*/client/audit/
 
 # Generated scratch, not source. `cases/` is what the disk pipeline and the
-# orchestrator write; `sandbox/` is the orch CLI's default --root. The committed
-# case tree now lives in tests/fixtures/cases/ as an explicit test fixture.
+# legacy orchestrator write; `sandbox/` is the orch CLI's default --root. The
+# committed case tree lives in tests/fixtures/cases/ as an explicit test fixture.
+#
+# The root `cases/` tree has been moved to `archive/cases/`. It stays ignored
+# rather than tracked because it is OUTPUT, not superseded source: 12 files of a
+# partial legacy session-0 run plus profiles that `build_profiles` regenerates.
+# The rest of `archive/` is code that once ran and is kept readable; this is not
+# that. Both rules remain because either path can be recreated — `run.py`'s p2a2
+# stage still writes `cases/<id>/p2a2/`, and one test still recreates the whole
+# tree: agents/tests/test_orchestrator.py runs the legacy v1 orchestrator, whose
+# module-level `CASE_ROOT = ROOT / "cases" / CASE_ID` has no override, so merely
+# running `make test` rebuilds `cases/<id>/p3/session-0/`.
 /cases/
 /sandbox/
+/archive/cases/
