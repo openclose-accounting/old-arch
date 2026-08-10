@@ -18,12 +18,11 @@ session surface that read the harness tree off disk. The frontend replaced that
 last one with the workspace and chat routers, and nothing but this file imported
 it.
 
-`recon_session.py` is the one module left in this package that knows a path, and
-this service does not use it: the HARNESS imports it (`agents/session_loop.py`,
-`agents/recon_runtime.py`, `agents/llm_client.py`) for the legacy `p3/session-N/`
-tree. It belongs under `backend/harness/`, and should move there when that tree
-goes — it is left in place only because those three importers are the step-C
-refactor's surface, not this one's.
+`recon_session.py` has since moved to `backend/harness/agents/legacy_session.py`,
+so no module in this package knows a path any more. Of its three former importers
+only `agents/recon_runtime.py` is left, and only in that module's unreachable
+half: `agents/session_loop.py` is archived, and `agents/llm_client.py` now logs
+through the Store instead of the `p3/session-N/` tree.
 """
 from __future__ import annotations
 

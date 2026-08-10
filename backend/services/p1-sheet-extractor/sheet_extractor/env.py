@@ -3,7 +3,7 @@
 Reads KEY=VALUE lines from the repo-root .env and populates os.environ
 (without overwriting variables already set in the real environment). Call load_env()
 once at startup, before anything reads the keys. Shared repo-root file (not
-per-module) — p2b's categorize/env.py reads the same location.
+per-module) — every other subproject's loader reads the same location.
 """
 
 from __future__ import annotations

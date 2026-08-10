@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """CLI for the sheet extractor — local testing, no DB, no frontend.
 
-For the config-driven full pipeline (p1 -> p2a -> p2b), use the repo-root
+For the config-driven full pipeline (p1 -> p2a2), use the repo-root
 `run.py` / `run-config.txt` / `make run` instead. This script is for running
 p1 in isolation, with explicit args:
 

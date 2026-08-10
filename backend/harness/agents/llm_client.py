@@ -69,7 +69,7 @@ def _log_call(*, case_id: str, actor: str, request: dict,
 
 def _load_env() -> None:
     """Same tiny loader every other subproject carries (e.g.
-    p4-reconciliation/recon/env.py) — no python-dotenv in this repo.
+    p1-sheet-extractor/sheet_extractor/env.py) — no python-dotenv in this repo.
     setdefault so a real env var always wins over .env."""
     global _ENV_LOADED
     if _ENV_LOADED:

@@ -1,6 +1,6 @@
 """Shared schemas + validation for p3-recon (docs/p3-recon/p3-recon-spec.md §4).
 
-Every part of the system — services, agents, platform-api — imports these
+Every part of the system — services, agents, client-api — imports these
 instead of hand-rolling dicts, so a schema change happens in one place. Plain
 dataclasses (matching the p1/p2a2 convention), not pydantic: p3-recon has no
 network-boundary validation need beyond what `contracts.validate` provides,
