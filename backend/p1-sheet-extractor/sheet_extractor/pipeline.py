@@ -145,36 +145,49 @@ def persist(record: dict, out_dir: Path) -> Path:
 # persistence — one folder per input, one file per phase
 # ---------------------------------------------------------------------------
 
+def phases(record: dict) -> dict[str, dict]:
+    """The four phase payloads, in memory, keyed by their file stem.
+
+    Split out of `_persist_phases` so a caller can get `3_result` and `4_clean`
+    — the two p2a2 actually consumes — without a disk round-trip. `run.py` used
+    to re-read them from `cases/<id>/p1/r_<stem>/`, which is what made the
+    stage boundary a filesystem path instead of a function call.
+    """
+    p = record["_phases"]
+    meta, stores, targets = p["meta"], p["stores"], p["targets"]
+    per_sheet = p["per_sheet"]
+    return {
+        # Phase 1 — fidelity cell store (only the sheets we processed)
+        "1_fidelity": {**meta, "phase": "1_fidelity",
+                       "sheets": {name: _asdict(stores[name]) for name in targets
+                                  if name in stores}},
+        # Phase 2 — structural summary + relationship schema
+        "2_schema": {**meta, "phase": "2_schema",
+                     "sheets": [{"sheet": s["sheet"], "status": s.get("status"),
+                                 "summary": s.get("summary"), "schema": s.get("schema"),
+                                 "reason": s.get("reason"), "error": s.get("error")}
+                                for s in per_sheet]},
+        # Phase 3 — final records + run log
+        "3_result": {**meta, "phase": "3_result", "log": p["log_lines"],
+                     "sheets": [{"sheet": s["sheet"], "status": s.get("status"),
+                                 "tables": s.get("tables"), "reason": s.get("reason"),
+                                 "error": s.get("error")}
+                                for s in per_sheet]},
+        # Phase 4 — clean projection (the consumable shape)
+        "4_clean": {**meta, "phase": "4_clean", "data": p["clean"]},
+    }
+
+
 def _persist_phases(out_dir: Path, meta: dict, stores: dict[str, CellStore],
                     targets: list[str], per_sheet: list[dict], log: list[str],
                     clean: dict) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    # Phase 1 — fidelity cell store (only the sheets we processed)
-    phase1 = {**meta, "phase": "1_fidelity",
-              "sheets": {name: _asdict(stores[name]) for name in targets
-                         if name in stores}}
-    _write(out_dir / "1_fidelity.json", phase1)
-
-    # Phase 2 — structural summary + relationship schema
-    phase2 = {**meta, "phase": "2_schema",
-              "sheets": [{"sheet": s["sheet"], "status": s.get("status"),
-                          "summary": s.get("summary"), "schema": s.get("schema"),
-                          "reason": s.get("reason"), "error": s.get("error")}
-                         for s in per_sheet]}
-    _write(out_dir / "2_schema.json", phase2)
-
-    # Phase 3 — final records + run log
-    phase3 = {**meta, "phase": "3_result", "log": log,
-              "sheets": [{"sheet": s["sheet"], "status": s.get("status"),
-                          "tables": s.get("tables"), "reason": s.get("reason"),
-                          "error": s.get("error")}
-                         for s in per_sheet]}
-    _write(out_dir / "3_result.json", phase3)
-
-    # Phase 4 — clean projection (the consumable shape)
-    phase4 = {**meta, "phase": "4_clean", "data": clean}
-    _write(out_dir / "4_clean.json", phase4)
+    for stem, payload in phases({"_phases": {
+        "meta": meta, "stores": stores, "targets": targets,
+        "per_sheet": per_sheet, "log_lines": log, "clean": clean,
+    }}).items():
+        _write(out_dir / f"{stem}.json", payload)
 
     # Phase 5 — exact LLM input / output per sheet (mirrors p2b's llm_in/llm_out
     # capture). The prompt actually sent (system + user snapshot) and the raw

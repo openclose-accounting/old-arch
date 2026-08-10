@@ -50,6 +50,9 @@ CASES_ROOT = ROOT / "cases"
 
 for d in (P1_DIR, P2A2_DIR, P2A_DIR, P4_DIR):
     sys.path.insert(0, str(d))
+# `backend/` itself, for the `pipeline` package — the stage-agnostic entry
+# point this CLI and `orch/tools_pipeline.py` both call.
+sys.path.insert(0, str(ROOT / "backend"))
 
 STAGES = ("p1", "p2a2", "p2a", "p4")
 
@@ -212,13 +215,20 @@ def main(argv=None) -> int:
         if not path.exists():
             print(f"file not found: {path}", file=sys.stderr)
             return 2
-        p1_out_root = (CASES_ROOT / p1_case_id / "p1") if p1_case_id else None
+        # Through backend/pipeline/, the same entry point the harness calls
+        # (`orch/tools_pipeline.py`). This CLI is now one caller of the stage,
+        # not the only way to reach it.
+        from pipeline import Workspace, run_p1
         from sheet_extractor import pipeline as p1_pipeline
-        record = p1_pipeline.extract_file(str(path), backend=backend, sheets=sheets,
-                                          formatted=args.formatted, out_root=p1_out_root)
+
+        record = run_p1(path, backend=backend, sheets=sheets, formatted=args.formatted)
         print(f"[p1] {record['file']}  ({record['backend']} backend)")
         _print_sheet_summary(record["sheets"])
-        p1_out_dir = (p1_out_root or (P1_DIR / "tests" / "output")) / record["out_dir"]
+        if p1_case_id:
+            p1_out_dir = Workspace(cases_root=CASES_ROOT).save_p1(p1_case_id, record)
+        else:
+            p1_out_dir = P1_DIR / "tests" / "output" / record["dir_name"]
+            p1_pipeline.persist(record, p1_out_dir)
         print(f"[p1] saved: {p1_out_dir.relative_to(ROOT)}/")
 
     # ---- p2a2 — case prep (case-manifest-keyed, not file-keyed) --------------------
@@ -230,20 +240,19 @@ def main(argv=None) -> int:
             return 2
         case = json.loads(case_path.read_text())
 
-        from case_prep import pipeline as p2a2_pipeline
-        p1_outputs = {}
-        for entry in case["files"]:
-            file_stem = Path(entry["file"]).stem
-            out_dir = CASES_ROOT / case_id / "p1" / f"r_{file_stem}"
-            clean_path, result_path = out_dir / "4_clean.json", out_dir / "3_result.json"
-            if not clean_path.exists() or not result_path.exists():
-                print(f"[p2a2] no p1 output for {entry['file']!r} — run p1 first "
-                      f"(expected {out_dir}/4_clean.json + 3_result.json)", file=sys.stderr)
-                return 2
-            p1_outputs[entry["file"]] = (json.loads(clean_path.read_text()), json.loads(result_path.read_text()))
+        # The runner loads p1's output for any file p1 did not just produce in
+        # this process, so the "a stage you don't run is read back from disk"
+        # behaviour is preserved — it is simply no longer the ONLY way the two
+        # stages can connect.
+        from pipeline import Workspace, run_pipeline
 
-        p2a2_out_dir = p2a2_pipeline.run_and_persist(case, p1_outputs, cases_root=CASES_ROOT)
-        print(f"[p2a2] saved: cases/{p2a2_out_dir.parent.name}/p2a2/")
+        try:
+            res = run_pipeline(["p2a2"], case=case,
+                               workspace=Workspace(cases_root=CASES_ROOT), backend=backend)
+        except FileNotFoundError as e:
+            print(f"[p2a2] {e}", file=sys.stderr)
+            return 2
+        print(f"[p2a2] saved: cases/{res.out_dirs['p2a2'].parent.name}/p2a2/")
 
     if "p2a" in processes:
         if p1_out_dir is None or not (p1_out_dir / "4_clean.json").exists():

@@ -27,15 +27,15 @@ Quick directory of what lives where, and the **test for placing anything new** �
 the next phase (orch + agents) so artifacts don't land in the wrong bucket.
 
 
-| Bucket                     | Files                                                                                                                                                       | Belongs here when… (placement test)                                                                                         |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| **1 — Case data: raw**     | the 4 workbooks (`input/`)                                                                                                                                  | it's an original source file; the system never writes it                                                                    |
+| Bucket                     | Files                                                                                                                                                               | Belongs here when… (placement test)                                                                                         |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| **1 — Case data: raw**     | the 4 workbooks (`input/`)                                                                                                                                          | it's an original source file; the system never writes it                                                                    |
 | **2 — Case data: derived** | `case_metadata` · `client_metadata` · `file_profiles/` · `case_all_transactions` · `recon_data` · `recon_data_report` · `transaction_group` · `append_note_accrued` | it's a **fact computed from raw**, immutable / append-only, recomputable; never edited in place                             |
-| **3 — Case state**         | `recon_plan` · `case_state_working_notes` · `questions`                                                                                                                   | it's **evolving reasoning or status** that changes as the analysis proceeds (a projection, or an append-only reasoning log) |
-| **4 — Session memory**     | `turns` · `session_metadata` · `chat_compaction` · `recon_agent_submitTo_orch` · `orch_state` · `orch_state_accrued`                                                                                                                                | it's scoped to **this conversation** and irrelevant outside it                                                              |
-| **5 — Audit trail**        | `llm_calls` · `software_improvements`                                                                                                                     | a **raw trace / meta-log not reconstructable** from the other buckets                                                       |
-| **6 — Deliverables**       | `software_defects` · `orch_submitTo_user` · `orch_submitTo_user_assembler_details`                                                                                                   | it's a **human-facing output**, a projection regenerated from the buckets (read-only downstream)                            |
-| **Outside**                | `input/registry` · `input/tie_catalogue`                                                                                                                    | it's standalone / config, not case-scoped                                                                                   |
+| **3 — Case state**         | `recon_plan` · `case_state_working_notes` · `questions`                                                                                                             | it's **evolving reasoning or status** that changes as the analysis proceeds (a projection, or an append-only reasoning log) |
+| **4 — Session memory**     | `turns` · `session_metadata` · `chat_compaction` · `recon_agent_submitTo_orch` · `orch_state` · `orch_state_accrued`                                                | it's scoped to **this conversation** and irrelevant outside it                                                              |
+| **5 — Audit trail**        | `llm_calls` · `software_improvements`                                                                                                                               | a **raw trace / meta-log not reconstructable** from the other buckets                                                       |
+| **6 — Deliverables**       | `defects` · `orch_submitTo_user` · `orch_submitTo_user_assembler_details`                                                                                           | it's a **human-facing output**, a projection regenerated from the buckets (read-only downstream)                            |
+| **Outside**                | `input/registry` · `input/tie_catalogue`                                                                                                                            | it's standalone / config, not case-scoped                                                                                   |
 
 
 **Placing a new artifact — ask in order:**
@@ -83,20 +83,6 @@ model that used to live in `input/registry` + `input/tie_catalogue`:
   ```
   ✅ kept as is for now: `input/registry` + `input/tie_catalogue` stay as the versioned
   *source*; `case_metadata` snapshots them.
-
-  🚩 **The `tie_types` example above does not match `input/tie_catalogue/1.0.json`.** Found while
-  writing the SQL schema — a validator built from this block rejects all six real tie types. The
-  snapshot is a *copy* of the catalogue, so this block has to describe it exactly.
-
-  | Key | Here | In the catalogue |
-  | --- | ---- | ---------------- |
-  | `description` | absent | present on every entry |
-  | `rhs_measures` | shown | only `completeness` uses it — the other five use **`rhs_measure_prefixes`** |
-  | `lhs_agg` | absent | `"sum_over_period"` on `settlement` and `aggregation` |
-  | `rhs_period_shift_days` | absent | `1` on `balance_roll` — what makes it compare *different* periods |
-
-  `measures` and `tolerance_policies` were checked against the same files and **do** match.
-  Fix by updating this block from the catalogue, not by loosening the consumer.
 - ✅ **client_metadata.json** — client identity **metadata only**. `hints` / `confirmed_ties`
 are dropped here — that knowledge is managed in Buckets 2/3 (hypotheses in
 `case_state_working_notes`, confirmed relationships in `recon_data` / `recon_plan`).
@@ -105,13 +91,13 @@ are dropped here — that knowledge is managed in Buckets 2/3 (hypotheses in
   ```
   (Cross-case hint inheritance stays deferred — see Future item #1, workspace-aware planning.)
 - ✅ **file_profiles/** (Previously profiles/) — canonical, one profile per file, lives here.
-  🚩 **Files are artifacts and carry a stable `file_id`.** Until now a file was identified by
-  its mnemonic key (`SS`, `SPA`, `CIH`, `CCR`), which is a *label*, not an identity. That breaks in
-  one specific and important way: if a client re-sends a corrected workbook, the new file inherits
-  the same key — and **every historical `recon_data` result silently starts referring to a different
-  file.** `recon_data.side_a` is `{ file, sheet, columns, rows }`, so without a stable id there is no
-  way to say which version of the workbook a reconciliation actually ran against. That is an audit
-  hole, not a naming preference.
+🚩 **Files are artifacts and carry a stable `file_id`.** Until now a file was identified by
+its mnemonic key (`SS`, `SPA`, `CIH`, `CCR`), which is a *label*, not an identity. That breaks in
+one specific and important way: if a client re-sends a corrected workbook, the new file inherits
+the same key — and **every historical `recon_data` result silently starts referring to a different
+file.** `recon_data.side_a` is `{ file, sheet, columns, rows }`, so without a stable id there is no
+way to say which version of the workbook a reconciliation actually ran against. That is an audit
+hole, not a naming preference.
   ```jsonc
   // file_profiles/<file_id>.json          container: RECORD, one file per file_id
   {
@@ -138,17 +124,15 @@ are dropped here — that knowledge is managed in Buckets 2/3 (hypotheses in
   - `key` stays for readability; `file_id` is what anything durable points at.
   - `supersedes` / `superseded_by` make the version chain explicit, so a recon result can be read
   against the exact file it ran on.
-  ✅ **`column` / `cell` ref_ids use `file_id`, not the mnemonic: `file-001!Sheet1!AL`.** The mnemonic
+  ✅ `**column` / `cell` ref_ids use `file_id`, not the mnemonic: `file-001!Sheet1!AL`.** The mnemonic
   is a *label* — a re-sent corrected workbook inherits key `SS`, so a key-based reference silently
   starts pointing at a different file. That is the same audit hole `file_id` exists to close, one
   level down; half-closing it leaves exactly the failure this section describes.
-
   ✅ **The ref_id stays a delimited string; the structure lives in what `resolve()` returns.** A
   structured `ref_id` object was considered and rejected: a `Reference` must be **comparable and
   hashable as a unit** — it is deduped, used as a key in `fetched[]`, compared for equality, and
   stored in `produced[]` and `blocks[]`. A string does that natively; an object needs canonical key
   ordering before two equal refs compare equal, and every consumer would branch on string-or-object.
-
   ```jsonc
   // the reference — opaque, uniform, hashable
   { "ref_type": "column", "ref_id": "file-001!Sheet1!AL" }
@@ -157,15 +141,12 @@ are dropped here — that knowledge is managed in Buckets 2/3 (hypotheses in
   { "file_id": "file-001", "key": "SS", "sheet": "Sheet1", "column": "AL",
     "column_header": "VISA", "measure": "clearing.card.visa" }
   ```
-
   This is the references-not-payloads rule applied to itself: **the pointer is opaque, the structure is
   what you get when you follow it.** Readability is preserved where it matters — the assembler already
   templates human labels from structured fields (`"sum · VISA (SS!Sheet1!AL) · 2026-02"`), so the
   mnemonic survives in display while storage uses the stable id.
-
   ✅ **Who mints a `file_id` — the projection step, as `system`.** The rule falls out of what
   `content_hash` and `supersedes` are already specified to mean, so nothing new is decided here:
-
   ```text
   mint(filename, content_hash, key) -> file_id:
     content_hash matches a live profile   -> reuse its file_id          # byte-identical re-upload
@@ -176,7 +157,6 @@ are dropped here — that knowledge is managed in Buckets 2/3 (hypotheses in
 
   file_id = "file-%03d" % (max(existing) + 1)    # file_profiles IS the counter — list_ids()
   ```
-
   **Idempotent**, because `content_hash` is the key. Existing profiles are backfilled once in
   manifest order so `file-001…004` are reproducible across a rebuild. Until this exists, no valid
   `column` or `cell` ref_id can be constructed at all — those two rows of the Reference table have
@@ -190,7 +170,7 @@ file / date / transaction / payment method) is an append-note too — see the
 `appended_to` mapping (by `ref_type`) in Data Struct.
   - ✅ transactions carry a stable `transaction_id` (e.g. `3f66dd6b`) and already have
   `note` + `edit_log` fields — the inline anchor exists. (Open decision #4 resolved.)
-  - ✅ **`case_all_transactions.measure` is assigned from the row's SOURCE COLUMN**, via
+  - ✅ `**case_all_transactions.measure` is assigned from the row's SOURCE COLUMN**, via
   `file_profiles.columns[]` above — a measure is a property of the column, not of the row, so this
   is a lookup rather than a per-row decision. Set at projection; recomputable, which is what keeps
   the artifact B2. A column outside the catalogue leaves `measure: null`, and that null set is
@@ -215,27 +195,25 @@ Keys:
     - primary-recon result → `matched`, `lhs_sum`, `rhs_sum`, `residuals[]`
     (`cell_refs` / `day_grid` optional, bulky)
     - cross-recon result → `net` (`{day: amount}`), `nets_to_zero`
-  - **`exit` / `exit_code` enum** — how the worker left the harness. Defined here because it is a
+  - `**exit` / `exit_code` enum** — how the worker left the harness. Defined here because it is a
   **stored field**; `harness._EXIT_NAMES` implements it.
 
-    | code | `exit` | Meaning |
-    | ---- | ------ | ------- |
-    | 1 | `accepted` | gate passed — the outcome stands |
-    | 2 | `forced_invalid_outcome` | the outcome broke the `Outcome` contract → `INVALID_OUTCOME`; fails up to the orch, no local retry (`reAct.md` `R-45`) |
-    | 3 | `parked` | needs a human before it can continue → becomes a `questions.json` entry |
-    | 4 | `forced_budget_exhausted` | hit the tool-call cap → `BUDGET_EXHAUSTED`; one re-dispatch with a larger budget, carrying `partial_call_log` |
-    | 5 | `turn_cap_budget_exhausted` | hit the turn cap — same route as 4 |
-    | — | `not_gated` | produced by deterministic code, never entered the harness. Nothing for a gate to verify |
+    | code | `exit`                      | Meaning                                                                                                                |
+    | ---- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+    | 1    | `accepted`                  | gate passed — the outcome stands                                                                                       |
+    | 2    | `forced_invalid_outcome`    | the outcome broke the `Outcome` contract → `INVALID_OUTCOME`; fails up to the orch, no local retry (`reAct.md` `R-45`) |
+    | 3    | `parked`                    | needs a human before it can continue → becomes a `questions.json` entry                                                |
+    | 4    | `forced_budget_exhausted`   | hit the tool-call cap → `BUDGET_EXHAUSTED`; one re-dispatch with a larger budget, carrying `partial_call_log`          |
+    | 5    | `turn_cap_budget_exhausted` | hit the turn cap — same route as 4                                                                                     |
+    | —    | `not_gated`                 | produced by deterministic code, never entered the harness. Nothing for a gate to verify                                |
 
     ✅ **6 · `wall_clock_timeout` is deliberately absent.** The two budget caps already bound a
     worker's work, and a clock adds a second, **non-deterministic** way for a run to end — an outcome
     that depends on how fast the provider replied does not belong in an audit trail. A genuinely hung
     request is an infrastructure concern for the HTTP client, not a verdict.
-
     🚩 **4 and 5 are badly balanced today** — `_MAX_TOOL_CALLS = 18` fires at turn 6 of 14, so exit 5
     is effectively unreachable. Two fuses, one decorative.
-
-  - ✅ **`gate` — the `suba-recon-gate`'s verdict on *this* measurement, inline.** A gate result
+  - ✅ `**gate` — the `suba-recon-gate`'s verdict on *this* measurement, inline.** A gate result
   attaches to the record of the thing it judged, never to a separate artifact. The three gates judge
   three different things and so never share a record: `suba-recon-gate` → this field;
   `agent-recon-gate` → `orch_state.tasks[].gate`; `orch-gate` → `orch_state_accrued.rounds[]`, which
@@ -286,7 +264,7 @@ Keys:
     ]
   }
   ```
-  - ✅ **`checks: []` means exactly one thing — `not_gated`.** Migrated historical rounds
+  - ✅ `**checks: []` means exactly one thing — `not_gated`.** Migrated historical rounds
   persisted only the exit name, so projecting them as a bare `[]` made two different facts share
   one shape: *the gate ran and its checks were not recorded* vs *nothing ever entered the harness*.
   They are disambiguated **structurally**, by writing the `migrated` sentinel above rather than an
@@ -294,9 +272,7 @@ Keys:
   change and **synthesises no passing check** — a fabricated `reexecution: pass` on a round that was
   never re-executed is exactly the invented audit record the numbers-only-from-code rule exists to
   prevent. The invariant, asserted in CI:
-
   > `exit == "not_gated"` ⟺ `checks == []`
-
   - ✅ `by_entity` uses the Entity enum; a recon's current **status/phase** lives in
   `recon_plan.json` (case state), not here. A `cross-recon` can itself feed a higher
   `cross-recon`. (Open decision #3 resolved.)
@@ -414,7 +390,6 @@ types carry `residual_gap` (continuity quality — what is still unexplained).
   to* a data item (`appended_to`); a working-note *points at* items (`pointed_id`). A
   volunteered fact about a specific transaction/date → append-note; a question that is part
   of an investigation → `user_question` working-note. Different relationship, different home.
-
 - ✅ **questions.json** — **canonical record of every question raised.** Added because `q-NN` was
 in the Reference table and pointed at by `recon_plan.exception.question_id` and the orchestrator's
 `gaps.blocked_on`, but **no artifact stored it** — the id was dangling. This is *not* a third home:
@@ -452,7 +427,6 @@ it is the canonical one, and the two existing homes become pointers (see "What c
   being answered.
   - `kind: decision` covers "treat this as waived?" — `recon_plan.phase` already has `waived` /
   `tied_with_open_exception`, so decisions are real and need a route.
-
   **What changes elsewhere** (✅ — consequences of adding this artifact):
   - `case_state_working_notes.note_type = user_question` — keeps `interpretation` / `residual_gap`
   (the *investigative* context) but now carries `question_id` instead of duplicating the text.
@@ -466,7 +440,7 @@ it is the canonical one, and the two existing homes become pointers (see "What c
 
 - ✅ `**turns.jsonl` — unified inbound log.** Fold `inbox.jsonl` into it: every inbound thing
 (user message, assistant message, button/plan event) is a turn with a `type` discriminator.
-**Remove `inbox.jsonl*`* (it overlapped). Orchestrator triggers on unhandled turns.
+**Remove `inbox.jsonl`** (it overlapped). Orchestrator triggers on unhandled turns.
   ```jsonc
   // container: LOG (.jsonl), append-only. All three types share the common fields.
   {
@@ -536,14 +510,12 @@ not only the orchestrator.
     "phase": "active-last-24-hr"   // active-last-24-hr | inactive | deleted (never hard-deleted)
   }
   ```
-
 - ✅ **orch_state.json** (A1) + **orch_state_accrued.json** (A2) — the orchestrator's own state.
 Shapes and ownership are defined in `orch-memory.md` § A and **not restated here**; they are listed in
 this bucket because three `ref_type`s resolve into them — `gap` (`orch_plan[]`), `objective`
 (`goal.objectives[]`) and `task` (`tasks[]`). A1 is the current snapshot, overwritten each round; A2 is
 the append-only per-round log and the source A1 folds from (`M-15`). Scoped to a **query thread**, so a
 Reference from case-scoped data into A1 only stays resolvable via A2 or the fold.
-
 - ✅ **recon_agent_submitTo_orch.json** — **agent-recon's output**, and the upward half of the
 orch↔agent-recon boundary. Written once at SUBMIT, append-only, immutable. The orch reads it; the
 **write itself is what wakes the orch** (`reAct.md` § 2.1 — database-first applies upward too).
@@ -572,30 +544,29 @@ orch↔agent-recon boundary. Written once at SUBMIT, append-only, immutable. The
   ```
   **Mirrors `orch_submitTo_user` (B6), minus the two things the orch does not need:**
 
-  | | `orch_submitTo_user` (orch → user) | `recon_agent_submitTo_orch` (agent-recon → orch) |
-  | --- | -------------------------- | ------------------------------------------------ |
-  | prose | ✅ `reply`, LLM-authored | ❌ none — `reAct.md` § 12.1: *"a record plus an id"*; `R-22`: thoughts do not cross layers |
-  | references | ✅ `references[]` | ✅ `produced[]` — same rule, code-assembled |
-  | expanded payloads | ✅ `orch_submitTo_user_assembler_details` | ❌ none — see below |
+  |                   | `orch_submitTo_user` (orch → user)       | `recon_agent_submitTo_orch` (agent-recon → orch)                                          |
+  | ----------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------- |
+  | prose             | ✅ `reply`, LLM-authored                  | ❌ none — `reAct.md` § 12.1: *"a record plus an id"*; `R-22`: thoughts do not cross layers |
+  | references        | ✅ `references[]`                         | ✅ `produced[]` — same rule, code-assembled                                                |
+  | expanded payloads | ✅ `orch_submitTo_user_assembler_details` | ❌ none — see below                                                                        |
 
   - **Why no `_assembler_details`** (`assembler.md` `R-54`): the **user cannot fetch**, so their
   references must be PUSHed with payloads attached. The **orch can** — it is an LLM loop with read
   tools and a budget — so it PULLs whatever it needs from `produced[]`. Same reference list, opposite
   binding mode, decided by what sits on the receiving end.
-  - **`produced[]` is derived by observation, not by asking the model.** It is every record the task's
+  - `**produced[]` is derived by observation, not by asking the model.** It is every record the task's
   tools wrote — `recon_data` entries appended, questions opened, notes promoted, defects raised. That
   is what makes *"never LLM-written"* enforceable rather than aspirational, exactly as with
   `orch_submitTo_user.references`.
-  - **`gate` lives here, not on `orch_state.tasks[]`.** The `agent-recon-gate` judges a **task**, and
+  - `**gate` lives here, not on `orch_state.tasks[]`.** The `agent-recon-gate` judges a **task**, and
   this is the task's record of completion. Putting it in `orch_state` would have agent-recon writing an
   artifact the orch owns (`orch-memory.md` A1).
-  - The orch does not need a summary: the `orch_findings_log` slice already carries headlines for everything
+  - The orch does not need a summary: the `findings_log` slice already carries headlines for everything
   that landed, and `R-24` makes `produced[]` an **index** it can pull behind.
-
 
 ### Bucket 5 — Audit trail (`sessions/session-<n>/audit/`)
 
-- ✅ `**llm_calls.json**` — raw LLM-call log (every request / response). The one audit artifact
+- ✅ `**llm_calls.json`** — raw LLM-call log (every request / response). The one audit artifact
 **not reconstructable** from the other buckets — keep it.
   ```jsonc
   // container: LOG (.jsonl), append-only. The MINIMUM contract — the producer already exists
@@ -641,7 +612,7 @@ it was a *separate* state dump; `audit_findings` likewise → derive it, don't s
 Human-facing outputs, per-case. `exports/` folder **deleted**; `audit_findings` **merged into
 Bucket 5's `audit.json`**. Two files:
 
-- ✅ `**software_defects.json**` (Previously `bugs.json`) — data-quality defects surfaced (E22-style),
+- ✅ `**defects.json**` (Previously `bugs.json`) — data-quality defects surfaced (E22-style),
 projected from profiler findings + `correction` append-notes.
   ```jsonc
   // container: RECORD, one file per id
@@ -666,7 +637,7 @@ projected from profiler findings + `correction` append-notes.
   exist before `assemble` runs, or the reference it cites will not resolve.)
   - `appears_at` depends on `file_id` being minted (B2) before a `cell` ref can be constructed; it
   can ship on `column` / `file` locators meanwhile.
-- ✅ `**orch_submitTo_user.json**` (Previously `case_summary.json`) — the final answer to a query.
+- ✅ `**orch_submitTo_user.json`** (Previously `case_summary.json`) — the final answer to a query.
 Orch drafts (`orch` state `synthesis.draft_reply`) → critic checks → the finalized answer
 lands here. **Two-part** (prose + assembled refs):
   ```jsonc
@@ -748,28 +719,25 @@ item, tagged by `kind`, covering all query shapes:
                   "message": "hardcoded value where a formula is expected",
                   "empirical_evidence": [ "E22 = '=D5-D21'" ],
                   "appears_at": [ { "ref_type": "cell", "ref_id": "file-001!SUMMARY!E22" } ] },
-        "source": "software_defects.json + append_note_accrued.json" }
+        "source": "defects.json + append_note_accrued.json" }
     ]
   }
   ```
   `kind` enum: `reconciliation` · `file_explanation` · `transaction` · `calculation` ·
   `hypothesis` · `user_question` · `defect` (extend as new query shapes appear).
-
   ✅ **`defect` was missing while this doc's own `orch_submitTo_user` example cited one.** A reply
   may reference a defect, every reference must resolve **and** be expanded into a block, and there
   was no block shape for this one — the same class of failure as the `q-NN` dangling id: one side of
   the pair existed, the other did not. The enum row is today's instance; **the fix is the test**,
   run in CI beside `assembler.md` `R-53`'s closure test:
-
   > every `ref_type` that can appear in `orch_submitTo_user.references[]` has an assembler `kind`
-
   Run it and it also settles whether `question` needs a kind of its own — today `user_question`
   points at a **working-note**, not a question.
 - (review-status workflow → case state, Bucket 3; deferred.)
 
 ### Outside the buckets (standalone)
 
-- `**input/registry/*` + `input/tie_catalogue/***` — versioned *source* config that
+- `**input/registry/*` + `input/tie_catalogue/*`** — versioned *source* config that
 `case_metadata.json` snapshots (Bucket 2). Kept as-is.
 
 ### Open decisions (resolve before build)
@@ -814,7 +782,7 @@ draws from this enum. Instances append a number where more than one can exist
 | `chat`              | non-project branch — toolless chat agent                                              | no                  |
 | `orchestrator`      | layer 1 — whole-query goal owner; quarantined from raw data                           | no                  |
 | `agent-recon`       | layer 2 — one scoped sub-goal; recursive mini-lead                                    | `agent-recon-NNN`   |
-| `subA-recon`        | typed leaf tool — numeric diagnostician; sole raw-CellStore path                      | `subA-recon-NNN`      |
+| `subA-recon`        | typed leaf tool — numeric diagnostician; sole raw-CellStore path                      | `subA-recon-NNN`    |
 | `subA-crosstie`     | typed leaf tool — cross-family escalation (`suba_crosstie.py`)                        | `subA-crosstie-NNN` |
 | `critic`            | verify phase — refute-it pass before submit                                           | no                  |
 | `human`             | the user — answers, approvals (`user_answer`, `plan_accept`)                          | no                  |
@@ -837,48 +805,52 @@ are kept closed over each other: every row here must have a registered resolver,
 in use must have a row here (`assembler.md` § 1).
 
 
-| ref_type               | ref_id format                       |
-| ---------------------- | ----------------------------------- |
-| `recon`                | `recon-NNN` / `recon-xNN`           |
-| `recon-plan`           | `plan-NN`                           |
-| `transaction`          | 8-char hash (`3f66dd6b`)            |
-| `transaction-group`    | `tg-NNN`                            |
-| `working-note`         | `wn-NNN`                            |
-| `append-note`          | `note-NNN`                          |
-| `defect`               | `def-NNN`                           |
-| `file`                 | `file-NNN` (key `SS` is a label)    |
-| `column`               | `file_id!sheet!col` (`file-001!Sheet1!AL`) |
+| ref_type               | ref_id format                                |
+| ---------------------- | -------------------------------------------- |
+| `recon`                | `recon-NNN` / `recon-xNN`                    |
+| `recon-plan`           | `plan-NN`                                    |
+| `transaction`          | 8-char hash (`3f66dd6b`)                     |
+| `transaction-group`    | `tg-NNN`                                     |
+| `working-note`         | `wn-NNN`                                     |
+| `append-note`          | `note-NNN`                                   |
+| `defect`               | `def-NNN`                                    |
+| `file`                 | `file-NNN` (key `SS` is a label)             |
+| `column`               | `file_id!sheet!col` (`file-001!Sheet1!AL`)   |
 | `cell`                 | `file_id!sheet!addr` (`file-001!Sheet1!T14`) |
-| `objective`            | `obj-NN`                            |
-| `gap`                  | `gap-NN`                            |
-| `task`                 | `task-NNN`                          |
-| `question`             | `q-NN`                              |
-| `turn`                 | `turn-NNN`                          |
-| `reply`                | `reply-NNN`                         |
-| `software-improvement` | `imp-NNN`                           |
-| `case`                 | case_id (`chua-a-2026-02`)          |
+| `objective`            | `obj-NN`                                     |
+| `gap`                  | `gap-NN`                                     |
+| `task`                 | `task-NNN`                                   |
+| `question`             | `q-NN`                                       |
+| `turn`                 | `turn-NNN`                                   |
+| `reply`                | `reply-NNN`                                  |
+| `software-improvement` | `imp-NNN`                                    |
+| `case`                 | case_id (`chua-a-2026-02`)                   |
+
 
 ✅ **Tags — same `{ref_type, ref_id}` shape, but they are typed *values*, not records.** There is
 nothing to fetch: the id **is** the value. They are exempt from `assembler.md` `R-53`'s closure test,
 which asserts that every *Reference* has a resolver.
 
-| tag type   | value format                        |
-| ---------- | ----------------------------------- |
-| `date`     | ISO date (`2026-02-05`)             |
-| `tender`   | tender name (`VISA`)                |
-| `measure`  | measure path (`clearing.card.visa`) |
+
+| tag type  | value format                        |
+| --------- | ----------------------------------- |
+| `date`    | ISO date (`2026-02-05`)             |
+| `tender`  | tender name (`VISA`)                |
+| `measure` | measure path (`clearing.card.visa`) |
 
 
 Extend as new artifacts appear.
 
 ✅ **This table is the authority; ids in code that are not here are migration debt, not missing rows.**
-`tie-NNN` and `hyp-*` were briefly added and then removed — both are pre-`database.md` ids with no
+`tie-NNN` and `hyp-`* were briefly added and then removed — both are pre-`database.md` ids with no
 place in this architecture:
 
-| Legacy id (code) | Legacy home | Canonical here |
-| ---------------- | ----------- | -------------- |
-| `tie-NNN` / `xtie-NNN` | `TIE_CATALOG`, `work/tie/*.json` | `recon` — `recon-NNN` / `recon-xNN` (B2 `recon_data`, which *replaces* both) |
-| `hyp-<slug>`     | `hypotheses.jsonl` | `working-note` — `wn-NNN` (B3 `case_state_working_notes`, `note_type: hypothesis`) |
+
+| Legacy id (code)       | Legacy home                      | Canonical here                                                                     |
+| ---------------------- | -------------------------------- | ---------------------------------------------------------------------------------- |
+| `tie-NNN` / `xtie-NNN` | `TIE_CATALOG`, `work/tie/*.json` | `recon` — `recon-NNN` / `recon-xNN` (B2 `recon_data`, which *replaces* both)       |
+| `hyp-<slug>`           | `hypotheses.jsonl`               | `working-note` — `wn-NNN` (B3 `case_state_working_notes`, `note_type: hypothesis`) |
+
 
 The direction matters: a code id with no row here means **the code has not migrated**, and the fix is
 the migration, never a new row. Adding rows to accommodate legacy ids would cement the old
@@ -929,7 +901,7 @@ it's the anchor back to what the note is about).
 | `transaction`              | `case_all_transactions.json` (record has `transaction_id` + `note`/`edit_log`) |
 | `tender`                   | the tender's column in its `file_profile`                                      |
 | `recon`                    | `recon_data.json` entry                                                        |
-| `date`                     | *no host* — pool only (`append_note_accrued.json`)                                     |
+| `date`                     | *no host* — pool only (`append_note_accrued.json`)                             |
 | `case`                     | `case_metadata.json`                                                           |
 
 
@@ -966,7 +938,7 @@ the text) · `user_input` (a queued question once answered, or volunteered user 
 - ✅ **turn.type** (turns) — `user` · `assistant` · `event`
 - ✅ **turn.event** (`type: event` only) — `plan_accept` · `user_answer` (the human actions already
 named in the Entity table)
-- ✅ **defect_class** (software_defects) — seeded from what `profiler_scan` already emits, e.g.
+- ✅ **defect_class** (defects) — seeded from what `profiler_scan` already emits, e.g.
 `suspect_cross_period_formula`. Extend as the profiler gains classes; it is the profiler's
 vocabulary, not a second one
 - ✅ **checks[].result** (any gate) — `pass` · `fail` · `skipped` · `not_applicable`. A **migrated**
@@ -976,3 +948,4 @@ historical round writes `{check: "migrated", result: "not_applicable"}`, never a
 is just a signed `sum`); extensible later (e.g. tax). Keep to `sum`.
 - ✅ `ref_type` / `ref_id` values are enumerated in the **Reference** table above (this resolves
 the earlier `pointed_id` id-type TODO).
+

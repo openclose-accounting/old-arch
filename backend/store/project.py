@@ -32,6 +32,8 @@ sys.path.insert(0, str(REPO / "backend" / "services" / "p3-reconciliation"))
 sys.path.insert(0, str(REPO / "backend" / "agents"))
 
 from store.json_store import JsonStore  # noqa: E402
+from store.layout import spec_for  # noqa: E402
+from store.port import Store, StoreError  # noqa: E402
 
 SYSTEM = "system"
 
@@ -57,6 +59,7 @@ class ProjectionReport:
     counts: Counter = field(default_factory=Counter)
     nulls: Counter = field(default_factory=Counter)
     inferences: list[str] = field(default_factory=list)
+    skips: list[str] = field(default_factory=list)
     anchor: str = ""   # deterministic created_at — see _anchor_ts
 
     def stamp(self, record: dict) -> dict:
@@ -74,12 +77,19 @@ class ProjectionReport:
     def inferred(self, what: str) -> None:
         self.inferences.append(what)
 
+    def skipped(self, what: str, why: str) -> None:
+        """A projection this store cannot hold. Recorded, never silent — the
+        whole point of this module is that a step which quietly did nothing
+        must not look identical to one that worked."""
+        self.skips.append(f"{what} — {why}")
+
     def as_dict(self) -> dict:
         return {
             "case_id": self.case_id,
             "counts": dict(sorted(self.counts.items())),
             "nulls": dict(sorted(self.nulls.items())),
             "inferences": self.inferences,
+            "skips": self.skips,
         }
 
     def render(self) -> str:
@@ -94,6 +104,10 @@ class ProjectionReport:
             lines.append("  inferred:")
             for i in self.inferences:
                 lines.append(f"    {i}")
+        if self.skips:
+            lines.append("  skipped (this store has no place for it):")
+            for s in self.skips:
+                lines.append(f"    {s}")
         return "\n".join(lines)
 
 
@@ -175,7 +189,7 @@ def _anchor_ts(work_session: Path, manifest: dict) -> str:
     return approved.get("approved_at") or f"{manifest['period']['end']}T00:00:00+00:00"
 
 
-def run(src_case_root: Path, store: JsonStore, case_id: str) -> ProjectionReport:
+def run(src_case_root: Path, store: Store, case_id: str) -> ProjectionReport:
     rep = ProjectionReport(case_id=case_id)
     manifest = _read_json(src_case_root / "case.json")
     work_session = _latest_work_session(src_case_root)
@@ -196,29 +210,61 @@ def run(src_case_root: Path, store: JsonStore, case_id: str) -> ProjectionReport
     return rep
 
 
-def _project_config(store: JsonStore, manifest: dict, rep: ProjectionReport) -> None:
+def _fs_root(store: Store) -> Path | None:
+    """The store's filesystem root, or None if it does not have one.
+
+    Three projections below are file copies, not artifacts: the config
+    snapshot, the raw workbooks, and an empty directory. They have no row form
+    and `table2.md` gives them no table, so against a Postgres store they are
+    skipped and reported rather than faked. Duck-typed on purpose — the Store
+    protocol has no `root`, and an `isinstance(JsonStore)` here would make the
+    projection care which adapter it holds.
+    """
+    return getattr(store, "root", None)
+
+
+def _project_config(store: Store, manifest: dict, rep: ProjectionReport) -> None:
     """Copy the registry and tie catalogue into sandbox/config/, snapshotted by
     version. B2 already specifies that a case snapshots these at creation; this
     is what lets a run read against the rules that were in force when it ran."""
+    config_root = getattr(store, "config_root", None)
+    if config_root is None:
+        # `routing.md` T-14 is the open question this sits on: whether the
+        # registry and tie catalogue are ever organization-scoped. Today they
+        # are global input files, so a database-backed store has nowhere to
+        # put them and the case reads them from `input/` as before.
+        rep.skipped("config/registry + config/tie_catalogue",
+                    "store has no config_root (T-14: these are still global files)")
+        return
     reg_version = manifest.get("registry_version", "acct-1.0")
     for kind, version, src in (
         ("registry", reg_version, REPO / "input" / "registry" / f"{reg_version}.json"),
         ("tie_catalogue", "1.0", REPO / "input" / "tie_catalogue" / "1.0.json"),
     ):
-        dest = store.config_root / kind / version / f"{version}.json"
+        dest = config_root / kind / version / f"{version}.json"
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(src, dest)
         rep.wrote(f"config/{kind}")
 
 
-def _project_raw(store: JsonStore, src: Path, manifest: dict, case_id: str,
+def _project_raw(store: Store, src: Path, manifest: dict, case_id: str,
                  rep: ProjectionReport) -> None:
     """B1 — the manifest verbatim, and the workbooks copied so the case root is
-    self-contained. No entity may write B1; see JsonStore.ingest_raw."""
-    store.ingest_raw("case_manifest", manifest, case_id=case_id)
-    rep.wrote("case_manifest")
+    self-contained. No entity may write B1; see `ingest_raw`."""
+    try:
+        store.ingest_raw("case_manifest", manifest, case_id=case_id)
+        rep.wrote("case_manifest")
+    except StoreError as e:
+        # `table2.md` B1 is deliberate here: the manifest is "an ingest input
+        # on disk, not a row" — every field it carries is already projected
+        # into B2 by `_project_metadata` / `_project_file_profiles` below.
+        rep.skipped("case_manifest", str(e).split(" — ")[-1] or "no table")
 
-    dest_dir = store.root / "cases" / case_id / "b1-raw" / "input"
+    root = _fs_root(store)
+    if root is None:
+        rep.skipped("b1-raw/input", "store has no filesystem root; workbooks stay in input/")
+        return
+    dest_dir = root / "cases" / case_id / "b1-raw" / "input"
     dest_dir.mkdir(parents=True, exist_ok=True)
     for entry in manifest["files"]:
         srcf = REPO / "input" / entry["file"]
@@ -227,7 +273,7 @@ def _project_raw(store: JsonStore, src: Path, manifest: dict, case_id: str,
             rep.wrote("b1-raw/input")
 
 
-def _project_file_profiles(store: JsonStore, src: Path, manifest: dict, case_id: str,
+def _project_file_profiles(store: Store, src: Path, manifest: dict, case_id: str,
                            rep: ProjectionReport) -> tuple[dict[str, str], dict[str, str]]:
     """p3/case-memory/profiles/*.json -> b2-derived/file_profiles/<file_id>.json.
 
@@ -319,7 +365,7 @@ def _money_columns_by_mnemonic() -> dict[str, list[str]]:
     return {k: sorted(v) for k, v in out.items()}
 
 
-def _project_metadata(store: JsonStore, manifest: dict, case_id: str,
+def _project_metadata(store: Store, manifest: dict, case_id: str,
                       file_ids: dict, rep: ProjectionReport) -> None:
     """case.json -> case_metadata + client_metadata (P-04), with the config
     snapshot folded into case_metadata (P-03's routing decision)."""
@@ -353,7 +399,7 @@ def _project_metadata(store: JsonStore, manifest: dict, case_id: str,
     rep.wrote("client_metadata")
 
 
-def _project_transactions(store: JsonStore, src: Path, case_id: str,
+def _project_transactions(store: Store, src: Path, case_id: str,
                           rep: ProjectionReport) -> None:
     doc = _read_json(src / "p2a2" / "5_case_all_transactions.json")
     rows = doc["records"]
@@ -367,7 +413,7 @@ def _project_transactions(store: JsonStore, src: Path, case_id: str,
     rep.wrote("case_all_transactions", len(rows))
 
 
-def _project_recons(store: JsonStore, src: Path, work_session: Path, case_id: str,
+def _project_recons(store: Store, src: Path, work_session: Path, case_id: str,
                     mnemonics: dict[str, str], rep: ProjectionReport) -> None:
     """TIE_CATALOG + work/tie/*.json -> recon_data/<id>/{definition,results}.
 
@@ -475,7 +521,7 @@ def _sides(cat: dict, mnemonics: dict[str, str]) -> tuple[dict | None, dict | No
     return one(tie.lhs), one(tie.rhs)
 
 
-def _project_plan(store: JsonStore, src: Path, work_session: Path, case_id: str,
+def _project_plan(store: Store, src: Path, work_session: Path, case_id: str,
                   rep: ProjectionReport) -> None:
     """plan.json:approved.entries + the session snapshot's plan_status ->
     b3-state/recon_plan/<plan_id>.json. `status` becomes `phase`."""
@@ -510,7 +556,7 @@ def _project_plan(store: JsonStore, src: Path, work_session: Path, case_id: str,
         rep.wrote("recon_plan")
 
 
-def _project_questions(store: JsonStore, src: Path, case_id: str,
+def _project_questions(store: Store, src: Path, case_id: str,
                        rep: ProjectionReport) -> None:
     """From a session snapshot, not a log."""
     snap = src / "p3" / "session-0" / "snapshot" / "session.json"
@@ -541,7 +587,7 @@ def _project_questions(store: JsonStore, src: Path, case_id: str,
         rep.wrote("questions")
 
 
-def _project_working_notes(store: JsonStore, src: Path, work_session: Path, case_id: str,
+def _project_working_notes(store: Store, src: Path, work_session: Path, case_id: str,
                            rep: ProjectionReport) -> None:
     """hypotheses.jsonl -> typed working notes.
 
@@ -598,7 +644,7 @@ def _project_working_notes(store: JsonStore, src: Path, work_session: Path, case
         rep.inferred(f"notes.jsonl: {skipped} run-narrative rows not promoted (R-46)")
 
 
-def _project_append_notes(store: JsonStore, src: Path, manifest: dict, case_id: str,
+def _project_append_notes(store: Store, src: Path, manifest: dict, case_id: str,
                           file_ids: dict[str, str], rep: ProjectionReport) -> None:
     """append_note_accrued has a producer after all — the profiler.
 
@@ -636,17 +682,29 @@ def _project_append_notes(store: JsonStore, src: Path, manifest: dict, case_id: 
                 rep.wrote("append_note_accrued")
 
 
-def _project_transaction_groups(store: JsonStore, case_id: str, rep: ProjectionReport) -> None:
+def _project_transaction_groups(store: Store, case_id: str, rep: ProjectionReport) -> None:
     """Empty but PRESENT, so case_overview() returns a real zero rather than
     failing. Blocked on `measure`, which is null on every transaction row and
     which no stage assigns — out of scope for v1."""
-    (store.root / "cases" / case_id / "b2-derived" / "transaction_group").mkdir(
+    root = _fs_root(store)
+    if root is None:
+        # A relational store needs no empty directory to return zero: the
+        # `case_overview` view already counts an absent table as 0.
+        rep.wrote("transaction_group", 0)
+        return
+    (root / "cases" / case_id / "b2-derived" / "transaction_group").mkdir(
         parents=True, exist_ok=True)
     rep.wrote("transaction_group", 0)
 
 
-def _project_recon_report(store: JsonStore, case_id: str, rep: ProjectionReport) -> None:
+def _project_recon_report(store: Store, case_id: str, rep: ProjectionReport) -> None:
     """A projection over recon_data — regenerated whole, never hand-edited."""
+    if spec_for("recon_data_report").read_only:
+        # In Postgres it IS the projection: `table2.md` B2 made it a view over
+        # recon_data + recon_data_results rather than a stored second copy, so
+        # writing it here would be writing a derived relation.
+        rep.skipped("recon_data_report", "derived as a view by this store")
+        return
     rows = []
     for rid in store.list_ids("recon_data_definition", case_id=case_id):
         defn = store.read("recon_data_definition", case_id=case_id, id=rid)
