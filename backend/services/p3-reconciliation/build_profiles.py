@@ -106,15 +106,24 @@ def build_ccr_profile(cs: CellStore) -> dict:
             }}
 
 
-def build_and_persist() -> dict[str, Path]:
+def build_and_persist(profiles_dir: Path | None = None) -> dict[str, Path]:
+    """Build the four real profiles and write them out.
+
+    `profiles_dir` is an argument, not a module global, for the same reason
+    `Workspace`'s root and `PgStore`'s pool are: a caller that wants the output
+    somewhere else should not have to patch a module attribute. It defaults to
+    `PROFILES_DIR` so the CLI below is unchanged; tests pass a tmp dir, which is
+    what stops a test run from writing into the working tree.
+    """
+    dest = profiles_dir or PROFILES_DIR
     cs = CellStore(FILES)
     builders = {"SS": build_ss_profile, "SPA": build_spa_profile,
                "CIH": build_cih_profile, "CCR": build_ccr_profile}
-    PROFILES_DIR.mkdir(parents=True, exist_ok=True)
+    dest.mkdir(parents=True, exist_ok=True)
     out_paths = {}
     for key, builder in builders.items():
         profile = builder(cs)
-        out_path = PROFILES_DIR / f"{REAL_NAMES[key]}.json"
+        out_path = dest / f"{REAL_NAMES[key]}.json"
         out_path.write_text(json.dumps(profile, indent=2, default=str))
         out_paths[key] = out_path
     return out_paths

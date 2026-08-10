@@ -29,7 +29,7 @@ from orch.tools_pipeline import (  # noqa: E402
 )
 from pipeline import Workspace  # noqa: E402
 
-CASE_DIR = ROOT / "cases" / "chua-a-2026-02"
+CASE_DIR = ROOT / "tests" / "fixtures" / "cases" / "chua-a-2026-02"
 
 
 @pytest.fixture()

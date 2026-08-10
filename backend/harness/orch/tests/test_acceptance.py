@@ -32,7 +32,7 @@ from store.json_store import JsonStore  # noqa: E402
 from store.refs import Reference, resolve  # noqa: E402
 
 CASE = "chua-a-2026-02"
-SRC = ROOT / "cases" / CASE
+SRC = ROOT / "tests" / "fixtures" / "cases" / CASE
 GOLDEN = ROOT / "sandbox" / "golden" / CASE / "expected_manifest.json"
 
 pytestmark = pytest.mark.acceptance

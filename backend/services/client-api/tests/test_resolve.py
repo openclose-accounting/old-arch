@@ -5,6 +5,7 @@ import pytest
 
 from clientapi.resolve import (
     find_cases_root,
+    find_repo_root,
     freshness_token,
     list_cases,
     resolve_artifact,
@@ -38,7 +39,9 @@ def test_resolve_artifact_falls_back_when_p4_absent(no_p4_dir):
 
 
 def test_resolve_registry(chua_dir, mike_dir):
-    root = find_cases_root()
+    # the CONFIG root (contains input/), not the cases root — the two are
+    # different directories now that the case tree is a detached fixture
+    root = find_repo_root()
     assert resolve_registry(chua_dir, root).name == "acct-1.0.json"
     assert resolve_registry(mike_dir, root).exists()
 

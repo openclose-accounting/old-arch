@@ -7,6 +7,7 @@ api.py get paths only from this module, never hand-coded).
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 # name -> fallback chain, tried in order, first existing path wins.
@@ -77,14 +78,53 @@ _JOIN_4_ARTIFACTS = (
 _FRESHNESS_ARTIFACTS = _JOIN_1_2_ARTIFACTS + _JOIN_3_ARTIFACTS + _JOIN_4_ARTIFACTS
 
 
+CASES_ROOT_ENV = "TAX_CASES_ROOT"
+
+
 def find_cases_root(start: Path | None = None) -> Path:
-    """Walk up from `start` (default: this file's location) until a `cases/`
-    directory is found; return the repo root that contains it."""
+    """Return the directory that CONTAINS a `cases/` directory.
+
+    `TAX_CASES_ROOT` overrides the walk-up. The override exists because the
+    walk-up hardcodes a repo shape: it can only ever find the one `cases/` that
+    happens to sit above this file, so a caller with the tree somewhere else —
+    the test suite, which reads `tests/fixtures/cases/` — had no way to say so
+    without a monkeypatch. Same rule as `Workspace`'s root and `PgStore`'s pool:
+    the root is injected, never assumed.
+
+    Set it to the PARENT of `cases/`, not to `cases/` itself, matching what the
+    walk-up returns and what every caller then joins `"cases"` onto.
+    """
+    override = os.environ.get(CASES_ROOT_ENV)
+    if override:
+        root = Path(override).resolve()
+        if not (root / "cases").is_dir():
+            raise FileNotFoundError(
+                f"{CASES_ROOT_ENV}={override} has no cases/ directory "
+                f"(it should be the PARENT of cases/, not cases/ itself)"
+            )
+        return root
     here = (start or Path(__file__)).resolve()
     for candidate in (here, *here.parents):
         if (candidate / "cases").is_dir():
             return candidate
     raise FileNotFoundError(f"no cases/ directory found above {here}")
+
+
+def find_repo_root(start: Path | None = None) -> Path:
+    """Return the directory that contains `input/` — the versioned config
+    (`input/registry/`, `input/tie_catalogue/`).
+
+    Separate from `find_cases_root()` because the two are no longer the same
+    directory. Case data can be a detached copy (the test fixture under
+    `tests/fixtures/cases/`), but `input/` is upstream source material that
+    lives once, at the repo root. Resolving config off the *cases* root worked
+    only while both happened to sit side by side.
+    """
+    here = (start or Path(__file__)).resolve()
+    for candidate in (here, *here.parents):
+        if (candidate / "input").is_dir():
+            return candidate
+    raise FileNotFoundError(f"no input/ directory found above {here}")
 
 
 def list_cases(root: Path | None = None) -> list[str]:
@@ -173,7 +213,7 @@ def resolve_registry(case_dir: Path, root: Path | None = None) -> Path:
     `root` defaults to the real repo root (resolved from this module's own
     location, not from `case_dir`) since `input/registry/` always lives
     there even when `case_dir` is a detached copy (e.g. a test fixture)."""
-    root = root or find_cases_root()
+    root = root or find_repo_root()
     case_path = resolve_artifact(case_dir, "case")
     if case_path is None:
         raise FileNotFoundError(f"no case.json under {case_dir}")
@@ -190,7 +230,7 @@ def resolve_tie_catalogue(root: Path | None = None) -> Path:
     case.json carries no per-case tie_catalogue_version field (there's only
     ever been one catalogue version so far), so this takes the
     highest-numbered file present rather than a case-pinned version."""
-    root = root or find_cases_root()
+    root = root or find_repo_root()
     catalogue_dir = root / "input" / "tie_catalogue"
     candidates = sorted(catalogue_dir.glob("*.json"))
     if not candidates:

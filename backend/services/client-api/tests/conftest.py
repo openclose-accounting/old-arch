@@ -1,10 +1,19 @@
+import os
 import shutil
 from pathlib import Path
 
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
-CASES_ROOT = REPO_ROOT / "cases"
+FIXTURES = REPO_ROOT / "tests" / "fixtures"
+CASES_ROOT = FIXTURES / "cases"
+
+# `resolve.find_cases_root()` otherwise walks up from clientapi/ hunting for a
+# `cases/` directory, which only ever finds one at the repo root. The case tree
+# now lives under tests/fixtures/, so point the resolver at it explicitly rather
+# than relying on where the tree happens to sit. Set at import time: the app
+# module reads it lazily, and every test in this package needs it.
+os.environ.setdefault("TAX_CASES_ROOT", str(FIXTURES))
 
 
 @pytest.fixture

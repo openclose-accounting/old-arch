@@ -193,19 +193,39 @@ create domain case_metadata_j_tolerance_policies as jsonb check (jsonb_matches_s
 }$json$, value));
 
 
+-- Written against the real `input/tie_catalogue/1.0.json`, not the spec sketch. Two
+-- corrections the first version got wrong, both caught by seeding real data:
+--
+--   * `rhs_measures` was `required`, but only 1 of the 6 tie types uses it
+--     (`completeness`). The other five name their right-hand side by PREFIX
+--     (`rhs_measure_prefixes`). The rule is that a tie has a right-hand side, in one
+--     of two forms — which is an `anyOf`, not a required key.
+--   * `additionalProperties:false` rejected four fields the catalogue really carries:
+--     `description` (all six), `lhs_agg` (settlement, aggregation),
+--     `rhs_measure_prefixes` (five), `rhs_period_shift_days` (balance_roll).
+--
+-- Kept strict rather than relaxed to `additionalProperties:true`: the point of the
+-- domain is that a typo'd key fails loudly, so the fix is to enumerate what exists.
 create domain case_metadata_j_tie_types as jsonb check (jsonb_matches_schema($json${
   "type": "array",
   "items": {
     "type": "object",
     "additionalProperties": false,
-    "required": ["tie_type","lhs_measure_prefixes","rhs_measures",
-                 "default_align_on","default_tolerance"],
+    "required": ["tie_type","lhs_measure_prefixes","default_align_on","default_tolerance"],
+    "anyOf": [
+      { "required": ["rhs_measures"] },
+      { "required": ["rhs_measure_prefixes"] }
+    ],
     "properties": {
-      "tie_type":             { "type": "string" },
-      "lhs_measure_prefixes": { "type": "array", "items": { "type": "string" } },
-      "rhs_measures":         { "type": "array", "items": { "type": "string" } },
-      "default_align_on":     { "type": "array", "items": { "type": "string" } },
-      "default_tolerance":    { "type": "string" }
+      "tie_type":              { "type": "string" },
+      "description":           { "type": "string" },
+      "lhs_measure_prefixes":  { "type": "array", "items": { "type": "string" } },
+      "lhs_agg":               { "type": "string" },
+      "rhs_measures":          { "type": "array", "items": { "type": "string" } },
+      "rhs_measure_prefixes":  { "type": "array", "items": { "type": "string" } },
+      "rhs_period_shift_days": { "type": "integer" },
+      "default_align_on":      { "type": "array", "items": { "type": "string" } },
+      "default_tolerance":     { "type": "string" }
     }
   }
 }$json$, value));

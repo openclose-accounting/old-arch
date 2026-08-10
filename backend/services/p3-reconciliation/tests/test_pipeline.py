@@ -265,18 +265,23 @@ def test_profiler_finds_all_four_documented_anomalies():
     assert b19[0].severity == "cosmetic"
 
 
-def test_build_profiles_persists_real_case_artifacts():
-    """Runs the actual profile build (build_profiles.py) and checks the
-    persisted JSON under cases/chua-a-2026-02/p3/case-memory/profiles/ —
-    the first real (non-simulated) artifacts of the new system."""
-    import json
-    from build_profiles import PROFILES_DIR, build_and_persist
+def test_build_profiles_persists_real_case_artifacts(tmp_path):
+    """Runs the actual profile build (build_profiles.py) and checks the persisted
+    JSON — the first real (non-simulated) artifacts of the new system.
 
-    paths = build_and_persist()
+    Writes to `tmp_path`, not the module default: this used to persist into
+    `cases/<id>/p3/case-memory/profiles/` in the repo, so merely running the
+    suite mutated the working tree (and recreated `cases/` after it was
+    archived). What is under test is the profile content, not the location."""
+    import json
+    from build_profiles import build_and_persist
+
+    dest = tmp_path / "profiles"
+    paths = build_and_persist(dest)
     assert set(paths) == {"SS", "SPA", "CIH", "CCR"}
     for p in paths.values():
         assert p.exists()
-        assert p.parent == PROFILES_DIR
+        assert p.parent == dest
 
     ccr = json.loads(paths["CCR"].read_text())
     defect_classes = {n["defect_class"] for n in ccr["sheets"]["SUMMARY"]["anomaly_notes"]}

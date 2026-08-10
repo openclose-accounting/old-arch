@@ -248,9 +248,9 @@ def test_rerun_same_input_identical_ids():
 # --- golden: real chua-a-2026-02 fixture --------------------------------------
 
 def _load_real_case(case_id):
-    case_path = REPO_ROOT / "cases" / case_id / "case.json"
+    case_path = REPO_ROOT / "tests" / "fixtures" / "cases" / case_id / "case.json"
     case = json.loads(case_path.read_text())
-    p1_root = REPO_ROOT / "cases" / case_id / "p1"
+    p1_root = REPO_ROOT / "tests" / "fixtures" / "cases" / case_id / "p1"
     p1_outputs = {}
     for entry in case["files"]:
         stem = Path(entry["file"]).stem

@@ -23,7 +23,7 @@ from store import project  # noqa: E402
 from store.json_store import JsonStore  # noqa: E402
 
 CASE = "chua-a-2026-02"
-SRC = ROOT / "cases" / CASE
+SRC = ROOT / "tests" / "fixtures" / "cases" / CASE
 
 
 @pytest.fixture(scope="module")
