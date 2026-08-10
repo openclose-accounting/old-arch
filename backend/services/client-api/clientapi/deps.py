@@ -1,0 +1,258 @@
+"""deps.py — how a request finds its organization's database.
+
+This is the backend half of the frontend's `scopedFetch`, and it enforces the
+same rule from the other side: **no resolved organization, no query.**
+
+    X-Clerk-Organization-Id  ──▶  Router.resolve_organization  ──▶  (Store, ReadModel)
+
+Why a header and not a path segment
+-----------------------------------
+`database.md` is tenant-blind by construction: no artifact carries an
+organization identifier, because by the time a `Store` method runs the connection
+already points at exactly one organization (`routing.md` T-02). Putting the
+organization in the URL would invite exactly the thing that design prevents — a
+case query that names its own tenant, and therefore a case query that can name
+someone else's.
+
+Fail closed, and say which failure it was
+-----------------------------------------
+`routing.md` T-09 and `agent-task.md`'s no-fallback rule both land here, because
+the failure mode this guards is serving one organization another organization's
+data. Every refusal is a distinct status rather than a blanket 500, so the client
+can tell "finish onboarding" from "come back in a minute" from "you are not in an
+organization":
+
+    no header               -> 401  the session has no organization
+    UnknownOrganization     -> 404  signed in, but this organization was never provisioned
+    OrganizationNotReady    -> 409  exists, not servable yet (provisioning, or suspended)
+    SchemaBehind            -> 503  migration fan-out is mid-flight; serving would be wrong
+    SecretMissing           -> 500  ours, not the caller's
+
+There is no default organization and no fallback connection anywhere in this
+module. A missing header is a refusal, never a guess.
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+import threading
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Iterator
+
+from fastapi import Depends, Header, HTTPException
+
+from .resolve import find_repo_root
+
+# `store` lives in `backend/`, which is not on the path when uvicorn is started
+# from the service directory. Done once here rather than repeated per module —
+# `onboarding.py` and `recon_bridge.py` each grew their own copy of this dance,
+# which is how they ended up disagreeing about which root they meant.
+_PATH_LOCK = threading.Lock()
+_PATH_READY = False
+
+
+def _ensure_store_importable() -> None:
+    global _PATH_READY
+    if _PATH_READY:
+        return
+    with _PATH_LOCK:
+        if _PATH_READY:
+            return
+        backend = str(find_repo_root() / "backend")
+        if backend not in sys.path:
+            sys.path.insert(0, backend)
+        _PATH_READY = True
+
+
+# ---------------------------------------------------------------------------
+# the process-wide router
+# ---------------------------------------------------------------------------
+
+_ROUTER: Any = None
+_ROUTER_LOCK = threading.Lock()
+
+
+def _control_plane_dsn() -> str:
+    dsn = os.environ.get("CONTROL_PLANE_DATABASE_URL")
+    if not dsn:
+        raise HTTPException(
+            status_code=500,
+            detail="CONTROL_PLANE_DATABASE_URL is not set; the API cannot route requests",
+        )
+    return dsn
+
+
+def router() -> Any:
+    """One `Router` per process, created on first use.
+
+    One, not one-per-request: it owns the control-plane pool and the per-organization
+    pool registry, and rebuilding those per request would open a connection storm
+    against every Neon project the process has touched (T-08, T-12).
+    """
+    global _ROUTER
+    if _ROUTER is not None:
+        return _ROUTER
+    with _ROUTER_LOCK:
+        if _ROUTER is None:
+            _ensure_store_importable()
+            from store.routing import Router
+
+            _ROUTER = Router(_control_plane_dsn())
+    return _ROUTER
+
+
+def reset_router() -> None:
+    """Drop the cached router. Tests only — production has exactly one lifetime."""
+    global _ROUTER
+    with _ROUTER_LOCK:
+        if _ROUTER is not None:
+            _ROUTER.close()
+        _ROUTER = None
+
+
+# ---------------------------------------------------------------------------
+# the dependency
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Tenant:
+    """One resolved organization, and the two ports bound to its database.
+
+    Frozen, and carrying the ports rather than the ids to build them with: once a
+    request has this, there is nothing left to decide about where its data lives.
+    """
+
+    organization_id: str
+    ref: Any        # store.routing.OrganizationRef
+    store: Any      # store.port.Store
+    read: Any       # store.read_model.ReadModel
+
+
+def tenant(
+    x_clerk_organization_id: str | None = Header(
+        default=None,
+        alias="X-Clerk-Organization-Id",
+        description="Clerk organization id. Set by the frontend's scopedFetch; "
+                    "verified there against the Clerk session.",
+    ),
+) -> Iterator[Tenant]:
+    """Resolve the caller's organization, or refuse.
+
+    TRUST BOUNDARY, stated plainly: this header is believed. The frontend reads
+    `orgId` from a verified Clerk session and attaches it in `scopedFetch`, so the
+    verification happens there — same posture `onboarding.py` already documents
+    for its two Clerk ids. That holds only while this service is unreachable from
+    outside the frontend; the day it is exposed directly, this is where the Clerk
+    JWT must be checked instead of trusted.
+    """
+    if not x_clerk_organization_id:
+        raise HTTPException(
+            status_code=401,
+            detail="no organization in session (X-Clerk-Organization-Id is required)",
+        )
+
+    _ensure_store_importable()
+    from store import routing as R
+
+    r = router()
+    try:
+        ref = r.resolve_organization(x_clerk_organization_id)
+    except R.UnknownOrganization:
+        raise HTTPException(
+            status_code=404,
+            detail=f"no organization for clerk organization {x_clerk_organization_id!r}",
+        )
+    except R.OrganizationNotReady as exc:
+        # 409, not 503: the organization is a real thing in a state that will
+        # change, and the wizard's poll is the intended response.
+        raise HTTPException(
+            status_code=409,
+            detail={"error": "organization not ready", "status": exc.status, "where": exc.where},
+        )
+    except R.SchemaBehind as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+    except R.SecretMissing as exc:
+        # Ours to fix, and the message deliberately names the secret without
+        # resolving it (T-03).
+        raise HTTPException(status_code=500, detail=str(exc))
+
+    pool = r.pool_for(ref)
+    from store.pg_store import pg_store_factory
+    from store.read_model import pg_read_model_factory
+
+    yield Tenant(
+        organization_id=ref.organization_id,
+        ref=ref,
+        store=pg_store_factory(pool, ref),
+        read=pg_read_model_factory(pool, ref),
+    )
+
+
+#: The annotation every case-scoped route uses. Named so a route reads
+#: `t: Tenant = TenantDep` — short enough that adding it is never the
+#: inconvenient option.
+TenantDep = Depends(tenant)
+
+
+# ---------------------------------------------------------------------------
+# who is acting
+# ---------------------------------------------------------------------------
+
+
+def actor(
+    t: Tenant = TenantDep,
+    x_clerk_user_id: str | None = Header(
+        default=None,
+        alias="X-Clerk-User-Id",
+        description="Clerk user id of the human making this request.",
+    ),
+) -> str:
+    """The tenant `users.user_id` for the calling human.
+
+    Required on writes, and only on writes. Every human-authored table carries
+
+        check ((by_entity = 'human') = (by_user_id is not null))
+
+    so a turn written without a resolved user is not merely unattributed — it
+    violates the schema. Resolving here rather than at each call site means a new
+    write endpoint cannot forget and discover it at insert time.
+
+    A Clerk user who is not in this organization's `users` table is a 403, not an
+    auto-created row: `users` is populated by the Clerk webhook and by onboarding,
+    and minting a row here would let any organization's session manufacture a
+    member of this one.
+    """
+    if not x_clerk_user_id:
+        raise HTTPException(
+            status_code=401,
+            detail="no user in session (X-Clerk-User-Id is required for writes)",
+        )
+
+    row = t.read._one(
+        "select user_id from users where clerk_user_id = %s", (x_clerk_user_id,)
+    )
+    if row is None:
+        raise HTTPException(
+            status_code=403,
+            detail=f"clerk user {x_clerk_user_id!r} is not a member of this organization",
+        )
+    return row["user_id"]
+
+
+ActorDep = Depends(actor)
+
+
+def require_case(t: Tenant, case_id: str) -> None:
+    """404 unless this case exists in THIS organization's database.
+
+    The check is not redundant with the queries that follow. Without it, a case id
+    belonging to another organization returns an empty list rather than a 404 —
+    indistinguishable, from the client, from a case that exists and has no rows,
+    and the closest this design comes to leaking that another tenant's case is
+    real.
+    """
+    if not t.store.exists("case_metadata", case_id=case_id):
+        raise HTTPException(status_code=404, detail=f"no such case: {case_id!r}")
