@@ -1,19 +1,24 @@
-.PHONY: test test-acceptance install clean help client-api client-web client seed
+.PHONY: test test-acceptance install clean help client-api client-web client seed pipeline
 
 # `run` / `run-file` / `list` are gone with the disk pipeline CLI they drove.
 # The root `run.py`, `run-config.txt` and `client_audit.py` are now under
 # archive/root-disk-cli/: they ran p1/p2a2 through a `Workspace(cases_root=...)`
 # and wrote `cases/<id>/p1|p2a2/`, which was the last thing in the repo that
-# recreated the root `cases/` tree.
-#
-# The database-backed equivalents are `pipeline.db_runner.run_case` (workbook in
-# from `case_workbooks`, artifacts out to Bucket 7) and `seed` below. NOTE:
-# run_case currently has no CLI of its own — see `help`.
+# recreated the root `cases/` tree. `pipeline` below replaces them, on the
+# database.
 
 # Authored dev data (organization, user, cases, workbook bytes) straight into a
 # tenant database. Nothing derived: derived rows come from running the pipeline.
 seed:
 	@python3 backend/store/seed_dev.py --organization $(or $(organization),organization-dev)
+
+# p1 + p2a2 into a Store — database in, database out, no cases/ directory.
+# REAL LLM SPEND: p1 makes one call per sheet. stage=p1|p2a2 to run just one.
+#   make pipeline case=chua-a-2026-02 [organization=organization-dev] [stage=p1]
+pipeline:
+	@PYTHONPATH=backend python3 -m pipeline --case $(case) \
+		--organization $(or $(organization),organization-dev) \
+		$(if $(stage),--stage $(stage),)
 
 test:
 	@python3 backend/services/p1-sheet-extractor/tests/test_pipeline.py
@@ -57,6 +62,7 @@ clean:
 
 help:
 	@echo "make seed [organization=id]   authored dev data into a tenant database"
+	@echo "make pipeline case=<id>       p1 + p2a2 into the database (REAL LLM spend)"
 	@echo "make test                     run all test suites (p2a, p3, p4 are archived under archive/backend/)"
 	@echo "make install                  install dependencies"
 	@echo "make clean                    remove tests/output results + caches"
@@ -68,6 +74,5 @@ help:
 	@echo "  python3 backend/harness/orch/run.py turn  --organization <org> --case <id> \"<text>\""
 	@echo "  python3 backend/harness/orch/run.py reset --organization <org> --case <id> --level session"
 	@echo ""
-	@echo "GAP: running p1/p2a2 into the database has no CLI yet."
-	@echo "  pipeline.db_runner.run_case(store, case_id=..., case=...) is the entry point;"
-	@echo "  the disk CLI that used to do it is in archive/root-disk-cli/."
+	@echo "Nothing writes to disk on either path: --organization uses Postgres,"
+	@echo "and --root <dir> is the file adapter kept for hermetic tests and laptop dev."

@@ -192,16 +192,29 @@ def test_recon_runtime_passes_a_real_check():
 
     Scanned as code, not text — the comment recording why the default was
     removed necessarily quotes the thing it removed.
+
+    Reads `recon_adapter.py`, not `recon_runtime.py`. This guard used to scan
+    recon_runtime, where the wiring lived in `_ToolContext._reexecute_fn` — but
+    that whole tool loop was only ever reached through the archived
+    `session_loop.drain_session`, so the guard was policing dead code while the
+    live worker's wiring (`_reexecute_for`, dispatched from `orch/run.py`) went
+    unchecked. Both files are scanned for the stale default; only the live one is
+    required to carry the wiring.
     """
     import io
     import tokenize
-    path = ROOT / "backend" / "harness" / "agents" / "recon_runtime.py"
-    with path.open("rb") as f:
-        toks = [t.string for t in tokenize.tokenize(io.BytesIO(f.read()).readline)
-                if t.type not in (tokenize.COMMENT, tokenize.STRING)]
-    code = " ".join(toks).replace(" ", "")
-    assert "reexecute_fn=None" not in code
-    assert "_reexecute_fn" in code
+
+    def code_of(path):
+        with path.open("rb") as f:
+            toks = [t.string for t in tokenize.tokenize(io.BytesIO(f.read()).readline)
+                    if t.type not in (tokenize.COMMENT, tokenize.STRING)]
+        return " ".join(toks).replace(" ", "")
+
+    agents = ROOT / "backend" / "harness" / "agents"
+    adapter = code_of(agents / "recon_adapter.py")
+    assert "reexecute_fn=None" not in adapter
+    assert "reexecute_fn=None" not in code_of(agents / "recon_runtime.py")
+    assert "_reexecute_for" in adapter
 
 
 def test_one_fuse_not_two():
