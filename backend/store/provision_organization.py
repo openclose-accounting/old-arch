@@ -33,6 +33,7 @@ import os
 import re
 import subprocess
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 import psycopg
@@ -46,6 +47,16 @@ _ORGANIZATION_ID_RE = re.compile(r"^organization-[a-z0-9][a-z0-9-]{0,40}$")
 # ---------------------------------------------------------------------------
 # env / helpers
 # ---------------------------------------------------------------------------
+
+
+class ProvisioningError(Exception):
+    """A provisioning step failed.
+
+    Raised rather than `sys.exit()` because this module is no longer only a CLI:
+    `onboarding.py` calls `create_organization()` from a background thread, where
+    `sys.exit` raises `SystemExit` past every `except Exception` in the path and
+    the onboarding row is left mid-flight with nothing recording why.
+    """
 
 
 def _load_env() -> dict[str, str]:
@@ -64,8 +75,13 @@ def _load_env() -> dict[str, str]:
 def _control_dsn(env: dict[str, str]) -> str:
     dsn = env.get("CONTROL_PLANE_DATABASE_URL")
     if not dsn:
-        sys.exit("CONTROL_PLANE_DATABASE_URL is not set (.env or environment)")
+        raise ProvisioningError("CONTROL_PLANE_DATABASE_URL is not set (.env or environment)")
     return dsn
+
+
+def control_dsn() -> str:
+    """The control-plane DSN, for callers outside this module (`onboarding.py`)."""
+    return _control_dsn(_load_env())
 
 
 def _neonctl(*args: str) -> dict:
@@ -75,7 +91,7 @@ def _neonctl(*args: str) -> dict:
         capture_output=True, text=True,
     )
     if proc.returncode != 0:
-        sys.exit(f"neonctl {' '.join(args)} failed:\n{proc.stderr.strip()}")
+        raise ProvisioningError(f"neonctl {' '.join(args)} failed:\n{proc.stderr.strip()}")
     return json.loads(proc.stdout or "{}")
 
 
@@ -90,36 +106,63 @@ def credential_ref_for(organization_id: str) -> str:
 # ---------------------------------------------------------------------------
 
 
-def cmd_create(args: argparse.Namespace) -> None:
-    if not _ORGANIZATION_ID_RE.match(args.organization_id):
-        sys.exit(f"organization_id must match {_ORGANIZATION_ID_RE.pattern} (got {args.organization_id!r})")
+def create_organization(
+    *,
+    organization_id: str,
+    name: str,
+    clerk_organization_id: str | None = None,
+    region: str = DEFAULT_REGION,
+    neon_org_id: str | None = None,
+    on_progress: Callable[[int, str], None] | None = None,
+) -> dict:
+    """The five ordered steps of `routing.md § Onboarding an organization`.
+
+    Extracted from what was `cmd_create`'s body so the same code path serves both
+    the CLI and the `/onboarding` route — one implementation of an ordering whose
+    correctness is the entire point, rather than a second one drifting behind the
+    HTTP layer.
+
+    Returns the provisioning facts **including the password**, because deciding
+    where a secret goes is not this function's call: the CLI prints it for a human
+    to file, `onboarding.py` hands it to a secret writer. Neither puts it in the
+    control plane (T-03), and this function never logs it.
+    """
+    def progress(step: int, msg: str) -> None:
+        if on_progress:
+            on_progress(step, msg)
+
+    if not _ORGANIZATION_ID_RE.match(organization_id):
+        raise ProvisioningError(
+            f"organization_id must match {_ORGANIZATION_ID_RE.pattern} (got {organization_id!r})"
+        )
 
     env = _load_env()
-    org_id = args.org_id or env.get("NEON_ORG_ID")
+    org_id = neon_org_id or env.get("NEON_ORG_ID")
     if not org_id:
-        sys.exit("--org-id or NEON_ORG_ID required")
+        raise ProvisioningError("neon_org_id or NEON_ORG_ID required")
 
     # 1 — create the project -------------------------------------------------
-    print(f"[1/5] creating Neon project for {args.organization_id} in {args.region} ...")
+    progress(1, f"creating Neon project for {organization_id} in {region}")
     created = _neonctl(
-        "projects", "create", "--name", args.organization_id,
-        "--region-id", args.region, "--org-id", org_id,
+        "projects", "create", "--name", organization_id,
+        "--region-id", region, "--org-id", org_id,
     )
     project = created["project"]
     conn_uris = created.get("connection_uris") or []
     if not conn_uris:
-        sys.exit("project created but no connection URI returned; inspect it in the console")
+        raise ProvisioningError(
+            "project created but no connection URI returned; inspect it in the console"
+        )
 
     uri = conn_uris[0]["connection_uri"]
     parsed = psycopg.conninfo.conninfo_to_dict(uri)
     project_id = project["id"]
-    print(f"      project_id={project_id}")
 
     # 2 — per-organization migrations ------------------------------------------------
     mig_dir = Path(__file__).parent / "migrations" / "organization"
     sql_files = sorted(mig_dir.glob("*.sql")) if mig_dir.exists() else []
     if sql_files:
-        print(f"[2/5] applying {len(sql_files)} migration(s) ...")
+        progress(2, f"applying {len(sql_files)} migration(s)")
         with psycopg.connect(uri) as conn:
             for f in sql_files:
                 conn.execute(f.read_text())
@@ -127,20 +170,20 @@ def cmd_create(args: argparse.Namespace) -> None:
         schema_version = sql_files[-1].stem
     else:
         schema_version = None
-        print(f"[2/5] no migrations in {mig_dir} — skipping; organization stays 'pending'")
+        progress(2, f"no migrations in {mig_dir} — organization stays 'pending'")
 
     # 3 — the secret ---------------------------------------------------------
-    ref = credential_ref_for(args.organization_id)
-    print(f"[3/5] secret name: {ref}  (store the password yourself — see below)")
+    ref = credential_ref_for(organization_id)
+    progress(3, f"secret name: {ref}")
 
     # 4 — register, still unroutable ----------------------------------------
-    print("[4/5] registering in the control plane (status='pending') ...")
+    progress(4, "registering in the control plane (status='pending')")
     with psycopg.connect(_control_dsn(env), row_factory=dict_row) as conn:
         conn.execute(
             "INSERT INTO organizations (organization_id, name, clerk_organization_id) VALUES (%s,%s,%s) "
             "ON CONFLICT (organization_id) DO UPDATE SET name = EXCLUDED.name, "
             "clerk_organization_id = EXCLUDED.clerk_organization_id",
-            (args.organization_id, args.name, args.clerk_org),
+            (organization_id, name, clerk_organization_id),
         )
         conn.execute(
             """INSERT INTO organization_databases
@@ -152,28 +195,52 @@ def cmd_create(args: argparse.Namespace) -> None:
                  neon_project_id = EXCLUDED.neon_project_id,
                  host            = EXCLUDED.host,
                  schema_version  = EXCLUDED.schema_version""",
-            (args.organization_id, project_id, org_id, args.region, parsed.get("host"),
+            (organization_id, project_id, org_id, region, parsed.get("host"),
              parsed.get("dbname", "neondb"), parsed.get("user", "neondb_owner"),
              ref, schema_version),
         )
         conn.execute(
             "INSERT INTO provisioning_events (organization_id, event, detail) VALUES (%s,%s,%s)",
-            (args.organization_id, "project_created",
-             json.dumps({"neon_project_id": project_id, "region": args.region,
+            (organization_id, "project_created",
+             json.dumps({"neon_project_id": project_id, "region": region,
                          "schema_version": schema_version})),
         )
         conn.commit()
 
     # 5 — ready, only if step 2 actually ran ---------------------------------
     if schema_version:
-        _mark_ready(env, args.organization_id, schema_version)
-        print(f"[5/5] status='ready' — {args.organization_id} is routable")
+        _mark_ready(env, organization_id, schema_version)
+        progress(5, f"status='ready' — {organization_id} is routable")
     else:
-        print("[5/5] left 'pending' — routing.py will refuse this organization until "
-              "migrations exist and `mark-ready` is run")
+        progress(5, "left 'pending' — routing.py refuses this organization until "
+                    "migrations exist and `mark-ready` is run")
 
+    return {
+        "organization_id": organization_id,
+        "neon_project_id": project_id,
+        "region_id": region,
+        "host": parsed.get("host"),
+        "database_name": parsed.get("dbname", "neondb"),
+        "role_name": parsed.get("user", "neondb_owner"),
+        "credential_ref": ref,
+        "password": parsed.get("password"),
+        "connection_uri": uri,
+        "schema_version": schema_version,
+        "ready": bool(schema_version),
+    }
+
+
+def cmd_create(args: argparse.Namespace) -> None:
+    result = create_organization(
+        organization_id=args.organization_id,
+        name=args.name,
+        clerk_organization_id=args.clerk_org,
+        region=args.region,
+        neon_org_id=args.org_id,
+        on_progress=lambda step, msg: print(f"[{step}/5] {msg}"),
+    )
     print("\nAdd this to your secret store (NOT the control plane):")
-    print(f"  {ref}={parsed.get('password')}")
+    print(f"  {result['credential_ref']}={result['password']}")
 
 
 def _mark_ready(env: dict[str, str], organization_id: str, schema_version: str) -> None:

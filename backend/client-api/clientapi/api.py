@@ -11,11 +11,16 @@ from . import files as files_module
 from . import journey as journey_module
 from . import joins, recon
 from . import recon_bridge
+from .onboarding import router as onboarding_router
 from .findings import read_or_regenerate_findings, write_findings
 from .resolve import find_cases_root, freshness_token, list_cases
 from .status_split import read_or_regenerate_status_split, write_status_split
 
 app = FastAPI(title="tax audit client-api")
+
+# Onboarding is the one router here that is not case-scoped — it runs before the
+# organization has a database. See `onboarding.py`.
+app.include_router(onboarding_router)
 
 
 def _case_dir(case_id: str) -> Path:

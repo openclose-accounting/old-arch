@@ -534,3 +534,23 @@ export interface BugExportResponse {
   path: string;
   bug_ids: string[];
 }
+
+// --- onboarding -----------------------------------------------------------
+// Mirrors backend/store/onboarding.py's `onboarding_status()`.
+//
+// `absent` is a normal answer, not an error: it describes a Clerk user who has
+// signed up but not finished the wizard, and the root route branches on it.
+
+export type OnboardingStatusKind = "absent" | "provisioning" | "ready" | "failed";
+
+export interface OnboardingStatus {
+  status: OnboardingStatusKind;
+  organization_id: string | null;
+  name?: string;
+  schema_version?: string | null;
+  // the last provisioning step reported — 1..5, see routing.md § Onboarding
+  step?: number | null;
+  message?: string | null;
+  // set only when status is "failed"
+  detail?: string | null;
+}

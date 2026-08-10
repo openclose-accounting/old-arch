@@ -1,0 +1,533 @@
+"""pg_store.py — the Postgres adapter over one organization's project.
+
+The engine is Postgres; the schema is `notes/table2.md`, applied by
+`migrations/organization/`. `JsonStore` is the sibling adapter over files, and
+`layout.py` is the registry both dispatch on, so the two cannot disagree about
+what an artifact *is*.
+
+Four things here are load-bearing:
+
+1. **The pool is a constructor argument**, exactly as `JsonStore`'s root is.
+   No DSN, no `os.environ`, no module-level connection anywhere in this file —
+   `routing.py` owns which organization a pool points at, and this class never
+   learns. It is why one process can serve N organizations at once.
+2. **Columns are introspected, not hardcoded.** A 24-table hand-written column
+   map is a second registry that drifts from the migration the first time
+   anyone adds a column. The catalog is the source of truth; unknown keys in a
+   record are rejected loudly rather than silently dropped.
+3. **`append()` allocates the cursor inside a transaction**, holding the row
+   lock across read-max → insert. This is the same R-51 collision `JsonStore`
+   fixes with a mutex, and it is why `seq` is the store's to assign.
+4. **`seq` is per-artifact, because the schema did not give every log one.**
+   See `_next_seq`.
+
+`by_user_id` and the `human` constraint
+---------------------------------------
+`table2.md` divergence #23 put `check ((by_entity = 'human') = (by_user_id is
+not null))` on 16 tables. This adapter does **not** invent a `by_user_id`: a
+write with `by_entity='human'` and no user id fails at the database, which is
+the intended behaviour — the alternative is attributing a human's action to
+nobody. Callers pass `by_user_id` in the record.
+"""
+
+from __future__ import annotations
+
+import datetime as _dt
+import threading
+from typing import Any, Callable
+
+import psycopg
+from psycopg import sql
+from psycopg.rows import dict_row, tuple_row
+from psycopg.types.json import Jsonb
+
+from .layout import (
+    ANY_WRITER_BUCKETS,
+    NO_WRITER_BUCKETS,
+    REF_TYPE_OF,
+    ArtifactSpec,
+    spec_for,
+)
+from .port import BucketViolation, NotFound, StoreError, UnknownArtifact
+from .refs import Reference
+
+
+def _now() -> _dt.datetime:
+    return _dt.datetime.now(_dt.timezone.utc)
+
+
+class _ColumnInfo:
+    """One relation's columns, resolved through domains to their base type."""
+
+    __slots__ = ("names", "json", "arrays", "pk", "generated")
+
+    def __init__(self, names, json_cols, arrays, pk, generated):
+        self.names: tuple[str, ...] = names
+        self.json: frozenset[str] = json_cols
+        self.arrays: frozenset[str] = arrays
+        self.pk: tuple[str, ...] = pk
+        self.generated: frozenset[str] = generated
+
+
+class PgStore:
+    """A `Store` over one organization's Postgres project."""
+
+    def __init__(self, pool, ref=None):
+        self._pool = pool
+        self.ref = ref              # OrganizationRef, for diagnostics only
+        self._cols: dict[str, _ColumnInfo] = {}
+        self._cols_guard = threading.Lock()
+        self._subs: list[tuple[Callable, dict]] = []
+
+    # ------------------------------------------------------------ catalogue --
+
+    def _columns(self, table: str) -> _ColumnInfo:
+        with self._cols_guard:
+            if table in self._cols:
+                return self._cols[table]
+        with self._pool.connection() as conn:
+            # `regclass` resolves through search_path rather than assuming
+            # `public`, so the adapter is indifferent to which schema the
+            # migration landed in — production uses `public`, the test fixture
+            # gives each test its own.
+            cur = conn.cursor(row_factory=tuple_row)
+            if cur.execute("select to_regclass(%s)", (table,)).fetchone()[0] is None:
+                raise StoreError(
+                    f"relation {table!r} does not exist in this organization's database "
+                    f"— is the migration applied? (schema_version on the control plane)"
+                )
+            rows = cur.execute(
+                """
+                select a.attname,
+                       -- resolve a domain to whatever it wraps
+                       coalesce(bt.typname, t.typname) as base,
+                       (coalesce(bt.typcategory, t.typcategory) = 'A') as is_array,
+                       a.attidentity <> '' or a.attgenerated <> '' as generated
+                  from pg_attribute a
+                  join pg_type t       on t.oid = a.atttypid
+                  left join pg_type bt on bt.oid = t.typbasetype
+                 where a.attrelid = %s::regclass
+                   and a.attnum > 0 and not a.attisdropped
+                 order by a.attnum
+                """,
+                (table,),
+            ).fetchall()
+            pk = cur.execute(
+                """
+                select a.attname
+                  from pg_index i
+                  join pg_attribute a on a.attrelid = i.indrelid
+                                     and a.attnum = any(i.indkey)
+                 where i.indrelid = %s::regclass and i.indisprimary
+                """,
+                (table,),
+            ).fetchall()
+
+        info = _ColumnInfo(
+            names=tuple(r[0] for r in rows),
+            json_cols=frozenset(r[0] for r in rows if r[1] in ("json", "jsonb")),
+            arrays=frozenset(r[0] for r in rows if r[2]),
+            pk=tuple(r[0] for r in pk),
+            generated=frozenset(r[0] for r in rows if r[3]),
+        )
+        with self._cols_guard:
+            self._cols[table] = info
+        return info
+
+    # ------------------------------------------------------------ guardrails --
+
+    @staticmethod
+    def _spec(artifact: str) -> ArtifactSpec:
+        try:
+            return spec_for(artifact)
+        except KeyError as e:
+            raise UnknownArtifact(str(e)) from None
+
+    @staticmethod
+    def _table(spec: ArtifactSpec) -> str:
+        if spec.table is None:
+            raise StoreError(
+                f"{spec.name!r} has no table — `table2.md` keeps it on disk as an "
+                f"ingest input, not a row. Read it from the case directory."
+            )
+        return spec.table
+
+    @staticmethod
+    def _check_writable(spec: ArtifactSpec, by_entity: str) -> None:
+        if spec.read_only:
+            raise BucketViolation(f"{spec.name} is a view — it is derived, never written")
+        if spec.bucket in ANY_WRITER_BUCKETS:
+            return
+        if spec.bucket in NO_WRITER_BUCKETS:
+            raise BucketViolation(
+                f"{spec.name} is Bucket {spec.bucket} (raw) — no entity may write it. "
+                f"Use PgStore.ingest_raw() from the projection."
+            )
+        if by_entity not in spec.writable_by:
+            raise BucketViolation(
+                f"{by_entity!r} may not write {spec.name!r} "
+                f"(Bucket {spec.bucket}; allowed: {', '.join(sorted(spec.writable_by))})"
+            )
+
+    def _scope(self, spec: ArtifactSpec, *, case_id: str | None,
+               session: str | None, thread: str | None) -> dict[str, Any]:
+        """The scoping columns this artifact requires, as column -> value.
+
+        A missing one is a ValueError, never a silently unscoped query — an
+        unscoped read here would cross cases, which is the one thing the
+        case_id in every primary key exists to prevent.
+        """
+        supplied = {"case_id": case_id, "session_id": session, "thread": thread}
+        out: dict[str, Any] = {}
+        for col in spec.scope:
+            val = supplied[col]
+            if val is None:
+                kwarg = {"case_id": "case_id", "session_id": "session",
+                         "thread": "thread"}[col]
+                raise ValueError(f"{spec.name} needs a {kwarg}")
+            out[col] = val
+        return out
+
+    @staticmethod
+    def _where(scope: dict[str, Any]) -> tuple[sql.Composable, list]:
+        if not scope:
+            return sql.SQL("true"), []
+        parts = [sql.SQL("{} = %s").format(sql.Identifier(c)) for c in scope]
+        return sql.SQL(" and ").join(parts), list(scope.values())
+
+    # ------------------------------------------------------------------ read --
+
+    def read(self, artifact: str, *, case_id: str | None = None, id: str | None = None,
+             session: str | None = None, thread: str | None = None,
+             since: int = 0) -> Any:
+        spec = self._spec(artifact)
+        table = self._table(spec)
+        scope = self._scope(spec, case_id=case_id, session=session, thread=thread)
+
+        if spec.kind == "log":
+            return self._read_log(spec, table, scope, id=id, since=since)
+
+        where, params = self._where(scope)
+        if spec.kind == "record":
+            if not id:
+                raise ValueError(f"{spec.name} needs an id")
+            where = sql.SQL("{} and {} = %s").format(where, sql.Identifier(spec.id_column))
+            params = params + [id]
+
+        q = sql.SQL("select * from {} where {}").format(sql.Identifier(table), where)
+        with self._pool.connection() as conn:
+            rows = conn.cursor(row_factory=dict_row).execute(q, params).fetchall()
+
+        # A view is a query, not a document: it returns however many rows match.
+        if spec.read_only:
+            return rows
+        # The shape bridge — N rows back into the one envelope callers expect.
+        if spec.explode_key:
+            if not rows:
+                raise NotFound(f"{artifact} not found for case {case_id!r}")
+            return {"case_id": case_id, spec.explode_key: rows}
+        if not rows:
+            raise NotFound(f"{artifact} {id or ''} not found".rstrip())
+        return rows[0]
+
+    def _read_log(self, spec, table, scope, *, id, since) -> list[dict]:
+        where, params = self._where(scope)
+        if spec.id_column and id:
+            where = sql.SQL("{} and {} = %s").format(where, sql.Identifier(spec.id_column))
+            params = params + [id]
+
+        if spec.seq_column:
+            q = sql.SQL(
+                "select *, {seq} as seq from {t} where {w} and {seq} > %s order by {seq}"
+            ).format(seq=sql.Identifier(spec.seq_column), t=sql.Identifier(table), w=where)
+            params = params + [since]
+        else:
+            # No integer cursor in the schema for this log — derive a stable one
+            # from insertion order. Sound only because these tables are
+            # append-only: no row is ever deleted, so a row's position never
+            # shifts once assigned. See the module docstring, point 4.
+            order = sql.SQL(", ").join(
+                sql.Identifier(c) for c in ("created_at", *self._columns(table).pk)
+            )
+            q = sql.SQL(
+                "select * from (select *, row_number() over (partition by {part} "
+                "order by {order}) as seq from {t}) z where {w} and seq > %s order by seq"
+            ).format(
+                part=sql.SQL(", ").join(sql.Identifier(c) for c in scope) or sql.SQL("1"),
+                order=order, t=sql.Identifier(table), w=where,
+            )
+            params = params + [since]
+
+        with self._pool.connection() as conn:
+            return conn.cursor(row_factory=dict_row).execute(q, params).fetchall()
+
+    def exists(self, artifact: str, *, case_id: str | None = None, id: str | None = None,
+               session: str | None = None, thread: str | None = None) -> bool:
+        try:
+            self.read(artifact, case_id=case_id, id=id, session=session, thread=thread)
+            return True
+        except NotFound:
+            return False
+
+    def list_ids(self, artifact: str, *, case_id: str | None = None,
+                 session: str | None = None, thread: str | None = None) -> list[str]:
+        spec = self._spec(artifact)
+        if not spec.id_column:
+            return []
+        table = self._table(spec)
+        scope = self._scope(spec, case_id=case_id, session=session, thread=thread)
+        where, params = self._where(scope)
+        q = sql.SQL("select distinct {c} from {t} where {w} order by {c}").format(
+            c=sql.Identifier(spec.id_column), t=sql.Identifier(table), w=where)
+        with self._pool.connection() as conn:
+            cur = conn.cursor(row_factory=tuple_row)
+            return [r[0] for r in cur.execute(q, params).fetchall()]
+
+    # ----------------------------------------------------------------- write --
+
+    def _adapt(self, table: str, record: dict) -> dict:
+        """Filter a record to real columns and wrap jsonb values.
+
+        An unknown key is an error, not a silent drop: a typo'd field that
+        vanishes is precisely the invisible-corruption failure the bucket
+        guardrails exist to prevent.
+        """
+        info = self._columns(table)
+        unknown = set(record) - set(info.names)
+        if unknown:
+            raise StoreError(
+                f"{table}: no such column(s) {', '.join(sorted(unknown))} — "
+                f"known: {', '.join(info.names)}"
+            )
+        out = {}
+        for k, v in record.items():
+            if k in info.generated:
+                continue  # e.g. llm_calls.seq — the database allocates it
+            out[k] = Jsonb(v) if (k in info.json and not isinstance(v, Jsonb)) else v
+        return out
+
+    def write(self, artifact: str, record: dict, *, case_id: str | None = None,
+              by_entity: str = "system", id: str | None = None,
+              session: str | None = None, thread: str | None = None) -> Reference | None:
+        spec = self._spec(artifact)
+        if spec.kind == "log":
+            raise ValueError(f"{artifact} is a log — use append()")
+        self._check_writable(spec, by_entity)
+        table = self._table(spec)
+        scope = self._scope(spec, case_id=case_id, session=session, thread=thread)
+
+        if spec.kind == "record" and id is None and spec.id_field:
+            id = record.get(spec.id_field) or record.get(spec.id_column)
+
+        if spec.explode_key:
+            self._write_exploded(spec, table, scope, record, by_entity)
+        else:
+            row = dict(record)
+            row.update(scope)
+            if spec.kind == "record":
+                if not id:
+                    raise ValueError(f"{spec.name} needs an id")
+                row[spec.id_column] = id
+            self._upsert(table, self._stamp(table, row, spec, by_entity))
+
+        ref = None
+        rt = REF_TYPE_OF.get(spec.name)
+        if rt and id:
+            ref = Reference(rt, id)
+        self._notify(spec.name, ref, case_id=case_id, thread=thread)
+        return ref
+
+    def _stamp(self, table: str, row: dict, spec: ArtifactSpec, by_entity: str) -> dict:
+        info = self._columns(table)
+        if "created_at" in info.names:
+            row.setdefault("created_at", _now())
+        if "updated_at" in info.names:
+            row["updated_at"] = _now()
+        if spec.bucket != 1 and "by_entity" in info.names:
+            row.setdefault("by_entity", by_entity)
+        return row
+
+    def _write_exploded(self, spec, table, scope, record, by_entity) -> None:
+        """Replace-all semantics, matching the file this artifact used to be:
+        writing the document overwrote it whole, so writing it here does too."""
+        rows = record.get(spec.explode_key) or []
+        where, params = self._where(scope)
+        with self._pool.connection() as conn:
+            with conn.transaction():
+                conn.execute(
+                    sql.SQL("delete from {} where {}").format(sql.Identifier(table), where),
+                    params,
+                )
+                for r in rows:
+                    row = dict(r)
+                    row.update(scope)
+                    self._insert(conn, table, self._stamp(table, row, spec, by_entity))
+
+    def _upsert(self, table: str, row: dict) -> None:
+        info = self._columns(table)
+        vals = self._adapt(table, row)
+        cols = list(vals)
+        updatable = [c for c in cols if c not in info.pk]
+        conflict = (
+            sql.SQL("do update set {}").format(
+                sql.SQL(", ").join(
+                    sql.SQL("{c} = excluded.{c}").format(c=sql.Identifier(c))
+                    for c in updatable))
+            if updatable else sql.SQL("do nothing")
+        )
+        q = sql.SQL("insert into {t} ({c}) values ({v}) on conflict ({pk}) {u}").format(
+            t=sql.Identifier(table),
+            c=sql.SQL(", ").join(sql.Identifier(c) for c in cols),
+            v=sql.SQL(", ").join(sql.Placeholder() for _ in cols),
+            pk=sql.SQL(", ").join(sql.Identifier(c) for c in info.pk),
+            u=conflict,
+        )
+        with self._pool.connection() as conn:
+            conn.execute(q, list(vals.values()))
+
+    def _insert(self, conn, table: str, row: dict, returning: str | None = None):
+        vals = self._adapt(table, row)
+        cols = list(vals)
+        q = sql.SQL("insert into {t} ({c}) values ({v})").format(
+            t=sql.Identifier(table),
+            c=sql.SQL(", ").join(sql.Identifier(c) for c in cols),
+            v=sql.SQL(", ").join(sql.Placeholder() for _ in cols),
+        )
+        if returning:
+            q = sql.SQL("{} returning {}").format(q, sql.Identifier(returning))
+        cur = conn.cursor(row_factory=tuple_row).execute(q, list(vals.values()))
+        return cur.fetchone()[0] if returning else None
+
+    def ingest_raw(self, artifact: str, record: dict, *, case_id: str | None = None,
+                   id: str | None = None) -> None:
+        """Bucket 1 ingestion — the projection loading an external source.
+
+        The entity ban stays absolute (no `by_entity` reaches B1); this is the
+        seam a loader uses instead. `users` arrives here from the Clerk sync,
+        for the same reason a workbook does: the source is outside the system.
+        """
+        spec = self._spec(artifact)
+        if spec.bucket != 1:
+            raise ValueError(f"ingest_raw is Bucket 1 only; {artifact} is Bucket {spec.bucket}")
+        table = self._table(spec)
+        scope = self._scope(spec, case_id=case_id, session=None, thread=None)
+        row = dict(record)
+        row.update(scope)
+        if spec.kind == "record":
+            rid = id or record.get(spec.id_field)
+            if not rid:
+                raise ValueError(f"{spec.name} needs an id")
+            row[spec.id_column] = rid
+        self._upsert(table, self._stamp(table, row, spec, by_entity="system"))
+        self._notify(spec.name, None, case_id=case_id, thread=None)
+
+    # ---------------------------------------------------------------- append --
+
+    def append(self, artifact: str, entry: dict, *, case_id: str | None = None,
+               by_entity: str = "system", id: str | None = None,
+               session: str | None = None, thread: str | None = None) -> int:
+        spec = self._spec(artifact)
+        if spec.kind != "log":
+            raise ValueError(f"{artifact} is a {spec.kind} — use write()")
+        self._check_writable(spec, by_entity)
+        table = self._table(spec)
+        scope = self._scope(spec, case_id=case_id, session=session, thread=thread)
+
+        row = dict(entry)
+        row.update(scope)
+        if spec.id_column and id:
+            row[spec.id_column] = id
+        row = self._stamp(table, row, spec, by_entity)
+
+        info = self._columns(table)
+        with self._pool.connection() as conn:
+            # One transaction across allocate -> insert. This is R-51: two
+            # appends that each read the same max and then both write it is
+            # exactly the collision `findings_log.py` has, and a transaction
+            # is what makes it impossible here.
+            with conn.transaction():
+                seq = self._next_seq(conn, spec, table, scope, row, info)
+                if spec.seq_column and spec.seq_column not in info.generated:
+                    row[spec.seq_column] = seq
+                allocated = self._insert(
+                    conn, table, row,
+                    returning=spec.seq_column if spec.seq_column in info.generated else None,
+                )
+                if allocated is not None:
+                    seq = allocated
+
+        self._notify(spec.name, None, case_id=case_id, thread=thread)
+        return int(seq)
+
+    def _next_seq(self, conn, spec, table, scope, row, info) -> int:
+        """The cursor this log orders by — which is per-artifact, because the
+        schema did not give every log the same one.
+
+        - `llm_calls.seq` is a real identity column: the database allocates it.
+        - `orch_state_accrued.round` / `recon_data_results.attempt` /
+          `…streamingchunks.seq` are domain integers in the primary key: max+1
+          within this log's partition, unless the caller supplied one.
+        - the rest (`turns`, `append_note_accrued`,
+          `case_state_working_notes`, `software_improvements`) are keyed by a
+          domain ref with no integer at all: the cursor is derived from row
+          count, matching `_read_log`'s `row_number()`.
+        """
+        col = spec.seq_column
+        if col and col in info.generated:
+            return 0  # allocated by the database on insert; RETURNING gives it
+        where, params = self._where(scope)
+        # A partitioned log (attempts per recon, chunks per reply) counts within
+        # its own partition, not across the table — but ONLY those. `seq_column`
+        # is what distinguishes the two cases: when it is set, `id_column` names
+        # the partition (`recon_id`, `reply_id`) and many rows share one value.
+        # When it is not, `id_column` is the row's OWN identity (`wn-001`,
+        # `note-001`, `turn-001`) and every row has a different one — partition
+        # by it and every append lands alone in its partition, numbered 1.
+        if spec.seq_column and spec.id_column and spec.id_column in row \
+                and spec.id_column not in scope:
+            where = sql.SQL("{} and {} = %s").format(where, sql.Identifier(spec.id_column))
+            params = params + [row[spec.id_column]]
+        if col:
+            if row.get(col) is not None:
+                return int(row[col])
+            q = sql.SQL("select coalesce(max({c}), 0) + 1 from {t} where {w}").format(
+                c=sql.Identifier(col), t=sql.Identifier(table), w=where)
+        else:
+            q = sql.SQL("select count(*) + 1 from {t} where {w}").format(
+                t=sql.Identifier(table), w=where)
+        return int(conn.cursor(row_factory=tuple_row).execute(q, params).fetchone()[0])
+
+    # ------------------------------------------------------------- subscribe --
+
+    def subscribe(self, fn: Callable[[str, "Reference | None"], None], *,
+                  artifact: str | None = None, case_id: str | None = None,
+                  thread: str | None = None) -> None:
+        self._subs.append((fn, {"artifact": artifact, "case_id": case_id, "thread": thread}))
+
+    def _notify(self, artifact: str, ref: Reference | None, *,
+                case_id: str | None, thread: str | None) -> None:
+        """Synchronous, in-process, fired after the write commits.
+
+        `routing.md` T-05 is why this is not `LISTEN`/`NOTIFY`: Neon's
+        scale-to-zero terminates listeners, so the wake signal is
+        write-then-enqueue. This is the in-process half of that.
+        """
+        first_error: BaseException | None = None
+        for fn, filt in self._subs:
+            if filt["artifact"] and filt["artifact"] != artifact:
+                continue
+            if filt["case_id"] and filt["case_id"] != case_id:
+                continue
+            if filt["thread"] and filt["thread"] != thread:
+                continue
+            try:
+                fn(artifact, ref)
+            except BaseException as e:  # noqa: BLE001 — see JsonStore._notify
+                first_error = first_error or e
+        if first_error is not None:
+            raise first_error
+
+
+def pg_store_factory(pool, ref) -> PgStore:
+    """The `store_factory` `Router.store_for()` expects."""
+    return PgStore(pool, ref)

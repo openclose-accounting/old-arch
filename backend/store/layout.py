@@ -7,11 +7,29 @@ module names an artifact from this table; nothing else composes a path.
 `writable_by` is what turns "B1/B2 are not agent-writable" from a convention
 into something the store catches. An entity outside the set raises
 `BucketViolation` on write.
+
+Postgres columns (`table`, `id_column`, `seq_column`, `scope`)
+-------------------------------------------------------------
+`PgStore` dispatches on the same table this file already owned for `JsonStore`,
+so the two adapters cannot disagree about what an artifact *is*. Adding the DB
+mapping here rather than in a parallel module is deliberate — a second registry
+is exactly the drift `client-api/resolve.py` already demonstrates.
+
+`table = None` means the artifact has no row form and lives only on disk
+(`case_manifest`); `PgStore` refuses it rather than inventing a table.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+
+# Scope tuples — which keyword arguments an artifact requires, and which
+# columns they map to. `()` is a database-wide singleton: one organization per
+# project (`routing.md` T-02), so it needs no scoping column at all.
+CASE = ("case_id",)
+SESSION = ("case_id", "session_id")
+THREAD = ("case_id", "session_id", "thread")
+GLOBAL: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -22,6 +40,12 @@ class ArtifactSpec:
     path: str                    # template: {case_id} {session} {thread} {id}
     id_field: str | None         # the record's own id key, e.g. "id", "file_id"
     writable_by: frozenset[str]  # Entity values allowed to write; empty = none
+    table: str | None = None     # Postgres relation; None = disk-only
+    id_column: str | None = None # DB column the `id` kwarg maps to
+    seq_column: str | None = None  # logs: integer cursor column; None = derived
+    scope: tuple[str, ...] = CASE  # required scoping columns
+    read_only: bool = False      # a view — queryable, never written
+    explode_key: str | None = None  # singleton doc <-> N rows; see below
 
     def __post_init__(self) -> None:
         if self.kind not in ("singleton", "record", "log"):
@@ -30,39 +54,73 @@ class ArtifactSpec:
             raise ValueError(f"{self.name}: record kind needs {{id}} in path")
         if self.kind == "singleton" and "{id}" in self.path:
             raise ValueError(f"{self.name}: singleton must not take an {{id}}")
+        if self.kind == "record" and self.table and not self.id_column:
+            raise ValueError(f"{self.name}: record in Postgres needs an id_column")
 
 
-def _spec(name, bucket, kind, path, id_field, writable_by) -> ArtifactSpec:
-    return ArtifactSpec(name, bucket, kind, path, id_field, frozenset(writable_by))
+def _spec(name, bucket, kind, path, id_field, writable_by, **db) -> ArtifactSpec:
+    return ArtifactSpec(name, bucket, kind, path, id_field, frozenset(writable_by), **db)
 
 
 # Paths are relative to <root>/cases/{case_id}/.
 _ALL = [
     # --- Bucket 1 — raw. No entity may write; see JsonStore.ingest_raw. ---
+    #
+    # `table=None`: `table2.md` B1 is explicit that the manifest is "an ingest
+    # input on disk, not a row" — every field it carries is already projected
+    # into B2, and storing it again would be a second copy of facts B2 owns.
     _spec("case_manifest", 1, "singleton", "b1-raw/case_manifest.json", None, ()),
 
     # --- Bucket 2 — derived. `system` (the projection) and the profiler. ---
-    _spec("case_metadata", 2, "singleton", "b2-derived/case_metadata.json", None, ("system",)),
-    _spec("client_metadata", 2, "singleton", "b2-derived/client_metadata.json", None, ("system",)),
+    _spec("case_metadata", 2, "singleton", "b2-derived/case_metadata.json", None, ("system",),
+          table="case_metadata", scope=CASE),
+    # RENAMED from `client_metadata`. `table2.md` § "One identity table, not
+    # two" merged `client_metadata` and the old `user_metadata` — they were the
+    # same row seen from two sides — under `routing.md`'s word, `organization`.
+    # `scope=GLOBAL`: the table is a `only_row` singleton, because one project
+    # IS one organization (T-02), so it is not keyed by case.
+    _spec("organization_metadata", 2, "singleton", "b2-derived/organization_metadata.json", None,
+          ("system",), table="organization_metadata", scope=GLOBAL),
+    # SHAPE BRIDGE. On disk this is ONE document — `{case_id, records: [...]}`
+    # — and four call sites read it that way (`tools_read.py` ×3,
+    # `project.py`). In Postgres it is one row per transaction, because a
+    # transactions table that cannot be queried per-row answers nothing
+    # (`table2.md` divergence #18). `explode_key` is how `PgStore` bridges the
+    # two without either side changing: it writes `records[]` as N rows and
+    # reads them back into the same envelope. The artifact stays a singleton.
     _spec("case_all_transactions", 2, "singleton", "b2-derived/case_all_transactions.json",
-          "transaction_id", ("system",)),
+          "transaction_id", ("system",),
+          table="case_all_transactions", id_column="transaction_id", scope=CASE,
+          explode_key="records"),
+    # A VIEW in Postgres, not a table — `table2.md` B2 derives it from
+    # `recon_data` + `recon_data_results` rather than storing a second copy.
     _spec("recon_data_report", 2, "singleton", "b2-derived/recon_data_report.json", None,
-          ("system",)),
+          ("system",), table="recon_data_report", scope=CASE, read_only=True),
     _spec("file_profiles", 2, "record", "b2-derived/file_profiles/{id}.json", "file_id",
-          ("system", "profiler")),
-    _spec("recon_data_definition", 2, "record", "b2-derived/recon_data/{id}/definition.json", "id",
-          ("system",)),
+          ("system", "profiler"),
+          table="file_profiles", id_column="file_id", scope=CASE),
+    # RENAMED from `recon_data_definition` — `table2.md` calls the table
+    # `recon_data`, with the results split into their own table below.
+    _spec("recon_data", 2, "record", "b2-derived/recon_data/{id}/definition.json", "id",
+          ("system",),
+          table="recon_data", id_column="id", scope=CASE),
+    # `attempt` is the cursor: one row per re-run of the same recon.
     _spec("recon_data_results", 2, "log", "b2-derived/recon_data/{id}/results.jsonl", None,
-          ("subA-recon", "subA-crosstie", "system")),
+          ("subA-recon", "subA-crosstie", "system"),
+          table="recon_data_results", id_column="recon_id", seq_column="attempt", scope=CASE),
     _spec("transaction_group", 2, "record", "b2-derived/transaction_group/{id}.json", "id",
-          ("system",)),
+          ("system",),
+          table="transaction_group", id_column="id", scope=CASE),
+    # Keyed by `append_note_id`, not an integer — seq is derived. See PgStore.
     _spec("append_note_accrued", 2, "log", "b2-derived/append_note_accrued.jsonl",
           "append_note_id",
-          ("profiler", "human", "orchestrator", "agent-recon", "system")),
+          ("profiler", "human", "orchestrator", "agent-recon", "system"),
+          table="append_note_accrued", id_column="append_note_id", scope=CASE),
 
     # --- Bucket 3 — case state. ---
     _spec("recon_plan", 3, "record", "b3-state/recon_plan/{id}.json", "id",
-          ("orchestrator", "agent-recon")),
+          ("orchestrator", "agent-recon"),
+          table="recon_plan", id_column="id", scope=CASE),
     # OPEN: `agent-task.md` ①.1 omits `intent-classifier` from this set, but
     # ⑩ gives it a question to write — when a free-text answer is ambiguous it
     # must ask WHICH question was answered, and ambiguity resolving to a guess
@@ -71,40 +129,91 @@ _ALL = [
     # is added here and flagged rather than the write being attributed to the
     # orchestrator, which would be a lie about provenance.
     _spec("questions", 3, "record", "b3-state/questions/{id}.json", "id",
-          ("orchestrator", "agent-recon", "profiler", "human", "intent-classifier")),
+          ("orchestrator", "agent-recon", "profiler", "human", "intent-classifier"),
+          table="questions", id_column="id", scope=CASE),
     _spec("case_state_working_notes", 3, "log", "b3-state/case_state_working_notes/{id}.jsonl",
-          "id", ("agent-recon", "profiler", "orchestrator")),
+          "id", ("agent-recon", "profiler", "orchestrator"),
+          table="case_state_working_notes", id_column="id", scope=CASE),
 
     # --- Bucket 4 — session memory. ---
     _spec("turns", 4, "log", "b4-session/{session}/turns.jsonl", None,
-          ("human", "orchestrator", "intent-classifier")),
+          ("human", "orchestrator", "intent-classifier"),
+          table="turns", id_column="turn_id", scope=SESSION),
     _spec("session_metadata", 4, "singleton", "b4-session/{session}/session_metadata.json", None,
-          ("system",)),
+          ("system",),
+          table="session_metadata", scope=SESSION),
     _spec("chat_compaction", 4, "singleton", "b4-session/{session}/chat_compaction.json", None,
-          ("system",)),
+          ("system",),
+          table="chat_compaction", scope=SESSION),
     _spec("recon_agent_submitTo_orch", 4, "record",
-          "b4-session/{session}/recon_agent_submitTo_orch/{id}.json", "task_id", ("agent-recon",)),
+          "b4-session/{session}/recon_agent_submitTo_orch/{id}.json", "task_id", ("agent-recon",),
+          table="recon_agent_submitto_orch", id_column="task_id", scope=SESSION),
     _spec("orch_state", 4, "singleton",
           "b4-session/{session}/orch/threads/{thread}/orch_state.json", None,
-          ("orchestrator", "system")),
+          ("orchestrator", "system"),
+          table="orch_state", scope=THREAD),
+    # `round` is the cursor — one row per orchestrator round on this thread.
     _spec("orch_state_accrued", 4, "log",
-          "b4-session/{session}/orch/threads/{thread}/orch_state_accrued.jsonl", None, ("system",)),
+          "b4-session/{session}/orch/threads/{thread}/orch_state_accrued.jsonl", None, ("system",),
+          table="orch_state_accrued", seq_column="round", scope=THREAD),
 
     # --- Bucket 5 — audit. Any entity may write; that is the point of a log. ---
-    _spec("llm_calls", 5, "log", "b5-audit/{session}/llm_calls.jsonl", None, ()),
+    # The one artifact whose SQL table has a real `seq bigint identity`.
+    _spec("llm_calls", 5, "log", "b5-audit/{session}/llm_calls.jsonl", None, (),
+          table="llm_calls", seq_column="seq", scope=SESSION),
     _spec("software_improvements", 5, "log", "b5-audit/{session}/software_improvements.jsonl",
-          "id", ()),
+          "id", (),
+          table="software_improvements", id_column="improvement_id", scope=SESSION),
 
     # --- Bucket 6 — deliverables. ---
-    _spec("defects", 6, "record", "b6-deliverables/defects/{id}.json", "id",
-          ("orchestrator", "system")),
+    # RENAMED from `defects` — `table2.md` B6 calls the table `software_defects`,
+    # matching `software_improvements` beside it.
+    _spec("software_defects", 6, "record", "b6-deliverables/software_defects/{id}.json", "id",
+          ("orchestrator", "system"),
+          table="software_defects", id_column="id", scope=CASE),
     _spec("orch_submitTo_user", 6, "record", "b6-deliverables/orch_submitTo_user/{id}.json", "id",
-          ("orchestrator",)),
+          ("orchestrator",),
+          table="orch_submitto_user", id_column="reply_id", scope=CASE),
     _spec("orch_submitTo_user_assembler_details", 6, "record",
-          "b6-deliverables/orch_submitTo_user_assembler_details/{id}.json", "id", ("system",)),
+          "b6-deliverables/orch_submitTo_user_assembler_details/{id}.json", "id", ("system",),
+          table="orch_submitto_user_assembler_details", id_column="reply_id", scope=CASE),
+    # NEW — `table2.md` divergence #20 normalised `reply_chunks[]` out of the
+    # reply record: at ~200 appends per reply an array column means 200
+    # rewrites. Chunks are the source, `reply` the projection.
+    _spec("orch_submitTo_user_streamingchunks", 6, "log",
+          "b6-deliverables/orch_submitTo_user/{id}.chunks.jsonl", None, ("orchestrator",),
+          table="orch_submitto_user_streamingchunks", id_column="reply_id", seq_column="seq",
+          scope=CASE),
+
+    # --- Identity — not case-scoped, not a bucket artifact. ---
+    # `table2.md` B1 `users`: a PROJECTION OF CLERK, never an auth table.
+    #
+    # Bucket 1 with `writable_by=()` is not an oversight, and it resolves
+    # `table2.md`'s own ⚠️ #1 ("it sits in Bucket 1 by request, and Bucket 1's
+    # own rule rejects it"). The rule is that no *entity* may write B1 — and no
+    # entity does: rows arrive from Clerk, which is an external source exactly
+    # like a raw workbook. The Clerk sync therefore writes it through the
+    # ingest path (`JsonStore.ingest_raw` / `PgStore.ingest_raw`), never
+    # `write()`, which keeps the entity ban absolute and still lets the
+    # webhook do its job. That is the same seam `case_manifest` already uses.
+    _spec("users", 1, "record", "b1-raw/users/{id}.json", "user_id", (),
+          table="users", id_column="user_id", scope=GLOBAL),
 ]
 
-ARTIFACTS: dict[str, ArtifactSpec] = {s.name: s for s in _ALL}
+# Read-only views. Registered separately from `_ALL` because they are not
+# artifacts anyone writes — they are queries `table2.md` chose to name.
+_VIEWS = [
+    _spec("audit_trail", 5, "singleton", "", None, (),
+          table="audit_trail", scope=CASE, read_only=True),
+    _spec("case_overview", 2, "singleton", "", None, (),
+          table="case_overview", scope=CASE, read_only=True),
+    _spec("orch_findings_log", 4, "singleton", "", None, (),
+          table="orch_findings_log", scope=CASE, read_only=True),
+    _spec("assembler_closure_violations", 6, "singleton", "", None, (),
+          table="assembler_closure_violations", scope=CASE, read_only=True),
+]
+
+ARTIFACTS: dict[str, ArtifactSpec] = {s.name: s for s in _ALL + _VIEWS}
 
 # Bucket 5 is *(any)* in the spec table, and bucket 1 is *(none)*. Both are the
 # empty frozenset above, so they must be distinguished explicitly rather than by
@@ -113,10 +222,42 @@ ANY_WRITER_BUCKETS = frozenset({5})
 NO_WRITER_BUCKETS = frozenset({1})
 
 
+# Pre-`table2.md` artifact names, kept resolvable so the ~40 existing call
+# sites in `orch/`, `agents/` and `client-api/` keep working while they are
+# migrated. These are NOT in `ARTIFACTS`: the canonical registry matches the
+# database exactly, and this map is the one-way ramp off the old names.
+#
+# Delete an entry once its call sites are gone. `test_no_new_aliases` is what
+# stops this growing into a permanent second vocabulary.
+DEPRECATED_ALIASES: dict[str, str] = {
+    "recon_data_definition": "recon_data",   # split into definition + results
+    "client_metadata": "organization_metadata",  # merged, see the spec above
+    "defects": "software_defects",           # renamed to match improvements
+}
+
+
+# artifact -> the ref_type a write to it produces, keyed by CANONICAL name.
+# Lives here rather than in an adapter so `JsonStore` and `PgStore` cannot mint
+# different References for the same write. Artifacts with no Reference form
+# (logs, singletons nothing points at) are absent and produce None.
+REF_TYPE_OF: dict[str, str] = {
+    "recon_data": "recon",
+    "file_profiles": "file",
+    "transaction_group": "transaction-group",
+    "recon_plan": "recon-plan",
+    "questions": "question",
+    "software_defects": "defect",
+    "orch_submitTo_user": "reply",
+    "software_improvements": "software-improvement",
+    "case_metadata": "case",
+}
+
+
 def spec_for(artifact: str) -> ArtifactSpec:
     """Look up an artifact. A typo is a KeyError here, never a created file."""
+    canonical = DEPRECATED_ALIASES.get(artifact, artifact)
     try:
-        return ARTIFACTS[artifact]
+        return ARTIFACTS[canonical]
     except KeyError:
         raise KeyError(
             f"unknown artifact {artifact!r} — "

@@ -62,14 +62,18 @@ def extract_sheet(store: CellStore, *, backend: str = "ai",
     return out
 
 
-def extract_file(path: str, *, backend: str = "ai", sheets: list[str] | None = None,
-                 echo_log: bool = True, formatted: bool = False,
-                 out_root: Path | None = None) -> dict:
-    """Read a workbook, extract each sheet, write one file per phase. Returns a small
-    record describing what happened (used by the CLI for its summary line).
+def run(path: str, *, backend: str = "ai", sheets: list[str] | None = None,
+        echo_log: bool = True, formatted: bool = False) -> dict:
+    """Read a workbook and extract every sheet. **Computes nothing to disk.**
 
-    out_root overrides the default tests/output/ location — the root CLI passes
-    cases/<case_id>/p1/ so a case's p1 runs land next to its p2a2/p3 output."""
+    This is the half a harness can call. `extract_file()` below is this plus
+    persistence, kept for the standalone CLI — the split exists because a
+    caller that already has a Store (or wants the result in memory) should not
+    have to write a `tests/output/` tree to get it.
+
+    Returns the full in-memory result: the phase payloads a persister needs,
+    plus the small summary record the CLI prints.
+    """
     path = str(path)
     log = RunLog(echo=echo_log)
     log.log("start", f"{Path(path).name}  (backend={backend})")
@@ -92,8 +96,6 @@ def extract_file(path: str, *, backend: str = "ai", sheets: list[str] | None = N
             log.log("Part 3", f"{name}: ERROR — {e}")
             per_sheet.append({"sheet": name, "status": "error", "error": str(e)})
 
-    stem = Path(path).stem
-    out_dir = (out_root or OUTPUT) / f"r_{stem}"
     meta = {
         "file": Path(path).name,
         "path": path,
@@ -104,18 +106,39 @@ def extract_file(path: str, *, backend: str = "ai", sheets: list[str] | None = N
     log.log("Part 4", "projecting clean output…")
     clean = p4.project_sheets(per_sheet, formatted=formatted)
 
-    repo_root = OUTPUT.parent.parent.parent.parent
-    shown = out_dir.relative_to(repo_root) if repo_root in out_dir.parents else out_dir
-    log.log("done", f"saved {shown}/ (phase files + llm i/o)")
-    _persist_phases(out_dir, meta, stores, targets, per_sheet, log.lines, clean)
-
     return {
         "file": meta["file"],
         "backend": backend,
-        "out_dir": out_dir.name,
+        "dir_name": f"r_{Path(path).stem}",
         "sheets": [{"sheet": s["sheet"], "status": s.get("status"),
                     "tables": s.get("tables")} for s in per_sheet],
+        # Everything a persister needs, and nothing a caller has to re-derive.
+        "_phases": {"meta": meta, "stores": stores, "targets": targets,
+                    "per_sheet": per_sheet, "log_lines": log.lines, "clean": clean},
     }
+
+
+def extract_file(path: str, *, backend: str = "ai", sheets: list[str] | None = None,
+                 echo_log: bool = True, formatted: bool = False,
+                 out_root: Path | None = None) -> dict:
+    """`run()` plus persistence — one folder per input, one file per phase.
+
+    out_root overrides the default tests/output/ location — the root CLI passes
+    cases/<case_id>/p1/ so a case's p1 runs land next to its p2a2/p3 output."""
+    record = run(path, backend=backend, sheets=sheets, echo_log=echo_log,
+                 formatted=formatted)
+    out_dir = (out_root or OUTPUT) / record["dir_name"]
+    persist(record, out_dir)
+    return {k: v for k, v in record.items() if k != "_phases"} | {"out_dir": out_dir.name}
+
+
+def persist(record: dict, out_dir: Path) -> Path:
+    """Write `run()`'s result as the phase files. Separated so the caller
+    chooses the destination — including not writing at all."""
+    p = record["_phases"]
+    _persist_phases(out_dir, p["meta"], p["stores"], p["targets"], p["per_sheet"],
+                    p["log_lines"], p["clean"])
+    return out_dir
 
 
 # ---------------------------------------------------------------------------

@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "backend"))
 
 from store.json_store import JsonStore  # noqa: E402
-from store.layout import ARTIFACTS  # noqa: E402
+from store.layout import ARTIFACTS, DEPRECATED_ALIASES  # noqa: E402
 from store.port import BucketViolation, NotFound, UnknownArtifact  # noqa: E402
 from store.refs import REF_TYPES, RESOLVERS, TAG_TYPES, Reference  # noqa: E402
 
@@ -160,11 +160,44 @@ def test_log_and_record_apis_do_not_cross(store: JsonStore):
 
 def test_every_artifact_spec_is_wellformed():
     """The registry is transcription, so a transcription slip is what this
-    catches: 24 artifacts, every bucket in 1..6, no duplicate paths."""
-    assert len(ARTIFACTS) == 24
+    catches: 30 artifacts, every bucket in 1..6, no duplicate paths.
+
+    Was 24 before `table2.md` landed. The 6 added are `users`,
+    `orch_submitTo_user_streamingchunks` and the four read-only views; the
+    renames (`client_metadata`, `recon_data_definition`, `defects`) kept the
+    count flat and live on in `DEPRECATED_ALIASES`.
+    """
+    assert len(ARTIFACTS) == 30
     assert all(1 <= s.bucket <= 6 for s in ARTIFACTS.values())
-    paths = [s.path for s in ARTIFACTS.values()]
+    # Views carry no path — they are queries, not files.
+    paths = [s.path for s in ARTIFACTS.values() if s.path]
     assert len(paths) == len(set(paths))
+
+
+def test_every_artifact_maps_to_a_real_relation():
+    """`layout.py` is now the source of truth for the DB too, so a table name
+    that does not exist in the migration is caught here rather than at the
+    first query against a live organization."""
+    import re
+    sql = (ROOT / "backend" / "store" / "migrations" / "organization"
+           / "001_init.sql").read_text()
+    # Lowercased on both sides: the DDL writes `orch_submitTo_user` unquoted,
+    # and Postgres folds unquoted identifiers, so the real relation name is
+    # `orch_submitto_user`. `spec.table` holds what the catalog holds, because
+    # `sql.Identifier` quotes it and a quoted camelCase name matches nothing.
+    relations = {r.lower() for r in re.findall(r"^create (?:table|view) (\w+)", sql, re.M)}
+    for spec in ARTIFACTS.values():
+        if spec.table is None:
+            continue  # disk-only, e.g. case_manifest
+        assert spec.table == spec.table.lower(), f"{spec.name}: table must be lowercase"
+        assert spec.table in relations, f"{spec.name} -> unknown relation {spec.table}"
+
+
+def test_aliases_point_at_real_artifacts():
+    """A deprecated name that resolves to nothing is worse than no alias."""
+    for old, new in DEPRECATED_ALIASES.items():
+        assert old not in ARTIFACTS, f"{old} is deprecated but still canonical"
+        assert new in ARTIFACTS, f"alias {old} -> missing artifact {new}"
 
 
 def test_created_at_and_by_entity_are_stamped(store: JsonStore):

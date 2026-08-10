@@ -43,3 +43,11 @@
 {"seq": 43, "ts": "2026-08-08T16:18:42.593899+08:00", "what": "profiling_complete", "produced_by": "profiler_scan", "files": 4}
 {"seq": 44, "ts": "2026-08-08T16:18:42.704348+08:00", "what": "plan_drafted", "produced_by": "coverage_planner", "entries": 9}
 {"seq": 45, "ts": "2026-08-08T16:18:42.717619+08:00", "what": "plan_approved", "produced_by": "orchestrator", "event_id": "ev-001"}
+{"seq": 46, "ts": "2026-08-10T04:01:38.253449+08:00", "what": "session_start", "produced_by": "orchestrator", "case_id": "chua-a-2026-02"}
+{"seq": 47, "ts": "2026-08-10T04:01:39.390899+08:00", "what": "profiling_complete", "produced_by": "profiler_scan", "files": 4}
+{"seq": 48, "ts": "2026-08-10T04:01:39.397086+08:00", "what": "plan_drafted", "produced_by": "coverage_planner", "entries": 9}
+{"seq": 49, "ts": "2026-08-10T04:01:39.397743+08:00", "what": "plan_approved", "produced_by": "orchestrator", "event_id": "ev-001"}
+{"seq": 50, "ts": "2026-08-10T04:01:49.528837+08:00", "what": "session_start", "produced_by": "orchestrator", "case_id": "chua-a-2026-02"}
+{"seq": 51, "ts": "2026-08-10T04:01:50.648657+08:00", "what": "profiling_complete", "produced_by": "profiler_scan", "files": 4}
+{"seq": 52, "ts": "2026-08-10T04:01:50.652031+08:00", "what": "plan_drafted", "produced_by": "coverage_planner", "entries": 9}
+{"seq": 53, "ts": "2026-08-10T04:01:50.652368+08:00", "what": "plan_approved", "produced_by": "orchestrator", "event_id": "ev-001"}

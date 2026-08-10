@@ -5,3 +5,5 @@
 {"event_id": "ev-001", "ts": "2026-07-22T16:34:04.584233+08:00", "source": "button", "action": "plan_accept", "plan_revision": 1}
 {"event_id": "ev-002", "ts": "2026-07-22T16:34:04.635052+08:00", "source": "chat", "question_id": "q-01", "raw_text": "Copy-paste bug \u2014 E13/E22 should reference the block directly above (D12/D20), not D5."}
 {"event_id": "ev-001", "ts": "2026-08-08T16:18:42.716518+08:00", "source": "button", "action": "plan_accept", "plan_revision": 1}
+{"event_id": "ev-001", "ts": "2026-08-10T04:01:39.397519+08:00", "source": "button", "action": "plan_accept", "plan_revision": 1}
+{"event_id": "ev-001", "ts": "2026-08-10T04:01:50.652244+08:00", "source": "button", "action": "plan_accept", "plan_revision": 1}

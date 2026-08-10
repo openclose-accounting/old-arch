@@ -25,23 +25,15 @@ import threading
 from pathlib import Path
 from typing import Any, Callable
 
-from .layout import ANY_WRITER_BUCKETS, NO_WRITER_BUCKETS, ArtifactSpec, spec_for
+from .layout import (
+    ANY_WRITER_BUCKETS,
+    NO_WRITER_BUCKETS,
+    REF_TYPE_OF,
+    ArtifactSpec,
+    spec_for,
+)
 from .port import BucketViolation, NotFound, UnknownArtifact
 from .refs import Reference
-
-# artifact -> the ref_type a write to it produces. Artifacts with no Reference
-# form (logs, singletons that nothing points at) are absent and return None.
-_REF_TYPE_OF: dict[str, str] = {
-    "recon_data_definition": "recon",
-    "file_profiles": "file",
-    "transaction_group": "transaction-group",
-    "recon_plan": "recon-plan",
-    "questions": "question",
-    "defects": "defect",
-    "orch_submitTo_user": "reply",
-    "software_improvements": "software-improvement",
-    "case_metadata": "case",
-}
 
 
 def _now() -> str:
@@ -187,7 +179,9 @@ class JsonStore:
         self._atomic_write(path, json.dumps(record, indent=2, default=str))
 
         ref = None
-        rt = _REF_TYPE_OF.get(artifact)
+        # `spec.name`, not `artifact` — a deprecated alias must mint the same
+        # Reference as its canonical name.
+        rt = REF_TYPE_OF.get(spec.name)
         if rt and id:
             ref = Reference(rt, id)
         self._notify(artifact, ref, case_id=case_id, thread=thread)

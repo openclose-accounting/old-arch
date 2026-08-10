@@ -277,16 +277,18 @@ class Router:
 
     def store_for(self, organization_id: str):
         """The `Store` port (`port.py`), bound to that organization's database."""
-        if self._store_factory is None:
-            # No fallback to JsonStore. A silent switch of storage engine is
-            # exactly the "silent degradation in an audit product" that
-            # `agent-task.md § How to execute` rule 2 forbids.
-            raise NotImplementedError(
-                "no store_factory configured — the Postgres adapter for port.Store "
-                "does not exist yet. Pass store_factory=... once it lands."
-            )
+        factory = self._store_factory
+        if factory is None:
+            # Defaults to Postgres, and still never falls back to JsonStore —
+            # a silent switch of storage engine is exactly the "silent
+            # degradation in an audit product" that `agent-task.md § How to
+            # execute` rule 2 forbids. Imported here rather than at module
+            # scope so `routing.py` stays importable without the adapter.
+            from .pg_store import pg_store_factory
+
+            factory = pg_store_factory
         ref = self.resolve_organization_by_id(organization_id)
-        return self._store_factory(self.pool_for(ref), ref)
+        return factory(self.pool_for(ref), ref)
 
     # -- lifecycle ----------------------------------------------------------
 

@@ -1,9 +1,23 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { auth } from "@clerk/nextjs/server";
 
+import { getOnboardingStatus } from "@/app/onboarding/actions";
 import { apiFetch } from "@/lib/api";
 import type { CasesResponse } from "@/lib/types";
 
 export default async function CasePicker() {
+  // Signed-in users must have a provisioned organization before the dashboard
+  // means anything — `routing.py` refuses to serve one that isn't `ready`, so
+  // rendering a case list for a half-built organization would show data from
+  // nowhere. Signed-OUT visitors fall through unchanged: `proxy.ts` still gates
+  // nothing, and the disk-backed case list is what local development runs on.
+  const { userId, orgId } = await auth();
+  if (userId) {
+    const status = orgId ? await getOnboardingStatus(orgId) : null;
+    if (status?.status !== "ready") redirect("/onboarding");
+  }
+
   const { cases } = await apiFetch<CasesResponse>("/cases");
 
   return (

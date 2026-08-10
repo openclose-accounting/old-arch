@@ -316,12 +316,21 @@ def test_pools_are_lru_evicted_at_the_ceiling(seeded: str):
 # ---------------------------------------------------------------------------
 
 
-def test_store_for_has_no_fallback(router: Router):
+def test_store_for_defaults_to_postgres_never_to_files(router: Router):
     """`agent-task.md § How to execute` rule 2: no fallback. Quietly returning a
     JsonStore because the Postgres adapter is missing is exactly the silent
-    degradation an audit product cannot afford."""
-    with pytest.raises(NotImplementedError, match="store_factory"):
-        router.store_for("organization-alpha")
+    degradation an audit product cannot afford.
+
+    The adapter now exists, so the default is `PgStore` — but the property the
+    original test guarded is unchanged and is what is asserted here: the
+    default is never a file-backed store.
+    """
+    from store.json_store import JsonStore
+    from store.pg_store import PgStore
+
+    store = router.store_for("organization-alpha")
+    assert isinstance(store, PgStore)
+    assert not isinstance(store, JsonStore)
 
 
 def test_store_factory_is_used_when_supplied(seeded: str):
