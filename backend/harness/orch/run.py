@@ -355,7 +355,7 @@ def cmd_turn(args) -> int:
     store = open_store(args)
     # DATABASE FIRST: write, then trigger with the id — never the text.
     turn_id = write_turn(store, args.case, text=args.text)
-    out = trigger(store, args.case, turn_id, worker=_worker(args),
+    out = trigger(store, args.case, turn_id, worker=_worker(store, args),
                   debug_dir=args.debug_dir)
     print(json.dumps(out, indent=2, default=str))
     return 0
@@ -365,7 +365,7 @@ def cmd_answer(args) -> int:
     store = open_store(args)
     turn_id = write_turn(store, args.case, text=args.text)
     out = trigger(store, args.case, turn_id, explicit_question_id=args.question_id,
-                  worker=_worker(args), debug_dir=args.debug_dir)
+                  worker=_worker(store, args), debug_dir=args.debug_dir)
     print(json.dumps(out, indent=2, default=str))
     return 0
 
@@ -409,11 +409,15 @@ def cmd_reset(args) -> int:
     return 0
 
 
-def _worker(args):
+def _worker(store, args):
+    """`store` is threaded in because the recon worker builds its CellStore
+    from `case_workbooks` — whichever store this run opened is where the
+    workbooks are, so the worker must be built against that one and not a
+    second guess at where the bytes live."""
     if getattr(args, "no_recon", False):
         return None
     import recon_adapter
-    return recon_adapter.live_worker(args.case)
+    return recon_adapter.live_worker(store, args.case)
 
 
 def main(argv=None) -> int:

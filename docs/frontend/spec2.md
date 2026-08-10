@@ -369,9 +369,19 @@ client-api failures (`4993 != 4961` and friends). They were not fixed — the co
 under test was retired, and the fixture drift they describe is still real for
 anything that reads that tree.
 
-**Still disk-backed:** `/cases/{id}/recon/*`, served by `recon_bridge.py`. The
-frontend does not call it — the workspace and chat routers replaced it — but step
-C is actively rewriting that module, so retiring it belongs to that step.
+**client-api now touches no files at all.** `/cases/{id}/recon/*` and
+`recon_bridge.py` are archived too, so every route in the service resolves an
+organization and talks to Postgres. The only filesystem call left in the package
+is `deps.ensure_store_importable`, which puts `backend/` on `sys.path` — it
+locates SOURCE, not data, and runs once per process rather than per request.
+`onboarding.py`'s private copy of that bootstrap is gone with it, which also
+fixed the two-roots bug it still carried (it walked to the CASES root and
+appended `/backend`).
+
+`recon_session.py` stays in the package but is dead to it: the HARNESS imports it
+(`agents/session_loop.py`, `agents/recon_runtime.py`, `agents/llm_client.py`) for
+the legacy `p3/session-N/` tree. It belongs under `backend/harness/` and should
+move there with its importers when step C4 retires that tree.
 
 **Tests.** `client-api/tests/test_routers.py` proves the wiring with every query
 stubbed (23 cases, no database); `store/tests/test_read_model.py` proves the SQL

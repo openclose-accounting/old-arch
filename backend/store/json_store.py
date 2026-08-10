@@ -19,6 +19,7 @@ conveniences and must survive any rewrite:
 from __future__ import annotations
 
 import datetime as _dt
+import base64
 import json
 import os
 import shutil
@@ -41,6 +42,43 @@ from .refs import Reference
 
 def _now() -> str:
     return _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="milliseconds")
+
+
+# ---------------------------------------------------------------- blobs --
+#
+# `case_workbooks.content` is a workbook — real bytes, and the one artifact
+# whose payload is not text. Postgres has `bytea` and takes it directly; JSON
+# does not, and `json.dumps(..., default=str)` silently turned a workbook into
+# its Python REPR ("b'PK\x03\x04...'"), which parses back as a string that is
+# not the file. Round-trip broken, and quietly: the write succeeded and the
+# corruption only showed up when openpyxl was handed the result.
+#
+# Base64, marked by a reserved `_b64` key listing which fields were encoded, so
+# the record describes its own encoding rather than the reader having to know
+# which artifacts carry blobs.
+
+_B64_KEY = "_b64"
+
+
+def _encode_blobs(record: dict) -> dict:
+    blobs = [k for k, v in record.items() if isinstance(v, (bytes, bytearray))]
+    if not blobs:
+        return record
+    out = dict(record)
+    for k in blobs:
+        out[k] = base64.b64encode(bytes(out[k])).decode("ascii")
+    out[_B64_KEY] = sorted(blobs)
+    return out
+
+
+def _decode_blobs(record):
+    if not isinstance(record, dict) or _B64_KEY not in record:
+        return record
+    out = dict(record)
+    for k in out.pop(_B64_KEY):
+        if isinstance(out.get(k), str):
+            out[k] = base64.b64decode(out[k])
+    return out
 
 
 class JsonStore:
@@ -131,7 +169,7 @@ class JsonStore:
             return out
         if not path.exists():
             raise NotFound(f"{artifact} {id or ''} not found at {path.relative_to(self.root)}")
-        return json.loads(path.read_text())
+        return _decode_blobs(json.loads(path.read_text()))
 
     def exists(self, artifact: str, *, case_id: str, id: str | None = None,
                session: str | None = None, thread: str | None = None) -> bool:
@@ -155,8 +193,12 @@ class JsonStore:
         if tail.startswith("/"):
             return sorted(p.name for p in base.iterdir() if p.is_dir())
         suffix = tail
+        # An EMPTY tail means the id is the whole filename, extension and all —
+        # `case_workbooks` is `b1-raw/input/{id}`. Slicing by `-len("")` is
+        # `name[:0]`, so every id came back as the empty string: a real list of
+        # files that reported itself as a list of nothings.
         return sorted(
-            p.name[: -len(suffix)] for p in base.iterdir()
+            (p.name[: -len(suffix)] if suffix else p.name) for p in base.iterdir()
             if p.is_file() and p.name.endswith(suffix)
         )
 
@@ -219,7 +261,7 @@ class JsonStore:
         if spec.kind == "record" and id is None and spec.id_field:
             id = record.get(spec.id_field)
         path = self._path(spec, case_id=case_id, id=id, session=None, thread=None)
-        self._atomic_write(path, json.dumps(record, indent=2, default=str))
+        self._atomic_write(path, json.dumps(_encode_blobs(record), indent=2, default=str))
 
     def _atomic_write(self, path: Path, text: str) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)

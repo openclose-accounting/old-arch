@@ -5,7 +5,7 @@ slow, LLM-backed) are never touched.
 
 For clearing just the *conversation* while keeping ties/plan/case-memory —
 i.e. "New chat" — use `POST /cases/{id}/recon/new-session` instead (see
-clientapi/recon_session.create_new_session); that clones the latest session
+legacy_session.create_new_session); that clones the latest session
 forward and only resets its chat logs. This script is the heavier, rarer
 op: wipe the whole analysis and start over.
 

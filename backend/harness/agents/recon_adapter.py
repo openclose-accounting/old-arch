@@ -19,6 +19,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "backend"))
 
+from pipeline.db_runner import fetch_workbook  # noqa: E402
+
 _MAX_PROFILE_RUNS = 2   # its own pool — NOT drawn from _MAX_TOOL_CALLS
 
 # Verdicts that mean the sub-agent produced a real measurement. The
@@ -74,20 +76,27 @@ def ensure_file_profiled(store, case_id: str, file_id: str, *, budget: ProfileBu
     Freshness is a **deterministic hash comparison**, so code decides and the
     model only asks. Returns a **status, never cell data**, which is what keeps
     it inside the quarantine. Writes land under `by_entity: profiler`.
-    """
-    profile = store.read("file_profiles", case_id=case_id, id=file_id)
-    name = profile.get("file_name")
-    raw = ROOT / "tests" / "fixtures" / "input" / name if name else None
 
-    if raw is None or not raw.exists():
+    The bytes come from `case_workbooks`, not from `tests/fixtures/input/`. The
+    hash being compared is the hash of what the SYSTEM holds — comparing against
+    a file in the checkout answered a different question, and answered it wrong
+    the moment the two diverged.
+
+    The profiler is handed those bytes rather than a path, for the same reason.
+    """
+    import hashlib
+
+    profile = store.read("file_profiles", case_id=case_id, id=file_id)
+
+    try:
+        _, blob = fetch_workbook(store, case_id=case_id, file_id=file_id)
+    except Exception:
+        # A profile with no workbook behind it. Reported, not raised — an
+        # unuploaded file is a state the orch should hear about and route
+        # around, not a crash in the middle of a recon.
         return {"file_id": file_id, "status": "source_missing", "fresh": False}
 
-    import hashlib
-    h = hashlib.sha256()
-    with raw.open("rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    current = h.hexdigest()
+    current = hashlib.sha256(blob).hexdigest()
 
     if current == profile.get("content_hash"):
         return {"file_id": file_id, "status": "already_fresh", "fresh": True}
@@ -99,7 +108,7 @@ def ensure_file_profiled(store, case_id: str, file_id: str, *, budget: ProfileBu
     if profiler is None:
         return {"file_id": file_id, "status": "stale_no_profiler", "fresh": False}
 
-    updated = profiler(file_id, raw)
+    updated = profiler(file_id, blob)
     updated["content_hash"] = current
     store.write("file_profiles", {**profile, **updated},
                 case_id=case_id, by_entity="profiler", id=file_id)
@@ -244,9 +253,13 @@ def _entity_for(outcome: dict) -> str:
 
 # ------------------------------------------------------------- live worker --
 
-def live_worker(case_id: str):
+def live_worker(store, case_id: str):
     """The real dispatch path: `suba_tie_ai` through `harness.run_subA`, with
     the re-execution check wired (R-56).
+
+    Takes the store because the CellStore is built from `case_workbooks` — the
+    workbooks are case data and live where the rest of the case does, not in
+    `tests/fixtures/input/`.
 
     It deliberately does NOT go through `recon_runtime._ToolContext`, which
     writes stage files into the legacy `cases/<id>/p3/session-N/` tree. The
@@ -270,7 +283,7 @@ def live_worker(case_id: str):
     from verifier import reexecute as verifier_reexecute
     from verifier import resolve_side
 
-    cs = _cellstore()
+    cs = _cellstore(store, case_id)
 
     def _reexecute_for(tie):
         if tie is None:

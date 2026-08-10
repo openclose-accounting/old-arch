@@ -19,27 +19,24 @@ rather than trust the body.
 """
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
 from fastapi import APIRouter, BackgroundTasks, HTTPException
 from pydantic import BaseModel, Field
 
-from .resolve import find_cases_root
+from .deps import ensure_store_importable
 
 router = APIRouter(prefix="/onboarding", tags=["onboarding"])
 
-_PATH_READY = False
-
 
 def _store_module():
-    """Import `backend/store/onboarding.py`, same path dance `recon_bridge` does."""
-    global _PATH_READY
-    if not _PATH_READY:
-        backend = str(find_cases_root() / "backend")
-        if backend not in sys.path:
-            sys.path.insert(0, backend)
-        _PATH_READY = True
+    """Import `backend/store/onboarding.py`.
+
+    Uses the shared bootstrap rather than its own copy. The copy this replaces
+    walked up to the CASES root and appended `/backend` — correct only while the
+    two roots were the same directory, which stopped being true when the case
+    tree moved to `tests/fixtures/`. `ensure_store_importable` walks to the REPO
+    root, which is what "where does `backend/` live" actually asks.
+    """
+    ensure_store_importable()
     from store import onboarding as onboarding_store
 
     return onboarding_store

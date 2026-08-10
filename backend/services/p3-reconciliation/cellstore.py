@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 from dataclasses import dataclass, field
+from io import BytesIO
 from pathlib import Path
 from typing import Optional
 
@@ -34,6 +35,17 @@ def file_sha256(path: Path) -> str:
     return h.hexdigest()
 
 
+def blob_sha256(blob: bytes) -> str:
+    """Same digest, computed from bytes already in hand.
+
+    The two must agree: a workbook read off disk and the same workbook read out
+    of `case_workbooks` have to produce the same `file_sha256` in a dispatch
+    packet, or the freshness comparison that decides whether to re-profile
+    starts depending on where the bytes came from.
+    """
+    return hashlib.sha256(blob).hexdigest()
+
+
 @dataclass
 class _SheetPair:
     values_ws: object
@@ -44,26 +56,55 @@ class _SheetPair:
 class CellStore:
     """Opens every selected workbook twice; `files` maps a short name (as it
     appears in dispatch packets, e.g. "chua-a-Sales-Summary-Feb'26.xlsx") to
-    its on-disk path."""
+    either its on-disk path OR the workbook's bytes.
 
-    files: dict[str, Path]
+    Bytes are what `case_workbooks` hands back, and accepting them here is what
+    lets the recon runtime work from the database with no file on disk. Paths
+    still work unchanged — p1 and the p3 service pass them, and a test fixture
+    is a file.
+
+    Everything is normalised to bytes at construction, because both loads
+    (`data_only` True and False) and the digest all need the same content, and
+    re-reading a path three times is strictly more work than holding it once.
+    """
+
+    files: dict[str, "Path | bytes"]
+    _blobs: dict[str, bytes] = field(default_factory=dict, init=False, repr=False)
     _sha256: dict[str, str] = field(default_factory=dict, init=False)
     _sheets: dict[tuple[str, str], _SheetPair] = field(default_factory=dict, init=False)
     _value_index: Optional[dict] = field(default=None, init=False, repr=False)
     _scoping_decision: Optional[str] = field(default=None, init=False)
 
     def __post_init__(self) -> None:
-        for name, path in self.files.items():
-            path = Path(path)
-            if not path.exists():
-                raise FileNotFoundError(f"CellStore: {name!r} not found at {path}")
-            self._sha256[name] = file_sha256(path)
+        for name, source in self.files.items():
+            if isinstance(source, (bytes, bytearray)):
+                blob = bytes(source)
+            else:
+                path = Path(source)
+                if not path.exists():
+                    raise FileNotFoundError(f"CellStore: {name!r} not found at {path}")
+                blob = path.read_bytes()
+            self._blobs[name] = blob
+            self._sha256[name] = blob_sha256(blob)
+
+    def _open(self, file_name: str, **kwargs):
+        """openpyxl on the in-memory copy.
+
+        A FRESH `BytesIO` per call, always: openpyxl consumes the stream, so
+        handing the same one to the second load would read an exhausted buffer
+        and fail in a way that looks like a corrupt workbook.
+        """
+        try:
+            blob = self._blobs[file_name]
+        except KeyError:
+            raise KeyError(f"CellStore: no workbook named {file_name!r}") from None
+        return openpyxl.load_workbook(BytesIO(blob), **kwargs)
 
     def sha256(self, file_name: str) -> str:
         return self._sha256[file_name]
 
     def sheet_names(self, file_name: str) -> list[str]:
-        wb = openpyxl.load_workbook(self.files[file_name], data_only=True, read_only=True)
+        wb = self._open(file_name, data_only=True, read_only=True)
         try:
             return list(wb.sheetnames)
         finally:
@@ -72,9 +113,8 @@ class CellStore:
     def _get_pair(self, file_name: str, sheet_name: str) -> _SheetPair:
         key = (file_name, sheet_name)
         if key not in self._sheets:
-            path = self.files[file_name]
-            wb_v = openpyxl.load_workbook(path, data_only=True)
-            wb_f = openpyxl.load_workbook(path, data_only=False)
+            wb_v = self._open(file_name, data_only=True)
+            wb_f = self._open(file_name, data_only=False)
             self._sheets[key] = _SheetPair(values_ws=wb_v[sheet_name], formulas_ws=wb_f[sheet_name])
         return self._sheets[key]
 

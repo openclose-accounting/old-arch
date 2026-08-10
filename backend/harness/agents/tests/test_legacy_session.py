@@ -1,27 +1,28 @@
-"""Tests for `recon_session.py`'s own functions — the layout-v2 module
+"""Tests for `legacy_session.py`'s own functions — the layout-v2 module
 (docs/p3-recon/p3-recon-spec.md §2): sessions/session-<n>/ (conversation) +
 p3/session-<n>/ (analysis, lazy). Hermetic — every test builds its own v2
 tree in tmp_path; nothing reads or mutates the real cases/ dir (the on-disk
 session-0 trees are frozen v1 history the v2 reader doesn't touch).
 
-NOTE: the `/cases/{id}/recon/*` HTTP routes no longer call this module —
-api.py now backs them with recon_bridge.py (the new agent-task.md harness,
-see its module docstring). Route-level coverage for those lives in
-test_recon_bridge.py, hermetic against the NEW harness instead. What
-remains here are direct calls into recon_session_module's own functions,
-which still exist and still work in isolation even though nothing in the
-current request path calls them."""
+NOTE: there are no `/cases/{id}/recon/*` HTTP routes any more — step D
+retired them along with `recon_bridge.py` (both in
+`archive/backend/client-api-disk/`). This module is now imported only by the
+HARNESS (`agents/session_loop.py`, `agents/recon_runtime.py`,
+`agents/llm_client.py`) for the legacy `p3/session-N/` tree, so what remains
+here are direct calls into its own functions. When that tree goes, this module
+and this file should move to `backend/harness/` with its importers."""
 
 import json
+import sys
+from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
 
-from clientapi import api as api_module
-from clientapi import recon_session as recon_session_module
-from clientapi.api import app
+ROOT = Path(__file__).resolve().parents[4]
+sys.path.insert(0, str(ROOT / "backend" / "harness" / "agents"))
 
-client = TestClient(app)
+import legacy_session as recon_session_module  # noqa: E402
+
 
 CASE = "chua-a-2026-02"
 
@@ -101,7 +102,6 @@ def _build_v2_case(root, *, with_p3=True):
 def v2_root(tmp_path, monkeypatch):
     _build_v2_case(tmp_path)
     monkeypatch.setattr(recon_session_module, "find_cases_root", lambda: tmp_path)
-    monkeypatch.setattr(api_module, "find_cases_root", lambda: tmp_path)
     return tmp_path
 
 

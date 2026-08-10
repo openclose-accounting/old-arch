@@ -33,7 +33,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "services" / "clien
 import agent_chat
 import agent_intent
 import recon_runtime
-from clientapi.recon_session import _read_jsonl, _session_dir
+from legacy_session import _read_jsonl, _session_dir
 
 
 def _now_iso() -> str:
@@ -59,7 +59,7 @@ def _now_iso() -> str:
 _DRAIN_LOCK = threading.Lock()
 
 
-def drain_session(case_id: str) -> list[dict]:
+def drain_session(case_id: str, store=None) -> list[dict]:
     """Processes every inbox event with no turns.jsonl row yet, in order.
     Returns the list of newly-appended turn rows (empty if nothing pending)."""
     with _DRAIN_LOCK:
@@ -68,12 +68,12 @@ def drain_session(case_id: str) -> list[dict]:
         with (session_dir / ".drain.lock").open("w") as lock_file:
             fcntl.flock(lock_file, fcntl.LOCK_EX)
             try:
-                return _drain_locked(case_id)
+                return _drain_locked(case_id, store)
             finally:
                 fcntl.flock(lock_file, fcntl.LOCK_UN)
 
 
-def _drain_locked(case_id: str) -> list[dict]:
+def _drain_locked(case_id: str, store=None) -> list[dict]:
     session_dir = _session_dir(case_id)
     inbox = _read_jsonl(session_dir / "inbox.jsonl")
     turns = _read_jsonl(session_dir / "turns.jsonl")
@@ -91,7 +91,7 @@ def _drain_locked(case_id: str) -> list[dict]:
                                               case_id=case_id, session_digest=digest),
                      "speaker": "agent"}
         else:
-            reply = recon_runtime.handle(case_id, event, route)
+            reply = recon_runtime.handle(case_id, event, route, store=store)
 
         new_turns.append({
             "event_id": event.get("event_id"),

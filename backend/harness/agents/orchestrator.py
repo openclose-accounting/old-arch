@@ -44,7 +44,7 @@ CASE_ROOT = ROOT / "cases" / CASE_ID
 # session-0. The v2 layout (spec §2) splits sessions/session-<n>/
 # (conversation) from p3/session-<n>/ (analysis); any successor runtime
 # loop MUST locate its p3 output via
-# clientapi/recon_session.py:p3_session_dir() — the p3 number is copied
+# legacy_session.py:p3_session_dir() — the p3 number is copied
 # from the active sessions/ dir name (session-10 ↔ session-10), never
 # allocated by scanning p3/ for last-N+1.
 RECON_ROOT = CASE_ROOT / "p3" / "session-0"

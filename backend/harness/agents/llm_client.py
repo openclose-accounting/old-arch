@@ -26,7 +26,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "services" / "client-api"))
-from clientapi.recon_session import _session_dir  # noqa: E402
+from legacy_session import _session_dir  # noqa: E402
 
 _ENV_LOADED = False
 

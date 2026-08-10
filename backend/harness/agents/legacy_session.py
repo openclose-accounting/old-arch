@@ -1,4 +1,22 @@
-"""platform-api routes for the p3-recon session, layout v2
+"""legacy_session.py — the on-disk p3-recon session tree, layout v2.
+
+MOVED from `client-api/clientapi/recon_session.py`, and renamed, because it had
+stopped being what its old name said. No HTTP route calls it: step D retired
+`/cases/{id}/recon/*` along with `recon_bridge.py`. Its only importers are in
+this directory — `session_loop.py`, `recon_runtime.py`, `llm_client.py` — so it
+was a harness module living in the client-api package, which made the harness
+depend on the API rather than the other way round.
+
+It is the LEGACY path and the last thing in the harness that keeps case data on
+disk. The live orch path (`orch/run.py` -> `recon_adapter.run_task`) writes
+everything through the Store and does not import this. When `session_loop.py`
+and `orchestrator.py` are retired, this goes with them.
+
+Original docstring follows.
+
+---
+
+platform-api routes for the p3-recon session, layout v2
 (docs/p3-recon/p3-recon-spec.md §2): the conversation lives at
 `cases/<id>/sessions/session-<n>/` (always present; active = highest n) and
 the analysis at `cases/<id>/p3/session-<n>/` (created lazily by the
@@ -23,10 +41,39 @@ from __future__ import annotations
 
 import datetime as _dt
 import json
+import os
 from pathlib import Path
 from typing import Optional
 
-from .resolve import find_cases_root
+CASES_ROOT_ENV = "TAX_CASES_ROOT"
+
+
+def find_cases_root(start: Path | None = None) -> Path:
+    """The directory that CONTAINS a `cases/` directory.
+
+    Its own copy rather than an import from `clientapi.resolve`: this module
+    moved into the harness precisely so the harness would stop importing the API
+    package, and reaching back for one helper would put that dependency straight
+    back. It is a dozen lines, and the API's copy is on its way out with the
+    rest of the disk layer.
+
+    `TAX_CASES_ROOT` overrides the walk-up, and points at the PARENT of `cases/`
+    — the test suite sets it rather than monkeypatching.
+    """
+    override = os.environ.get(CASES_ROOT_ENV)
+    if override:
+        root = Path(override).resolve()
+        if not (root / "cases").is_dir():
+            raise FileNotFoundError(
+                f"{CASES_ROOT_ENV}={override} has no cases/ directory "
+                f"(it should be the PARENT of cases/, not cases/ itself)"
+            )
+        return root
+    here = (start or Path(__file__)).resolve()
+    for candidate in (here, *here.parents):
+        if (candidate / "cases").is_dir():
+            return candidate
+    raise FileNotFoundError(f"no cases/ directory found above {here}")
 
 
 def _sessions_root(case_id: str, root: Optional[Path] = None) -> Path:

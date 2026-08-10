@@ -260,17 +260,13 @@ def _project_raw(store: Store, src: Path, manifest: dict, case_id: str,
         # into B2 by `_project_metadata` / `_project_file_profiles` below.
         rep.skipped("case_manifest", str(e).split(" — ")[-1] or "no table")
 
-    root = _fs_root(store)
-    if root is None:
-        rep.skipped("b1-raw/input", "store has no filesystem root; workbooks stay in input/")
-        return
-    dest_dir = root / "cases" / case_id / "b1-raw" / "input"
-    dest_dir.mkdir(parents=True, exist_ok=True)
-    for entry in manifest["files"]:
-        srcf = REPO / "tests" / "fixtures" / "input" / entry["file"]
-        if srcf.exists():
-            shutil.copyfile(srcf, dest_dir / entry["file"])
-            rep.wrote("b1-raw/input")
+    # The workbooks themselves are ingested by `_project_file_profiles`, through
+    # the port, keyed by `file_id`. This used to be a `shutil.copyfile` into
+    # `b1-raw/input/<filename>` that only ran when the store had a filesystem
+    # root — so a database-backed projection produced a case whose workbooks
+    # were nowhere, and a file-backed one produced copies no `Store` call could
+    # find (they were keyed by filename; `case_workbooks` is keyed by file_id).
+    # One path now, and both adapters get the same bytes.
 
 
 def _project_file_profiles(store: Store, src: Path, manifest: dict, case_id: str,
@@ -316,6 +312,31 @@ def _project_file_profiles(store: Store, src: Path, manifest: dict, case_id: str
         content_hash = profile.get("sha256") or (_sha256(raw) if raw.exists() else None)
         if not content_hash:
             rep.null("file_profiles.content_hash")
+
+        # The WORKBOOK ITSELF into Bucket 1, not just its profile.
+        #
+        # Without this the projection produced a case that could be read about
+        # but not re-derived: `file_profiles` described four workbooks whose
+        # bytes existed only in the checkout, so anything needing the real cells
+        # — the recon runtime's CellStore, `ensure_file_profiled`'s hash — had to
+        # reach back to `tests/fixtures/input/`. That is the last thing keeping
+        # case data on disk, and B1 is where the bytes belong.
+        #
+        # `ingest_raw`, because Bucket 1 takes no entity: a workbook is an
+        # external source, not something anything in here authored.
+        if raw.exists():
+            blob = raw.read_bytes()
+            store.ingest_raw("case_workbooks", {
+                "file_id": file_id,
+                "filename": name,
+                "content_hash": content_hash,
+                "byte_size": len(blob),
+                "uploaded_at": entry.get("uploaded_at"),
+                "content": blob,
+            }, case_id=case_id)
+            rep.wrote("case_workbooks")
+        else:
+            rep.null("case_workbooks.content")
 
         record = {
             "file_id": file_id,

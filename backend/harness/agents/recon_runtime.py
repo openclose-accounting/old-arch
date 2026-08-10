@@ -72,10 +72,11 @@ from session_store import now_iso  # noqa: E402
 from verifier import reexecute as verifier_reexecute  # noqa: E402
 from verifier import resolve_side, verify_tie  # noqa: E402
 
-from clientapi.recon_session import _session_dir, p3_session_dir  # noqa: E402
+from pipeline.db_runner import fetch_workbook, list_workbooks  # noqa: E402
+
+from legacy_session import _session_dir, p3_session_dir  # noqa: E402
 
 CASE_ID = "chua-a-2026-02"
-INPUT = ROOT / "tests" / "fixtures" / "input"
 FILE_NAMES = {
     "SS": "chua-a-Sales-Summary-Feb'26.xlsx",
     "SPA": "chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
@@ -244,8 +245,39 @@ def session_digest(case_id: str) -> dict:
 
 # ---------------------------------------------------------------- deterministic bootstrap
 
-def _cellstore() -> CellStore:
-    cs = CellStore({k: INPUT / v for k, v in FILE_NAMES.items()})
+def _cellstore(store, case_id: str = CASE_ID) -> CellStore:
+    """The workbooks, out of `case_workbooks` — never off disk.
+
+    This used to read `tests/fixtures/input/*.xlsx` directly, which made the
+    recon runtime depend on a checkout rather than on the case it was handed.
+    The bytes now come through the port, so this works identically against
+    Postgres and against a JsonStore root (`case_workbooks` is Bucket 1 in both,
+    `b1-raw/input/{id}` on disk).
+
+    Matched by FILENAME rather than by `file_profiles.key`: `file_profiles` is
+    empty on a freshly seeded organization — nothing mints it yet
+    (`dashboard.md` P-01) — so keying off it would break on exactly the cases
+    this is meant to run against. `case_workbooks.filename` is written by
+    `put_workbook` at upload and is always there.
+    """
+    by_filename = {v: k for k, v in FILE_NAMES.items()}
+    blobs: dict[str, bytes] = {}
+    for file_id in list_workbooks(store, case_id=case_id):
+        filename, blob = fetch_workbook(store, case_id=case_id, file_id=file_id)
+        key = by_filename.get(filename)
+        if key is not None:
+            blobs[key] = blob
+
+    missing = sorted(set(FILE_NAMES) - set(blobs))
+    if missing:
+        # Loudly, and here. A CellStore built without SS fails later inside
+        # `index_range` with a KeyError that says nothing about the real cause.
+        raise FileNotFoundError(
+            f"case {case_id!r} is missing workbooks {missing} in case_workbooks; "
+            f"upload them with pipeline.db_runner.put_workbook()"
+        )
+
+    cs = CellStore(blobs)
     cs.index_range("SS", "Sheet1", "P9:AN36")
     cs.index_range("CCR", "MBB MERCHANT STATEMENT", "C675:N702")
     cs.index_range("CCR", "SINOPAY MERCHANT STATEMENT", "C675:T702")
@@ -298,11 +330,16 @@ def _known_families(tender_totals: dict[str, float]) -> dict[str, dict]:
     }
 
 
-def _bootstrap(case_id: str) -> None:
+def _bootstrap(case_id: str, store) -> None:
     """Profiling + plan draft (design addendum: "keep the two existing
     deterministic bootstraps exactly as deterministic as they are today,
     explicitly not folded into agent_recon's tool loop"). Runs once, the
-    first time a case has never been touched."""
+    first time a case has never been touched.
+
+    `store` is threaded in purely to reach the workbooks: they live in
+    `case_workbooks` now, not in the checkout. Everything else this function
+    writes still goes to the legacy p3 tree — that is what makes this the
+    legacy path."""
     p3dir = p3_session_dir(case_id)
     profile_paths = build_profiles.build_and_persist()
     profiles_dir = p3dir / "profiles"
@@ -311,7 +348,7 @@ def _bootstrap(case_id: str) -> None:
         shutil.copy2(src, profiles_dir / src.name)
     _audit(case_id, "profiling_complete", "profiler_scan", files=len(profile_paths))
 
-    cs = _cellstore()
+    cs = _cellstore(store, case_id)
     tender_totals = _tender_totals(cs)
     plan = agent_recon.draft_coverage_plan(tender_totals=tender_totals,
                                            known_families=_known_families(tender_totals))
@@ -396,8 +433,9 @@ class _ToolContext:
     plain callables — agent_recon.py itself never imports CellStore/harness/
     DispatchPacket, this class is the only thing here that does."""
 
-    def __init__(self, case_id: str):
+    def __init__(self, case_id: str, store):
         self.case_id = case_id
+        self.store = store
         self.p3dir = p3_session_dir(case_id)
         self.findings = FindingsLog(self.p3dir / "findings.jsonl")
         self._cellstore_cache: CellStore | None = None
@@ -407,7 +445,7 @@ class _ToolContext:
 
     def _cs(self) -> CellStore:
         if self._cellstore_cache is None:
-            self._cellstore_cache = _cellstore()
+            self._cellstore_cache = _cellstore(self.store, self.case_id)
         return self._cellstore_cache
 
     def _plan(self) -> CoveragePlan:
@@ -911,15 +949,24 @@ class _ToolContext:
 
 # ---------------------------------------------------------------- entry point
 
-def handle(case_id: str, event: dict, route: str) -> dict:
+def handle(case_id: str, event: dict, route: str, store=None) -> dict:
     """session_loop's single entry point for recon-routed events. Collapses
     the old start_recon/accept_plan/decline_plan/answer_question ladder
     (design addendum, 2026-07-22): a deterministic bootstrap the first time,
     then one call into agent_recon's tool-calling loop for everything after,
     including what used to be the separately-fast-pathed answer route."""
+    if store is None:
+        # No silent disk fallback. This path used to read the workbooks out of
+        # `tests/fixtures/input/`, which made a recon depend on the checkout it
+        # happened to run in; the bytes are in `case_workbooks` now and the
+        # caller has to say which store holds them.
+        raise ValueError(
+            "recon_runtime.handle needs a store: workbooks come from "
+            "case_workbooks, not from the filesystem")
+
     p3dir = p3_session_dir(case_id)
     if not (p3dir / "plan.json").exists():
-        _bootstrap(case_id)
+        _bootstrap(case_id, store)
         user_text = ("A coverage plan has just been drafted for this case. Call get_plan_status, "
                     "then present it to the user via ask_user for confirmation, listing each "
                     "entry's id, family, and status, ending with something like \"Confirm all, "
@@ -946,6 +993,6 @@ def handle(case_id: str, event: dict, route: str) -> dict:
         else:
             user_text = event.get("raw_text") or ""
 
-    ctx = _ToolContext(case_id)
+    ctx = _ToolContext(case_id, store)
     result = agent_recon.run_loop(case_id=case_id, user_text=user_text, tools=ctx.as_tools())
     return {"text": result["text"], "speaker": "agent_recon"}
