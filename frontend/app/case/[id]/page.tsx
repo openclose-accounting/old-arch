@@ -14,7 +14,6 @@ import { NoReconSession } from "@/components/p3recon/no-recon-session";
 import { Workspace } from "@/components/p3recon/workspace";
 import { ReconSummary } from "@/components/p4/recon-summary";
 import { DetailSheet } from "@/components/shell/detail-sheet";
-import { FindingsBadge } from "@/components/shell/findings-badge";
 import { FindingsPanel } from "@/components/shell/findings-panel";
 import { TabNav } from "@/components/shell/tab-nav";
 import { apiFetch } from "@/lib/api";
@@ -229,11 +228,7 @@ export default async function CasePage({
 
   return (
     <div>
-      <TabNav
-        activeTab={tab}
-        params={sp}
-        right={<FindingsBadge summary={findings.summary} params={sp} />}
-      />
+      <TabNav activeTab={tab} params={sp} />
       {tab === "reconciliation" ? (
         // the resizable pane group needs a bounded height to scroll its
         // panes internally instead of the whole page — unlike the other
