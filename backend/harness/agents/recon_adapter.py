@@ -44,11 +44,33 @@ class Submission:
     profiled: list[str] = field(default_factory=list)
 
     def as_dict(self) -> dict:
+        """The full submission, `profiled` included — for callers in this process."""
+        return {**self.as_row(), "profiled": self.profiled}
+
+    def as_row(self) -> dict:
+        """Just the columns `recon_agent_submitto_orch` has.
+
+        `profiled` is omitted, and not by oversight: the table is
+        (task_id, gate, produced) and has no column for it, so including it made the
+        submission write raise StoreError — which meant a recon could run, match, and
+        store its RESULT, and still fail at the step that tells the orchestrator it
+        finished. The list stays on the dataclass because `run_task` returns it to the
+        caller in-process; it simply has nowhere to persist.
+        """
+        # `recon_agent_submitto_orch_j_gate` is `{passed: bool, checks: [...]}`, not the
+        # `{verdict, errors}` this dataclass carries internally. Mapped rather than
+        # widening the domain, because the mapping is lossless: `verdict` is only ever
+        # "returned" or "failed", which is exactly what `passed` encodes, and the errors
+        # become the failing check's `errors`. The in-process API keeps its own names —
+        # `_run_dispatched_tasks` reads `sub.verdict` — so only the stored shape changes.
+        passed = self.verdict == "returned"
+        check = {"check": "subA gate", "result": "pass" if passed else "fail"}
+        if self.gate_errors:
+            check["errors"] = list(self.gate_errors)
         return {
             "task_id": self.task_id,
             "produced": self.produced,
-            "gate": {"verdict": self.verdict, "errors": self.gate_errors},
-            "profiled": self.profiled,
+            "gate": {"passed": passed, "checks": [check]},
         }
 
 
@@ -134,6 +156,12 @@ def _files_in(definition: dict) -> list[str]:
 # Every promoted note was therefore a domain violation, which took down the run that
 # produced it. These three translate; they do not invent.
 
+_REF_TYPES = frozenset({
+    "recon", "recon-plan", "transaction", "transaction-group", "working-note",
+    "append-note", "defect", "file", "column", "cell", "objective", "gap", "task",
+    "question", "turn", "reply", "software-improvement", "case",
+})
+
 _REF_PREFIXES = {
     "recon": "recon", "txn": "transaction", "file": "file", "q": "question",
     "def": "defect", "wn": "working-note", "turn": "turn", "reply": "reply",
@@ -160,12 +188,25 @@ def _pointed_id(value):
     """
     if not value:
         return None
-    if isinstance(value, list):
-        return value or None
-    if not isinstance(value, str):
-        return None
-    ref_type = _REF_PREFIXES.get(value.split("-")[0].lower())
-    return [{"ref_type": ref_type, "ref_id": value}] if ref_type else None
+    # A list is normalised ELEMENT-WISE, not passed through: the model returns a list of
+    # plain id strings as readily as a single one, and handing those to
+    # `j_reference_list` unchanged is a CheckViolation. Items that are already
+    # well-formed references are kept as they are.
+    items = value if isinstance(value, list) else [value]
+    out = []
+    for item in items:
+        if isinstance(item, dict):
+            if item.get("ref_type") in _REF_TYPES and item.get("ref_id"):
+                out.append({"ref_type": item["ref_type"], "ref_id": str(item["ref_id"])})
+            continue
+        if not isinstance(item, str) or not item:
+            continue
+        # Split on the FIRST delimiter only — a cell reference like `recon-001!B12`
+        # still names recon-001, and the prefix is what classifies it.
+        ref_type = _REF_PREFIXES.get(item.split("-")[0].split("!")[0].lower())
+        if ref_type:
+            out.append({"ref_type": ref_type, "ref_id": item})
+    return out or None
 
 
 def _note_content(note):
@@ -305,7 +346,7 @@ def run_task(store, case_id: str, task, *, session: str, worker,
     promote_notes(store, case_id, notes, session=session)
 
     # THE WRITE IS THE UPWARD TRIGGER. No separate signal.
-    store.write("recon_agent_submitTo_orch", sub.as_dict(), case_id=case_id,
+    store.write("recon_agent_submitTo_orch", sub.as_row(), case_id=case_id,
                 by_entity="agent-recon", id=sub.task_id, session=session)
     return sub
 

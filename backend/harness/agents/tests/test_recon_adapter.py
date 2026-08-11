@@ -78,7 +78,13 @@ def test_submit_record_has_no_prose(store):
     rec = store.read("recon_agent_submitTo_orch", case_id=CASE, id="task-001",
                      session="session-1")
     assert rec["produced"] == [{"ref_type": "recon", "ref_id": "recon-004"}]
-    assert rec["gate"]["verdict"] == "returned"
+    # `{passed, checks}` is the STORED shape — `recon_agent_submitto_orch_j_gate`
+    # requires it, and `{verdict, errors}` (which the dataclass still uses in-process)
+    # was rejected by the domain. Lossless: `verdict` only ever takes two values.
+    assert rec["gate"]["passed"] is True
+    assert rec["gate"]["checks"] == [{"check": "subA gate", "result": "pass"}]
+    # ...and the in-process view is unchanged for callers that read it.
+    assert sub.verdict == "returned"
     for banned in ("narrative", "reply", "prose", "explanation", "summary"):
         assert banned not in rec
     assert sub.verdict == "returned"
