@@ -228,7 +228,12 @@ class ActionTools:
             # question's body under either name (`answer.text` is a different, nested
             # field), so this is purely the write side.
             "id": qid, "question": text, "status": "open", "kind": kind,
-            "session_id": self.session, "asked_at": None, "answer": {},
+            # NULL, not `{}`. `questions_answer_status` is
+            # `(status = 'answered') = (answer is not null)`, so an open question that
+            # carried an empty object would claim to be answered by an answer with no
+            # text in it. The column is nullable exactly so "not answered" has a
+            # representation.
+            "session_id": self.session, "asked_at": None, "answer": None,
             "blocks": [{"ref_type": "gap", "ref_id": gap_id}],
         }, case_id=self.state.case_id, by_entity="orchestrator", id=qid)
         g.status = "blocked_on_user"

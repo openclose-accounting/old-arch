@@ -244,8 +244,13 @@ def trigger(store, case_id: str, turn_id: str, *, explicit_question_id: str | No
 
     if routing.intent == "answer" and routing.question_id:
         q = store.read("questions", case_id=case_id, id=routing.question_id)
+        # `answered_at` and `by_entity` are REQUIRED by `questions_j_answer`; without
+        # them this write was a CheckViolation, so answering a question — the whole
+        # point of the `answer` intent — could never have worked against Postgres.
         store.write("questions", {**q, "status": "answered",
-                                  "answer": {"text": text, "turn_id": turn_id}},
+                                  "answer": {"text": text, "turn_id": turn_id,
+                                             "answered_at": _now(),
+                                             "by_entity": "human"}},
                     case_id=case_id, by_entity="human", id=routing.question_id)
 
     thread = intent.thread_for(store, case_id, routing, turn_id, session=SESSION)

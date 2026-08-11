@@ -495,6 +495,16 @@ create domain case_state_working_notes_j_content as jsonb check (jsonb_matches_s
 }$json$, value));
 
 
+-- An unanswered question carries NULL here, not `{}`. The column is nullable and
+-- `questions_answer_status` ties it to the status enum —
+-- `(status = 'answered') = (answer is not null)` — so an empty object would satisfy
+-- "is not null" while containing no answer, which is precisely the drift that
+-- constraint exists to prevent. `ask_user` writes None; the domain stays strict, and
+-- only ever describes a REAL answer.
+--
+-- `turn_id` is admitted because the answer came in on a turn and that is the only
+-- record of which one; `additionalProperties: false` was silently rejecting the
+-- provenance the answering path already tried to store.
 create domain questions_j_answer as jsonb check (jsonb_matches_schema($json${
   "type": "object",
   "additionalProperties": false,
@@ -503,7 +513,8 @@ create domain questions_j_answer as jsonb check (jsonb_matches_schema($json${
     "text":        { "type": "string" },
     "answered_at": { "type": "string", "format": "date-time" },
     "by_entity":   { "type": "string" },
-    "by_user_id":  { "type": ["string","null"], "pattern": "^usr-[0-9]{3}$" }
+    "by_user_id":  { "type": ["string","null"], "pattern": "^usr-[0-9]{3}$" },
+    "turn_id":     { "type": "string", "pattern": "^turn-[0-9]{3}$" }
   }
 }$json$, value));
 

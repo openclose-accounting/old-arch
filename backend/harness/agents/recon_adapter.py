@@ -124,6 +124,71 @@ def _files_in(definition: dict) -> list[str]:
     return sorted(set(out))
 
 
+
+# --- shaping a model's note into the columns ---------------------------------------
+#
+# `suba_tie_ai`'s tool schema asks the model for a FLAT note: `content` and
+# `pointed_id` as plain strings, `note_type` as hypothesis|general_note. The table
+# wants none of those shapes — `note_content` is a structured array, `pointed_id` is a
+# `j_reference_list`, and `working_note_type` is an enum that has no `general_note`.
+# Every promoted note was therefore a domain violation, which took down the run that
+# produced it. These three translate; they do not invent.
+
+_REF_PREFIXES = {
+    "recon": "recon", "txn": "transaction", "file": "file", "q": "question",
+    "def": "defect", "wn": "working-note", "turn": "turn", "reply": "reply",
+    "gap": "gap", "task": "task", "col": "column", "cell": "cell", "case": "case",
+}
+
+
+def _note_type(value):
+    """`working_note_type` is ('hypothesis','user_question') — `general_note`, which the
+    model's own schema offers, is not a member. Anything unrecognised becomes
+    `hypothesis`: it is the neutral member, and the note's substance is in its content
+    rather than in this label."""
+    return value if value in ("hypothesis", "user_question") else "hypothesis"
+
+
+def _pointed_id(value):
+    """A bare ref_id string -> `j_reference_list`, with the type read off the prefix.
+
+    `ref_type` is a closed enum, so a guess that misses is rejected outright. When the
+    prefix is not one we know, the reference is DROPPED rather than forced into a
+    plausible-looking type — a note that points nowhere is honest; one that points at
+    the wrong kind of thing is a false citation. The column is nullable, which is what
+    makes dropping available.
+    """
+    if not value:
+        return None
+    if isinstance(value, list):
+        return value or None
+    if not isinstance(value, str):
+        return None
+    ref_type = _REF_PREFIXES.get(value.split("-")[0].lower())
+    return [{"ref_type": ref_type, "ref_id": value}] if ref_type else None
+
+
+def _note_content(note):
+    """The flat note -> `case_state_working_notes_j_content`.
+
+    An array of at least one item, and every variant requires `residual_gap` — which
+    the model returns as a SIBLING of content, not inside it. `findings` is empty
+    because the model was not asked for any: an empty list says "none recorded", which
+    is true, where inventing entries would not be.
+    """
+    content = note.get("content")
+    residual = note.get("residual_gap")
+    if isinstance(content, list):
+        return [
+            {**item, "residual_gap": item.get("residual_gap", residual)}
+            if isinstance(item, dict) else
+            {"hypothesis": str(item), "findings": [], "residual_gap": residual}
+            for item in content
+        ] or [{"hypothesis": "", "findings": [], "residual_gap": residual}]
+    return [{"hypothesis": content if isinstance(content, str) else str(content),
+             "findings": [], "residual_gap": residual}]
+
+
 def promote_notes(store, case_id: str, recon_working_notes: list[dict], *,
                   session: str) -> list[str]:
     """Mandatory promotion at SUBMIT (R-46).
@@ -139,28 +204,12 @@ def promote_notes(store, case_id: str, recon_working_notes: list[dict], *,
             continue  # run narrative — belongs to a run that is over
         existing += 1
         wid = f"wn-{existing:03d}"
-        # `residual_gap` is NOT a column — `case_state_working_notes` has none, and
-        # PgStore rejects unknown keys, so this write used to raise StoreError and take
-        # the recon promotion down with it. It belongs INSIDE `note_content`: every
-        # variant of `case_state_working_notes_j_content` requires a `residual_gap` on
-        # each item, which is where the schema always meant it to live.
-        content = note.get("content")
-        residual = note.get("residual_gap")
-        if isinstance(content, list):
-            # `required: ["...","residual_gap"]` on every branch, so an item that omits
-            # it fails the domain. Fill only what is absent — a note that already
-            # carried its own residual_gap keeps it.
-            content = [
-                {**item, "residual_gap": item.get("residual_gap", residual)}
-                if isinstance(item, dict) else item
-                for item in content
-            ]
         store.append("case_state_working_notes", {
             "id": wid,
-            "note_type": note.get("note_type", "hypothesis"),
+            "note_type": _note_type(note.get("note_type")),
             "session_id": session,
-            "pointed_id": note.get("pointed_id"),
-            "note_content": content,
+            "pointed_id": _pointed_id(note.get("pointed_id")),
+            "note_content": _note_content(note),
         }, case_id=case_id, by_entity="agent-recon", id=wid)
         promoted.append(wid)
     return promoted
