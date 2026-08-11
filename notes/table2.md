@@ -627,6 +627,12 @@ create domain orch_state_j_working_notes as jsonb check (jsonb_matches_schema($j
 }$json$, value));
 
 
+-- `last_seen` is the PER-SOURCE CURSOR `findings.entries_since` reads, not a pair of
+-- timestamps. The domain originally guessed `recon_result_at` / `working_note_id`;
+-- `findings.cursor_position` has always produced one entry per source — two of them maps
+-- of `ref_id -> source_seq`, one a bare sequence number — because "what have I already
+-- seen" is answered per record and not per clock (a timestamp cursor drops anything
+-- written inside the same tick).
 create domain orch_state_j_convergence as jsonb check (jsonb_matches_schema($json${
   "type": "object",
   "additionalProperties": false,
@@ -636,8 +642,13 @@ create domain orch_state_j_convergence as jsonb check (jsonb_matches_schema($jso
     "last_seen": { "type": "object",
                    "additionalProperties": false,
                    "properties": {
-                     "recon_result_at": { "type": ["string","null"], "format": "date-time" },
-                     "working_note_id": { "type": ["string","null"] } } }
+                     "recon_data.results":       { "type": "object",
+                                                   "additionalProperties": { "type": "integer" } },
+                     "case_state_working_notes": { "type": "object",
+                                                   "additionalProperties": { "type": "integer" } },
+                     "append_note_accrued":      { "type": "integer", "minimum": 0 },
+                     "questions_answered":       { "type": "array",
+                                                   "items": { "type": "string" } } } }
   }
 }$json$, value));
 
@@ -657,12 +668,18 @@ create domain orch_state_j_budget as jsonb check (jsonb_matches_schema($json${
 -- `M-23` — the retrieval ledger. `value_hash` is required (faithful replay needs to
 -- know what a read returned); `value` is present for MUTABLE (B3) records only, so it
 -- is optional here and the rule is enforced by resolve(), not by the schema.
+-- The retrieval LEDGER (`tools_read._note_fetch`) — which references this thread has
+-- already read, for dedup. Only `ref_type` and `ref_id` are REQUIRED: the entry is
+-- compared by equality to decide whether it is already recorded, so a `resolved_at` on
+-- it would make every re-read a new entry and defeat the dedup the ledger exists for.
+-- The richer fields stay described so a future caching writer validates against the same
+-- vocabulary, but nothing produces them today.
 create domain orch_state_j_fetched as jsonb check (jsonb_matches_schema($json${
   "type": "array",
   "items": {
     "type": "object",
     "additionalProperties": false,
-    "required": ["ref_type","ref_id","for_gap","resolved_at","value_hash"],
+    "required": ["ref_type","ref_id"],
     "properties": {
       "ref_type":    { "type": "string" },
       "ref_id":      { "type": "string" },
@@ -675,10 +692,19 @@ create domain orch_state_j_fetched as jsonb check (jsonb_matches_schema($json${
 }$json$, value));
 
 
+-- EMPTY OR COMPLETE, never half. `{}` is a real and common state — a thread that has
+-- not drafted a reply yet, which is every thread on its first `S.save` — and a flat
+-- `required` rejected it, so the orchestrator could not persist state until it had
+-- already finished. `anyOf` keeps the requirement without making "not yet" illegal:
+-- once there is a synthesis it must carry both a draft and its claims, because a reply
+-- with unevidenced claims is the failure this domain exists to prevent.
 create domain orch_state_j_synthesis as jsonb check (jsonb_matches_schema($json${
   "type": "object",
   "additionalProperties": false,
-  "required": ["draft_reply","claims"],
+  "anyOf": [
+    { "maxProperties": 0 },
+    { "required": ["draft_reply","claims"] }
+  ],
   "properties": {
     "draft_reply": { "type": "string" },
     "claims":      { "type": "array", "items": {
@@ -697,32 +723,53 @@ create domain orch_state_j_synthesis as jsonb check (jsonb_matches_schema($json$
 }$json$, value));
 
 
--- The orch-gate's manifest (`M-10`). Ids only — the question text lives in
--- `questions`, the gap description in `orch_state.orch_plan[]`.
+-- The orch-gate's manifest (`M-10`), as `gate.py` actually builds it.
+--
+-- This domain was written from the spec's prose and named its keys `gap_id` /
+-- `question_id`; the gate has always emitted `gap` / `question`, and carries a `why`
+-- on each remaining entry and a `text` on each flag. With `additionalProperties:
+-- false` on every branch the two could not both be right, and the code is the one
+-- that runs: `Manifest.as_dict()` is this shape, and `gate.render()` reads `why` and
+-- `question` back out to explain a verdict. A domain that rejects it does not enforce
+-- a contract, it just stops the orchestrator writing its own state — which is exactly
+-- what it did, on the first round of every conversation.
+--
+-- Still ids-plus-reason, not a copy of the plan: the gap description lives in
+-- `orch_state.orch_plan[]` and the question text in `questions`. `why` and `text` are
+-- the gate's rendered explanation, which exists nowhere else.
 create domain orch_state_accrued_j_manifest as jsonb check (jsonb_matches_schema($json${
   "type": "object",
   "additionalProperties": false,
   "required": ["require_user_action","remaining_require_user_action","flags"],
   "properties": {
+    "evidence":            { "type": "array", "items": {
+                               "type": "object",
+                               "additionalProperties": false,
+                               "required": ["ref_type","ref_id"],
+                               "properties": { "ref_type": { "type": "string" },
+                                               "ref_id":   { "type": ["string","null"] } } } },
     "require_user_action": { "type": "array", "items": {
                                "type": "object",
                                "additionalProperties": false,
-                               "required": ["gap_id","question_id"],
+                               "required": ["gap"],
                                "properties": {
-                                 "gap_id":      { "type": "string", "pattern": "^gap-[0-9]{2}$" },
-                                 "question_id": { "type": "string", "pattern": "^q-[0-9]{2}$" } } } },
+                                 "gap":         { "type": "string", "pattern": "^gap-[0-9]{2}$" },
+                                 "description": { "type": ["string","null"] },
+                                 "question":    { "type": ["string","null"] } } } },
     "remaining_require_user_action": { "type": "array", "items": {
                                "type": "object",
                                "additionalProperties": false,
-                               "required": ["gap_id"],
+                               "required": ["gap","why"],
                                "properties": {
-                                 "gap_id": { "type": "string", "pattern": "^gap-[0-9]{2}$" } } } },
+                                 "gap": { "type": "string", "pattern": "^gap-[0-9]{2}$" },
+                                 "why": { "type": "string" } } } },
     "flags":               { "type": "array", "items": {
                                "type": "object",
                                "additionalProperties": false,
                                "required": ["ref_type","ref_id"],
                                "properties": { "ref_type": { "type": "string" },
-                                               "ref_id":   { "type": "string" } } } }
+                                               "ref_id":   { "type": ["string","null"] },
+                                               "text":     { "type": ["string","null"] } } } }
   }
 }$json$, value));
 

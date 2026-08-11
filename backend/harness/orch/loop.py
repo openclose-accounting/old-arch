@@ -173,7 +173,27 @@ def run_round(store, state, *, round_no: int, user_query: str, messages: list[di
         # round. Raised, not resolved — a real ninth action tool may still be
         # the right fix if code-capture proves too coarse.
         if turn.get("content"):
-            state.orch_working_notes.append({"round": round_no, "content": turn["content"]})
+            # The FULL note shape, not just round + content. `orch_state_j_working_notes`
+            # requires all six fields — orch-memory.md A1 specifies a note as an
+            # attributed, timed, typed record, and a two-key note is not one. Writing the
+            # short form made every `S.save` a CheckViolation the moment the model said
+            # anything before its tool call, which is to say on essentially every round.
+            state.orch_working_notes.append({
+                "round": round_no,
+                "created_at": S._now(),
+                # Code-capture, so the author is the loop itself. Not "human": nobody
+                # typed this, and `by_user_id` stays absent for the same reason.
+                "by_entity": "orchestrator",
+                # The reasoning the model gave before committing — an observation. The
+                # other two (`decision`, `replan`) are what a real writer tool would
+                # distinguish; code-capture cannot tell them apart, and guessing would
+                # put a wrong label on the record rather than a coarse one.
+                "type": "observation",
+                # No references: this is prose the model emitted, not a claim about a
+                # specific artifact. An empty list says that; the field is required.
+                "pointed_id": [],
+                "content": turn["content"],
+            })
 
         if rundir:
             rundir.write(round_no, "commit.json", commit_log)

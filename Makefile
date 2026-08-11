@@ -1,4 +1,4 @@
-.PHONY: test test-acceptance install clean help client-api client-web client seed pipeline
+.PHONY: test test-acceptance install clean help client-api client-web client seed pipeline worker
 
 # `run` / `run-file` / `list` are gone with the disk pipeline CLI they drove.
 # The root `run.py`, `run-config.txt` and `client_audit.py` are now under
@@ -46,6 +46,12 @@ client-web:
 client:
 	$(MAKE) -j2 client-api client-web
 
+# The other half of write-then-enqueue. `POST /turns` returns 202 and the reply does
+# not exist yet; nothing produced one until this existed, so the chat pane accepted
+# messages and silently never answered. REAL LLM SPEND: one agent round per turn.
+worker:
+	python3 backend/harness/orch/worker.py --organization $(organization)
+
 # `reset-recon` is gone with the v1 disk session tree it cleared (reset_session.py
 # is now under archive/backend/agents-legacy-v1/). Sessions live in the Store, so
 # resetting one is the live loop's own subcommand — it takes a level, because
@@ -69,6 +75,7 @@ help:
 	@echo "make client-api               run the client-api FastAPI server (localhost:8000)"
 	@echo "make client-web               run the client Next.js dev server (localhost:3000)"
 	@echo "make client                   run client-api + client-web together"
+	@echo "make worker organization=<id> drain chat turns into replies (REAL LLM SPEND)"
 	@echo ""
 	@echo "The harness (a turn, an answer, a reset) is orch/run.py, on the database:"
 	@echo "  python3 backend/harness/orch/run.py turn  --organization <org> --case <id> \"<text>\""

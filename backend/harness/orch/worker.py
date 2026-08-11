@@ -1,0 +1,179 @@
+"""worker.py — drain user turns that `POST /turns` accepted but nothing answered.
+
+`client-api` writes a `turns` row and returns 202: write-then-enqueue
+(`routing.md` T-05), so the reply does not exist when the request returns. That
+contract has always had a missing half — *something* has to pick the turn up. Until
+now the only thing that did was a human typing `run.py turn`, which means the chat
+pane accepted messages and silently never answered them.
+
+This is that half: poll each case for `turns` rows with `handled_by is null`, and
+hand each one to `loop.trigger` — the same function `cmd_turn` calls, with the same
+`store` and the same claim semantics. No new orchestration lives here. This module
+finds work; `trigger` does it.
+
+    python3 backend/harness/orch/worker.py --organization organization-demo
+
+REAL LLM SPEND: every turn drained is a full agent round. `--once` drains what is
+pending and exits, which is what a test or a careful demo wants; the default loops.
+
+Polling rather than `LISTEN/NOTIFY`: `PgStore._notify` exists, but a poll survives a
+dropped connection and a worker started after the turn landed, and at one query per
+case per interval the cost is not the thing worth optimising first.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+import traceback
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[3]
+
+# The same three entries, in the same order, that `run.py` sets up — and imported as
+# `orch.run`, NOT `harness.orch.run`. The distinction is load-bearing: `agents/` has a
+# module literally named `harness.py` (`BudgetExhausted`, `ParkRequested`), so importing
+# anything through the `harness` PACKAGE binds that name to the directory and the
+# agents' own `from harness import ...` then resolves to a namespace package with
+# nothing in it.
+sys.path.insert(0, str(REPO / "backend"))
+sys.path.insert(0, str(REPO / "backend" / "harness"))
+sys.path.insert(0, str(REPO / "backend" / "harness" / "agents"))
+
+from orch.run import SESSION, _worker, trigger  # noqa: E402
+from store.provision_organization import control_dsn  # noqa: E402
+from store.routing import Router  # noqa: E402
+
+
+def _load_env() -> None:
+    """Same stdlib loader the rest of the repo carries — no python-dotenv here."""
+    import os  # noqa: PLC0415
+
+    path = REPO / ".env"
+    if not path.exists():
+        return
+    for raw in path.read_text().splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, val = line.partition("=")
+        os.environ.setdefault(key.strip(), val.strip().strip('"').strip("'"))
+
+
+class _WorkerArgs:
+    """The two attributes `run._worker` reads off an argparse namespace."""
+
+    no_recon = False
+
+    def __init__(self, case: str) -> None:
+        self.case = case
+
+
+def pending_turns(store, read, case_id: str) -> list[str]:
+    """Unhandled `user` turns on this case, oldest first.
+
+    `handled_by is null` is the queue — the same column `claim_turn` compare-and-sets,
+    so a turn cannot be drained twice and a worker that dies mid-round leaves the turn
+    claimable rather than lost (`_mark_handled` claims AFTER the round, by design).
+
+    Only `type = 'user'`: the agent's own turns are output, and draining one would
+    make the loop answer itself.
+    """
+    rows = store.read("turns", case_id=case_id, session=SESSION)
+    return [
+        r["turn_id"] for r in rows
+        if r.get("type") == "user" and not r.get("handled_by")
+    ]
+
+
+def _build_worker(store, case_id: str, *, no_recon: bool = False):
+    """The recon worker for this case, or None to run plan-only.
+
+    `_worker` wants the CLI's namespace — it reads `.case` (the recon worker builds
+    its CellStore from THIS case's workbooks) and `.no_recon`. A shim rather than a
+    refactor: one caller shape, and `run.py` is the one that defines it.
+
+    None on a missing workbook set, deliberately. `recon_adapter.live_worker` builds
+    its CellStore EAGERLY and raises when the case does not carry the mnemonics a
+    recon needs — which is the normal state of a case someone just opened and has
+    not finished uploading. Refusing to answer "what files are on this case?" because
+    a reconciliation could not be prepared is the wrong trade: the loop runs
+    plan-only, and the failure is printed rather than hidden.
+    """
+    if no_recon:
+        return None
+    try:
+        return _worker(store, _WorkerArgs(case_id))
+    except FileNotFoundError as exc:
+        print(f"[worker] {case_id} — recon unavailable, running plan-only: {exc}",
+              flush=True)
+        return None
+
+
+def drain_case(store, read, case_id: str, *, verbose: bool = True,
+               no_recon: bool = False) -> int:
+    """Run every pending turn on one case. Returns how many were handled."""
+    handled = 0
+    for turn_id in pending_turns(store, read, case_id):
+        if verbose:
+            print(f"[worker] {case_id} {turn_id} — triggering", flush=True)
+        try:
+            out = trigger(store, case_id, turn_id,
+                          worker=_build_worker(store, case_id, no_recon=no_recon))
+        except Exception:  # noqa: BLE001
+            # One bad turn must not stop the queue, and it must not vanish either.
+            # The turn stays unclaimed, so a fixed worker retries it — which is why
+            # the traceback goes to the log rather than being swallowed.
+            print(f"[worker] {case_id} {turn_id} — FAILED", flush=True)
+            traceback.print_exc()
+            continue
+        handled += 1
+        if verbose:
+            print(f"[worker] {case_id} {turn_id} — {json.dumps(out, default=str)[:400]}",
+                  flush=True)
+    return handled
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(
+        prog="worker.py",
+        description="Drain unanswered chat turns. REAL LLM SPEND per turn.",
+    )
+    ap.add_argument("--organization", required=True,
+                    help="the tenant database to drain (no default: a guess here "
+                         "writes agent output into the wrong tenant)")
+    ap.add_argument("--case", default=None,
+                    help="only this case (default: every case in the organization)")
+    ap.add_argument("--once", action="store_true",
+                    help="drain what is pending, then exit")
+    ap.add_argument("--interval", type=float, default=3.0,
+                    help="seconds between polls (default 3)")
+    ap.add_argument("--no-recon", action="store_true",
+                    help="plan only; never dispatch recon work")
+    args = ap.parse_args(argv)
+
+    _load_env()
+    router = Router(control_dsn())
+    store = router.store_for(args.organization)
+    read = router.read_model_for(args.organization)
+
+    print(f"[worker] draining {args.organization}"
+          f"{' case ' + args.case if args.case else ''}"
+          f"{' once' if args.once else f' every {args.interval}s'}", flush=True)
+
+    while True:
+        # Re-listed each pass rather than once at startup: a case created while the
+        # worker is running should be served without a restart, which is exactly what
+        # happens during a demo.
+        cases = [args.case] if args.case else [c["case_id"] for c in read.list_cases()]
+        for case_id in cases:
+            drain_case(store, read, case_id, no_recon=args.no_recon)
+        if args.once:
+            return 0
+        time.sleep(args.interval)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

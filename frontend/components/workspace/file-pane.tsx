@@ -1,6 +1,8 @@
 import Link from "next/link";
 
 import { FileDemoGrid } from "@/components/files/file-demo-grid";
+import { FileExtractButton } from "@/components/workspace/file-extract-button";
+import { FileUploader } from "@/components/workspace/file-uploader";
 import type { CaseFileRow, FileDemoResponse } from "@/lib/types";
 import { hrefSelectingFile, type QueryParams } from "@/lib/url";
 import { cn } from "@/lib/utils";
@@ -9,11 +11,13 @@ import { cn } from "@/lib/utils";
 // checked against the cell it came from without navigating away.
 
 export function FilePane({
+  caseId,
   files,
   selected,
   demo,
   params,
 }: {
+  caseId: string;
   files: CaseFileRow[];
   selected: CaseFileRow | null;
   demo: FileDemoResponse | null;
@@ -40,17 +44,25 @@ export function FilePane({
             {f.key || f.filename}
           </Link>
         ))}
+        {/* Last in the strip, so adding a file does not move the file you are
+            looking at. Wraps with the tabs — it is one of them, not a toolbar. */}
+        <FileUploader caseId={caseId} />
       </div>
 
       <div className="flex-1 overflow-auto p-3">
         {!selected ? (
-          <p className="text-sm text-muted-foreground">No files on this case yet.</p>
+          <p className="text-sm text-muted-foreground">
+            No files on this case yet — add one above.
+          </p>
         ) : !demo ? (
           // Not an error: p1 has not run over this file. Distinct from "the file
-          // is empty", which the grid itself reports.
-          <p className="text-sm text-muted-foreground">
-            {selected.filename} hasn&apos;t been extracted yet.
-          </p>
+          // is empty", which the grid itself reports. Actionable rather than
+          // merely stated, since running p1 is the whole remedy.
+          <FileExtractButton
+            caseId={caseId}
+            fileId={selected.file_id}
+            filename={selected.filename}
+          />
         ) : (
           <FileDemoGrid demo={demo} />
         )}

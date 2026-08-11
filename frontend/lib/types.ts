@@ -83,6 +83,14 @@ export interface CaseFileRow {
   prepped: boolean;
 }
 
+/** What `POST /cases/:id/files` echoes back — the ids it minted, so the caller can
+ *  kick extraction per file without re-listing. */
+export interface UploadedFile {
+  file_id: string;
+  filename: string;
+  byte_size: number;
+}
+
 export interface CaseFilesResponse {
   files: CaseFileRow[];
 }

@@ -1,2 +1,6 @@
 fastapi>=0.115
 uvicorn[standard]>=0.30
+# Multipart form parsing, for the workbook upload route. Not a FastAPI dependency —
+# `UploadFile` raises at import time without it, so an unpinned environment fails on
+# startup rather than on the first upload.
+python-multipart>=0.0.9

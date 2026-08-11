@@ -79,7 +79,13 @@ export async function scopedFetch<T>(path: string, init?: RequestInit): Promise<
       // carries `check ((by_entity = 'human') = (by_user_id is not null))`, so a
       // turn posted without it is rejected by Postgres, not stored anonymously.
       ...(userId ? { "X-Clerk-User-Id": userId } : {}),
-      ...(init?.body ? { "Content-Type": "application/json" } : {}),
+      // JSON unless the body is multipart. `FormData` must set its own
+      // Content-Type, because the header has to carry the generated boundary —
+      // overriding it with application/json makes the backend read the parts as
+      // one unparseable blob.
+      ...(init?.body && !(init.body instanceof FormData)
+        ? { "Content-Type": "application/json" }
+        : {}),
     },
   });
   if (!res.ok) throw new ApiError(res.status, path);

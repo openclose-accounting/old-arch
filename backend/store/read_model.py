@@ -58,6 +58,7 @@ class ReadModel(Protocol):
     # -- files --------------------------------------------------------------
     def list_files(self, case_id: str) -> list[dict]: ...
     def file_demo(self, case_id: str, file_id: str) -> dict | None: ...
+    def next_file_number(self, case_id: str) -> int: ...
 
     # -- sessions & chat ----------------------------------------------------
     def list_sessions(self, case_id: str) -> list[dict]: ...
@@ -524,6 +525,31 @@ class PgReadModel:
              where case_id = %s
             """,
             (case_id,),
+        )
+        return (row["n"] if row else 0) + 1
+
+    def next_file_number(self, case_id: str) -> int:
+        """`file_ref` is `^file-[0-9]+$`, per case — the id an upload mints.
+
+        Max over BOTH tables, not just `file_profiles`. The two are written together
+        by the upload route, but p1's `put_workbook` can land a workbook with no
+        profile yet; taking the max of one table would then hand the next upload an
+        id already spoken for, and `case_workbooks` is keyed on it.
+
+        Max, not count: a superseded file keeps its row and its id (an earlier
+        version is still evidence), so a gap only ever means a file that IS there.
+        """
+        row = self._one(
+            """
+            select coalesce(max(n), 0) as n from (
+              select substring(file_id from 6)::int as n
+                from file_profiles where case_id = %s
+              union all
+              select substring(file_id from 6)::int
+                from case_workbooks where case_id = %s
+            ) ids
+            """,
+            (case_id, case_id),
         )
         return (row["n"] if row else 0) + 1
 

@@ -127,9 +127,19 @@ def test_commit_captures_orch_working_note(env, monkeypatch):
               [_call("set_objectives", {"objectives": [{"text": "x"}]})]),
     ]
     _run(env, turns, monkeypatch)
-    assert st.orch_working_notes == [
-        {"round": 1, "content": "because the case has no plan yet, set one"}
-    ]
+    # The FULL note shape — `orch_state_j_working_notes` requires all six fields, and a
+    # two-key note made every `S.save` a CheckViolation. `created_at` is a clock, so it
+    # is asserted for presence and the rest by value.
+    assert len(st.orch_working_notes) == 1
+    note = st.orch_working_notes[0]
+    assert note.pop("created_at")
+    assert note == {
+        "round": 1,
+        "by_entity": "orchestrator",
+        "type": "observation",
+        "pointed_id": [],
+        "content": "because the case has no plan yet, set one",
+    }
 
 
 def test_nothing_in_think_mutates_state(env, monkeypatch):
