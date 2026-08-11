@@ -7,7 +7,7 @@ wrote its output to `cases/<id>/`. For p1 + p2a2 against the database, see
 `pipeline.db_runner.run_case`. This script is for running p1 in isolation, with
 explicit args:
 
-    python run.py inbox/myfile.xlsx                 # ai backend (needs ANTHROPIC_API_KEY)
+    python run.py inbox/myfile.xlsx                 # ai backend (OpenAI; needs OPENAI_API_KEY)
     python run.py inbox/myfile.xlsx --backend openai
     python run.py inbox/myfile.xlsx --sheet "Income"
     python run.py --list                            # show result folders in tests/output/
@@ -47,7 +47,7 @@ def main(argv=None) -> int:
     ap.add_argument("file", nargs="?", help="path/name of the .xlsx")
     ap.add_argument("--sheet", action="append", dest="sheets",
                     help="sheet name (repeatable); default = all sheets")
-    ap.add_argument("--backend", choices=["ai", "openai"], default="ai",
+    ap.add_argument("--backend", choices=["ai", "openai", "anthropic"], default="ai",
                     help="default: ai (Claude API). 'openai' calls any "
                          "OpenAI-compatible Chat Completions endpoint instead.")
     ap.add_argument("--formatted", action="store_true",

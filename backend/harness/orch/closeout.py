@@ -203,10 +203,23 @@ def write_missing_defects(store, state, manifest) -> list[str]:
         if flag.get("ref_type") != "append-note":
             continue
         did = f"def-{len(existing) + len(written) + 1:03d}"
+        origin = {"ref_type": "append-note", "ref_id": flag.get("ref_id")}
         store.write("defects", {
             "id": did,
-            "summary": flag.get("text"),
-            "origin": {"ref_type": "append-note", "ref_id": flag.get("ref_id")},
+            # `message`, not `summary`. And `defect_class` / `appears_at` /
+            # `empirical_evidence` are all `not null` and were absent entirely — this
+            # write could never have succeeded, which is why a run that had a defect to
+            # record died instead of recording it.
+            "message": flag.get("text") or "append-note flagged by the gate",
+            # The profiler's vocabulary is not available here: this defect comes from a
+            # gate flag, not a profile run. Naming the actual provenance beats guessing
+            # at a class the profiler would have assigned.
+            "defect_class": "append-note",
+            "appears_at": [origin],
+            # Nothing was measured — the gate flagged a note, it did not gather
+            # evidence. An empty list says exactly that.
+            "empirical_evidence": [],
+            "derived_from": [origin],
         }, case_id=state.case_id, by_entity="orchestrator", id=did)
         written.append(did)
     return written
@@ -355,6 +368,14 @@ def close_out(store, state, *, manifest, user_query: str, reads_tools, action_to
         verdict = critic(store, state, draft, user_query=user_query)
 
     if not verdict.passed:
+        # Log the REASON. A rejection correctly emits nothing to the user, but it also
+        # used to leave no trace anywhere the operator could see: a run would burn its
+        # whole round budget, return `reply: null`, and give no clue whether the critic
+        # was right. The draft itself still never leaves this function.
+        print(f"[closeout] critic REJECTED (round budget continues): {verdict.reason}",
+              flush=True)
+        for c in verdict.unsupported_claims or ():
+            print(f"[closeout]   unsupported: {c}", flush=True)
         reopen_gaps(state, verdict, draft)
         return None
 

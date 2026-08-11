@@ -181,8 +181,9 @@ def _call_openai(system: str, user: str) -> str:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 body = json.loads(resp.read().decode())
             return body["choices"][0]["message"]["content"]
-        except (TimeoutError, socket.timeout, urllib.error.URLError) as e:
-            last_err = e
+        # HTTPError BEFORE URLError — it is a subclass, so the broad clause first
+        # caught every 4xx as retryable. A 401 then burned six backoffs and was
+        # reported as a timeout, which is the opposite of what happened.
         except urllib.error.HTTPError as e:
             if e.code in (429, 500, 502, 503, 504):
                 last_err = e
@@ -190,7 +191,16 @@ def _call_openai(system: str, user: str) -> str:
                 if ra and str(ra).strip().isdigit():
                     retry_after = float(ra)
             else:
-                raise
+                # Read the body: OpenAI puts the actual reason there, and without it
+                # the caller sees a bare "HTTP Error 400: Bad Request".
+                detail = ""
+                try:
+                    detail = e.read().decode()[:500]
+                except Exception:  # noqa: BLE001
+                    pass
+                raise RuntimeError(f"openai backend {e.code}: {detail or e.reason}") from e
+        except (TimeoutError, socket.timeout, urllib.error.URLError) as e:
+            last_err = e
         if attempt == retries:
             break
         delay = retry_after if retry_after is not None else min(base ** (attempt + 1), backoff_cap)
@@ -574,10 +584,18 @@ def snapshot_schema(store: CellStore, *, backend: str = "ai",
     snapshot = build_snapshot(store)
     user = "Sheet snapshot (real values, size-capped only if large; merges/formulas deduped):\n\n" + _dumps(snapshot)
 
-    if backend == "ai":
-        reply = _call_anthropic(_SYSTEM, user)
-    elif backend == "openai":
+    # "ai" is the DEFAULT backend (`db_runner.run_p1_for_file`), and it now means
+    # OpenAI. This repo's .env carries OPENAI_API_KEY / OPENAI_BASE_URL / OPENAI_MODEL
+    # and no Anthropic credentials — the orchestrator has always used them, and p1
+    # pointing the other way meant every sheet failed with "Could not resolve
+    # authentication method" while the rest of the system ran fine.
+    #
+    # `anthropic` is still dispatchable by name so the old path is not deleted out from
+    # under anyone, but nothing selects it by default.
+    if backend in ("ai", "openai"):
         reply = _call_openai(_SYSTEM, user)
+    elif backend == "anthropic":
+        reply = _call_anthropic(_SYSTEM, user)
     else:
         raise ValueError(f"unknown snapshot backend: {backend!r}")
 

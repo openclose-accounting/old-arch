@@ -177,7 +177,13 @@ def test_defect_written_before_assemble(env):
     assert defects, "no defect record was written for the flag"
     refs = C.assemble(store, st, manifest, extra_defects=defects)
     assert {"ref_type": "defect", "ref_id": defects[0]} in refs
-    assert store.read("defects", case_id=CASE, id=defects[0])["summary"]
+    # `message`, not `summary` — that is the `software_defects` column. The old
+    # spelling could never have reached Postgres (PgStore rejects unknown keys), and
+    # `defect_class` / `appears_at` / `empirical_evidence` are not-null besides.
+    rec = store.read("defects", case_id=CASE, id=defects[0])
+    assert rec["message"]
+    assert rec["defect_class"] == "append-note"
+    assert rec["derived_from"] == [{"ref_type": "append-note", "ref_id": e22["append_note_id"]}]
 
 
 def test_unresolvable_reference_fails_assemble(env):

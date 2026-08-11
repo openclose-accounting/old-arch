@@ -139,13 +139,28 @@ def promote_notes(store, case_id: str, recon_working_notes: list[dict], *,
             continue  # run narrative — belongs to a run that is over
         existing += 1
         wid = f"wn-{existing:03d}"
+        # `residual_gap` is NOT a column — `case_state_working_notes` has none, and
+        # PgStore rejects unknown keys, so this write used to raise StoreError and take
+        # the recon promotion down with it. It belongs INSIDE `note_content`: every
+        # variant of `case_state_working_notes_j_content` requires a `residual_gap` on
+        # each item, which is where the schema always meant it to live.
+        content = note.get("content")
+        residual = note.get("residual_gap")
+        if isinstance(content, list):
+            # `required: ["...","residual_gap"]` on every branch, so an item that omits
+            # it fails the domain. Fill only what is absent — a note that already
+            # carried its own residual_gap keeps it.
+            content = [
+                {**item, "residual_gap": item.get("residual_gap", residual)}
+                if isinstance(item, dict) else item
+                for item in content
+            ]
         store.append("case_state_working_notes", {
             "id": wid,
             "note_type": note.get("note_type", "hypothesis"),
             "session_id": session,
             "pointed_id": note.get("pointed_id"),
-            "note_content": note.get("content"),
-            "residual_gap": note.get("residual_gap"),
+            "note_content": content,
         }, case_id=case_id, by_entity="agent-recon", id=wid)
         promoted.append(wid)
     return promoted
@@ -207,7 +222,13 @@ def run_task(store, case_id: str, task, *, session: str, worker,
             "lhs_sum": outcome.get("lhs_sum"),
             "rhs_sum": outcome.get("rhs_sum"),
             "residuals": outcome.get("residuals", []),
-            "explained": outcome.get("explained", []),
+            # `explained` is DROPPED, and deliberately rather than by oversight:
+            # `recon_data_results` has no such column and no domain describes it, so
+            # including it made the whole append raise StoreError — which stored
+            # nothing at all, explained residuals included. Losing one field beats
+            # losing the result row. Giving it a real home is a schema change
+            # (`recon_results_j_residuals` would need an `explained` sibling), not
+            # something to invent here.
             "cell_refs": outcome.get("cell_refs", []),
             "day_grid": outcome.get("day_grid"),
             "session_id": session,

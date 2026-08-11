@@ -622,14 +622,19 @@ def _reshape_p1_result(payload: Any, file_id: str) -> dict:
     if isinstance(payload, (str, bytes)):
         payload = json.loads(payload)
 
+    # `or []` on every list, not `.get(k, [])`. A sheet p1 failed on is stored with an
+    # explicit `"tables": null` and a `status` of "error" — the key is PRESENT and null,
+    # so a default only applies when the key is missing and the iteration hit None. That
+    # was a 500 on the whole file whenever one sheet failed to extract, which is exactly
+    # when a user most wants to see the sheets that did.
     sheets = []
-    for sheet in payload.get("sheets", []):
+    for sheet in payload.get("sheets") or []:
         tables = []
-        for table in sheet.get("tables", []):
+        for table in sheet.get("tables") or []:
             columns: list[str] = []
             seen: set[str] = set()
-            for row in table.get("rows", []):
-                for label in row.get("values", {}):
+            for row in table.get("rows") or []:
+                for label in row.get("values") or {}:
                     if label not in seen:
                         seen.add(label)
                         columns.append(label)
@@ -637,11 +642,19 @@ def _reshape_p1_result(payload: Any, file_id: str) -> dict:
                 "table_title": table.get("table_title"),
                 "columns": columns,
                 "rows": [
-                    {"key": row.get("key"), "cells": row.get("values", {})}
-                    for row in table.get("rows", [])
+                    {"key": row.get("key"), "cells": row.get("values") or {}}
+                    for row in table.get("rows") or []
                 ],
             })
-        sheets.append({"sheet": sheet.get("sheet"), "tables": tables})
+        # `status` and `error` ride along so the pane can say WHY a sheet is empty.
+        # Without them a failed extraction and a genuinely blank sheet render
+        # identically, and the user is told nothing.
+        sheets.append({
+            "sheet": sheet.get("sheet"),
+            "status": sheet.get("status"),
+            "error": sheet.get("error"),
+            "tables": tables,
+        })
     return {"file": file_id, "sheets": sheets}
 
 

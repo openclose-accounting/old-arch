@@ -1,2 +1,5 @@
 openpyxl>=3.1
-anthropic>=0.40   # only needed for --backend ai (default); --backend openai works without it
+# No SDK for the model call: `_call_openai` is a plain urllib POST to
+# /chat/completions, so the OPENAI_* settings in .env are all p1 needs. The
+# `anthropic` package was required only by the `anthropic` backend, which nothing
+# selects any more — install it yourself if you deliberately want that path.

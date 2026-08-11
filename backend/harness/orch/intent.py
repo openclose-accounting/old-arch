@@ -60,16 +60,52 @@ low confidence — a misrouted answer is worse than an extra clarification.
 
 @dataclass(frozen=True)
 class Routing:
-    intent: str                  # "answer" | "new_query" | "ambiguous"
+    intent: str                  # "answer" | "new_query" | "ambiguous" | "pleasantry"
     question_id: str | None = None
     used_llm: bool = False
     reason: str = ""
+
+
+# Greetings and pleasantries, matched whole after normalising. Deliberately a short
+# closed list and not a model call: this runs on every turn, the set of things that
+# mean "hello" is small, and a classifier that can be wrong about it would send a real
+# question down the no-op path — which is far worse than sending a greeting down the
+# work path.
+_PLEASANTRIES = frozenset({
+    "hi", "hii", "hey", "hello", "yo", "hiya", "howdy",
+    "good morning", "good afternoon", "good evening",
+    "thanks", "thank you", "ty", "thx", "cheers",
+    "ok", "okay", "k", "cool", "nice", "great", "got it", "sure",
+    "bye", "goodbye", "see you",
+})
+
+
+def is_pleasantry(text: str) -> bool:
+    """True when the turn asks for nothing at all.
+
+    Why this exists: the orchestrator has no no-op path. `"hi"` was classified
+    `new_query`, which opened a thread, planned gaps, and drafted a reply — and the
+    critic then correctly rejected that reply as invented, because the user had asked
+    nothing to evidence it against. The loop burned its whole round budget and emitted
+    nothing, so a greeting looked exactly like a hung product.
+
+    The critic was right and the draft was wrong; what was missing is the recognition
+    that some turns have no work in them. Answering "hi" with "hi" is the honest
+    response, and it needs no gate, no recon and no evidence.
+    """
+    t = " ".join(text.lower().split()).strip(" .!,?")
+    return bool(t) and t in _PLEASANTRIES
 
 
 def classify(store, case_id: str, *, text: str, explicit_question_id: str | None = None,
              session: str = "session-1") -> Routing:
     if explicit_question_id:
         return Routing("answer", explicit_question_id, False, "explicit --answer")
+
+    # Checked BEFORE open questions: "thanks" is not an answer to anything, and
+    # binding it to an open question would corrupt that question's evidence.
+    if is_pleasantry(text):
+        return Routing("pleasantry", None, False, "the turn asks for nothing")
 
     open_qs = [
         store.read("questions", case_id=case_id, id=q)
@@ -82,7 +118,11 @@ def classify(store, case_id: str, *, text: str, explicit_question_id: str | None
 
     payload = {
         "message": text,
-        "open_questions": [{"id": q["id"], "text": q.get("text", "")} for q in open_qs],
+        # `question` is the column; `q.get("text")` silently yielded "" for every
+        # open question, so the classifier was asked to bind an answer against a list
+        # of blank strings and could only ever guess.
+        "open_questions": [{"id": q["id"], "text": q.get("question", "")}
+                           for q in open_qs],
     }
     turn = llm_client.complete_with_tools(
         [{"role": "system", "content": PROMPT},

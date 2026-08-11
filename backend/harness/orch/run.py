@@ -149,6 +149,35 @@ def write_turn(store, case_id: str, *, text: str, type_: str = "user",
     return turn_id
 
 
+def _emit_bare_reply(store, case_id: str, turn_id: str, text: str) -> str:
+    """An `orch_submitTo_user` plus its assistant turn, with no claims and no state.
+
+    Deliberately NOT `closeout.emit`: that one wants an OrchState and an assembler
+    pass over references, and a turn with no work behind it has neither. Same two
+    records the chat rail reads, so the reply renders identically.
+    """
+    n = len(store.list_ids("orch_submitTo_user", case_id=case_id))
+    reply_id = f"reply-{n + 1:03d}"
+    store.write("orch_submitTo_user", {
+        "reply_id": reply_id,
+        "answers_turn": turn_id,
+        "reply": text,
+        # Empty, not omitted: the record says "this reply rests on nothing", which is
+        # true and checkable, rather than leaving a reader to wonder.
+        "references": [],
+    }, case_id=case_id, by_entity="orchestrator", id=reply_id)
+
+    turns = store.read("turns", case_id=case_id, session=SESSION)
+    store.append("turns", {
+        "turn_id": f"turn-{len(turns) + 1:03d}",
+        "type": "assistant",
+        # `turns_shape` requires `text is null` on an assistant turn — the prose lives
+        # in `orch_submitTo_user` and is resolved from there.
+        "reply_id": reply_id,
+    }, case_id=case_id, by_entity="orchestrator", session=SESSION)
+    return reply_id
+
+
 def _mark_handled(store, case_id: str, turn_id: str, thread: str) -> None:
     """Claimed AFTER the round completes, not before it starts — that is what
     makes a re-trigger a resume rather than a no-op over unfinished work
@@ -185,12 +214,25 @@ def trigger(store, case_id: str, turn_id: str, *, explicit_question_id: str | No
     routing = intent.classify(store, case_id, text=text,
                               explicit_question_id=explicit_question_id, session=SESSION)
 
+    if routing.intent == "pleasantry":
+        # No thread, no gate, no recon, no critic. There is nothing to evidence, which
+        # is precisely why the normal path could not answer this: it drafted a reply
+        # about the case and the critic rejected it as unprompted invention — correctly.
+        #
+        # The reply carries NO references, and that is the honest encoding: it makes no
+        # claim about the books, so it cites nothing. `_mark_handled` claims the turn
+        # against itself, the same way the ambiguous branch does.
+        reply_id = _emit_bare_reply(store, case_id, turn_id,
+                                    "Hello — ask me anything about this case.")
+        _mark_handled(store, case_id, turn_id, turn_id)
+        return {"routing": routing.intent, "reply": reply_id, "rounds": 0}
+
     if routing.intent == "ambiguous":
         # Ask which, rather than guessing. A misrouted answer corrupts a
         # thread's evidence and is invisible afterwards.
         qid = f"q-{len(store.list_ids('questions', case_id=case_id)) + 1:02d}"
         store.write("questions", {
-            "id": qid, "text": f"Which question does this answer? — {text!r}",
+            "id": qid, "question": f"Which question does this answer? — {text!r}",
             "status": "open", "kind": "decision", "session_id": SESSION,
             "asked_at": _now(), "answer": {}, "blocks": [],
         }, case_id=case_id, by_entity="intent-classifier", id=qid)

@@ -257,6 +257,29 @@ class Router:
             pool = ConnectionPool(
                 self._dsn_for(ref), min_size=0, max_size=self._pool_max,
                 open=True, kwargs={"row_factory": dict_row},
+                # Validate on CHECKOUT, and this is not belt-and-braces: every
+                # tenant database is a Neon compute that scales to zero when
+                # idle, and it terminates its connections on the way down. The
+                # pool has no way to know — it hands out a socket that looks
+                # open, and the first query on it raises `AdminShutdown:
+                # terminating connection due to administrator command`. To the
+                # user that is a 500 on whatever page they happened to load
+                # first after a quiet spell, which is the shape of a bug that
+                # never reproduces when you go looking for it.
+                #
+                # `check_connection` runs a trivial round trip and, on failure,
+                # discards the connection and tries the next — so the cost is
+                # one no-op query per checkout and the failure mode becomes a
+                # reconnect instead of an error.
+                check=ConnectionPool.check_connection,
+                # Bounded so a scaled-to-zero compute surfaces as a timeout with
+                # a name on it rather than a request that hangs until the
+                # frontend gives up. A cold Neon start is a few seconds.
+                timeout=15.0,
+                # Recycle before Neon's own idle cutoff can strand a connection
+                # that was checked out and then held. Cheap: `min_size=0`, so an
+                # idle pool holds nothing to recycle in the first place.
+                max_idle=300.0,
             )
             self._pools[ref.organization_id] = pool
 

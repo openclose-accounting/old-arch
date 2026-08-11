@@ -222,7 +222,12 @@ class ActionTools:
         while qid in existing:
             qid = f"q-{int(qid.split('-')[1]) + 1:02d}"
         self.store.write("questions", {
-            "id": qid, "text": text, "status": "open", "kind": kind,
+            # `question`, not `text` — that is the COLUMN name (`questions.question`).
+            # PgStore rejects unknown keys, so the old spelling made `ask_user` raise
+            # StoreError and take the whole round down with it. Nothing reads a
+            # question's body under either name (`answer.text` is a different, nested
+            # field), so this is purely the write side.
+            "id": qid, "question": text, "status": "open", "kind": kind,
             "session_id": self.session, "asked_at": None, "answer": {},
             "blocks": [{"ref_type": "gap", "ref_id": gap_id}],
         }, case_id=self.state.case_id, by_entity="orchestrator", id=qid)

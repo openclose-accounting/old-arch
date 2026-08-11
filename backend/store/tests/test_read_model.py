@@ -268,6 +268,32 @@ def test_file_demo_column_order_is_lost_to_jsonb():
         == ["Amount", "Date"], "pure-Python reshape preserves order; jsonb is what loses it"
 
 
+def test_file_demo_survives_a_sheet_p1_failed_on():
+    """A sheet the extractor errored on is stored with an explicit `"tables": null`.
+
+    `.get("tables", [])` does not help — the key is PRESENT and null, so the default
+    never applies and the reshape iterated None. One failed sheet therefore 500'd the
+    whole file, which is exactly when a user most wants to see the sheets that worked.
+    """
+    from store.read_model import _reshape_p1_result
+
+    payload = {"sheets": [
+        {"sheet": "Income", "status": "error", "error": "no api key", "tables": None},
+        {"sheet": "Expenses", "status": "ok", "tables": [
+            {"table_title": "T", "rows": [{"key": "r1", "values": {"Amount": "1"}}]},
+        ]},
+    ]}
+    out = _reshape_p1_result(payload, "file-001")
+
+    failed, ok = out["sheets"]
+    # The failed sheet still appears, empty but ANNOTATED — without the status the
+    # pane cannot tell a failed extraction from a genuinely blank sheet.
+    assert failed["sheet"] == "Income" and failed["tables"] == []
+    assert failed["status"] == "error" and failed["error"] == "no api key"
+    # ...and the sheet beside it is unaffected.
+    assert ok["tables"][0]["columns"] == ["Amount"]
+
+
 def test_file_demo_is_none_before_p1_runs(seeded):
     assert seeded.file_demo(CASE, "file-002") is None
 
