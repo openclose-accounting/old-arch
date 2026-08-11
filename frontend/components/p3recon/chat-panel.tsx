@@ -36,6 +36,7 @@ export function ChatPanel({
   files: CaseFileRow[];
 }) {
   const [rows, setRows] = useState(initialRows);
+  const [questions, setQuestions] = useState(pendingQuestions);
   const [resolvedIds, setResolvedIds] = useState<Set<string>>(new Set());
   const [creatingSession, setCreatingSession] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -46,19 +47,32 @@ export function ChatPanel({
   // The thread is small; refetching whole is the simple correct thing.
   // Optimistic _pending echoes survive only until the server returns a
   // row with the same event_id.
+  //
+  // pending_questions has to be polled next to the rows, not just taken
+  // from the server-rendered prop: a "[q-NN] ..." row shows up in the chat
+  // poll the moment the orchestrator writes it, but it only renders as a
+  // QuestionCard if that question_id is also in the open set. Reading the
+  // set once at mount meant a freshly-asked question rendered as a raw
+  // "[q-NN] ..." bubble until a full reload re-ran the server component.
   useEffect(() => {
     const interval = setInterval(async () => {
       try {
-        const res = await fetch(apiUrl(`/cases/${caseId}/recon/chat`), {
-          cache: "no-store",
-        });
-        if (!res.ok) return;
-        const data: { rows: ChatRow[] } = await res.json();
-        const serverIds = new Set(data.rows.map((r) => r.event_id).filter(Boolean));
-        setRows((prev) => [
-          ...data.rows,
-          ...prev.filter((r) => r._pending && !serverIds.has(r.event_id)),
+        const [chatRes, sessionRes] = await Promise.all([
+          fetch(apiUrl(`/cases/${caseId}/recon/chat`), { cache: "no-store" }),
+          fetch(apiUrl(`/cases/${caseId}/recon/session`), { cache: "no-store" }),
         ]);
+        if (chatRes.ok) {
+          const data: { rows: ChatRow[] } = await chatRes.json();
+          const serverIds = new Set(data.rows.map((r) => r.event_id).filter(Boolean));
+          setRows((prev) => [
+            ...data.rows,
+            ...prev.filter((r) => r._pending && !serverIds.has(r.event_id)),
+          ]);
+        }
+        if (sessionRes.ok) {
+          const session: { pending_questions?: PendingQuestion[] } = await sessionRes.json();
+          setQuestions(session.pending_questions ?? []);
+        }
       } catch {
         // network hiccup — try again on the next tick
       }
@@ -71,7 +85,7 @@ export function ChatPanel({
   }, [rows.length]);
 
   const openQuestions = new Map(
-    pendingQuestions.filter((q) => q.status === "open" && !resolvedIds.has(q.question_id)).map((q) => [q.question_id, q]),
+    questions.filter((q) => q.status === "open" && !resolvedIds.has(q.question_id)).map((q) => [q.question_id, q]),
   );
 
   // Not every open question has a "[q-NN] ..." announcement in the chat

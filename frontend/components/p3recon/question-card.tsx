@@ -51,7 +51,21 @@ export function QuestionCard({
       <div className="font-mono text-[10px] uppercase tracking-wide text-amber-700 dark:text-amber-400">
         {questionId}
       </div>
-      <p className="mt-1 text-foreground/90">{text}</p>
+      {/* Question text arrives pre-formatted with newlines (the coverage
+          plan announcement is one "  plan-NN: ... — status" line per entry),
+          so it needs whitespace-pre-wrap like the plain bubble in
+          chat-panel.tsx or the entries collapse into one run-on paragraph.
+          Each line is its own block with a hanging indent on top of that:
+          the chat pane is narrow enough that a long entry wraps, and
+          without it the tail ("proposed", "missing_document") lands back at
+          the left margin and reads as a separate entry. */}
+      <div className="mt-1 leading-relaxed text-foreground/90">
+        {text.split("\n").map((line, i) => (
+          <span key={i} className="block whitespace-pre-wrap pl-4 -indent-4">
+            {line === "" ? " " : line}
+          </span>
+        ))}
+      </div>
       <div className="mt-2 flex gap-2">
         <button
           type="button"
