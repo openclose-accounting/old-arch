@@ -53,7 +53,7 @@ export function Workspace({
       )}
 
       {otherTies.length > 0 && (
-        <div className="space-y-2 border-t border-border pt-3">
+        <div className="space-y-2 border-t-2 border-workspace-accent pt-3">
           <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
             Other tie activity — not in the original plan
           </h3>
@@ -65,7 +65,7 @@ export function Workspace({
         </div>
       )}
 
-      <div className="space-y-2 border-t border-border pt-3">
+      <div className="space-y-2 border-t-2 border-workspace-accent pt-3">
         <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Findings</h3>
         <FindingsPanel findings={findings} />
       </div>

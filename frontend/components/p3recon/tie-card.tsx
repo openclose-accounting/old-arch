@@ -26,7 +26,7 @@ export function TieCard({ tie }: { tie: P3ReconTie }) {
   const sheets = dispatch.sheets ?? [];
 
   return (
-    <div className="rounded-lg border border-border bg-background p-4">
+    <div className="rounded-lg border border-border border-l-4 border-l-workspace-accent bg-background p-4">
       <div className="flex items-center justify-between">
         <span className="font-mono text-sm font-medium text-foreground">{tie.proposal_id}</span>
         <span className={cn("rounded-full border px-2 py-0.5 text-xs font-medium", verdictStyle)}>

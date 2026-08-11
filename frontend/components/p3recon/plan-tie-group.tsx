@@ -36,7 +36,10 @@ export function PlanTieGroup({
   tie: P3ReconTie | null;
 }) {
   return (
-    <div className="overflow-hidden rounded-lg border border-border">
+    // accent outline + left rail so each plan entry reads as one block —
+    // the status colours inside are semantic (tied/waived/missing) and can't
+    // double as the structural separator.
+    <div className="overflow-hidden rounded-lg border border-workspace-accent/70 border-l-4 border-l-workspace-accent">
       <div
         className={cn(
           "flex items-center justify-between gap-2 px-3 py-2 text-xs",
@@ -54,7 +57,7 @@ export function PlanTieGroup({
       )}
       {entry.proposal && (
         <div className="relative border-t border-border bg-muted/20 py-3 pl-7 pr-3">
-          <div className="absolute left-3.5 top-0 bottom-0 w-px bg-border" aria-hidden />
+          <div className="absolute left-3.5 top-0 bottom-0 w-px bg-workspace-accent" aria-hidden />
           {tie ? (
             <TieCard tie={tie} />
           ) : (

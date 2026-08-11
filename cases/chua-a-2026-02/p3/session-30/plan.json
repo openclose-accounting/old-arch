@@ -103,6 +103,78 @@
       ]
     }
   ],
-  "approved": null,
+  "approved": {
+    "revision": 1,
+    "approved_at": "2026-08-11T17:40:23.101628+08:00",
+    "approved_by": "human",
+    "entries": [
+      {
+        "id": "plan-01",
+        "family": "cash <-> cash book",
+        "source": "SS.CASH(T)",
+        "counterpart": "CIH.CASHIER(E)",
+        "status": "proposed"
+      },
+      {
+        "id": "plan-02",
+        "family": "SS <-> SPA cross-check",
+        "source": "SS (8 tenders)",
+        "counterpart": "SPA",
+        "status": "proposed"
+      },
+      {
+        "id": "plan-03",
+        "family": "AMEX <-> acquirer",
+        "source": "SS.AMEX(R)",
+        "counterpart": "CCR/MBB!C",
+        "status": "proposed"
+      },
+      {
+        "id": "plan-04",
+        "family": "card-credit <-> acquirer",
+        "source": "SS.VISA(AL)+MASTER(Z)",
+        "counterpart": "CCR/MBB!L",
+        "status": "proposed"
+      },
+      {
+        "id": "plan-05",
+        "family": "card-debit <-> acquirer",
+        "source": "SS.MYDEBIT(AA)",
+        "counterpart": "CCR/MBB!F+I",
+        "status": "proposed"
+      },
+      {
+        "id": "plan-06",
+        "family": "TNG <-> wallet statement",
+        "source": "SS.TNG(AH)",
+        "counterpart": "CCR/SINOPAY",
+        "status": "proposed"
+      },
+      {
+        "id": "plan-07",
+        "family": "ONLINETRANSFER <-> bank statement",
+        "source": "SS.ONLINETRANSFER(AC)",
+        "counterpart": null,
+        "status": "missing_document",
+        "note": "RM12,234.20 for Feb 2026; no bank statement among the four uploaded files"
+      },
+      {
+        "id": "plan-08",
+        "family": "CV50 (internal voucher)",
+        "source": "SS.CV50(V)",
+        "counterpart": null,
+        "status": "waived",
+        "rationale": "internal RM50 cash-voucher scheme, not a settlement instrument"
+      },
+      {
+        "id": "plan-09",
+        "family": "zero-activity tender columns",
+        "source": "17 SS columns (AIRASIA, ALIPAY, BEEPIT, CREDIT, CXMPOINT, CXMWALLET, DIANPING, OC, OTHER, PREPAID, SHOPEEPAY, STAFF, UNION, UNIONPAY, UPI, VOUCHER, WECHATPAY)",
+        "counterpart": null,
+        "status": "waived",
+        "rationale": "waived: zero activity this period"
+      }
+    ]
+  },
   "edits": []
 }

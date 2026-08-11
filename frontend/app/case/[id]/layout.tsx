@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { CaseSwitcher } from "@/components/shell/case-switcher";
 import { FreshnessBanner } from "@/components/shell/freshness-banner";
 import { RefreshButton } from "@/components/shell/refresh-button";
+import { ThemeToggle } from "@/components/shell/theme-toggle";
 import { apiFetch } from "@/lib/api";
 import type { CasesResponse, FreshnessResponse } from "@/lib/types";
 
@@ -29,7 +30,10 @@ export default async function CaseLayout({
           <span className="text-muted-foreground">— case:</span>
           <CaseSwitcher cases={cases} currentId={id} />
         </div>
-        <RefreshButton caseId={id} />
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <RefreshButton caseId={id} />
+        </div>
       </header>
       <FreshnessBanner caseId={id} initialToken={token} />
       {children}

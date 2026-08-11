@@ -11,6 +11,7 @@ import { SourceFileDemo } from "@/components/p3/source-file-demo";
 import { ChatPanel } from "@/components/p3recon/chat-panel";
 import { FilePane } from "@/components/p3recon/file-pane";
 import { NoReconSession } from "@/components/p3recon/no-recon-session";
+import { SessionAutoRefresh } from "@/components/p3recon/session-auto-refresh";
 import { Workspace } from "@/components/p3recon/workspace";
 import { ReconSummary } from "@/components/p4/recon-summary";
 import { DetailSheet } from "@/components/shell/detail-sheet";
@@ -135,6 +136,7 @@ export default async function CasePage({
 
       reconciliationContent = (
         <div className="flex h-full flex-col">
+          <SessionAutoRefresh caseId={id} token={session.token} />
           <div className="flex items-center justify-between border-b border-border px-3 py-1.5">
             <Link
               href={hrefTogglingFilePane(sp)}

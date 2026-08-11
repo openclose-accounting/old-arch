@@ -48,37 +48,36 @@ export function ChatPanel({
   // Optimistic _pending echoes survive only until the server returns a
   // row with the same event_id.
   //
-  // pending_questions has to be polled next to the rows, not just taken
-  // from the server-rendered prop: a "[q-NN] ..." row shows up in the chat
-  // poll the moment the orchestrator writes it, but it only renders as a
-  // QuestionCard if that question_id is also in the open set. Reading the
-  // set once at mount meant a freshly-asked question rendered as a raw
-  // "[q-NN] ..." bubble until a full reload re-ran the server component.
   useEffect(() => {
     const interval = setInterval(async () => {
       try {
-        const [chatRes, sessionRes] = await Promise.all([
-          fetch(apiUrl(`/cases/${caseId}/recon/chat`), { cache: "no-store" }),
-          fetch(apiUrl(`/cases/${caseId}/recon/session`), { cache: "no-store" }),
+        const res = await fetch(apiUrl(`/cases/${caseId}/recon/chat`), {
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+        const data: { rows: ChatRow[] } = await res.json();
+        const serverIds = new Set(data.rows.map((r) => r.event_id).filter(Boolean));
+        setRows((prev) => [
+          ...data.rows,
+          ...prev.filter((r) => r._pending && !serverIds.has(r.event_id)),
         ]);
-        if (chatRes.ok) {
-          const data: { rows: ChatRow[] } = await chatRes.json();
-          const serverIds = new Set(data.rows.map((r) => r.event_id).filter(Boolean));
-          setRows((prev) => [
-            ...data.rows,
-            ...prev.filter((r) => r._pending && !serverIds.has(r.event_id)),
-          ]);
-        }
-        if (sessionRes.ok) {
-          const session: { pending_questions?: PendingQuestion[] } = await sessionRes.json();
-          setQuestions(session.pending_questions ?? []);
-        }
       } catch {
         // network hiccup — try again on the next tick
       }
     }, 5_000);
     return () => clearInterval(interval);
   }, [caseId]);
+
+  // The open-question set has to track the prop, not just seed from it: a
+  // "[q-NN] ..." row arrives in the chat poll above the moment the
+  // orchestrator writes it, but it only renders as a QuestionCard if that
+  // question_id is also in the open set. Reading the prop once at mount meant
+  // a freshly-asked question showed as a raw "[q-NN] ..." bubble until a full
+  // reload. SessionAutoRefresh re-runs the server render whenever the session
+  // commits, which is what makes this prop move on its own.
+  useEffect(() => {
+    setQuestions(pendingQuestions);
+  }, [pendingQuestions]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: "end" });
@@ -142,6 +141,13 @@ export function ChatPanel({
     (q) => !matchedQuestionIds.has(q.question_id),
   );
 
+  // A row stays `pending` from the moment it lands in inbox.jsonl until the
+  // orchestrator drains it and writes the answering turn — i.e. exactly the
+  // stretch where the agent owes a reply — so it doubles as the "working"
+  // signal without needing anything new from the backend. `_pending` covers
+  // the sub-second gap before the first poll confirms the queued row.
+  const agentWorking = rows.some((r) => r._pending || r.pending);
+
   // POST /recon/new-session mints a genuinely blank
   // cases/{id}/p3/session-<N+1>/ — no plan/ties/case-memory carried over,
   // no reconciliation done at all yet — unless the current session is
@@ -179,6 +185,18 @@ export function ChatPanel({
           <p className="text-sm text-muted-foreground">No chat yet.</p>
         ) : (
           messageRows
+        )}
+        {agentWorking && (
+          <div className="flex justify-start">
+            <div className="flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
+              <span className="flex gap-1" aria-hidden="true">
+                <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-current [animation-delay:-0.3s]" />
+                <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-current [animation-delay:-0.15s]" />
+                <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-current" />
+              </span>
+              <span className="text-xs">thinking…</span>
+            </div>
+          </div>
         )}
         {unannouncedOpenQuestions.map((q) => (
           <div key={q.question_id} className="flex justify-start">

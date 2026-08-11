@@ -1,0 +1,17 @@
+{
+  "proposal_id": "xtie-001",
+  "attempt": 1,
+  "verdict": "TAXONOMY_GAP",
+  "produced_by": "suba_tie",
+  "scoped_question": "On 2026-02-05 (+2,004.00) / 2026-02-11 (+2,723.00), merchant-terminal settlements exceed everything the POS itself recorded across every known tender. Were there takings on those days not rung through this POS?",
+  "residuals": [
+    {
+      "day": "2026-02-05",
+      "diff": -2004.0
+    },
+    {
+      "day": "2026-02-11",
+      "diff": -2723.0
+    }
+  ]
+}
