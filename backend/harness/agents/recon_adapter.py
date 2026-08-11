@@ -281,7 +281,14 @@ def run_task(store, case_id: str, task, *, session: str, worker,
             "cell_refs": outcome.get("cell_refs", []),
             "day_grid": outcome.get("day_grid"),
             "session_id": session,
-            "gate": outcome.get("gate", {"exit": "accepted", "checks": []}),
+            # `not_gated`, not `accepted`. `recon_results_not_gated` reads
+            # `(gate->>'exit' = 'not_gated') = (checks is empty)`, so the old default —
+            # exit "accepted" with zero checks — violated it by construction. It is
+            # reached exactly when the outcome carries no gate of its own, which is the
+            # INVALID_OUTCOME path: nothing gated it, so saying "accepted" also claimed
+            # a verification that never happened. The result row was rejected outright,
+            # meaning a failed recon left no record at all.
+            "gate": outcome.get("gate") or {"exit": "not_gated", "checks": []},
         }, case_id=case_id, by_entity=_entity_for(outcome), id=recon_id)
 
         sub.produced.append({"ref_type": "recon", "ref_id": recon_id})
@@ -322,6 +329,32 @@ def _entity_for(outcome: dict) -> str:
 
 
 # ------------------------------------------------------------- live worker --
+
+
+def _legacy_of(recon_id: str) -> str | None:
+    """`recon-004` -> `tie-004`, `recon-x01` -> `xtie-001`. The inverse of
+    `store.project._recon_id`.
+
+    Needed because `_legacy_id` is NOT a column on `recon_data` — the projection puts
+    it in the dict it writes, but nothing persists it, so a definition read back out of
+    Postgres never has one. `TIE_CATALOG` is keyed by the legacy id, so every live
+    dispatch resolved to `catalog=None` and returned INVALID_OUTCOME without ever
+    running a reconciliation. The mapping is total and deterministic, so deriving it
+    beats storing a second copy of the id.
+    """
+    if not recon_id or not recon_id.startswith("recon-"):
+        return None
+    tail = recon_id[len("recon-"):]
+    if tail.startswith("x"):
+        try:
+            return f"xtie-{int(tail[1:]):03d}"
+        except ValueError:
+            return None
+    try:
+        return f"tie-{int(tail):03d}"
+    except ValueError:
+        return None
+
 
 def live_worker(store, case_id: str):
     """The real dispatch path: `suba_tie_ai` through `harness.run_subA`, with
@@ -383,7 +416,7 @@ def live_worker(store, case_id: str):
         return _run
 
     def worker(recon_id: str, definition: dict, guidance: str, budgets: dict) -> dict:
-        legacy = definition.get("_legacy_id")
+        legacy = definition.get("_legacy_id") or _legacy_of(recon_id)
         catalog = TIE_CATALOG.get(legacy)
         if catalog is None or catalog.get("tie") is None:
             # Kinds with no Tie (per-tender, lag, cross-recon) have no LLM

@@ -141,7 +141,16 @@ class ReadTools:
                           "description": "optional filter: primary-recon | cross-recon"}})
     def query_recons(self, recon_type: str | None = None) -> list[dict]:
         try:
-            rows = self._r("recon_data_report").get("recons", [])
+            # `recon_data_report` is a VIEW, and `store.read` on it returns a LIST of
+            # rows (one per case), not the single document the disk store held. Calling
+            # `.get` on that list raised AttributeError inside the tool — which the
+            # model saw as "the reconciliation records cannot be retrieved", and it
+            # then correctly declined to reconcile anything. The row itself carries the
+            # `recons` array.
+            report = self._r("recon_data_report")
+            if isinstance(report, list):
+                report = report[0] if report else {}
+            rows = (report or {}).get("recons") or []
         except NotFound:
             rows = []
         if recon_type:

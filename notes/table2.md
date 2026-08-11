@@ -398,11 +398,23 @@ create domain recon_results_j_partial_call_log as jsonb check (jsonb_matches_sch
 
 
 -- The suba-recon-gate. Written by CODE only — a gate is never an LLM.
+-- The gate record as `recon_runtime._gate_detail` actually builds it. The domain was
+-- written from the prose and allowed only `exit`/`exit_code`/`note`/`checks`, with each
+-- check limited to `check`/`result`/`note`/`errors`; `_gate_detail` also emits
+-- `gate_function` at the top and `description` / `verdict_checked` / `required_fields`
+-- on a check. With `additionalProperties: false` on both levels, a gate record from a
+-- SUCCESSFUL reconciliation was rejected — so a recon could match 28/28 days and still
+-- fail to persist its result.
+--
+-- Widened rather than trimmed because these fields are the gate's audit trail: which
+-- function gated it, which verdict was checked, and which fields that verdict required.
+-- Dropping them to satisfy the schema would delete the reason a result is trustworthy.
 create domain recon_results_j_gate as jsonb check (jsonb_matches_schema($json${
   "type": "object",
   "additionalProperties": false,
   "required": ["exit","checks"],
   "properties": {
+    "gate_function": { "type": "string" },
     "exit":      { "enum": ["accepted","forced_invalid_outcome","parked",
                             "forced_budget_exhausted","turn_cap_budget_exhausted",
                             "not_gated"] },
@@ -413,10 +425,13 @@ create domain recon_results_j_gate as jsonb check (jsonb_matches_schema($json${
                      "additionalProperties": false,
                      "required": ["check","result"],
                      "properties": {
-                       "check":  { "type": "string" },
-                       "result": { "enum": ["pass","fail","skipped","not_applicable"] },
-                       "note":   { "type": "string" },
-                       "errors": { "type": "array", "items": { "type": "string" } } } } }
+                       "check":           { "type": "string" },
+                       "result":          { "enum": ["pass","fail","skipped","not_applicable"] },
+                       "description":     { "type": "string" },
+                       "verdict_checked": { "type": "string" },
+                       "required_fields": { "type": "array", "items": { "type": "string" } },
+                       "note":            { "type": "string" },
+                       "errors":          { "type": "array", "items": { "type": "string" } } } } }
   }
 }$json$, value));
 
