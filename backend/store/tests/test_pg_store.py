@@ -36,7 +36,7 @@ def store(pool) -> PgStore:
     s = PgStore(pool)
     # Nearly everything is FK'd to a case; make one so tests read as tests.
     s.write("case_metadata", {
-        "case_id": CASE, "mode": "accounting", "registry_version": "v1",
+        "case_id": CASE, "name": "Case One", "mode": "accounting", "registry_version": "v1",
         "measures": [], "catalogue_version": "v1", "tolerance_policies": {},
         "tie_types": [], "period_start": "2026-01-01", "period_end": "2026-01-31",
     }, case_id=CASE, by_entity="system")
@@ -303,7 +303,7 @@ def test_a_table_with_no_session_still_carries_by_user_id(store: PgStore):
 def test_a_case_can_be_written_with_no_period(pool):
     store = PgStore(pool)
     store.write("case_metadata", {
-        "case_id": "case-02", "mode": "accounting", "registry_version": "v1",
+        "case_id": "case-02", "name": "Case Two", "mode": "accounting", "registry_version": "v1",
         "measures": [], "catalogue_version": "v1", "tolerance_policies": {},
         "tie_types": [],
     }, case_id="case-02", by_entity="system")
@@ -314,10 +314,10 @@ def test_a_case_can_be_written_with_no_period(pool):
 def test_half_a_period_is_rejected(store: PgStore):
     """`case_metadata_period_pair`. Raw SQL because the point is the database's rule, not
     the Store's — and one bound would otherwise sit there bounding nothing."""
-    insert = """insert into case_metadata (case_id, mode, registry_version, measures,
+    insert = """insert into case_metadata (case_id, name, mode, registry_version, measures,
                     catalogue_version, tolerance_policies, tie_types, created_at,
                     by_entity, period_start, period_end)
-                values (%s, 'accounting', 'v1', '[]', 'v1', '{}', '[]', now(),
+                values (%s, 'n', 'accounting', 'v1', '[]', 'v1', '{}', '[]', now(),
                         'system', %s, %s)"""
     for start, end in (("2026-01-01", None), (None, "2026-01-31")):
         with pytest.raises(psycopg.errors.CheckViolation):
@@ -331,10 +331,10 @@ def test_a_backwards_period_is_still_rejected(store: PgStore):
     with pytest.raises(psycopg.errors.CheckViolation):
         with store._pool.connection() as c:
             c.execute(
-                """insert into case_metadata (case_id, mode, registry_version, measures,
+                """insert into case_metadata (case_id, name, mode, registry_version, measures,
                        catalogue_version, tolerance_policies, tie_types, created_at,
                        by_entity, period_start, period_end)
-                   values ('case-04', 'accounting', 'v1', '[]', 'v1', '{}', '[]', now(),
+                   values ('case-04', 'n', 'accounting', 'v1', '[]', 'v1', '{}', '[]', now(),
                            'system', '2026-01-31', '2026-01-01')"""
             )
 

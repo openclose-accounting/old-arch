@@ -55,10 +55,10 @@ def seeded(pool):
         c.execute(
             """
             insert into case_metadata
-              (case_id, mode, registry_version, measures, catalogue_version,
+              (case_id, name, mode, registry_version, measures, catalogue_version,
                tolerance_policies, tie_types, period_start, period_end,
                created_at, by_entity)
-            values (%s, 'accounting', 'acc-1.0', %s, '1.0', %s, %s,
+            values (%s, 'Chua A — February 2026', 'accounting', 'acc-1.0', %s, '1.0', %s, %s,
                     '2026-02-01', '2026-02-28', %s, 'system')
             """,
             (CASE, _EMPTY_MEASURES, _EMPTY_POLICIES, _EMPTY_TIE_TYPES, NOW),

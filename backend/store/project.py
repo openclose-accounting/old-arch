@@ -413,6 +413,10 @@ def _project_metadata(store: Store, manifest: dict, case_id: str,
 
     store.write("case_metadata", rep.stamp({
         "case_id": case_id,
+        # `case_metadata.name` is `not null`. Legacy disk manifests predate the column
+        # and have no name — for them the id WAS the label, so falling back to `case_id`
+        # restates a fact rather than inventing one. A manifest that carries a name wins.
+        "name": manifest.get("name") or case_id,
         "mode": manifest.get("mode"),
         # P-03: period is load-bearing — every recon is period-scoped — so it
         # extends the spec's shape rather than being dropped for lack of a home.

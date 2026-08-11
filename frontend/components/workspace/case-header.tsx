@@ -2,7 +2,13 @@ import Link from "next/link";
 
 import { SessionSwitcher } from "@/components/workspace/session-switcher";
 import type { CaseDetail, SessionRow } from "@/lib/types";
-import { hrefTogglingChat, isChatOpen, type QueryParams } from "@/lib/url";
+import {
+  hrefTogglingChat,
+  hrefTogglingFiles,
+  isChatOpen,
+  isFilePaneOpen,
+  type QueryParams,
+} from "@/lib/url";
 
 // The strip above the three panes. Replaces both the old tab bar and the old
 // Overview tab: period and mode, the counts that matter, and the two switchers.
@@ -44,7 +50,10 @@ export function CaseHeader({
         <Link href="/" className="text-sm text-muted-foreground hover:text-foreground">
           ← cases
         </Link>
-        <span className="text-sm font-medium">{detail.case_id}</span>
+        <span className="text-sm font-medium">{detail.name}</span>
+        {/* Kept visible beside the name: it is what every finding and turn cites, so a
+            user reporting a problem needs to be able to read it off the screen. */}
+        <span className="text-xs text-muted-foreground">{detail.case_id}</span>
         <span className="rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
           {detail.mode}
         </span>
@@ -66,6 +75,14 @@ export function CaseHeader({
           current={currentSession}
           params={params}
         />
+        {/* Both panes are collapsible and both say so the same way. Files first
+            because it is the leftmost pane — the strip reads in pane order. */}
+        <Link
+          href={hrefTogglingFiles(params)}
+          className="rounded-md px-1.5 py-1 text-xs text-muted-foreground hover:text-foreground"
+        >
+          {isFilePaneOpen(params) ? "hide files" : "show files"}
+        </Link>
         <Link
           href={hrefTogglingChat(params)}
           className="rounded-md px-1.5 py-1 text-xs text-muted-foreground hover:text-foreground"

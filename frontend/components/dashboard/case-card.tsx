@@ -54,10 +54,13 @@ export function CaseCard({ row }: { row: CaseRow }) {
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex flex-col">
-          <span className="font-medium">{row.case_id}</span>
-          {period(row) && (
-            <span className="text-xs text-muted-foreground">{period(row)}</span>
-          )}
+          {/* The name, not the id. `case-007` identifies the case to the system;
+              it tells a human nothing about whose books these are. */}
+          <span className="font-medium">{row.name}</span>
+          <span className="text-xs text-muted-foreground">
+            {row.case_id}
+            {period(row) && ` · ${period(row)}`}
+          </span>
         </div>
         <span className="rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
           {row.mode}

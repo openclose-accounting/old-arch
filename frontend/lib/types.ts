@@ -30,6 +30,9 @@ export type CaseMode = "accounting" | "tax";
 
 export interface CaseRow {
   case_id: string;
+  // The label the user typed, distinct from the minted `case_id`. Render THIS; the id is
+  // what history points at and is not meant to be read.
+  name: string;
   mode: CaseMode;
   // Nullable, and both-or-neither: `case_metadata` dropped `not null` on the period, and
   // `/case/new` no longer collects it. Render sites must handle absence.
@@ -57,6 +60,7 @@ export interface CaseOverview {
 
 export interface CaseDetail {
   case_id: string;
+  name: string;
   mode: CaseMode;
   period_start: string | null;
   period_end: string | null;

@@ -127,6 +127,9 @@ class PgReadModel:
         return self._all(
             """
             select cm.case_id,
+                   -- The label, distinct from the id. `case_id` is minted and permanent;
+                   -- this is what the user typed and can change.
+                   cm.name,
                    cm.mode::text            as mode,
                    cm.period_start,
                    cm.period_end,
@@ -142,6 +145,7 @@ class PgReadModel:
         return self._one(
             """
             select cm.case_id,
+                   cm.name,
                    cm.mode::text            as mode,
                    cm.period_start,
                    cm.period_end,

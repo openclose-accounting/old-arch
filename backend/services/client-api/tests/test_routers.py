@@ -57,6 +57,9 @@ class FakeRead:
     def next_session_number(self, case_id):
         return 3
 
+    def next_case_number(self):
+        return 7
+
     def list_files(self, case_id):
         self._log("list_files", case_id)
         return [{"file_id": "file-001", "prepped": True}]
@@ -311,36 +314,70 @@ def test_create_session_mints_a_domain_valid_id(client, fake):
     assert store.writes[0][1]["user_id"] == "usr-001"   # from the Clerk header
 
 
-def test_create_case_is_501_and_says_why(client):
-    """Blocked, and loudly. A case inserted with invented `measures` /
-    `tie_types` would satisfy the schema and describe nothing."""
+def test_create_case_writes_the_row_and_mints_the_id(client, fake):
+    """The id is minted from `next_case_number`, and the five config-derived columns
+    are snapshotted rather than invented — that was the 501's second blocker."""
+    _, store = fake
     resp = client.post("/cases", headers=HEADERS, json={
         # `name`, not `case_id`: the id is minted by the system, never supplied.
         "name": "Chua A — Feb 2026", "mode": "accounting",
-        "period_start": "2026-01-01", "period_end": "2026-01-31", "files": [],
+        "period_start": "2026-01-01", "period_end": "2026-01-31",
     })
-    assert resp.status_code == 501
-    assert "blocked_on" in resp.json()["detail"]
+    assert resp.status_code == 201, resp.text
+    # `case-NNN`, zero-padded, following the `case` ref_type — not the name.
+    assert resp.json()["case_id"] == "case-007"
+
+    artifact, row = store.writes[0][0], store.writes[0][1]
+    assert artifact == "case_metadata"
+    assert row["case_id"] == "case-007"
+    assert row["name"] == "Chua A — Feb 2026"
+    # Read out of `contracts/registry` + `contracts/tie_catalogue` by the same loader
+    # `seed_dev.build_case_metadata` uses. Presence is the assertion; the values are
+    # the shipped config's business, not this route's.
+    for col in ("registry_version", "measures", "catalogue_version",
+                "tolerance_policies", "tie_types"):
+        assert row[col], col
 
 
-def test_create_case_accepts_no_period_and_no_files(client):
+def test_create_case_accepts_no_period_and_no_files(client, fake):
     """Both optional as of the 2026-08-11 migration, and `/case/new` sends neither.
 
-    Reaching the 501 is the assertion: it means the body VALIDATED and stopped on the
-    remaining blockers, rather than 422-ing on absent fields. `files` omitted entirely
-    rather than `[]` — the two must not differ.
+    `files` omitted entirely rather than `[]` — the two must not differ.
     """
+    _, store = fake
     resp = client.post("/cases", headers=HEADERS, json={
         "name": "Chua A", "mode": "accounting",
     })
-    assert resp.status_code == 501
+    assert resp.status_code == 201, resp.text
+    assert store.writes[0][1]["period_start"] is None
+    assert store.writes[0][1]["period_end"] is None
 
     # ...and explicit nulls are the same request, not a different one.
     resp = client.post("/cases", headers=HEADERS, json={
         "name": "Chua A", "mode": "accounting",
         "period_start": None, "period_end": None, "files": None,
     })
+    assert resp.status_code == 201, resp.text
+
+
+def test_create_case_refuses_declared_files_rather_than_dropping_them(client):
+    """A filename is not a workbook. There is no upload route yet, so accepting a
+    `files` list would return 201 for a case whose files silently do not exist."""
+    resp = client.post("/cases", headers=HEADERS, json={
+        "name": "Chua A", "mode": "accounting",
+        "files": [{"filename": "ledger.xlsx", "outlet": None}],
+    })
     assert resp.status_code == 501
+    assert "blocked_on" in resp.json()["detail"]
+
+
+def test_create_case_rejects_an_unknown_mode(client):
+    """No registry declares it, so there is nothing to snapshot. 400, not 500 — and
+    not a row carrying an invented `measures`."""
+    resp = client.post("/cases", headers=HEADERS, json={
+        "name": "Chua A", "mode": "bookkeeping",
+    })
+    assert resp.status_code == 400
 
 
 def test_create_case_rejects_half_a_period(client):

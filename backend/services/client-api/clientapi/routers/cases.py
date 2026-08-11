@@ -152,45 +152,81 @@ class NewCase(BaseModel):
         return self
 
 
-@router.post("/cases", status_code=501)
+@router.post("/cases", status_code=201)
 def create_case(body: NewCase, t: Tenant = TenantDep):
-    """NOT IMPLEMENTED, deliberately and loudly.
+    """Mint a `case_id` and write the one row a case IS: `case_metadata`.
 
-    The id half is settled: the request carries a `name` and the id is minted here
-    (see `NewCase`), so nothing about this route asks a user to invent a
-    `case_id`. What is still missing is everything else a case row needs.
+    This was a 501 until both of the gaps it named were closed, and the docstring
+    keeps them written down because the shape of the route follows from them:
 
-    `spec2.md` `F-02` recorded this as blocked on p1 being callable rather than a
-    CLI script. **That blocker is gone** — `pipeline.db_runner.run_case` is a
-    callable stage against a `Store`, with `python -m pipeline` over it. Two
-    remain:
+      1. `case_metadata.name` now exists (2026-08-11 adhoc migration), so the
+         `name` this route has always accepted has somewhere to go.
+      2. The five config-derived `not null` columns now have a producer outside
+         `seed_dev`: `contracts.config.case_metadata_config`. That is the same
+         function `seed_dev.build_case_metadata` calls, deliberately — a seeded
+         case and a created one must snapshot the registry and tie catalogue by
+         one code path, or the two drift and only a recon run finds out.
 
-      1. `case_metadata` is `not null` on `measures`, `tolerance_policies`,
-         `tie_types`, `registry_version` and `catalogue_version`. Nothing in this
-         service produces them: they are snapshotted from the versioned registry
-         and tie catalogue, and the only code that assembles them today is
-         `store/project.py`'s disk projection and `seed_dev.build_case_metadata`.
-      2. `case_metadata` has no `name` column yet, so there is nowhere to put the
-         field this route now accepts.
+    `spec2.md` F-02's original blocker (p1 being a CLI script) was already gone:
+    `pipeline.db_runner.run_case` is a callable stage. p1 is still NOT kicked
+    here, because there is nothing to run it over — see `files` below.
 
-    A 501 that names the gap is the honest answer. The alternative — inserting a
-    case with invented defaults — creates a row that satisfies the schema and
-    describes nothing, and every recon run against it would be wrong in a way no
-    error message would explain.
+    `by_entity="system"`, not the requesting user, and that is the schema's call
+    rather than a shortcut: `case_metadata`'s `writable_by` is `('system',)`
+    (`layout.py:75`) and its `case_metadata_by_entity_actor` check ties
+    `by_user_id` to `by_entity = 'human'`. Who opened a case is recorded by the
+    sessions and turns on it, not by the case row.
     """
-    raise HTTPException(
-        status_code=501,
-        detail={
-            "error": "case creation is not implemented",
-            "blocked_on": [
-                "case_metadata.name does not exist yet — this route accepts a name "
-                "and mints case_id itself, but there is no column to store it in",
-                "case_metadata.measures / tolerance_policies / tie_types / "
-                "registry_version / catalogue_version have no producer outside "
-                "store/project.py and seed_dev.build_case_metadata",
-            ],
-            "resolved": [
-                "F-02: p1 is now a callable stage (pipeline.db_runner.run_case)",
-            ],
-        },
+    # Declared filenames are not workbooks. Bytes reach the system through p1
+    # (`put_workbook`), and this service has no upload route yet — so accepting a
+    # `files` list here would return 201 for a case whose files silently do not
+    # exist. Refusing names the missing piece instead; `files: []` and `null`
+    # (the form's default now that workbooks are optional) both pass.
+    if body.files:
+        raise HTTPException(
+            status_code=501,
+            detail={
+                "error": "workbook upload is not implemented",
+                "blocked_on": [
+                    "client-api has no multipart upload route — file BYTES have no way "
+                    "in, and case_workbooks/file_profiles rows are written by "
+                    "pipeline.db_runner.put_workbook from real bytes, never from a "
+                    "declared filename",
+                ],
+                "workaround": "create the case with no files; upload is a separate step",
+            },
+        )
+
+    # Imported here, not at module scope: `backend/` only reaches sys.path when `deps`
+    # runs `ensure_store_importable()`, which is after this module is imported. Same
+    # reason `create_session`'s siblings defer their `store` imports.
+    from contracts.config import (  # noqa: PLC0415
+        ConfigError,
+        case_metadata_config,
     )
+
+    try:
+        config = case_metadata_config(mode=body.mode)
+    except ConfigError as exc:
+        # A bad `mode` lands here (no registry declares it) alongside a genuinely
+        # broken install. 400 rather than 500: the enum is the caller's to get right.
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    # `case-NNN`, minted — never the name, never anything the caller sent. See `NewCase`.
+    case_id = f"case-{t.read.next_case_number():03d}"
+    t.store.write(
+        "case_metadata",
+        {
+            "case_id": case_id,
+            "name": body.name,
+            "mode": body.mode,
+            **config,
+            # Nullable and both-or-neither since the 2026-08-11 migration; the form no
+            # longer asks, so these are almost always None. `case_prep.dims` handles it.
+            "period_start": body.period_start,
+            "period_end": body.period_end,
+        },
+        case_id=case_id,
+        by_entity="system",
+    )
+    return {"case_id": case_id}

@@ -12,9 +12,10 @@
 //   audit     the open AuditSheet, as "<ref_type>:<ref_id>"
 //   findings  "1" while the findings feed is expanded
 //   chat      "0" collapses the chat pane (it defaults to open)
+//   files     "0" collapses the file pane (it defaults to open)
 //
 // The old p3/p4 params (pattern, column, tie, grid_file, grid_tab, tie_status,
-// recon_file, file_pane) went with their components — see archive/frontend/lib/.
+// recon_file) went with their components — see archive/frontend/lib/.
 
 export type QueryParams = Record<string, string | undefined>;
 
@@ -65,6 +66,17 @@ export function hrefTogglingChat(params: QueryParams): string {
 
 export function isChatOpen(params: QueryParams): boolean {
   return params.chat !== "0";
+}
+
+/** Same inverse-of-an-overlay rule as chat: the file pane is the evidence, so it is
+ *  visible unless explicitly collapsed. Collapsing it is what gives the workspace and
+ *  chat the full width — the reason to hide a grid is to read something else. */
+export function hrefTogglingFiles(params: QueryParams): string {
+  return hrefSettingParam(params, "files", params.files === "0" ? undefined : "0");
+}
+
+export function isFilePaneOpen(params: QueryParams): boolean {
+  return params.files !== "0";
 }
 
 // --- overlays ---------------------------------------------------------------

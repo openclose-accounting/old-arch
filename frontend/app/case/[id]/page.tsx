@@ -20,7 +20,12 @@ import {
   listFindings,
   listQuestions,
 } from "@/lib/api/workspace";
-import { isChatOpen, parseAuditParam, type QueryParams } from "@/lib/url";
+import {
+  isChatOpen,
+  isFilePaneOpen,
+  parseAuditParam,
+  type QueryParams,
+} from "@/lib/url";
 import { cn } from "@/lib/utils";
 
 // The whole product on one page: file · work · chat, with overlays.
@@ -78,6 +83,18 @@ export default async function CasePage({
   ]);
 
   const chatOpen = isChatOpen(sp);
+  const filesOpen = isFilePaneOpen(sp);
+
+  // Two independent toggles, so four layouts. Spelled out rather than composed from
+  // fragments because Tailwind only ships classes it can see written down — a template
+  // string assembled at runtime produces a grid with no columns at all.
+  const columns = filesOpen
+    ? chatOpen
+      ? "grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,0.9fr)]"
+      : "grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]"
+    : chatOpen
+      ? "grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]"
+      : "grid-cols-[minmax(0,1fr)]";
 
   return (
     <div className="flex h-screen flex-col overflow-hidden">
@@ -89,12 +106,17 @@ export default async function CasePage({
       />
 
       <div
-        className={cn(
-          "grid flex-1 overflow-hidden",
-          chatOpen ? "grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,0.9fr)]" : "grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]",
-        )}
+        className={cn("grid flex-1 overflow-hidden", columns)}
       >
-        <FilePane files={files} selected={selectedFile} demo={demo} params={sp} />
+        {filesOpen && (
+          <FilePane
+            caseId={id}
+            files={files}
+            selected={selectedFile}
+            demo={demo}
+            params={sp}
+          />
+        )}
 
         <WorkspacePane
           plan={workspace.plan}

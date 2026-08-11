@@ -68,6 +68,11 @@ DEMO_USER = {
 CASES = [
     {
         "case_id": "chua-a-2026-02",
+        # `name` is its own column now (2026-08-11 adhoc migration). These two ids are
+        # hand-typed slugs from before the split, when the id doubled as the label —
+        # authored here rather than backfilled from `case_id` so the seed shows the shape
+        # a case created through `POST /cases` has.
+        "name": "Chua A — February 2026",
         "client_id": "chua-a",
         "entity_type": "sdn_bhd",
         "country": "Malaysia",
@@ -83,6 +88,7 @@ CASES = [
     },
     {
         "case_id": "mike-a-2024",
+        "name": "Mike A — 2024",
         "client_id": "mike-a",
         "entity_type": "individual",
         "country": "United States",
@@ -134,6 +140,9 @@ def build_case_metadata(case: dict) -> dict:
     """
     return {
         "case_id": case["case_id"],
+        # `not null`, and deliberately no fallback to `case_id`: a seed that invents a
+        # label hides the fact that a case row needs one.
+        "name": case["name"],
         "mode": case["mode"],
         # The five config-derived columns, from the one loader `POST /cases` also uses.
         # Two code paths assembling the same five fields is how the shapes drift.

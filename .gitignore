@@ -29,6 +29,3 @@ __pycache__/
 # `run.py` disk pipeline CLI, and llm_client's unconditional append to
 # `cases/<id>/sessions/`. The rules stay as a guard, not a description — a new
 # module-level `ROOT / "cases"` would otherwise silently repopulate the repo.
-/cases/
-/sandbox/
-/archive/cases/
