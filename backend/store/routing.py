@@ -190,6 +190,19 @@ class Router:
         self._control_pool = ConnectionPool(
             control_plane_dsn, min_size=1, max_size=pool_max, open=True,
             kwargs={"row_factory": dict_row},
+            # The SAME checkout validation the per-organization pools get, and needed
+            # more here rather than less: the control plane is a Neon compute too, it
+            # scales to zero when idle, and EVERY case request resolves through it
+            # before it reaches a tenant. A stale connection here fails the lookup, so
+            # a dead socket in this one pool takes down every route at once —
+            # `OperationalError: server closed the connection unexpectedly` out of
+            # `_lookup`, which is what the first request after an idle spell hit.
+            #
+            # `min_size=1` makes it strictly worse without this: the pool always holds
+            # a connection open, so there is always one to go stale.
+            check=ConnectionPool.check_connection,
+            timeout=15.0,
+            max_idle=300.0,
         )
 
     # -- lookup -------------------------------------------------------------
