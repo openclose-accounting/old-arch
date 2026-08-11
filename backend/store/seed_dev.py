@@ -44,9 +44,13 @@ _HERE = Path(__file__).resolve()
 REPO = _HERE.parents[2]
 sys.path.insert(0, str(REPO / "backend"))
 
+from contracts.config import case_metadata_config  # noqa: E402
 from store.provision_organization import control_dsn  # noqa: E402
 from store.routing import Router  # noqa: E402
 
+# Workbooks only. The versioned registry and tie catalogue moved to
+# `backend/contracts/` — they are shipped config, not test input, and
+# `contracts.config` is now the single reader of both.
 INPUT = REPO / "tests" / "fixtures" / "input"
 USER_ID = "usr-001"
 
@@ -128,16 +132,16 @@ def build_case_metadata(case: dict) -> dict:
     `period_end`, and no `files` (the file list is a query against `case_workbooks`,
     which is why the table dropped the column).
     """
-    registry = _read_json(INPUT / "registry" / f"{case['registry_version']}.json")
-    catalogue = _read_json(INPUT / "tie_catalogue" / f"{CATALOGUE_VERSION}.json")
     return {
         "case_id": case["case_id"],
         "mode": case["mode"],
-        "registry_version": registry["registry_version"],
-        "catalogue_version": catalogue["catalogue_version"],
-        "measures": registry["measures"],
-        "tolerance_policies": catalogue["tolerance_policies"],
-        "tie_types": catalogue["tie_types"],
+        # The five config-derived columns, from the one loader `POST /cases` also uses.
+        # Two code paths assembling the same five fields is how the shapes drift.
+        **case_metadata_config(
+            mode=case["mode"],
+            registry_version=case["registry_version"],
+            catalogue_version=CATALOGUE_VERSION,
+        ),
         # Optional since the 2026-08-11 migration, and both-or-neither by constraint. The
         # authored cases below both carry one; a case that does not seeds without.
         "period_start": (case.get("period") or {}).get("start"),

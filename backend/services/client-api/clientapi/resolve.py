@@ -82,7 +82,13 @@ CASES_ROOT_ENV = "TAX_CASES_ROOT"
 
 # Where the versioned config (registry/, tie_catalogue/) lives, relative to
 # the repo root. One constant so the walk-up and the joins cannot disagree.
-CONFIG_REL = Path("tests") / "fixtures" / "input"
+#
+# `backend/contracts/`, not `tests/fixtures/input/`, as of 2026-08-11: these two files are
+# shipped configuration — `case_metadata` snapshots five columns out of them on every case
+# — and a service cannot take a test-fixture directory as its source of truth. That was the
+# blocker behind `POST /cases`'s 501. `contracts.config` is the loader; this module still
+# resolves PATHS for the disk-era callers below.
+CONFIG_REL = Path("backend") / "contracts"
 
 
 def find_cases_root(start: Path | None = None) -> Path:
@@ -115,12 +121,12 @@ def find_cases_root(start: Path | None = None) -> Path:
 
 
 def find_repo_root(start: Path | None = None) -> Path:
-    """Return the directory that contains `input/` — the versioned config
-    (`input/registry/`, `input/tie_catalogue/`).
+    """Return the directory that contains the versioned config
+    (`backend/contracts/registry/`, `backend/contracts/tie_catalogue/`).
 
     Separate from `find_cases_root()` because the two are no longer the same
-    directory. Case data can be a detached copy, and the config now lives under
-    `tests/fixtures/input/` — resolving config off the *cases* root worked only
+    directory. Case data can be a detached copy, and the config lives under
+    `backend/contracts/` — resolving config off the *cases* root worked only
     while both happened to sit side by side at the repo root.
 
     Returns the REPO root; callers join `CONFIG_REL` onto it.
@@ -213,10 +219,10 @@ def resolve_run_sessions(case_dir: Path) -> list[Path]:
 
 
 def resolve_registry(case_dir: Path, root: Path | None = None) -> Path:
-    """case.json's registry_version -> input/registry/<version>.json.
+    """case.json's registry_version -> backend/contracts/registry/<version>.json.
 
     `root` defaults to the real repo root (resolved from this module's own
-    location, not from `case_dir`) since `input/registry/` always lives
+    location, not from `case_dir`) since the registry always lives
     there even when `case_dir` is a detached copy (e.g. a test fixture)."""
     root = root or find_repo_root()
     case_path = resolve_artifact(case_dir, "case")
@@ -231,7 +237,7 @@ def resolve_registry(case_dir: Path, root: Path | None = None) -> Path:
 
 
 def resolve_tie_catalogue(root: Path | None = None) -> Path:
-    """`input/tie_catalogue/<version>.json` — unlike the measure registry,
+    """`backend/contracts/tie_catalogue/<version>.json` — unlike the measure registry,
     case.json carries no per-case tie_catalogue_version field (there's only
     ever been one catalogue version so far), so this takes the
     highest-numbered file present rather than a case-pinned version."""

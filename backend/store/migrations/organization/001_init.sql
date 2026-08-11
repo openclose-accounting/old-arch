@@ -769,6 +769,12 @@ create table organization_metadata (
 create table case_metadata (
   case_id            text                               primary key,
   mode               case_mode                          not null,
+  -- The label a human gave this case ("Chua A — February 2026"), free text they own and
+  -- can change. Deliberately NOT the identity: `case_id` is minted (`case-NNN`) and is what
+  -- every Reference, turn and finding points at, so renaming a client must not be able to
+  -- rewrite identifiers history depends on. That split is why `POST /cases` accepts a
+  -- `name` and refuses a `case_id`; before this column there was nowhere to put it.
+  name               text                               not null,
   registry_version   text                               not null,
   measures           case_metadata_j_measures           not null,
   catalogue_version  text                               not null,

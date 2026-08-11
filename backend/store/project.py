@@ -31,6 +31,7 @@ sys.path.insert(0, str(REPO / "backend"))
 sys.path.insert(0, str(REPO / "backend" / "services" / "p3-reconciliation"))
 sys.path.insert(0, str(REPO / "backend" / "harness" / "agents"))
 
+from contracts import config  # noqa: E402
 from store.json_store import JsonStore  # noqa: E402
 from store.layout import spec_for  # noqa: E402
 from store.port import Store, StoreError  # noqa: E402
@@ -254,8 +255,8 @@ def _project_config(store: Store, manifest: dict, rep: ProjectionReport) -> None
         return
     reg_version = manifest.get("registry_version", "acct-1.0")
     for kind, version, src in (
-        ("registry", reg_version, REPO / "tests" / "fixtures" / "input" / "registry" / f"{reg_version}.json"),
-        ("tie_catalogue", "1.0", REPO / "tests" / "fixtures" / "input" / "tie_catalogue" / "1.0.json"),
+        ("registry", reg_version, config.REGISTRY_DIR / f"{reg_version}.json"),
+        ("tie_catalogue", "1.0", config.CATALOGUE_DIR / "1.0.json"),
     ):
         dest = config_root / kind / version / f"{version}.json"
         dest.parent.mkdir(parents=True, exist_ok=True)
@@ -407,8 +408,8 @@ def _project_metadata(store: Store, manifest: dict, case_id: str,
     """case.json -> case_metadata + client_metadata (P-04), with the config
     snapshot folded into case_metadata (P-03's routing decision)."""
     reg_version = manifest.get("registry_version", "acct-1.0")
-    registry = _read_json(REPO / "tests" / "fixtures" / "input" / "registry" / f"{reg_version}.json")
-    catalogue = _read_json(REPO / "tests" / "fixtures" / "input" / "tie_catalogue" / "1.0.json")
+    registry = config.load_registry(reg_version)
+    catalogue = config.load_catalogue("1.0")
 
     store.write("case_metadata", rep.stamp({
         "case_id": case_id,
