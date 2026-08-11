@@ -1,32 +1,26 @@
-import { cn } from "@/lib/utils";
+import { TONE_DEEP, toneForVerdict, type PlanTone } from "@/lib/plan-tone";
 import type { P3ReconTie } from "@/lib/p3recon-types";
-
-const VERDICT_STYLES: Record<string, string> = {
-  MATCHED: "bg-primary/10 text-primary border-primary/20",
-  MATCHED_WITH_EXPLANATIONS: "bg-primary/10 text-primary border-primary/20",
-  LABEL_MISMATCH_RESOLVED: "bg-primary/10 text-primary border-primary/20",
-  STRUCTURAL_MISPARSE_RESOLVED: "bg-primary/10 text-primary border-primary/20",
-  GENUINE_VARIANCE: "bg-amber-500/10 text-amber-700 border-amber-500/20 dark:text-amber-400",
-  TAXONOMY_GAP: "bg-destructive/10 text-destructive border-destructive/20",
-  BUDGET_EXHAUSTED: "bg-amber-500/10 text-amber-700 border-amber-500/20 dark:text-amber-400",
-  PARKED: "bg-muted text-muted-foreground border-border",
-  INVALID_OUTCOME: "bg-destructive/10 text-destructive border-destructive/20",
-};
+import { cn } from "@/lib/utils";
 
 function formatAmount(n: number | null | undefined) {
   if (n === null || n === undefined) return "—";
   return n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-export function TieCard({ tie }: { tie: P3ReconTie }) {
+// `tone` comes from the parent plan entry's status when there is one, so the
+// badge matches the header above it — a plan still at "open exception" keeps a
+// yellow badge even though the tie's own verdict resolved to MATCHED WITH
+// EXPLANATIONS. Ties rendered outside a plan have no parent to inherit from
+// and fall back to their verdict.
+export function TieCard({ tie, tone }: { tie: P3ReconTie; tone?: PlanTone }) {
   const { outcome, dispatch } = tie;
-  const verdictStyle = VERDICT_STYLES[outcome.verdict] ?? "bg-muted text-muted-foreground border-border";
+  const verdictStyle = TONE_DEEP[tone ?? toneForVerdict(outcome.verdict)];
   const residuals = outcome.residuals ?? [];
   const explained = outcome.explained ?? [];
   const sheets = dispatch.sheets ?? [];
 
   return (
-    <div className="rounded-lg border border-border border-l-4 border-l-workspace-accent bg-background p-4">
+    <div className="rounded-lg border border-border bg-background p-4">
       <div className="flex items-center justify-between">
         <span className="font-mono text-sm font-medium text-foreground">{tie.proposal_id}</span>
         <span className={cn("rounded-full border px-2 py-0.5 text-xs font-medium", verdictStyle)}>

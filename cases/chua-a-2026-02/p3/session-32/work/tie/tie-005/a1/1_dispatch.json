@@ -1,0 +1,40 @@
+{
+  "tie_id": "tie-005",
+  "attempt": 1,
+  "objective": "verify_and_diagnose",
+  "sheets": [
+    "SS!Sheet1",
+    "CCR!MBB MERCHANT STATEMENT"
+  ],
+  "guidance": "Check hyp-card-swap-netting before concluding a genuine variance, especially on 2026-02-06, 2026-02-07, and 2026-02-16. sibling card-credit diffs_by_day for the swap-netting hypothesis: {'2026-02-01': 0.0, '2026-02-02': 1.1368683772161603e-13, '2026-02-03': 0.0, '2026-02-04': 0.0, '2026-02-05': -520.9999999999998, '2026-02-06': -118.79999999999995, '2026-02-07': -72.59999999999991, '2026-02-08': 0.0, '2026-02-09': 0.0, '2026-02-10': 0.0, '2026-02-11': -947.0, '2026-02-12': 0.0, '2026-02-13': 0.0, '2026-02-14': 0.0, '2026-02-15': 0.0, '2026-02-16': -24.0, '2026-02-17': 0.0, '2026-02-18': -1.0, '2026-02-19': 0.0, '2026-02-20': 0.0, '2026-02-21': 0.0, '2026-02-22': 2.2737367544323206e-13, '2026-02-23': 0.0, '2026-02-24': 0.0, '2026-02-25': 0.0, '2026-02-26': 0.0, '2026-02-27': 5.684341886080802e-14, '2026-02-28': 0.0}.",
+  "context": {
+    "case_map": {
+      "files": [
+        "chua-a-Sales-Summary-Feb'26.xlsx",
+        "chua-a-Sales-Payment-Analysis-Feb'26.xlsx",
+        "chua-a-CASH-IN-HAND-REPORT-(PAV)-022026.xlsx",
+        "chua-a-CREDIT-CARD-RECONCILITION-2026-CBSB.xlsx"
+      ]
+    },
+    "hypotheses": [
+      {
+        "id": "hyp-card-swap-netting",
+        "statement": "On days where the two card families diverge by equal-and-opposite amounts, the POS tender type was mis-keyed at the terminal; the true settlement lands in the other MBB column.",
+        "test_spec": "for day d in pool: card_credit_diff(d) + card_debit_diff(d) == 0",
+        "proposed_by": "tie-005",
+        "support": "3/3",
+        "days": [
+          "2026-02-06",
+          "2026-02-07",
+          "2026-02-16"
+        ]
+      }
+    ],
+    "hints_in_scope": []
+  },
+  "budgets": {
+    "turns": 12,
+    "tool_calls": 10,
+    "reverse_lookups": 3
+  }
+}
