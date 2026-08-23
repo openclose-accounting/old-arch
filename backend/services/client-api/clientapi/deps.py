@@ -292,3 +292,32 @@ def require_case(t: Tenant, case_id: str) -> None:
     """
     if not t.store.exists("case_metadata", case_id=case_id):
         raise HTTPException(status_code=404, detail=f"no such case: {case_id!r}")
+
+
+def require_admin(
+    x_clerk_org_role: str | None = Header(
+        default=None,
+        alias="X-Clerk-Org-Role",
+        description="Clerk role of the human making this request, in their active "
+                    "organization — 'org:admin' or 'org:member'.",
+    ),
+) -> None:
+    """403 unless the caller is `org:admin` in Clerk.
+
+    TRUST BOUNDARY, same posture as `X-Clerk-Organization-Id` and
+    `X-Clerk-User-Id` above: this header is believed because
+    `app/case/[id]/actions.ts`'s `deleteCase` reads `auth().orgRole` from a
+    verified Clerk session before ever attaching it. Clerk itself is the
+    source of the role — nothing in this database stores or derives it — so
+    there is no independent check to run here beyond trusting the one place
+    that already checked. That holds only while this service is unreachable
+    from outside the frontend; see the module docstring's `tenant()` note.
+
+    Gate routes with this, not a manual `if` in the route body: a check that
+    is easy to forget on the next admin-only route is a check that will be.
+    """
+    if x_clerk_org_role != "org:admin":
+        raise HTTPException(status_code=403, detail="organization admin required")
+
+
+RequireAdminDep = Depends(require_admin)

@@ -43,10 +43,28 @@ export async function uploadFiles(
 
 /** Run p1 over one uploaded workbook. Slow — one model call per sheet — and
  *  deliberately not folded into the upload, so a failed extraction does not lose
- *  the bytes and a slow one does not time out the upload. */
+ *  the bytes and a slow one does not time out the upload.
+ *
+ *  Cancellable while in flight: see `cancelExtraction`. A cancelled run rejects
+ *  with an `ApiError` whose `status` is 409, not a generic failure — the caller
+ *  tells the two apart by that status rather than by parsing the message. */
 export async function extractFile(caseId: string, fileId: string): Promise<unknown> {
   return scopedFetch(
     `/cases/${encodeURIComponent(caseId)}/files/${encodeURIComponent(fileId)}/extract`,
+    { method: "POST" },
+  );
+}
+
+/** Ask an in-flight extraction to stop before its next sheet. Best-effort: the
+ *  backend answers `{cancelled: false}` rather than erroring when there was
+ *  nothing left to cancel (already finished, already failed, never started) —
+ *  that is a normal race with the extraction itself, not a caller mistake. */
+export async function cancelExtraction(
+  caseId: string,
+  fileId: string,
+): Promise<{ cancelled: boolean }> {
+  return scopedFetch<{ cancelled: boolean }>(
+    `/cases/${encodeURIComponent(caseId)}/files/${encodeURIComponent(fileId)}/extract/cancel`,
     { method: "POST" },
   );
 }

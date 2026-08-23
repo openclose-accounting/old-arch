@@ -10,7 +10,7 @@ import datetime as _dt
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from ..deps import ActorDep, Tenant, TenantDep, require_case
+from ..deps import ActorDep, RequireAdminDep, Tenant, TenantDep, require_case
 
 router = APIRouter(tags=["cases"])
 
@@ -243,3 +243,22 @@ def create_case(body: NewCase, t: Tenant = TenantDep):
         by_entity="system",
     )
     return {"case_id": case_id}
+
+
+@router.delete("/cases/{case_id}", status_code=204)
+def delete_case(case_id: str, t: Tenant = TenantDep, _admin: None = RequireAdminDep):
+    """Delete the case and everything under it. Irreversible.
+
+    `RequireAdminDep` runs before the body, so a non-admin gets 403 without
+    this route ever touching the database — the frontend's own `deleteCase`
+    action checks the same thing first, but that check is UX, not the
+    boundary; this one is.
+
+    `require_case` first, not just a bare delete, so a case belonging to
+    another organization (or one that never existed) 404s rather than
+    reporting success for a delete that deleted nothing — `PgStore.delete_case`
+    would happily return `False` for either, but 204-for-nothing-happened is
+    exactly the silent-success shape `agent-task.md`'s no-fallback rule bans.
+    """
+    require_case(t, case_id)
+    t.store.delete_case(case_id)

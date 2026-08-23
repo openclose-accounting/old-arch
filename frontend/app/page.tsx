@@ -12,10 +12,11 @@ import { requireReadyOrganization } from "@/lib/auth/require-organization";
 // is not provisioned has nothing here that could be legally queried, so they go
 // to the wizard rather than to an empty grid that looks like a bug.
 export default async function Dashboard() {
-  const { userId } = await auth();
+  const { userId, orgRole } = await auth();
   if (!userId) return <LandingPage />;
 
   const status = await requireReadyOrganization();
+  const isAdmin = orgRole === "org:admin";
 
   const { cases } = await listCases();
 
@@ -41,7 +42,7 @@ export default async function Dashboard() {
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {cases.map((row) => (
-            <CaseCard key={row.case_id} row={row} />
+            <CaseCard key={row.case_id} row={row} isAdmin={isAdmin} />
           ))}
         </div>
       )}

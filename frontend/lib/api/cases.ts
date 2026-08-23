@@ -64,3 +64,11 @@ export async function createCase(input: CreateCaseInput): Promise<{ case_id: str
     body: JSON.stringify(input),
   });
 }
+
+/** Deletes the case and everything under it — irreversible, and 403s unless
+ *  the caller is `org:admin` (`deps.require_admin`, checked again here even
+ *  though `case/[id]/actions.ts`'s `deleteCase` already checked client-side;
+ *  that check is UX, this one is the boundary). */
+export async function deleteCase(caseId: string): Promise<void> {
+  await scopedFetch<void>(`/cases/${encodeURIComponent(caseId)}`, { method: "DELETE" });
+}

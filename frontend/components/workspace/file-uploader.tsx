@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 
 import { uploadCaseFiles } from "@/app/case/[id]/actions";
+import type { UploadedFile } from "@/lib/types";
 
 // The "add files" affordance in the file pane's tab strip. A client component
 // because the file picker is browser state — but it does no fetching of its own:
@@ -12,7 +13,17 @@ import { uploadCaseFiles } from "@/app/case/[id]/actions";
 // because the native control cannot be made to match the strip and its label
 // text is not ours to set.
 
-export function FileUploader({ caseId }: { caseId: string }) {
+export function FileUploader({
+  caseId,
+  onUploaded,
+}: {
+  caseId: string;
+  // Called with the minted file ids on a successful upload, so the parent can
+  // kick p1 for each one immediately — auto-extraction lives in the parent, not
+  // here, because the parent is also what owns the "which files are extracting"
+  // state the tab strip and body panel both read from.
+  onUploaded?: (files: UploadedFile[]) => void;
+}) {
   const input = useRef<HTMLInputElement>(null);
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -29,6 +40,7 @@ export function FileUploader({ caseId }: { caseId: string }) {
     start(async () => {
       const res = await uploadCaseFiles(caseId, form);
       if (!res.ok) setError(res.error);
+      else onUploaded?.(res.data.files);
       // The pane re-renders from the server on success — `uploadCaseFiles`
       // revalidates the case path, so there is no local list to update here.
       if (input.current) input.current.value = "";

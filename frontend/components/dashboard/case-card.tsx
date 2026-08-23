@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { CaseMenu } from "@/components/dashboard/case-menu";
 import type { CaseRow } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -45,13 +46,21 @@ function period(row: CaseRow): string | null {
     : `${fmt(row.period_start)} – ${fmt(row.period_end)}`;
 }
 
-export function CaseCard({ row }: { row: CaseRow }) {
+export function CaseCard({ row, isAdmin }: { row: CaseRow; isAdmin: boolean }) {
   const o = row.overview;
   return (
-    <Link
-      href={`/case/${encodeURIComponent(row.case_id)}`}
-      className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 transition-colors hover:border-ring"
-    >
+    <div className="group relative flex flex-col gap-4 rounded-xl border border-border bg-card p-4 transition-colors hover:border-ring">
+      {/* Stretched link, not a wrapping <a>: the "…" menu below renders a real
+          <button>, and a button inside an anchor is invalid HTML — this is
+          the standard card-is-a-link pattern that keeps the two as siblings
+          instead. `inset-0` covers the whole card; the menu button, painted
+          after it in DOM order, still receives its own clicks. */}
+      <Link
+        href={`/case/${encodeURIComponent(row.case_id)}`}
+        className="absolute inset-0 rounded-xl"
+        aria-label={row.name}
+      />
+
       <div className="flex items-start justify-between gap-2">
         <div className="flex flex-col">
           {/* The name, not the id. `case-007` identifies the case to the system;
@@ -62,9 +71,12 @@ export function CaseCard({ row }: { row: CaseRow }) {
             {period(row) && ` · ${period(row)}`}
           </span>
         </div>
-        <span className="rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
-          {row.mode}
-        </span>
+        <div className="relative flex items-center gap-1">
+          <span className="rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
+            {row.mode}
+          </span>
+          <CaseMenu caseId={row.case_id} isAdmin={isAdmin} />
+        </div>
       </div>
 
       <div className="grid grid-cols-4 gap-3">
@@ -73,6 +85,6 @@ export function CaseCard({ row }: { row: CaseRow }) {
         <Count label="files" value={o.files.total} />
         <Count label="defects" value={o.software_defects.total} urgent />
       </div>
-    </Link>
+    </div>
   );
 }

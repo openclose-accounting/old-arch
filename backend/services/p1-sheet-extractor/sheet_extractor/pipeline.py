@@ -15,6 +15,7 @@ import dataclasses
 import datetime as _dt
 import json
 from pathlib import Path
+from typing import Callable
 
 from . import part1_fidelity as p1
 from . import part2_snapshot as p2s
@@ -24,6 +25,15 @@ from .log import RunLog
 from .models import CellStore
 
 OUTPUT = Path(__file__).resolve().parent.parent / "tests" / "output"
+
+
+class ExtractionCancelled(Exception):
+    """Raised out of `run()` when `cancel_check` reports true between sheets.
+
+    Cooperative and per-sheet, not per-LLM-call: the loop in `run()` is the
+    only place cheap to check without threading a cancel token through the
+    model client. A sheet already mid-flight finishes; nothing after it runs.
+    """
 
 
 def extract_sheet(store: CellStore, *, backend: str = "ai",
@@ -63,7 +73,8 @@ def extract_sheet(store: CellStore, *, backend: str = "ai",
 
 
 def run(path: str, *, backend: str = "ai", sheets: list[str] | None = None,
-        echo_log: bool = True, formatted: bool = False) -> dict:
+        echo_log: bool = True, formatted: bool = False,
+        cancel_check: Callable[[], bool] | None = None) -> dict:
     """Read a workbook and extract every sheet. **Computes nothing to disk.**
 
     This is the half a harness can call. `extract_file()` below is this plus
@@ -73,10 +84,19 @@ def run(path: str, *, backend: str = "ai", sheets: list[str] | None = None,
 
     Returns the full in-memory result: the phase payloads a persister needs,
     plus the small summary record the CLI prints.
+
+    `cancel_check`, if given, is polled before Part 1 and before each sheet's
+    Part 2+3 — the LLM-bound work — and raises `ExtractionCancelled` the
+    moment it reports true. Nothing partial is returned: a caller that wants
+    "stop wasting model calls, and never persist a half-run extraction" gets
+    exactly that, at the cost of a sheet already in flight still finishing.
     """
     path = str(path)
     log = RunLog(echo=echo_log)
     log.log("start", f"{Path(path).name}  (backend={backend})")
+
+    if cancel_check and cancel_check():
+        raise ExtractionCancelled(f"cancelled before {Path(path).name}")
 
     # Part 1 — fidelity read
     log.log("Part 1", "fidelity read (dual-pass openpyxl)…")
@@ -86,6 +106,8 @@ def run(path: str, *, backend: str = "ai", sheets: list[str] | None = None,
     targets = sheets or list(stores)
     per_sheet = []
     for name in targets:
+        if cancel_check and cancel_check():
+            raise ExtractionCancelled(f"cancelled before sheet {name!r}")
         if name not in stores:
             log.log("Part 2", f"{name}: MISSING (not in workbook)")
             per_sheet.append({"sheet": name, "status": "missing"})
@@ -120,13 +142,14 @@ def run(path: str, *, backend: str = "ai", sheets: list[str] | None = None,
 
 def extract_file(path: str, *, backend: str = "ai", sheets: list[str] | None = None,
                  echo_log: bool = True, formatted: bool = False,
-                 out_root: Path | None = None) -> dict:
+                 out_root: Path | None = None,
+                 cancel_check: Callable[[], bool] | None = None) -> dict:
     """`run()` plus persistence — one folder per input, one file per phase.
 
     out_root overrides the default tests/output/ location — the root CLI passes
     cases/<case_id>/p1/ so a case's p1 runs land next to its p2a2/p3 output."""
     record = run(path, backend=backend, sheets=sheets, echo_log=echo_log,
-                 formatted=formatted)
+                 formatted=formatted, cancel_check=cancel_check)
     out_dir = (out_root or OUTPUT) / record["dir_name"]
     persist(record, out_dir)
     return {k: v for k, v in record.items() if k != "_phases"} | {"out_dir": out_dir.name}

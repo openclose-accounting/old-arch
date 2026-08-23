@@ -28,7 +28,7 @@ import os
 import re
 import tempfile
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from .runner import p1_pair, run_p1, run_p2a2
 
@@ -110,9 +110,17 @@ def list_workbooks(store, *, case_id: str) -> list[str]:
 # ---------------------------------------------------------------------- p1 --
 
 def run_p1_for_file(store, *, case_id: str, file_id: str, backend: str = "ai",
-                    sheets: list[str] | None = None, echo_log: bool = False) -> dict:
+                    sheets: list[str] | None = None, echo_log: bool = False,
+                    cancel_check: Callable[[], bool] | None = None) -> dict:
     """Fetch one workbook from the database, extract it, write the four phase
-    rows back. **Expensive: one LLM call per sheet.**"""
+    rows back. **Expensive: one LLM call per sheet.**
+
+    `cancel_check` passes straight through to `run_p1` / `sheet_extractor.pipeline.run`.
+    On `ExtractionCancelled` this function writes nothing — the exception
+    propagates before `_store_p1` is ever reached, so a cancelled file is
+    indistinguishable from one extraction was never attempted on, and the
+    caller (`routers/files.py`) can offer "extract" again rather than "retry".
+    """
     filename, blob = fetch_workbook(store, case_id=case_id, file_id=file_id)
 
     # openpyxl reads a path, not a buffer. This temp file is the only place
@@ -122,7 +130,8 @@ def run_p1_for_file(store, *, case_id: str, file_id: str, backend: str = "ai",
     try:
         with os.fdopen(fd, "wb") as f:
             f.write(blob)
-        record = run_p1(tmp, backend=backend, sheets=sheets, echo_log=echo_log)
+        record = run_p1(tmp, backend=backend, sheets=sheets, echo_log=echo_log,
+                        cancel_check=cancel_check)
     finally:
         Path(tmp).unlink(missing_ok=True)
 

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import datetime as _dt
 import hashlib
+import threading
 from pathlib import Path
 
 from fastapi import APIRouter, File, HTTPException, Response, UploadFile
@@ -14,6 +15,19 @@ from fastapi import APIRouter, File, HTTPException, Response, UploadFile
 from ..deps import Tenant, TenantDep, require_case
 
 router = APIRouter(tags=["files"])
+
+# In-flight extractions, keyed by (case_id, file_id) -> the cancel flag `extract_file`
+# is polling. Module-level and process-local: FastAPI runs each sync route in its own
+# threadpool worker, so a concurrent POST .../extract/cancel lands on a different thread
+# than the one running the extraction and needs a shared place to signal it. Only holds
+# an entry while that specific extraction is actually running — cleared in `finally`, so
+# a stale event never outlives the request that made it.
+#
+# Process-local means a cancel only reaches an extraction running in the SAME worker
+# process. Fine for this service's current single-process deployment; if that changes,
+# this registry needs to move somewhere shared (e.g. the store) to keep working.
+_cancel_events: dict[tuple[str, str], threading.Event] = {}
+_cancel_lock = threading.Lock()
 
 # What p1 can open. Checked here rather than left to openpyxl so a wrong file is a 415
 # at the door instead of a traceback three stages later.
@@ -161,17 +175,32 @@ def extract_file(case_id: str, file_id: str, t: Tenant = TenantDep):
     Synchronous rather than a background task: a caller that gets a 200 has a
     grid to render, and a caller that gets a 502 knows it. A background task
     would turn a model failure into a file that is silently never prepped.
+
+    Still cancellable, though: this call runs in its own threadpool worker (that
+    is what makes it "synchronous" rather than blocking the whole service), so a
+    concurrent `POST .../extract/cancel` can reach it and flip the flag it polls
+    between sheets. See `_cancel_events` above and `ExtractionCancelled` below.
     """
     require_case(t, case_id)
 
     from pipeline.db_runner import PipelineIOError, run_p1_for_file  # noqa: PLC0415
+    from sheet_extractor.pipeline import ExtractionCancelled  # noqa: PLC0415
 
+    event = threading.Event()
+    with _cancel_lock:
+        _cancel_events[(case_id, file_id)] = event
     try:
-        return run_p1_for_file(t.store, case_id=case_id, file_id=file_id)
+        return run_p1_for_file(t.store, case_id=case_id, file_id=file_id,
+                                cancel_check=event.is_set)
     except PipelineIOError as exc:
         # The workbook is not in `case_workbooks` — upload it first. The caller's
         # mistake, not ours.
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ExtractionCancelled as exc:
+        # Not an error: the caller asked for this. 409 rather than 200, so the
+        # frontend can tell "cancelled" apart from "extracted" without parsing
+        # the body — and rather than 502, so it doesn't read as a model failure.
+        raise HTTPException(status_code=409, detail=str(exc) or "extraction cancelled") from exc
     except Exception as exc:  # noqa: BLE001 — extraction is the untrusted half
         # openpyxl choking on the file, or the model failing. 502: the request was
         # fine, the thing it delegated to was not.
@@ -179,3 +208,25 @@ def extract_file(case_id: str, file_id: str, t: Tenant = TenantDep):
             status_code=502,
             detail=f"extraction failed for {file_id}: {type(exc).__name__}: {exc}",
         ) from exc
+    finally:
+        with _cancel_lock:
+            _cancel_events.pop((case_id, file_id), None)
+
+
+@router.post("/cases/{case_id}/files/{file_id}/extract/cancel")
+def cancel_extraction(case_id: str, file_id: str, t: Tenant = TenantDep):
+    """Ask an in-flight extraction to stop before its next sheet.
+
+    Best-effort and always 200: by the time this lands, the extraction may
+    already have finished, failed, or never started (nothing in `_cancel_events`
+    for this file) — none of those is this route's problem to report as an
+    error, since from the caller's point of view "there is nothing left to
+    cancel" is the same successful outcome as "it stopped". `cancelled` in the
+    body says which case it was, for a UI that wants to know.
+    """
+    require_case(t, case_id)
+    with _cancel_lock:
+        event = _cancel_events.get((case_id, file_id))
+    if event is not None:
+        event.set()
+    return {"cancelled": event is not None}

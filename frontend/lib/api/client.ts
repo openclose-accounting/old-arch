@@ -61,7 +61,7 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
  *  organization, no request — rather than a request that quietly lands wherever
  *  the backend's default is. */
 export async function scopedFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  const { orgId, userId } = await auth();
+  const { orgId, orgRole, userId } = await auth();
   if (!orgId) throw new ApiError(401, path, "No organization in session.");
 
   const res = await fetch(apiUrl(path), {
@@ -79,6 +79,11 @@ export async function scopedFetch<T>(path: string, init?: RequestInit): Promise<
       // carries `check ((by_entity = 'human') = (by_user_id is not null))`, so a
       // turn posted without it is rejected by Postgres, not stored anonymously.
       ...(userId ? { "X-Clerk-User-Id": userId } : {}),
+      // Their role in that organization — `deps.require_admin`'s trust
+      // boundary, same posture as the two headers above. Sent whenever Clerk
+      // has one; most routes ignore it, and the ones that don't (case
+      // deletion) already checked it before this call was ever made.
+      ...(orgRole ? { "X-Clerk-Org-Role": orgRole } : {}),
       // JSON unless the body is multipart. `FormData` must set its own
       // Content-Type, because the header has to carry the generated boundary —
       // overriding it with application/json makes the backend read the parts as
@@ -89,6 +94,10 @@ export async function scopedFetch<T>(path: string, init?: RequestInit): Promise<
     },
   });
   if (!res.ok) throw new ApiError(res.status, path);
+  // 204 (e.g. DELETE) has no body — `.json()` on an empty stream throws a
+  // parse error, not a helpful one. `T` is `void`/`null` at every call site
+  // that expects this status, so undefined is a legitimate `T`, not a lie.
+  if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
 }
 

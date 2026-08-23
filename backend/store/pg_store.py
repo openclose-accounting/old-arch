@@ -661,6 +661,30 @@ class PgStore:
                         (case_id,),
                     )
 
+    def delete_case(self, case_id: str) -> bool:
+        """Delete the case outright — `case_metadata` and everything under it.
+
+        Not part of the `Store` protocol: every other method assumes the case
+        it is scoped to exists, and this is the one operation about the case
+        container itself rather than an artifact inside it. PgStore-only —
+        JsonStore has no caller that needs to delete a whole case (the harness
+        resets derived state via `reset()`; it never removes the case row).
+
+        A single statement, not `reset()`'s per-table loop: 001_init.sql gives
+        every case-scoped table (Bucket 1 included — unlike `reset`, which
+        must never touch it) `on delete cascade` back to `case_metadata`, so
+        one delete on the case's own row is the whole operation. Irreversible;
+        the caller (`routers/cases.py`, gated on `deps.require_admin`) is
+        trusted to mean it.
+
+        Returns whether a row existed to delete, so the route can 404 rather
+        than report success for a case that was never there.
+        """
+        with self._pool.connection() as conn:
+            cur = conn.execute("delete from case_metadata where case_id = %s", (case_id,))
+            conn.commit()
+            return cur.rowcount > 0
+
     # ------------------------------------------------------------- subscribe --
 
     def subscribe(self, fn: Callable[[str, "Reference | None"], None], *,

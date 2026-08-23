@@ -6,11 +6,23 @@
 // that fetched the backend directly would skip both.
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { auth } from "@clerk/nextjs/server";
 
 import { createSession, postTurn, type PostTurnInput } from "@/lib/api/chat";
-import { extractFile, uploadFiles } from "@/lib/api/files";
+import { deleteCase as deleteCaseApi } from "@/lib/api/cases";
+import { ApiError } from "@/lib/api/client";
+import { cancelExtraction, extractFile, uploadFiles } from "@/lib/api/files";
+import type { UploadedFile } from "@/lib/types";
 
-export type ActionResult<T> = { ok: true; data: T } | { ok: false; error: string };
+export type ActionResult<T> =
+  | { ok: true; data: T }
+  // `cancelled` is set only on the one path that needs to react differently to
+  // its own failure: `extractCaseFile` returning "the user cancelled this" (409)
+  // rather than "the model failed" (502) — the two look the same as a bare
+  // `{ok:false}` and a caller that can't tell them apart shows a scary error for
+  // something the user asked for.
+  | { ok: false; error: string; cancelled?: boolean };
 
 export async function sendTurn(
   caseId: string,
@@ -55,28 +67,35 @@ export async function startSession(
  *  would serialise every workbook into the action payload, which is the wrong shape
  *  for a 20MB spreadsheet.
  *
- *  Extraction is NOT kicked here — see `extractCaseFile`. p1 is one model call per
- *  sheet, so a user who uploaded four files should see four files appear, not a
- *  spinner that owns the page while the extractor thinks.
+ *  Extraction is NOT kicked here — see `extractCaseFile`. Returning the minted
+ *  `file_id`s (rather than just a count) is what lets the caller kick p1 for
+ *  each one right after, without re-listing the case's files to find them.
  */
 export async function uploadCaseFiles(
   caseId: string,
   form: FormData,
-): Promise<ActionResult<{ count: number }>> {
+): Promise<ActionResult<{ files: UploadedFile[] }>> {
   const chosen = form.getAll("files").filter((f) => f instanceof File && f.size > 0);
   if (chosen.length === 0) return { ok: false, error: "Choose at least one file." };
 
   try {
     const { files } = await uploadFiles(caseId, form);
     revalidatePath(`/case/${caseId}`);
-    return { ok: true, data: { count: files.length } };
+    return { ok: true, data: { files } };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Upload failed." };
   }
 }
 
 /** Run p1 over one uploaded workbook, then re-render so its grid appears. Slow by
- *  nature — the caller should show that it is working. */
+ *  nature — the caller should show that it is working, and may call
+ *  `cancelCaseFileExtraction` while this is still pending.
+ *
+ *  A cancellation surfaces here as an `ApiError` with `status === 409`
+ *  (`routers/files.py`'s `extract_file`) — reported as `{ok:false, cancelled:
+ *  true}` rather than a generic failure, so the caller can quietly reset the
+ *  file to "not extracted" instead of showing an error the user caused on
+ *  purpose. */
 export async function extractCaseFile(
   caseId: string,
   fileId: string,
@@ -86,6 +105,48 @@ export async function extractCaseFile(
     revalidatePath(`/case/${caseId}`);
     return { ok: true, data: null };
   } catch (e) {
+    if (e instanceof ApiError && e.status === 409) {
+      return { ok: false, error: "Extraction cancelled.", cancelled: true };
+    }
     return { ok: false, error: e instanceof Error ? e.message : "Extraction failed." };
   }
+}
+
+/** Ask a running `extractCaseFile` to stop before its next sheet. Fire-and-forget
+ *  from the caller's point of view — the pending `extractCaseFile` call is what
+ *  actually resolves (with `cancelled: true`) once the backend honors this, so
+ *  this action does not itself revalidate anything. */
+export async function cancelCaseFileExtraction(
+  caseId: string,
+  fileId: string,
+): Promise<ActionResult<{ cancelled: boolean }>> {
+  try {
+    const data = await cancelExtraction(caseId, fileId);
+    return { ok: true, data };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Could not cancel." };
+  }
+}
+
+// --- delete ------------------------------------------------------------------
+
+/** Delete the case and everything under it. Irreversible.
+ *
+ *  Gated to `org:admin` here AND on the backend (`deps.require_admin`) — this
+ *  check is the one that produces a clean error message; that one is the
+ *  actual boundary, since a server action is still a request this app's own
+ *  frontend controls, not a wall between the caller and the database. */
+export async function deleteCase(caseId: string): Promise<ActionResult<null>> {
+  const { orgRole } = await auth();
+  if (orgRole !== "org:admin") {
+    return { ok: false, error: "Only organization admins can delete a case." };
+  }
+
+  try {
+    await deleteCaseApi(caseId);
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Could not delete the case." };
+  }
+  revalidatePath("/");
+  redirect("/");
 }

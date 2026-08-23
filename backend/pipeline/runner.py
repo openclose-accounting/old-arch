@@ -17,7 +17,7 @@ import json
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 _BACKEND = Path(__file__).resolve().parents[1]
 for _stage in ("p1-sheet-extractor", "p2a2-case-prep"):
@@ -98,16 +98,21 @@ class PipelineResult:
 # --------------------------------------------------------------- the stages --
 
 def run_p1(path: str | Path, *, backend: str = "ai", sheets: list[str] | None = None,
-           formatted: bool = False, echo_log: bool = True) -> dict:
+           formatted: bool = False, echo_log: bool = True,
+           cancel_check: Callable[[], bool] | None = None) -> dict:
     """Extract one workbook. Pure — writes nothing.
 
     Returns p1's record, including `_phases`; pair it with `Workspace.save_p1`
     to persist, or `p1_pair()` to get exactly what p2a2 wants.
+
+    `cancel_check` passes straight through to `sheet_extractor.pipeline.run` —
+    see its docstring for what "cancelled" means here (`ExtractionCancelled`,
+    raised between sheets, nothing partial written).
     """
     from sheet_extractor import pipeline as p1
 
     return p1.run(str(path), backend=backend, sheets=sheets, formatted=formatted,
-                  echo_log=echo_log)
+                  echo_log=echo_log, cancel_check=cancel_check)
 
 
 def p1_pair(record: dict) -> tuple[dict, dict]:
