@@ -1,19 +1,17 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { auth } from "@clerk/nextjs/server";
+import { auth, currentUser } from "@clerk/nextjs/server";
 
 import {
   OrganizationNameForm,
   OrganizationProfileForm,
 } from "@/components/settings/organization-forms";
-import { getOnboardingStatus } from "@/lib/api/onboarding";
+import { ProfileForm } from "@/components/settings/profile-form";
 import { getSettings } from "@/lib/api/settings";
+import { requireReadyOrganization } from "@/lib/auth/require-organization";
 
 export default async function SettingsPage() {
-  const { userId, orgId } = await auth();
-  if (!userId) redirect("/sign-in");
-  const status = orgId ? await getOnboardingStatus(orgId) : null;
-  if (status?.status !== "ready") redirect("/onboarding");
+  await requireReadyOrganization();
+  const [{ orgRole }, user] = await Promise.all([auth(), currentUser()]);
 
   const { organization, members, health } = await getSettings();
 
@@ -26,8 +24,12 @@ export default async function SettingsPage() {
         <h1 className="text-2xl font-semibold">Settings</h1>
       </header>
 
+      <ProfileForm
+        initialFirstName={user?.firstName ?? ""}
+        initialLastName={user?.lastName ?? ""}
+      />
       <OrganizationNameForm org={organization} />
-      <OrganizationProfileForm org={organization} />
+      <OrganizationProfileForm org={organization} isAdmin={orgRole === "org:admin"} />
 
       <section className="flex flex-col gap-3">
         <h2 className="text-sm font-medium">Members</h2>

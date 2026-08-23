@@ -6,20 +6,19 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { OnboardingStatus } from "@/lib/types";
-import {
-  getOnboardingStatus,
-  saveProfile,
-  startOnboarding,
-} from "@/app/onboarding/actions";
+import { getOnboardingStatus, startOnboarding } from "@/app/onboarding/actions";
 
-// Two questions, then a welcome. Grouped by WHO the answer is about — step 1 is
-// the human, step 2 is the organization — so each screen has one subject.
+// One question, then a welcome. There used to be a "your name" step first, but
+// `startOnboarding` already reads `firstName`/`lastName` straight off the Clerk
+// user record at submit time — Clerk collects it at sign-up (natively, from an
+// OAuth provider or its own sign-up form), and Settings is where it's corrected
+// afterward. Asking again here was a second write path to the same fact.
 //
-// Everything on step 2 is required because `organization_metadata` says so:
+// Everything on this step is required because `organization_metadata` says so:
 // `entity_type` and `country` are `not null` with no default (table2.md B2), and
 // the row cannot be written without them. `client_notes` is `text[] not null`,
 // which an empty array satisfies — hence the only optional field here.
-type Step = "you" | "organization" | "welcome";
+type Step = "organization" | "welcome";
 
 // Suggestions, not a closed list: both columns are `text` in the schema, and a
 // hard-coded select would reject a legitimate entity form or country outright.
@@ -60,20 +59,12 @@ const inputClass =
   "h-9 rounded-lg border border-border bg-background px-3 text-sm outline-none " +
   "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 
-export function OnboardingWizard({
-  initialFirstName,
-  initialLastName,
-}: {
-  initialFirstName: string;
-  initialLastName: string;
-}) {
+export function OnboardingWizard({ firstName }: { firstName: string }) {
   const router = useRouter();
-  const [step, setStep] = useState<Step>("you");
+  const [step, setStep] = useState<Step>("organization");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [firstName, setFirstName] = useState(initialFirstName);
-  const [lastName, setLastName] = useState(initialLastName);
   const [organizationName, setOrganizationName] = useState("");
   const [entityType, setEntityType] = useState("");
   const [country, setCountry] = useState("");
@@ -118,16 +109,6 @@ export function OnboardingWizard({
     };
   }, [step, clerkOrgId, router]);
 
-  async function submitYou(e: React.FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    setError(null);
-    const res = await saveProfile(firstName, lastName);
-    setBusy(false);
-    if (!res.ok) return setError(res.error);
-    setStep("organization");
-  }
-
   async function submitOrganization(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -149,42 +130,10 @@ export function OnboardingWizard({
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-8 p-8">
       <StepDots step={step} />
 
-      {step === "you" && (
-        <form onSubmit={submitYou} className="flex flex-col gap-5">
-          <header className="flex flex-col gap-1">
-            <h1 className="text-2xl font-semibold">First, your name</h1>
-            <p className="text-sm text-muted-foreground">
-              This is how your work is attributed across cases.
-            </p>
-          </header>
-          <Field label="First name">
-            <input
-              className={inputClass}
-              value={firstName}
-              onChange={(e) => setFirstName(e.target.value)}
-              autoFocus
-              required
-            />
-          </Field>
-          <Field label="Last name">
-            <input
-              className={inputClass}
-              value={lastName}
-              onChange={(e) => setLastName(e.target.value)}
-              required
-            />
-          </Field>
-          <ErrorNote error={error} />
-          <Button type="submit" size="lg" disabled={busy}>
-            {busy ? "Saving…" : "Continue"}
-          </Button>
-        </form>
-      )}
-
       {step === "organization" && (
         <form onSubmit={submitOrganization} className="flex flex-col gap-5">
           <header className="flex flex-col gap-1">
-            <h1 className="text-2xl font-semibold">Now your organization</h1>
+            <h1 className="text-2xl font-semibold">Create your organization</h1>
             <p className="text-sm text-muted-foreground">
               We&apos;ll set up a private database for it. Nobody outside your
               organization can reach it.
@@ -238,20 +187,9 @@ export function OnboardingWizard({
             />
           </Field>
           <ErrorNote error={error} />
-          <div className="flex gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="lg"
-              onClick={() => setStep("you")}
-              disabled={busy}
-            >
-              Back
-            </Button>
-            <Button type="submit" size="lg" className="flex-1" disabled={busy}>
-              {busy ? "Setting up…" : "Create organization"}
-            </Button>
-          </div>
+          <Button type="submit" size="lg" disabled={busy}>
+            {busy ? "Setting up…" : "Create organization"}
+          </Button>
         </form>
       )}
 
@@ -325,7 +263,7 @@ function ErrorNote({ error }: { error: string | null }) {
 }
 
 function StepDots({ step }: { step: Step }) {
-  const steps: Step[] = ["you", "organization", "welcome"];
+  const steps: Step[] = ["organization", "welcome"];
   const current = steps.indexOf(step);
   return (
     <div className="flex justify-center gap-1.5">

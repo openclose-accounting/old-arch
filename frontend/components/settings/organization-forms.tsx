@@ -7,10 +7,10 @@ import { Button } from "@/components/ui/button";
 import type { OrganizationSettings } from "@/lib/types";
 
 // TWO forms, not one, and the split is deliberate: the organization's NAME is
-// routing metadata in the control plane, while entity type / country / notes are
-// case metadata inside the tenant database. `organization_metadata` has no name
-// column by design. Keeping them visually separate keeps that boundary legible
-// instead of implying one record.
+// Clerk's — edited from the organization menu in the header, synced into the
+// control plane by a webhook, and only displayed here — while entity type /
+// country / notes are case metadata this app owns, living in the tenant
+// database. `organization_metadata` has no name column by design.
 
 const inputClass =
   "h-9 rounded-lg border border-border bg-background px-3 text-sm outline-none " +
@@ -22,51 +22,28 @@ function Saved({ show }: { show: boolean }) {
 }
 
 export function OrganizationNameForm({ org }: { org: OrganizationSettings }) {
-  const [name, setName] = useState(org.name);
-  const [pending, start] = useTransition();
-  const [saved, setSaved] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        setError(null);
-        start(async () => {
-          const res = await saveOrganization({ name });
-          if (res.ok) setSaved(true);
-          else setError(res.error);
-        });
-      }}
-      className="flex flex-col gap-3"
-    >
-      <div className="flex items-center justify-between">
-        <h2 className="text-sm font-medium">Organization</h2>
-        <Saved show={saved} />
-      </div>
-      <label className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-3">
+      <h2 className="text-sm font-medium">Organization</h2>
+      <div className="flex flex-col gap-1.5">
         <span className="text-xs text-muted-foreground">Name</span>
-        <input
-          className={inputClass}
-          value={name}
-          onChange={(e) => {
-            setName(e.target.value);
-            setSaved(false);
-          }}
-        />
-      </label>
+        <p className="text-sm">{org.name}</p>
+      </div>
       <p className="text-xs text-muted-foreground">
-        Workspace id <code>{org.organization_id}</code> — fixed at creation.
+        Workspace id <code>{org.organization_id}</code> — fixed at creation. Rename
+        the organization from the organization menu in the header.
       </p>
-      {error && <p className="text-xs text-destructive">{error}</p>}
-      <Button type="submit" size="sm" className="self-start" disabled={pending}>
-        {pending ? "Saving…" : "Save"}
-      </Button>
-    </form>
+    </div>
   );
 }
 
-export function OrganizationProfileForm({ org }: { org: OrganizationSettings }) {
+export function OrganizationProfileForm({
+  org,
+  isAdmin,
+}: {
+  org: OrganizationSettings;
+  isAdmin: boolean;
+}) {
   const [entityType, setEntityType] = useState(org.entity_type);
   const [country, setCountry] = useState(org.country);
   const [notes, setNotes] = useState(org.client_notes.join("\n"));
@@ -101,6 +78,7 @@ export function OrganizationProfileForm({ org }: { org: OrganizationSettings }) 
           <input
             className={inputClass}
             value={entityType}
+            disabled={!isAdmin}
             onChange={(e) => {
               setEntityType(e.target.value);
               setSaved(false);
@@ -112,6 +90,7 @@ export function OrganizationProfileForm({ org }: { org: OrganizationSettings }) 
           <input
             className={inputClass}
             value={country}
+            disabled={!isAdmin}
             onChange={(e) => {
               setCountry(e.target.value);
               setSaved(false);
@@ -124,14 +103,20 @@ export function OrganizationProfileForm({ org }: { org: OrganizationSettings }) 
         <textarea
           className={`${inputClass} h-24 resize-none py-2`}
           value={notes}
+          disabled={!isAdmin}
           onChange={(e) => {
             setNotes(e.target.value);
             setSaved(false);
           }}
         />
       </label>
+      {!isAdmin && (
+        <p className="text-xs text-muted-foreground">
+          Only organization admins can edit these settings.
+        </p>
+      )}
       {error && <p className="text-xs text-destructive">{error}</p>}
-      <Button type="submit" size="sm" className="self-start" disabled={pending}>
+      <Button type="submit" size="sm" className="self-start" disabled={pending || !isAdmin}>
         {pending ? "Saving…" : "Save"}
       </Button>
     </form>

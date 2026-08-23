@@ -1,10 +1,18 @@
-"""webhooks.py — Clerk's user events landing in the tenant database.
+"""webhooks.py — Clerk facts landing in our own storage.
 
-`users` is a PROJECTION of Clerk (`table2.md` B1), not an auth table. Nothing
-here authenticates anybody; it keeps the rows that `by_user_id` points at in step
-with the identity provider. Without it, a name changed in Clerk never reaches the
-database, and a second member invited to an organization has no row for any
-human-authored record to reference.
+Two projections, not one:
+
+1. `users` in the TENANT database (`table2.md` B1). Not an auth table — it
+   keeps the rows `by_user_id` points at in step with the identity provider.
+   Without it, a name changed in Clerk never reaches the database, and a
+   second member invited to an organization has no row for any
+   human-authored record to reference.
+2. `organizations.name` in the CONTROL PLANE. Clerk owns the organization's
+   name — nothing in this app writes it any other way (`settings.py` has no
+   name field) — so `organization.updated` is what keeps the control plane's
+   copy from silently drifting out of sync with it.
+
+Nothing here authenticates anybody.
 
 Not tenant-scoped by header
 ---------------------------
@@ -42,6 +50,10 @@ _MEMBERSHIP_EVENTS = {
     "organizationMembership.created",
     "organizationMembership.updated",
 }
+#: Clerk is the only place an organization's name is edited (`settings.py`
+#: dropped its own name field for exactly this reason); this keeps the control
+#: plane's copy from drifting out from under it.
+_ORGANIZATION_EVENTS = {"organization.updated"}
 #: Acknowledged and deliberately ignored — see `_IGNORED_REASON`.
 _IGNORED_EVENTS = {
     "organizationMembership.deleted",
@@ -123,6 +135,17 @@ def clerk_webhook(event: ClerkEvent):
         # 503 so Clerk DOES retry: provisioning finishes in seconds, and dropping
         # the event would leave the member permanently absent.
         raise HTTPException(status_code=503, detail="organization not ready; retry")
+
+    if event.type in _ORGANIZATION_EVENTS:
+        name = event.data.get("name")
+        if name:
+            with r._control_pool.connection() as conn:
+                conn.execute(
+                    "update organizations set name = %s where organization_id = %s",
+                    (name, ref.organization_id),
+                )
+                conn.commit()
+        return {"status": "updated", "organization_id": ref.organization_id}
 
     if event.type in _IGNORED_EVENTS:
         return {"status": "ignored", "reason": _IGNORED_REASON}

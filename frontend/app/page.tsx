@@ -1,22 +1,21 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
 
 import { CaseCard } from "@/components/dashboard/case-card";
+import { LandingPage } from "@/components/landing/landing-page";
 import { NoCases } from "@/components/dashboard/no-cases";
 import { Button } from "@/components/ui/button";
 import { listCases } from "@/lib/api/cases";
-import { getOnboardingStatus } from "@/lib/api/onboarding";
+import { requireReadyOrganization } from "@/lib/auth/require-organization";
 
 // The organization's cases. Also the gate: a signed-in user whose organization
 // is not provisioned has nothing here that could be legally queried, so they go
 // to the wizard rather than to an empty grid that looks like a bug.
 export default async function Dashboard() {
-  const { userId, orgId } = await auth();
-  if (!userId) redirect("/sign-in");
+  const { userId } = await auth();
+  if (!userId) return <LandingPage />;
 
-  const status = orgId ? await getOnboardingStatus(orgId) : null;
-  if (status?.status !== "ready") redirect("/onboarding");
+  const status = await requireReadyOrganization();
 
   const { cases } = await listCases();
 

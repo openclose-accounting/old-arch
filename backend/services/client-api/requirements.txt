@@ -4,3 +4,11 @@ uvicorn[standard]>=0.30
 # `UploadFile` raises at import time without it, so an unpinned environment fails on
 # startup rather than on the first upload.
 python-multipart>=0.0.9
+# `backend/store` (routing.py, onboarding.py, provision_organization.py) is on
+# sys.path via `deps.ensure_store_importable`, not an installed package — its own
+# imports don't ship a requirements file, so its Postgres driver has to be
+# declared here instead. Import is lazy (inside request handlers), so a missing
+# driver doesn't fail startup — every DB-touching request 500s instead, which
+# `lib/api/onboarding.ts`'s error handling quietly reports as "provisioning".
+psycopg[binary]>=3.1
+psycopg_pool>=3.2

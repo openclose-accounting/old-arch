@@ -11,28 +11,6 @@ import type { OnboardingStatus } from "@/lib/types";
 
 export type ActionResult<T> = { ok: true; data: T } | { ok: false; error: string };
 
-/** Step 1 — the human's own name, straight into Clerk. Clerk owns identity; the
- *  `users` row in the tenant database is a projection of it, written later by
- *  the backend once the database exists. */
-export async function saveProfile(
-  firstName: string,
-  lastName: string,
-): Promise<ActionResult<null>> {
-  const { userId } = await auth();
-  if (!userId) return { ok: false, error: "Not signed in." };
-
-  try {
-    const client = await clerkClient();
-    await client.users.updateUser(userId, {
-      firstName: firstName.trim(),
-      lastName: lastName.trim(),
-    });
-    return { ok: true, data: null };
-  } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : "Could not save your name." };
-  }
-}
-
 export type StartOnboardingInput = {
   organizationName: string;
   entityType: string;
@@ -40,8 +18,10 @@ export type StartOnboardingInput = {
   clientNotes: string[];
 };
 
-/** Step 2 — create the Clerk organization, then hand it to the backend to
- *  provision a Neon project for.
+/** Create the Clerk organization, then hand it to the backend to provision a
+ *  Neon project for. Reads the caller's name straight off the Clerk user
+ *  record — whatever Clerk has (from sign-up or an OAuth provider) is what
+ *  the tenant database gets seeded with; Settings is where it's corrected.
  *
  *  The Clerk organization comes first because its id IS the join column the
  *  control plane stores (`organizations.clerk_organization_id`, routing.md T-04)

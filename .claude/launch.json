@@ -3,7 +3,7 @@
   "configurations": [
     {
       "name": "client-api",
-      "runtimeExecutable": "uvicorn",
+      "runtimeExecutable": ".venv/bin/uvicorn",
       "runtimeArgs": ["clientapi.api:app", "--port", "8000", "--app-dir", "backend/services/client-api"],
       "port": 8000
     },
@@ -11,7 +11,8 @@
       "name": "client-web",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev", "--prefix", "frontend"],
-      "port": 3000
+      "port": 3000,
+      "autoPort": true
     }
   ]
 }

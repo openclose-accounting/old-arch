@@ -26,8 +26,12 @@ export async function POST(req: NextRequest) {
     return new Response("invalid signature", { status: 400 });
   }
 
-  const orgId =
-    "organization" in evt.data
+  // `organization.*` events carry the organization itself as `data` (its own
+  // `id`, no nesting) — unlike membership events, which nest it under
+  // `data.organization`.
+  const orgId = evt.type.startsWith("organization.")
+    ? (evt.data as { id: string }).id
+    : "organization" in evt.data
       ? (evt.data.organization as { id: string }).id
       : (evt.data as { organization_id?: string }).organization_id;
 

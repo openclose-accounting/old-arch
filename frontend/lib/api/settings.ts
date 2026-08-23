@@ -15,9 +15,9 @@ export async function getSettings(): Promise<SettingsResponse> {
 }
 
 export interface UpdateOrganizationInput {
-  /** Control plane `organizations.name`. */
-  name?: string;
-  /** Tenant `organization_metadata` — no name column there, by design. */
+  /** Tenant `organization_metadata` — no name column there, by design. The
+   *  organization's name isn't here: it's Clerk's, synced into the control
+   *  plane by the `organization.updated` webhook, not editable from this app. */
   entity_type?: string;
   country?: string;
   client_notes?: string[];

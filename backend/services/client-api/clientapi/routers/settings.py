@@ -2,12 +2,15 @@
 
 Mirrors `frontend/lib/api/settings.ts`.
 
-`name` lives in the control plane (`organizations.name`, routing metadata);
-`entity_type` / `country` / `client_notes` live in the tenant database
-(`organization_metadata`, which has no name column by design). Joining them is
-this route's job — `table2.md`'s "one identity table, not two" merged the two
-*records*, not the two *databases*, and the frontend must not learn that a
-control plane exists.
+`name` is read from the control plane (`organizations.name`, routing
+metadata) but not written here — Clerk owns the organization's name, and
+`webhooks.py`'s `organization.updated` handler is the only writer, so this
+route can't put it out of sync. `entity_type` / `country` / `client_notes`
+live in the tenant database (`organization_metadata`, which has no name
+column by design) and this route is where they're written. Joining the two
+for reads is this route's job — `table2.md`'s "one identity table, not two"
+merged the two *records*, not the two *databases*, and the frontend must not
+learn that a control plane exists.
 """
 
 from __future__ import annotations
@@ -17,7 +20,7 @@ import datetime as _dt
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from ..deps import Tenant, TenantDep, router as get_router
+from ..deps import Tenant, TenantDep
 
 router = APIRouter(tags=["settings"])
 
@@ -53,7 +56,6 @@ def get_settings(t: Tenant = TenantDep):
 
 
 class UpdateOrganization(BaseModel):
-    name: str | None = Field(default=None, min_length=1, max_length=200)
     entity_type: str | None = Field(default=None, min_length=1)
     country: str | None = Field(default=None, min_length=1)
     client_notes: list[str] | None = None
@@ -61,14 +63,9 @@ class UpdateOrganization(BaseModel):
 
 @router.patch("/settings/organization")
 def update_organization(body: UpdateOrganization, t: Tenant = TenantDep):
-    """Writes to whichever database owns each field.
-
-    NOT a transaction across both, and it cannot be: they are separate Postgres
-    projects, so there is no shared commit. The order below is the one that fails
-    safest — the tenant write first, the control-plane rename second. A rename
-    that lands without its metadata is a cosmetic inconsistency; metadata that
-    lands against a organization the router can no longer name is not.
-    """
+    """Writes the tenant-owned profile fields. The organization's name isn't
+    here — see the module docstring — so every field below lands in the same
+    database and this can be a single write."""
     now = _dt.datetime.now(_dt.timezone.utc)
 
     tenant_fields = {
@@ -94,23 +91,6 @@ def update_organization(body: UpdateOrganization, t: Tenant = TenantDep):
             {**current, **tenant_fields, "only_row": True, "updated_at": now},
             case_id=None,
             by_entity="system",
-        )
-
-    if body.name is not None:
-        with get_router()._control_pool.connection() as conn:
-            conn.execute(
-                "update organizations set name = %s where organization_id = %s",
-                (body.name, t.organization_id),
-            )
-            conn.commit()
-        # `t.ref` is frozen and now stale for `name`. Re-resolve rather than
-        # patch it — a resolved route is a value, and editing one in place is
-        # exactly what `OrganizationRef` being frozen is meant to prevent.
-        t = Tenant(
-            organization_id=t.organization_id,
-            ref=get_router().resolve_organization_by_id(t.organization_id),
-            store=t.store,
-            read=t.read,
         )
 
     return _settings_payload(t)

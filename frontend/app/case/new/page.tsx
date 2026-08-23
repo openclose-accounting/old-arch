@@ -1,18 +1,13 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { auth } from "@clerk/nextjs/server";
 
 import { NewCaseForm } from "@/components/case-new/new-case-form";
-import { getOnboardingStatus } from "@/lib/api/onboarding";
+import { requireReadyOrganization } from "@/lib/auth/require-organization";
 
 // The route out of an empty dashboard. Nothing else in the product creates a
 // case, and the database ships empty with no backfill — so without this, a
 // freshly onboarded organization has nowhere to go.
 export default async function NewCasePage() {
-  const { userId, orgId } = await auth();
-  if (!userId) redirect("/sign-in");
-  const status = orgId ? await getOnboardingStatus(orgId) : null;
-  if (status?.status !== "ready") redirect("/onboarding");
+  await requireReadyOrganization();
 
   return (
     <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-6 p-8">
