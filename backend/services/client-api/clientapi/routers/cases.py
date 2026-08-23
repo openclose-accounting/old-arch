@@ -116,6 +116,16 @@ class NewCase(BaseModel):
 
     name: str = Field(min_length=1, max_length=200)
     mode: str
+    # The client this case is about — required, unlike period below: an opener
+    # rarely knows a workbook's date range up front, but essentially always
+    # knows who the client is. Moved here from a singleton `organization_metadata`
+    # row (`notes/table2.md` § "One identity table, not two — resolved reversed")
+    # because a tenant database holds many cases across many clients, not one;
+    # the DB column stays nullable regardless, for the cases (literally) that
+    # predate this column and have no correct value to backfill.
+    entity_type: str = Field(min_length=1)
+    country: str = Field(min_length=1)
+    client_notes: list[str] = Field(default_factory=list)
     # Both optional, and neither is asked for at `/case/new` any more. `case_metadata`
     # dropped `not null` on them (see the 2026-08-11 adhoc migration): the opener rarely
     # knows the period when the workbooks land, and `case_prep.dims` only consults the
@@ -220,6 +230,9 @@ def create_case(body: NewCase, t: Tenant = TenantDep):
             "case_id": case_id,
             "name": body.name,
             "mode": body.mode,
+            "entity_type": body.entity_type,
+            "country": body.country,
+            "client_notes": body.client_notes,
             **config,
             # Nullable and both-or-neither since the 2026-08-11 migration; the form no
             # longer asks, so these are almost always None. `case_prep.dims` handles it.

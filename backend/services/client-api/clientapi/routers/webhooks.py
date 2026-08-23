@@ -1,6 +1,6 @@
 """webhooks.py — Clerk facts landing in our own storage.
 
-Two projections, not one:
+Three things, not two:
 
 1. `users` in the TENANT database (`table2.md` B1). Not an auth table — it
    keeps the rows `by_user_id` points at in step with the identity provider.
@@ -11,6 +11,13 @@ Two projections, not one:
    name — nothing in this app writes it any other way (`settings.py` has no
    name field) — so `organization.updated` is what keeps the control plane's
    copy from silently drifting out of sync with it.
+3. Provisioning itself. Organizations are created through Clerk's own
+   `CreateOrganization` popup now (`select-organization/page.tsx`), not a
+   form in this app — Clerk collects name and logo, nothing else, so
+   `organization.created` is the only signal this backend gets that a new
+   organization exists and needs a Neon database. Nothing case-specific
+   (`entity_type`/`country`/`client_notes`) is seeded here — those live on
+   `case_metadata` now, one row per case, collected when a case is created.
 
 Nothing here authenticates anybody.
 
@@ -34,7 +41,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, BackgroundTasks, HTTPException
 from pydantic import BaseModel
 
 from ..deps import ensure_store_importable
@@ -113,15 +120,58 @@ def _projection(event: ClerkEvent) -> dict | None:
     return None
 
 
-@router.post("/webhooks/clerk")
-def clerk_webhook(event: ClerkEvent):
-    r = get_router()
+def _handle_organization_created(event: ClerkEvent, background: BackgroundTasks) -> dict:
+    """Claim the organization and schedule provisioning — the webhook
+    equivalent of what `/onboarding/organizations` used to do for the wizard.
 
+    Guarded on `onboarding_status` rather than the plain `start_onboarding`
+    idempotency, because `start_onboarding` alone isn't enough here: it
+    resumes safely, but `run_onboarding` is NOT safe to schedule twice — a
+    second call mints a second Neon project. `absent` is the one status that
+    means provisioning has never been kicked off for this Clerk organization;
+    anything else (a webhook redelivery after a timeout, most likely) is a
+    no-op report of where things already stand.
+    """
+    from store import onboarding as onboarding_store
+
+    status = onboarding_store.onboarding_status(event.clerk_organization_id)
+    if status["status"] != "absent":
+        return status
+
+    name = event.data.get("name") or "Untitled organization"
+    created_by = event.data.get("created_by")
+    if not created_by:
+        raise HTTPException(status_code=422, detail="organization.created carries no created_by")
+
+    organization_id = onboarding_store.start_onboarding(
+        clerk_organization_id=event.clerk_organization_id,
+        organization_name=name,
+    )
+    background.add_task(
+        onboarding_store.run_onboarding,
+        organization_id=organization_id,
+        organization_name=name,
+        clerk_organization_id=event.clerk_organization_id,
+        clerk_user_id=created_by,
+        email=None,
+        first_name=None,
+        last_name=None,
+    )
+    return {"status": "provisioning", "organization_id": organization_id}
+
+
+@router.post("/webhooks/clerk")
+def clerk_webhook(event: ClerkEvent, background: BackgroundTasks):
     # Imported here, not at module scope, because `backend/` reaches `sys.path`
     # at runtime. Asked for explicitly rather than relying on `get_router()`
     # having done it as a side effect — that coupling breaks the moment anything
     # supplies its own router, which is exactly what the tests do.
     ensure_store_importable()
+
+    if event.type == "organization.created":
+        return _handle_organization_created(event, background)
+
+    r = get_router()
     from store import routing as R
 
     try:

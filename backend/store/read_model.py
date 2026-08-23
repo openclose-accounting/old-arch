@@ -79,7 +79,6 @@ class ReadModel(Protocol):
                     ref_id: str | None = None) -> list[dict]: ...
 
     # -- settings -----------------------------------------------------------
-    def organization_profile(self) -> dict | None: ...
     def list_members(self) -> list[dict]: ...
 
 
@@ -148,6 +147,9 @@ class PgReadModel:
             select cm.case_id,
                    cm.name,
                    cm.mode::text            as mode,
+                   cm.entity_type,
+                   cm.country,
+                   cm.client_notes,
                    cm.period_start,
                    cm.period_end,
                    cm.registry_version,
@@ -480,18 +482,6 @@ class PgReadModel:
         return self._all(sql, tuple(params))
 
     # -- settings -----------------------------------------------------------
-
-    def organization_profile(self) -> dict | None:
-        """`scope=GLOBAL`: one project IS one organization, so this table is a
-        single row and takes no key (`routing.md` T-02). `name` is deliberately
-        absent — it lives in the control plane, and the route joins the two."""
-        return self._one(
-            """
-            select organization_id, entity_type, country, client_notes
-              from organization_metadata
-             where only_row
-            """
-        )
 
     def list_members(self) -> list[dict]:
         return self._all(

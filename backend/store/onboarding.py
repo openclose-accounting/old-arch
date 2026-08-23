@@ -186,9 +186,6 @@ def run_onboarding(
     organization_id: str,
     organization_name: str,
     clerk_organization_id: str,
-    entity_type: str,
-    country: str,
-    client_notes: list[str],
     clerk_user_id: str,
     email: str | None,
     first_name: str | None,
@@ -221,9 +218,6 @@ def run_onboarding(
         write_secret(result["credential_ref"], result["password"])
         _seed(
             organization_id=organization_id,
-            entity_type=entity_type,
-            country=country,
-            client_notes=client_notes,
             clerk_user_id=clerk_user_id,
             email=email,
             first_name=first_name,
@@ -245,18 +239,19 @@ def run_onboarding(
 def _seed(
     *,
     organization_id: str,
-    entity_type: str,
-    country: str,
-    client_notes: list[str],
     clerk_user_id: str,
     email: str | None,
     first_name: str | None,
     last_name: str | None,
 ) -> None:
-    """The two rows a new tenant database needs before anything else can be written.
+    """The one row a new tenant database needs before anything else can be written:
+    the human, so later `by_user_id` foreign keys (case creation among them) have
+    something to point at.
 
-    Order is forced by the schema: `organization_metadata.by_user_id` is an FK into
-    `users`, so the human exists before the row that credits them.
+    `organization_metadata` used to be seeded here too. It no longer exists —
+    `entity_type` / `country` / `client_notes` moved to `case_metadata`
+    (`notes/table2.md` § "One identity table, not two — resolved reversed"), and a
+    case doesn't exist yet at onboarding time for those to attach to.
     """
     store = router().store_for(organization_id)
 
@@ -268,18 +263,6 @@ def _seed(
         "first_name": first_name,
         "last_name": last_name,
     }, id=FIRST_USER_ID)
-
-    # by_entity='system', not 'human': `organization_metadata.writable_by` is
-    # ('system',) in layout.py, and the table's own constraint
-    # `((by_entity = 'human') = (by_user_id is not null))` then requires
-    # by_user_id to stay null. Onboarding is the system projecting a form, not a
-    # human editing a record — the human is `users.usr-001`, written above.
-    store.write("organization_metadata", {
-        "organization_id": organization_id,
-        "entity_type": entity_type,
-        "country": country,
-        "client_notes": client_notes,
-    }, by_entity="system")
 
     _event(organization_id, EVENT_SEEDED, {"user_id": FIRST_USER_ID})
 

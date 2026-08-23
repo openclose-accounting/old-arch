@@ -72,15 +72,14 @@ _ALL = [
     _spec("case_manifest", 1, "singleton", "b1-raw/case_manifest.json", None, ()),
 
     # --- Bucket 2 — derived. `system` (the projection) and the profiler. ---
+    # RENAMED from `client_metadata`, by way of a `scope=GLOBAL` singleton
+    # `organization_metadata` that briefly existed here and no longer does.
+    # `table2.md` § "One identity table, not two — resolved reversed": a
+    # tenant database holds many cases across many clients, so `entity_type` /
+    # `country` / `client_notes` moved back to being scoped by case, on this
+    # same `case_metadata` row.
     _spec("case_metadata", 2, "singleton", "b2-derived/case_metadata.json", None, ("system",),
           table="case_metadata", scope=CASE),
-    # RENAMED from `client_metadata`. `table2.md` § "One identity table, not
-    # two" merged `client_metadata` and the old `user_metadata` — they were the
-    # same row seen from two sides — under `routing.md`'s word, `organization`.
-    # `scope=GLOBAL`: the table is a `only_row` singleton, because one project
-    # IS one organization (T-02), so it is not keyed by case.
-    _spec("organization_metadata", 2, "singleton", "b2-derived/organization_metadata.json", None,
-          ("system",), table="organization_metadata", scope=GLOBAL),
     # SHAPE BRIDGE. On disk this is ONE document — `{case_id, records: [...]}`
     # — and four call sites read it that way (`tools_read.py` ×3,
     # `project.py`). In Postgres it is one row per transaction, because a
@@ -302,7 +301,7 @@ def buckets_for_level(level: str) -> frozenset[int]:
 # stops this growing into a permanent second vocabulary.
 DEPRECATED_ALIASES: dict[str, str] = {
     "recon_data_definition": "recon_data",   # split into definition + results
-    "client_metadata": "organization_metadata",  # merged, see the spec above
+    "client_metadata": "case_metadata",      # merged, then un-merged; see the spec above
     "defects": "software_defects",           # renamed to match improvements
 }
 

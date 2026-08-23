@@ -593,9 +593,9 @@ class PgStore:
           Bucket 1 table hangs off it by `on delete cascade` — deleting it
           would take `case_workbooks` with it, and no level of reset may reach
           Bucket 1. The row stays and the next projection overwrites it.
-        - **`scope=GLOBAL` artifacts** (`organization_metadata`, `users`). They
-          have no `case_id` to scope a delete by; on disk they sit under a
-          case's `b2-derived/` only because a file needs somewhere to live.
+        - **`scope=GLOBAL` artifacts** (`users`). They have no `case_id` to
+          scope a delete by; on disk they sit under a case's `b2-derived/`
+          only because a file needs somewhere to live.
         """
         out = set()
         for spec in ARTIFACTS.values():

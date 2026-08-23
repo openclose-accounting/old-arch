@@ -848,17 +848,24 @@ create domain assembler_details_j_assembled as jsonb check (jsonb_matches_schema
 end of this section.
 
 `case_manifest.json` is not modelled either: every field it carries is already projected into
-B2 — `mode` / `registry_version` / `period` into `case_metadata`, `entity_type` / `country` /
-`client_notes` into `organization_metadata`, and `files[]` into `file_profiles` (which improves on it,
-carrying the minted `file_id` rather than a bare filename). Storing it again would be a second
-copy of facts B2 already owns, and `database.md`'s own source-vs-projection rule says the
-projection is what gets queried. It stays what it is: an **ingest input on disk**, not a row.
+B2 — `mode` / `registry_version` / `period` / `entity_type` / `country` / `client_notes` into
+`case_metadata`, and `files[]` into `file_profiles` (which improves on it, carrying the minted
+`file_id` rather than a bare filename). Storing it again would be a second copy of facts B2
+already owns, and `database.md`'s own source-vs-projection rule says the projection is what
+gets queried. It stays what it is: an **ingest input on disk**, not a row.
 
-The period is the one field that had no home in B2 and was folded into `case_metadata` as
-part of this — see the note there. It is **optional**: the manifest carries it when intake
-knows it, and `case_metadata` accepts a case without it. The manifest's `client_id` needs no
-home: the client *is* the organization, and the organization is a singleton in this database
-(below).
+The period is one field that had no home in B2 and was folded into `case_metadata` as part of
+this — see the note there. It is **optional**: the manifest carries it when intake knows it,
+and `case_metadata` accepts a case without it.
+
+`entity_type` / `country` / `client_notes` were modelled on `organization_metadata` at first —
+the manifest's `client_id` read as "the client *is* the organization, a singleton in this
+database." That was wrong: an organization here is the accounting firm running the audits, not
+the client being audited, and one firm's tenant database holds many cases across many clients.
+Two real manifests said so directly — `chua-a` is `sdn_bhd`/Malaysia, `mike-a` is
+`individual`/United States — and a singleton `organization_metadata` row can represent exactly
+one of them, never both. They live on `case_metadata` now, one row per client, which is what
+the schema was already telling anyone who tried to seed a second case with a different entity.
 
 ### `users` — the humans, projected from Clerk
 
@@ -907,9 +914,9 @@ construction.
 
 1. **It sits in Bucket 1 by request, and Bucket 1's own rule rejects it** — that bucket is
   *raw case data, original source files the system never writes*, and this is neither case
-   data nor raw nor unwritten. By the rule it belongs in Bucket 2 beside
-   `organization_metadata`, which is the other identity-metadata table. Moving it is a
-   heading change and a `layout.py` bucket number.
+   data nor raw nor unwritten. By the rule it belongs in Bucket 2, the identity-metadata
+   bucket (`case_metadata` now, after "One identity table, not two, not even one" below).
+   Moving it is a heading change and a `layout.py` bucket number.
 2. **No other artifact knows this table exists** — not `database.md`'s bucket lists, not
   `layout.py`, not `tools_read.py`. Nothing joins to it yet either: `turns` and every
    `by_entity` stamp record the actor as the string `human`, not a `user_id`. Until
@@ -918,36 +925,13 @@ construction.
 ## Bucket 2 — tables and views
 
 ```sql
--- `client_metadata` and the old `user_metadata` were the SAME ROW seen from two sides —
--- the entity whose books this database reconciles. Merged here into one table under the
--- `routing.md` name for it, `organization`. See the note below the DDL.
---
--- Identity METADATA ONLY — `hints` / `confirmed_ties` are deliberately absent; that
--- knowledge lives in `case_state_working_notes` and `recon_data` / `recon_plan`.
-create table organization_metadata (
-  -- One row, enforced: the PK is a boolean that must be true. One project per
-  -- organization (`T-02`), so an id column here would be a constant to compare
-  -- against itself — the exact thing `T-02` rejects.
-  only_row        boolean     primary key default true,
-  organization_id text        not null,
-  entity_type     text        not null,
-  country         text        not null,
-  client_notes    text[]      not null,
-  created_at      timestamptz not null,
-  updated_at      timestamptz not null,
-  -- WHO, in full: `by_entity` says WHAT KIND of actor (an enum-like fixed vocabulary,
-  -- checked by the `entity_ref` domain — orchestrator/system/a numbered agent instance/
-  -- generic `human`); `by_user_id` says WHICH human, when it is one, as a real FK into
-  -- `users` — `entity_ref` can't do that itself, since a domain's CHECK cannot see
-  -- another table. The pairing below repeats on every `by_entity` column in this file;
-  -- later tables carry the same two lines and the same constraint shape without
-  -- re-explaining it.
-  by_entity       entity_ref  not null,
-  by_user_id      user_ref    references users(user_id),
-  constraint organization_metadata_singleton check (only_row),
-  constraint organization_metadata_by_entity_actor
-    check ((by_entity = 'human') = (by_user_id is not null))
-);
+-- Organization identity is NOT modelled here. `routing.md`'s control plane already holds
+-- the one fact about an organization that exists independent of any case — its name — and
+-- T-02/T-04 mean this database never needs to ask "which organization am I" at read time:
+-- one project per organization, so every row in it belongs to the same one by construction.
+-- What used to live in a table here (`organization_metadata`: `entity_type`/`country`/
+-- `client_notes`) was never actually about the organization — see the note above
+-- `case_metadata`. There is nothing left that belongs at this level.
 
 
 create table case_metadata (
@@ -959,6 +943,16 @@ create table case_metadata (
   -- rewrite identifiers history depends on. That split is why `POST /cases` accepts a
   -- `name` and refuses a `case_id`; before this column there was nowhere to put it.
   name               text                               not null,
+  -- The client this case is about — one row per client, which is the whole reason these
+  -- three moved off `organization_metadata` (see the note above `organization_metadata`'s
+  -- old spot). NULLABLE for the same reason `period_start`/`period_end` are: a case
+  -- opened from workbooks may not have these settled at creation, and forcing them up
+  -- front would be requiring a guess where the app can accept "not yet known" instead.
+  -- `client_notes` stays `not null` — an empty array is a real, common answer ("nothing
+  -- to flag"), not a missing one, so there is no "unset" state worth a null for it.
+  entity_type        text,
+  country            text,
+  client_notes       text[]                             not null default '{}',
   registry_version   text                               not null,
   measures           case_metadata_j_measures           not null,
   catalogue_version  text                               not null,
@@ -1012,8 +1006,7 @@ create table case_metadata (
     check ((by_entity = 'human') = (by_user_id is not null))
   -- NOT carried over: the manifest's `user_notes` (no consumer anywhere — the same call
   -- database.md makes for `number_format`), and the real file's `files[]`, which restates
-  -- `file_profiles`. The file list is a query, not a stored column. Nor `client_id` —
-  -- there is one organization per project and `organization_metadata` holds it.
+  -- `file_profiles`. The file list is a query, not a stored column.
 );
 
 
@@ -1222,34 +1215,26 @@ create table append_note_accrued (
 );
 ```
 
-### One identity table, not two
+### One identity table, not two — ~~resolved~~ reversed
 
 `client_metadata` and `organization_identity` (née `user_metadata`) described the same
-thing: the entity whose books this database reconciles. They are merged above into
-`organization_metadata`, keeping `routing.md`'s reserved word for it.
+thing, the merge originally reasoned: the entity whose books this database reconciles. They
+were merged into a singleton `organization_metadata`, keeping `routing.md`'s reserved word
+for it.
 
-What the merge settles:
+**This assumed `routing.md`'s `organizations` row — the accounting firm, the tenant — and
+`entity_type` / `country` / `client_notes` — the business being reconciled — were one and the
+same.** The merge said so explicitly, and said what would falsify it: *"If two cases in one
+project can ever name different clients, this merge is wrong and the split should come back
+instead."* Two real manifests did exactly that — `chua-a` is `sdn_bhd`/Malaysia, `mike-a` is
+`individual`/United States, one project, two clients (`seed_dev.py`'s `ORG_MISMATCH` was the
+merge's own falsification sitting unaddressed in the seed data). A firm reconciling books for
+several distinct clients has no place to put the second one under a singleton.
 
-- **One project per organization (`T-02`) means one row.** So the table is a singleton on
-the same `only_row` boolean the identity table already used, and `case_metadata` loses
-its `client_id` FK — a per-case pointer to the only possible value is the constant column
-`T-02` rejects.
-- `**organization_id` stays** for the reason `T-02` gives it: a detached backup should be
-self-describing. It is still not a scoping column and nothing joins to it — everything
-scopes by `case_id` / `session_id`.
-- `**user` is untouched and still unmodelled** — one Clerk account, a human. It was never
-this row.
-
-⚠️ What this assumes: `routing.md`'s `organizations` row is the accounting firm — the tenant
-— and `entity_type` / `country` / `client_notes` describe the business being reconciled. The
-merge says those are one and the same, so a firm reconciling books for several distinct
-clients has no place to put the second one.
-
-⚠️ Not yet reflected upstream: `layout.py` registers `client_metadata` as a bucket-2
-per-case singleton, `project.py` `P-04` writes it from `case.json`'s `client_id`, and
-`tools_read.py` exposes `get_client_metadata`. All three assume a client per case. If two
-cases in one project can ever name different clients, this merge is wrong and the split
-should come back instead.
+The split is back, but not to two Bucket-2 tables — to one column set, on `case_metadata`
+(above). `organization_id` and the singleton shape added nothing `routing.md`'s control plane
+didn't already have; the only real payload was `entity_type` / `country` / `client_notes`, and
+those are per-client, i.e. per-case, facts. **`organization_metadata` no longer exists.**
 
 ## Bucket 3 — case state
 
@@ -2401,12 +2386,18 @@ so the target shape is kept — but nothing validates until it exists.
 cross-recon side shape (`{recon_ids, measure, days}`) is simply never populated. Making the
 columns nullable would weaken a real invariant (a recon compares two sides), so the constraint
 stands and those three are treated as incomplete — but at 3/7 this needs a decision, not a note.
-- ~~`**user_metadata` vs `client_metadata**`~~ — **resolved, twice.** First: `user_metadata` was
-never a user, and it was mis-keyed by `case_id`. Then: what was left of it and `client_metadata`
-were the same entity described twice. Both are now the single `T-02` singleton
-`organization_metadata`. Two identity axes remain, and neither is a scoping column inside this
-database: **organization** = the business being reconciled, one per `neonProject`, so a constant
-here · **user** = a Clerk account, now `users` in Bucket 1 — a read-only projection of Clerk,
-many per organization, and still not a scoping column. "Client" is retired as a table name; it
-survives only in the `client_notes` column and in the upstream code listed in divergence #15.
+- ~~`**user_metadata` vs `client_metadata**`~~ — **resolved, three times.** First: `user_metadata`
+was never a user, and it was mis-keyed by `case_id`. Then: what was left of it and
+`client_metadata` were the same entity described twice, merged into the singleton
+`organization_metadata`. Then: that singleton could not represent two clients in one project
+(`chua-a` and `mike-a` both need one), so — see "One identity table, not two — resolved reversed"
+above — the client-identity columns moved to `case_metadata`, one row per case, and
+`organization_metadata` was dropped outright. Two identity axes remain, and neither is a
+scoping column inside this database: **organization** = the accounting firm, one per
+`neonProject`, held entirely by `routing.md`'s control plane now — nothing left at this level
+· **user** = a Clerk account, `users` in Bucket 1 — a read-only projection of Clerk, many per
+organization, and still not a scoping column. "Client" is retired as a table name; it survives
+as `case_metadata.entity_type` / `.country` / `.client_notes` and in the upstream code listed
+in divergence #15, which was never updated for either of the first two resolutions and is
+further behind after this one.
 

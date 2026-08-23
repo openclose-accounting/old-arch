@@ -7,8 +7,14 @@ import { submitCase } from "@/app/case/new/actions";
 import { Button } from "@/components/ui/button";
 import type { CaseMode } from "@/lib/types";
 
-// Name the case, pick a mode, go. Everything asked for here is a `not null` column on
-// `case_metadata` — nothing is collected that the schema does not require.
+// Name the case, say who it's for, pick a mode, go. Everything asked for here is a
+// `not null` column on `case_metadata`, or — entity type / country — required by this
+// form even though the column itself is nullable (see `CreateCaseInput`).
+//
+// entity_type/country/client_notes moved here from a singleton organization-level row
+// (`notes/table2.md` § "One identity table, not two — resolved reversed"): a tenant
+// database holds many cases across many clients, and one org-wide value could only
+// ever describe one of them.
 //
 // The case period USED to be here and is deliberately gone: those columns are nullable
 // now, and the opener rarely knows the period when the workbooks land. `case_prep.dims`
@@ -17,6 +23,18 @@ import type { CaseMode } from "@/lib/types";
 //
 // Workbooks are optional too — a case can be opened empty and have files uploaded after.
 // That is why the submit button no longer gates on `uploads.length`.
+
+// Suggestions, not a closed list: both columns are `text` in the schema, and a
+// hard-coded select would reject a legitimate entity form or country outright.
+// A datalist suggests without constraining.
+const ENTITY_TYPES = [
+  "Sdn Bhd",
+  "Berhad",
+  "Sole Proprietorship",
+  "Partnership",
+  "Limited Liability Partnership",
+];
+const COUNTRIES = ["Malaysia", "Singapore", "Indonesia", "Thailand", "Hong Kong", "Australia"];
 
 const inputClass =
   "h-9 rounded-lg border border-border bg-background px-3 text-sm outline-none " +
@@ -31,6 +49,9 @@ export function NewCaseForm() {
 
   const [name, setName] = useState("");
   const [mode, setMode] = useState<CaseMode>("accounting");
+  const [entityType, setEntityType] = useState("");
+  const [country, setCountry] = useState("");
+  const [clientNotes, setClientNotes] = useState("");
   const [uploads, setUploads] = useState<Upload[]>([]);
 
   function addFiles(list: FileList | null) {
@@ -48,6 +69,9 @@ export function NewCaseForm() {
       const res = await submitCase({
         name: name.trim(),
         mode,
+        entity_type: entityType.trim(),
+        country: country.trim(),
+        client_notes: clientNotes.split("\n").filter((n) => n.trim()),
         files: uploads.map((u) => ({
           filename: u.file.name,
           // Nullable on `file_profiles` — CCR has no outlet, and an empty string
@@ -87,7 +111,51 @@ export function NewCaseForm() {
             <option value="tax">tax</option>
           </select>
         </label>
+        <label className="flex flex-col gap-1.5">
+          <span className="text-sm font-medium">Entity type</span>
+          <input
+            className={inputClass}
+            list="entity-types"
+            value={entityType}
+            onChange={(e) => setEntityType(e.target.value)}
+            placeholder="Sdn Bhd"
+            required
+          />
+          <datalist id="entity-types">
+            {ENTITY_TYPES.map((t) => (
+              <option key={t} value={t} />
+            ))}
+          </datalist>
+        </label>
+        <label className="flex flex-col gap-1.5">
+          <span className="text-sm font-medium">Country</span>
+          <input
+            className={inputClass}
+            list="countries"
+            value={country}
+            onChange={(e) => setCountry(e.target.value)}
+            placeholder="Malaysia"
+            required
+          />
+          <datalist id="countries">
+            {COUNTRIES.map((c) => (
+              <option key={c} value={c} />
+            ))}
+          </datalist>
+        </label>
       </div>
+
+      <label className="flex flex-col gap-1.5">
+        <span className="text-sm font-medium">
+          Notes <span className="font-normal text-muted-foreground">(optional)</span>
+        </span>
+        <textarea
+          className={`${inputClass} h-20 resize-none py-2`}
+          value={clientNotes}
+          onChange={(e) => setClientNotes(e.target.value)}
+          placeholder="One per line. Anything the audit should know up front."
+        />
+      </label>
 
       <div className="flex flex-col gap-2">
         <span className="text-sm font-medium">

@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useOrganizationList, useUser } from "@clerk/nextjs";
+import { useClerk, useOrganizationList, useUser } from "@clerk/nextjs";
 
 import { Button } from "@/components/ui/button";
 
@@ -12,10 +11,11 @@ import { Button } from "@/components/ui/button";
 // belongs to an org (invited by a teammate) but never activated it this
 // session. Every other gate (`lib/auth/require-organization.ts`) redirects
 // here instead of guessing. Zero memberships and one both resolve on this same
-// page — zero as an empty state with a way into onboarding, one by activating
+// page — zero as an empty state with a way to create one, one by activating
 // silently — so "where do I go" only ever has one answer: here.
 export default function SelectOrganizationPage() {
   const router = useRouter();
+  const clerk = useClerk();
   const { isLoaded: userLoaded, isSignedIn } = useUser();
   const { isLoaded, setActive, userMemberships } = useOrganizationList({
     userMemberships: true,
@@ -89,8 +89,7 @@ export default function SelectOrganizationPage() {
       <Button
         size="lg"
         variant={memberships.length > 0 ? "outline" : undefined}
-        nativeButton={false}
-        render={<Link href="/onboarding" />}
+        onClick={() => clerk.openCreateOrganization({ afterCreateOrganizationUrl: "/organizations" })}
       >
         Create organization
       </Button>

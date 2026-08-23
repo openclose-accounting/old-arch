@@ -36,6 +36,16 @@ export async function listSessions(caseId: string): Promise<SessionsResponse> {
 export interface CreateCaseInput {
   name: string;
   mode: CaseMode;
+  /** The client this case is about. Required — unlike period below, an opener
+   *  essentially always knows who the client is even when they don't know a
+   *  workbook's exact date range. Lives on `case_metadata` now, one row per
+   *  case, not on a singleton organization-level row: a tenant database holds
+   *  many cases across many clients, and one org-wide entity_type/country
+   *  could only ever describe one of them. */
+  entity_type: string;
+  country: string;
+  /** May be omitted — a case can be opened with nothing flagged up front. */
+  client_notes?: string[];
   /** Optional, and `/case/new` does not send them. `case_metadata.period_start/end` are
    *  nullable, and the backend rejects one without the other (`case_metadata_period_pair`),
    *  so these travel as a pair or not at all. */

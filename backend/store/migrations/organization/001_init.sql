@@ -807,36 +807,13 @@ create table users (
   constraint users_last_active_after_created check (last_active_at >= created_at)
 );
 
--- `client_metadata` and the old `user_metadata` were the SAME ROW seen from two sides —
--- the entity whose books this database reconciles. Merged here into one table under the
--- `routing.md` name for it, `organization`. See the note below the DDL.
---
--- Identity METADATA ONLY — `hints` / `confirmed_ties` are deliberately absent; that
--- knowledge lives in `case_state_working_notes` and `recon_data` / `recon_plan`.
-create table organization_metadata (
-  -- One row, enforced: the PK is a boolean that must be true. One project per
-  -- organization (`T-02`), so an id column here would be a constant to compare
-  -- against itself — the exact thing `T-02` rejects.
-  only_row        boolean     primary key default true,
-  organization_id text        not null,
-  entity_type     text        not null,
-  country         text        not null,
-  client_notes    text[]      not null,
-  created_at      timestamptz not null,
-  updated_at      timestamptz not null,
-  -- WHO, in full: `by_entity` says WHAT KIND of actor (an enum-like fixed vocabulary,
-  -- checked by the `entity_ref` domain — orchestrator/system/a numbered agent instance/
-  -- generic `human`); `by_user_id` says WHICH human, when it is one, as a real FK into
-  -- `users` — `entity_ref` can't do that itself, since a domain's CHECK cannot see
-  -- another table. The pairing below repeats on every `by_entity` column in this file;
-  -- later tables carry the same two lines and the same constraint shape without
-  -- re-explaining it.
-  by_entity       entity_ref  not null,
-  by_user_id      user_ref    references users(user_id),
-  constraint organization_metadata_singleton check (only_row),
-  constraint organization_metadata_by_entity_actor
-    check ((by_entity = 'human') = (by_user_id is not null))
-);
+-- Organization identity is NOT modelled here. `routing.md`'s control plane already holds
+-- the one fact about an organization that exists independent of any case — its name — and
+-- T-02/T-04 mean this database never needs to ask "which organization am I" at read time:
+-- one project per organization, so every row in it belongs to the same one by construction.
+-- What used to live in a table here (`organization_metadata`: `entity_type`/`country`/
+-- `client_notes`) was never actually about the organization — see the note above
+-- `case_metadata`. There is nothing left that belongs at this level.
 
 
 create table case_metadata (
@@ -848,6 +825,16 @@ create table case_metadata (
   -- rewrite identifiers history depends on. That split is why `POST /cases` accepts a
   -- `name` and refuses a `case_id`; before this column there was nowhere to put it.
   name               text                               not null,
+  -- The client this case is about — one row per client, which is the whole reason these
+  -- three moved off `organization_metadata` (see the note above `organization_metadata`'s
+  -- old spot). NULLABLE for the same reason `period_start`/`period_end` are: a case
+  -- opened from workbooks may not have these settled at creation, and forcing them up
+  -- front would be requiring a guess where the app can accept "not yet known" instead.
+  -- `client_notes` stays `not null` — an empty array is a real, common answer ("nothing
+  -- to flag"), not a missing one, so there is no "unset" state worth a null for it.
+  entity_type        text,
+  country            text,
+  client_notes       text[]                             not null default '{}',
   registry_version   text                               not null,
   measures           case_metadata_j_measures           not null,
   catalogue_version  text                               not null,
@@ -901,8 +888,7 @@ create table case_metadata (
     check ((by_entity = 'human') = (by_user_id is not null))
   -- NOT carried over: the manifest's `user_notes` (no consumer anywhere — the same call
   -- database.md makes for `number_format`), and the real file's `files[]`, which restates
-  -- `file_profiles`. The file list is a query, not a stored column. Nor `client_id` —
-  -- there is one organization per project and `organization_metadata` holds it.
+  -- `file_profiles`. The file list is a query, not a stored column.
 );
 
 

@@ -62,6 +62,11 @@ export interface CaseDetail {
   case_id: string;
   name: string;
   mode: CaseMode;
+  /** The client this case is about. Nullable — cases written before this
+   *  moved off a singleton organization-level row predate the columns. */
+  entity_type: string | null;
+  country: string | null;
+  client_notes: string[];
   period_start: string | null;
   period_end: string | null;
   registry_version: string;
@@ -339,16 +344,13 @@ export interface AuditResponse {
 
 // --- settings ---------------------------------------------------------------
 
-/** Two homes, deliberately: `name` is control-plane routing metadata
- *  (`organizations.name`), the rest is case metadata living inside the tenant
- *  database (`organization_metadata`). `organization_metadata` has no name
- *  column by design. */
+/** `name` is control-plane routing metadata (`organizations.name`) — Clerk owns
+ *  it, read-only here. Nothing else lives at the organization level: entity
+ *  type / country / client notes are per-case now (`case/new`'s form), not
+ *  organization-wide. */
 export interface OrganizationSettings {
   organization_id: string;
   name: string;
-  entity_type: string;
-  country: string;
-  client_notes: string[];
 }
 
 export interface MemberRow {

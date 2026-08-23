@@ -1,17 +1,14 @@
 import Link from "next/link";
-import { auth, currentUser } from "@clerk/nextjs/server";
+import { currentUser } from "@clerk/nextjs/server";
 
-import {
-  OrganizationNameForm,
-  OrganizationProfileForm,
-} from "@/components/settings/organization-forms";
+import { OrganizationNameForm } from "@/components/settings/organization-forms";
 import { ProfileForm } from "@/components/settings/profile-form";
 import { getSettings } from "@/lib/api/settings";
 import { requireReadyOrganization } from "@/lib/auth/require-organization";
 
 export default async function SettingsPage() {
   await requireReadyOrganization();
-  const [{ orgRole }, user] = await Promise.all([auth(), currentUser()]);
+  const user = await currentUser();
 
   const { organization, members, health } = await getSettings();
 
@@ -29,7 +26,6 @@ export default async function SettingsPage() {
         initialLastName={user?.lastName ?? ""}
       />
       <OrganizationNameForm org={organization} />
-      <OrganizationProfileForm org={organization} isAdmin={orgRole === "org:admin"} />
 
       <section className="flex flex-col gap-3">
         <h2 className="text-sm font-medium">Members</h2>

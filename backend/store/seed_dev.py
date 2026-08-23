@@ -19,17 +19,16 @@ on the tree it replaces has not replaced it. The workbook *bytes* still come fro
 Idempotent: every write is an upsert keyed by the same ids, so re-running restates
 the same rows rather than duplicating them.
 
-ONE MODELLING NOTE, deliberately not papered over
+FORMERLY A MODELLING NOTE, now just how it works
 -------------------------------------------------
-`organization_metadata` is a single-row table (`only_row boolean primary key`), and
-`case_metadata` drops `client_id` because — per 001_init.sql — "there is one
-organization per project and organization_metadata holds it". The two source
-manifests disagree about the entity: chua-a is `sdn_bhd`/Malaysia, mike-a is
-`individual`/United States. One tenant database can hold exactly one of those.
-
-This seeds chua-a's values and records mike-a's in ORG_MISMATCH below rather than
-inventing a blend. Faithfully modelling both means two organizations (two Neon
-projects), which is what the schema is actually telling you.
+`entity_type`/`country`/`client_notes` used to live on a singleton
+`organization_metadata` row, which could only ever represent one client — and the
+two source manifests genuinely disagree: chua-a is `sdn_bhd`/Malaysia, mike-a is
+`individual`/United States. This seed used to write chua-a's values as the org's
+and record mike-a's as unrepresentable. Both are now columns on `case_metadata`,
+one row per case (`notes/table2.md` § "One identity table, not two — resolved
+reversed"), so both seed with their own real values below — nothing invented,
+nothing dropped.
 """
 
 from __future__ import annotations
@@ -99,11 +98,6 @@ CASES = [
     },
 ]
 
-# Which case's entity the single organization_metadata row represents, and what that
-# costs. Read the module docstring before changing this.
-ORG_SOURCE_CASE = "chua-a-2026-02"
-ORG_MISMATCH = "mike-a-2024 is individual/United States — not representable alongside chua-a"
-
 CATALOGUE_VERSION = "1.0"
 
 
@@ -144,6 +138,14 @@ def build_case_metadata(case: dict) -> dict:
         # label hides the fact that a case row needs one.
         "name": case["name"],
         "mode": case["mode"],
+        # The client this case is about — per case, not per organization
+        # (`notes/table2.md` § "One identity table, not two — resolved
+        # reversed"). chua-a and mike-a genuinely disagree (sdn_bhd/Malaysia vs
+        # individual/United States); that's exactly why this moved off a
+        # singleton row that could only ever represent one of them.
+        "entity_type": case["entity_type"],
+        "country": case["country"],
+        "client_notes": case.get("client_notes", []),
         # The five config-derived columns, from the one loader `POST /cases` also uses.
         # Two code paths assembling the same five fields is how the shapes drift.
         **case_metadata_config(
@@ -189,17 +191,6 @@ def seed(organization_id: str, *, dry_run: bool = False) -> dict:
     # through ingest_raw and no by_entity touches it.
     store.ingest_raw("users", dict(DEMO_USER), id=USER_ID)
     report["user"] = USER_ID
-
-    # by_entity='system', by_user_id null: organization_metadata.writable_by is
-    # ('system',) and the table's constraint ties by_user_id to by_entity='human'.
-    src = next(c for c in CASES if c["case_id"] == ORG_SOURCE_CASE)
-    store.write("organization_metadata", {
-        "organization_id": organization_id,
-        "entity_type": src["entity_type"],
-        "country": src["country"],
-        "client_notes": [],
-    }, by_entity="system")
-    report["organization_metadata"] = {"from": ORG_SOURCE_CASE, "not_represented": ORG_MISMATCH}
 
     for case in CASES:
         cid = case["case_id"]

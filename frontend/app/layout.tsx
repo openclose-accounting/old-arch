@@ -33,8 +33,16 @@ export default function RootLayout({
               <SignUpButton />
             </Show>
             <Show when="signed-in">
-              {/* the org switcher IS the tenant switcher — routing.md's `organization` */}
-              <OrganizationSwitcher />
+              {/* the org switcher IS the tenant switcher — routing.md's `organization`.
+                  hidePersonal: this app has no personal-account experience — every
+                  gate (`lib/auth/require-organization.ts`) redirects a user with no
+                  active org straight to `/select-organization`, so offering
+                  "Personal account" here would be a choice that leads nowhere.
+                  afterCreateOrganizationUrl: its built-in "Create organization"
+                  action provisions nothing by itself (Clerk only knows name and
+                  logo) — `/organizations` is where the new org waits out
+                  `organization.created`'s background provisioning. */}
+              <OrganizationSwitcher hidePersonal afterCreateOrganizationUrl="/organizations" />
               <UserButton />
             </Show>
           </header>
