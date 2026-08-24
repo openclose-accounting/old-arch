@@ -219,11 +219,32 @@ class ReadTools:
             out.append(g)
         return out
 
+    @tool("query_files",
+          "Every file on the case, with its real file_id, filename, outlet and "
+          "supersession status. `case_overview()` gives you only the count — call "
+          "this to learn the actual ids before citing or fetching one; a guessed "
+          "id will not resolve.")
+    def query_files(self) -> list[dict]:
+        out = []
+        for fid in self.store.list_ids("file_profiles", case_id=self.case_id):
+            f = self._r("file_profiles", id=fid)
+            out.append({
+                "file_id": f["file_id"],
+                "filename": f["filename"],
+                "outlet": f.get("outlet"),
+                "uploaded_at": f["uploaded_at"],
+                "supersedes": f.get("supersedes"),
+                "superseded_by": f.get("superseded_by"),
+            })
+        return out
+
     @tool("get_file_profile",
           "A file's profile: content hash, per-sheet header row, date axis, money "
           "columns and the profiler's anomaly notes. This is how you learn a file's "
-          "shape — there is no tool that reads raw cells.",
-          {"file_id": {"type": "string", "description": "e.g. file-001"}}, ["file_id"])
+          "shape — there is no tool that reads raw cells. Get the id from "
+          "`query_files()` first; it is not guessable.",
+          {"file_id": {"type": "string", "description": "from query_files() — e.g. file-006"}},
+          ["file_id"])
     def get_file_profile(self, file_id: str) -> dict:
         self._note_fetch("file", file_id)
         return self._r("file_profiles", id=file_id)

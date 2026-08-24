@@ -4,9 +4,11 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { Check, Circle, Loader2 } from "lucide-react";
+
 import { sendTurn } from "@/app/case/[id]/actions";
 import { Button } from "@/components/ui/button";
-import type { ChatResponse, Reference, TurnRow } from "@/lib/types";
+import type { ChatResponse, Progress, Reference, TurnRow } from "@/lib/types";
 import { hrefForReference, type QueryParams } from "@/lib/url";
 import { cn } from "@/lib/utils";
 
@@ -76,6 +78,43 @@ function Bubble({
   );
 }
 
+// The orchestrator's plan while it's still working — one row per gap, in
+// `orch_plan` order. `resolved` gets a check, `assigned` (a task dispatched
+// against it) spins, everything else (`queued`, `blocked_on_user`,
+// `abandoned`) is a plain dot. No round count, no gap ids — just what it's
+// doing.
+function ProgressPanel({ progress }: { progress: Progress }) {
+  if (progress.gaps.length === 0) return null;
+  return (
+    <div className="self-start max-w-[92%] rounded-xl border border-border bg-muted/50 px-3 py-2">
+      <div className="flex flex-col gap-1.5">
+        {progress.gaps.map((g) => (
+          <div key={g.id} className="flex items-center gap-2 text-xs">
+            {g.status === "resolved" ? (
+              <Check className="size-3.5 shrink-0 text-muted-foreground" />
+            ) : g.status === "assigned" ? (
+              <Loader2 className="size-3.5 shrink-0 animate-spin text-foreground" />
+            ) : (
+              <Circle className="size-3.5 shrink-0 text-muted-foreground" />
+            )}
+            <span
+              className={cn(
+                g.status === "resolved"
+                  ? "text-muted-foreground line-through"
+                  : g.status === "assigned"
+                    ? "text-foreground"
+                    : "text-muted-foreground",
+              )}
+            >
+              {g.description}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function ChatPane({
   caseId,
   sessionId,
@@ -96,22 +135,23 @@ export function ChatPane({
 
   useEffect(() => setChat(initial), [initial]);
 
-  // Refresh the server-rendered tree while a reply is open. The workspace pane
+  // Refresh the server-rendered tree while a turn is in flight — working the
+  // plan (`progress`) or streaming the reply (`streaming`). The workspace pane
   // changes at the same time a reply lands — new recon results, closed
   // questions — so refreshing the route is what keeps the two panes agreeing.
   useEffect(() => {
     if (!sessionId) return;
-    const streaming = chat?.streaming && !chat.streaming.done;
+    const inFlight = (chat?.streaming && !chat.streaming.done) || !!chat?.progress;
     const interval = setInterval(
       () => router.refresh(),
-      streaming ? STREAM_POLL_MS : IDLE_POLL_MS,
+      inFlight ? STREAM_POLL_MS : IDLE_POLL_MS,
     );
     return () => clearInterval(interval);
-  }, [sessionId, chat?.streaming, router]);
+  }, [sessionId, chat?.streaming, chat?.progress, router]);
 
   useEffect(() => {
     bottom.current?.scrollIntoView({ behavior: "smooth" });
-  }, [chat?.turns.length, chat?.streaming?.chunks.length]);
+  }, [chat?.turns.length, chat?.streaming?.chunks.length, chat?.progress]);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -156,6 +196,7 @@ export function ChatPane({
                 Never both — `reply` is what the critic passed, and
                 re-concatenating chunks for a closed reply would render prose
                 that was never approved. */}
+            {!streamingText && chat?.progress && <ProgressPanel progress={chat.progress} />}
             {streamingText && <Bubble>{streamingText}</Bubble>}
 
             <div ref={bottom} />

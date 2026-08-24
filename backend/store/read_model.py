@@ -64,6 +64,7 @@ class ReadModel(Protocol):
     def list_sessions(self, case_id: str) -> list[dict]: ...
     def get_chat(self, case_id: str, session_id: str) -> dict | None: ...
     def get_streaming(self, case_id: str, session_id: str, since: int = 0) -> dict | None: ...
+    def get_progress(self, case_id: str, session_id: str) -> dict | None: ...
 
     # -- workspace ----------------------------------------------------------
     def get_workspace(self, case_id: str) -> dict: ...
@@ -280,6 +281,7 @@ class PgReadModel:
             "replies": replies,
             "compaction": compaction,
             "streaming": self.get_streaming(case_id, session_id),
+            "progress": self.get_progress(case_id, session_id),
         }
 
     def get_streaming(self, case_id: str, session_id: str, since: int = 0) -> dict | None:
@@ -331,6 +333,47 @@ class PgReadModel:
             (case_id, latest["reply_id"], since),
         )
         return {"reply_id": latest["reply_id"], "chunks": chunks, "done": False}
+
+    def get_progress(self, case_id: str, session_id: str) -> dict | None:
+        """The working thread's gaps, or `None` when nothing is in flight.
+
+        "In flight" is read off `turns.handled_by`: it is set exactly once, by
+        `orch.run.trigger`, after `drive()` returns — so a null on the newest
+        turn means that turn's thread is still running. `orch_state` itself is
+        rewritten every ROUND (`S.save`, long before `handled_by` is set), so
+        the most-recently-updated row for this session is the thread actually
+        being worked. No `answers_turn` plumbing needed to find it — a session
+        works one thread at a time.
+        """
+        newest = self._one(
+            """
+            select handled_by
+              from turns
+             where case_id = %s and session_id = %s and type = 'user'
+             order by created_at desc, turn_id desc
+             limit 1
+            """,
+            (case_id, session_id),
+        )
+        if newest is None or newest["handled_by"] is not None:
+            return None
+
+        state = self._one(
+            """
+            select orch_plan
+              from orch_state
+             where case_id = %s and session_id = %s
+             order by updated_at desc
+             limit 1
+            """,
+            (case_id, session_id),
+        )
+        if state is None:
+            return None
+
+        gaps = [{"id": g["id"], "description": g["description"], "status": g["status"]}
+                for g in state["orch_plan"]]
+        return {"gaps": gaps}
 
     # -- workspace ----------------------------------------------------------
 

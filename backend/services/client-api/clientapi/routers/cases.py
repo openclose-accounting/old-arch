@@ -88,6 +88,34 @@ def create_session(case_id: str, body: NewSession, t: Tenant = TenantDep,
     return {"session_id": session_id}
 
 
+class RenameSession(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+
+
+@router.patch("/cases/{case_id}/sessions/{session_id}")
+def rename_session(
+    case_id: str, session_id: str, body: RenameSession,
+    t: Tenant = TenantDep, _actor: str = ActorDep,
+):
+    """Change one session's label — never admin-gated, unlike `rename_case`:
+    this is a member's own conversation, not a record every other member
+    reads. `ActorDep` still runs, same posture as `post_turn` — it is what
+    refuses a caller who is not a member of this organization, whether or
+    not the id lands in a column here.
+
+    Also what a person reaches for to override an auto-generated title
+    (`orch/run.py`'s `_maybe_title_session`) they don't like — that function
+    checks the CURRENT title against its own defaults before ever writing,
+    so a title set here, through this route, is exactly as untouchable to it
+    afterward as one set by hand always was.
+    """
+    require_case(t, case_id)
+    if not t.store.exists("session_metadata", case_id=case_id, session=session_id):
+        raise HTTPException(status_code=404, detail=f"no such session: {session_id!r}")
+    t.store.rename_session(case_id, session_id, body.title)
+    return {"session_id": session_id, "title": body.title}
+
+
 class NewCaseFile(BaseModel):
     filename: str
     outlet: str | None = None

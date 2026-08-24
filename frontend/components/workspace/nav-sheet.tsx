@@ -8,6 +8,7 @@ import { useState, useTransition } from "react";
 import { startSession } from "@/app/case/[id]/actions";
 import { CaseMenu } from "@/components/dashboard/case-menu";
 import { ResizeHandle } from "@/components/workspace/resize-handle";
+import { SessionMenu } from "@/components/workspace/session-menu";
 import { useResizableWidth } from "@/components/workspace/use-resizable-width";
 import type { CaseDetail, SessionRow } from "@/lib/types";
 import {
@@ -115,20 +116,32 @@ export function NavSheet({
                   // container to ~5 rows (`max-h-56`) is what makes "top 5, scroll
                   // for the rest" true without ever hiding a row from the DOM.
                   live.map((s) => (
-                    <Link
+                    // `relative` + a stretched `<Link>` sibling, same pattern as
+                    // `case-card.tsx`: the visible "…" trigger needs to be a real
+                    // sibling of the link (a <button> inside an <a> is invalid
+                    // HTML), painted after it so its clicks land above the link
+                    // instead of being swallowed by it (see `session-menu.tsx`).
+                    <div
                       key={s.session_id}
-                      href={hrefOpeningChat(params, s.session_id)}
-                      title={s.title}
                       className={cn(
-                        "truncate rounded-md px-2 py-1 text-xs",
+                        "group/session relative flex items-center gap-1 rounded-md px-2 py-1 text-xs",
                         !onCaseData && s.session_id === currentSession
                           ? "bg-muted text-foreground"
                           : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
                       )}
                     >
-                      {s.title}
-                      {s.phase === "inactive" ? " (inactive)" : ""}
-                    </Link>
+                      <Link
+                        href={hrefOpeningChat(params, s.session_id)}
+                        title={s.title}
+                        aria-label={s.title}
+                        className="absolute inset-0 rounded-md"
+                      />
+                      <span className="min-w-0 flex-1 truncate">
+                        {s.title}
+                        {s.phase === "inactive" ? " (inactive)" : ""}
+                      </span>
+                      <SessionMenu caseId={detail.case_id} sessionId={s.session_id} currentTitle={s.title} />
+                    </div>
                   ))
                 )}
               </div>

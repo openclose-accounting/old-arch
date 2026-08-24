@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import {
   cancelCaseFileExtraction,
@@ -26,13 +26,26 @@ export function useFileActions(caseId: string) {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  function runExtraction(fileId: string) {
-    setExtracting((prev) => new Set(prev).add(fileId));
-    setErrors((prev) => {
-      if (!(fileId in prev)) return prev;
-      const { [fileId]: _drop, ...rest } = prev;
-      return rest;
-    });
+  // Only ONE extraction is ever actually in flight — p1 is one real LLM call
+  // per sheet, sequential within a file already, but nothing serialized
+  // ACROSS files: kicking off several at once used to fire that many files'
+  // worth of concurrent OpenAI calls, which is enough to trip the account's
+  // own rate limit and fail sheets outright (429s, not a "file too big"
+  // problem — a burst of simultaneous requests, confirmed against a real
+  // extraction that lost 3 of 5 sheets this way). The queue and the
+  // "something is running" flag are refs, not state: they only sequence
+  // requests, they never render anything directly — `extracting` below is
+  // what the UI reads, and it already includes every QUEUED file, not just
+  // the one actually in flight, so a file waiting its turn still shows as
+  // processing rather than looking stalled.
+  const queueRef = useRef<string[]>([]);
+  const runningRef = useRef(false);
+
+  function drainQueue() {
+    if (runningRef.current) return;
+    const fileId = queueRef.current.shift();
+    if (fileId === undefined) return;
+    runningRef.current = true;
     void extractCaseFile(caseId, fileId).then((res) => {
       if (!res.ok && !res.cancelled) {
         setErrors((prev) => ({ ...prev, [fileId]: res.error }));
@@ -42,21 +55,48 @@ export function useFileActions(caseId: string) {
         next.delete(fileId);
         return next;
       });
+      runningRef.current = false;
+      drainQueue();
     });
   }
 
-  // Every file an upload just minted, not just the first — a multi-select
-  // upload should process in parallel, the same way N `extract` clicks would
-  // have, not queue behind each other.
+  function runExtraction(fileId: string) {
+    if (queueRef.current.includes(fileId)) return;
+    setExtracting((prev) => new Set(prev).add(fileId));
+    setErrors((prev) => {
+      if (!(fileId in prev)) return prev;
+      const { [fileId]: _drop, ...rest } = prev;
+      return rest;
+    });
+    queueRef.current.push(fileId);
+    drainQueue();
+  }
+
+  // Every file an upload just minted, not just the first — queued one after
+  // another rather than fired all at once, for the same rate-limit reason as
+  // the case-wide auto-extract this feeds into.
   function handleUploaded(uploaded: UploadedFile[]) {
     for (const f of uploaded) runExtraction(f.file_id);
   }
 
   function cancelExtracting(fileId: string) {
-    // Only asks the backend to stop; `extracting` is NOT cleared here. The
-    // `extractCaseFile` call `runExtraction` kicked off is what actually
-    // resolves — with `cancelled: true` once the backend honors this flag —
-    // and clearing the flag from two places would race whichever lands second.
+    const queuedAt = queueRef.current.indexOf(fileId);
+    if (queuedAt !== -1) {
+      // Still waiting its turn, never actually started — nothing on the
+      // backend to cancel, so just drop it from the queue instead of firing
+      // a network call for a run that never began.
+      queueRef.current.splice(queuedAt, 1);
+      setExtracting((prev) => {
+        const next = new Set(prev);
+        next.delete(fileId);
+        return next;
+      });
+      return;
+    }
+    // Already running — the in-flight `extractCaseFile` call from
+    // `drainQueue` is what actually resolves (with `cancelled: true` once
+    // the backend honors this flag), so `extracting` is NOT cleared here;
+    // clearing it from two places would race whichever lands second.
     void cancelCaseFileExtraction(caseId, fileId);
   }
 

@@ -407,6 +407,54 @@ def test_streaming_is_open_until_the_assistant_turn_lands(seeded, pool):
     assert chat["replies"]["reply-001"]["reply"] == "hi back"
 
 
+def test_progress_reflects_the_working_thread(seeded, pool):
+    """`get_progress` is None until a round has actually run, non-None while the
+    thread is unclaimed, and None again once `handled_by` lands — the same
+    signal `orch.run.trigger` sets, not a status column of its own."""
+    # No `orch_state` row yet (round 1 has not committed) -> nothing to show.
+    assert seeded.get_progress(CASE, "session-1") is None
+
+    with pool.connection() as c:
+        c.execute(
+            """
+            insert into orch_state
+              (case_id, session_id, thread, created_at, updated_at, resumed_by,
+               goal, orch_plan, tasks, orch_working_notes, convergence, budget, fetched)
+            values (%s, 'session-1', 'turn-001', %s, %s, '[]',
+                    %s, %s, '[]', '[]', %s, %s, '[]')
+            """,
+            (CASE, NOW, NOW,
+             json.dumps({"user_intent": "hello", "objectives": []}),
+             json.dumps([
+                 {"id": "gap-01", "objective_id": "obj-01", "description": "determine filing status",
+                  "depends_on": [], "resolution_plan": None, "status": "resolved",
+                  "resolved_by": [], "blocked_on": None},
+                 {"id": "gap-02", "objective_id": "obj-01", "description": "check deduction limits",
+                  "depends_on": [], "resolution_plan": None, "status": "dispatched",
+                  "resolved_by": [], "blocked_on": None},
+             ]),
+             json.dumps({"rounds_without_new_records": 0, "last_seen": {}}),
+             json.dumps({"rounds_used": 1, "max_rounds": 8, "dispatches_used": 0})),
+        )
+        c.commit()
+
+    progress = seeded.get_progress(CASE, "session-1")
+    assert progress["gaps"] == [
+        {"id": "gap-01", "description": "determine filing status", "status": "resolved"},
+        {"id": "gap-02", "description": "check deduction limits", "status": "dispatched"},
+    ]
+
+    with pool.connection() as c:
+        c.execute(
+            "update turns set handled_by = 'turn-001' "
+            "where case_id = %s and session_id = 'session-1' and turn_id = 'turn-001'",
+            (CASE,),
+        )
+        c.commit()
+    # Claimed -> the thread is done, whatever `orch_state` still says.
+    assert seeded.get_progress(CASE, "session-1") is None
+
+
 # --- settings & allocation -------------------------------------------------
 
 

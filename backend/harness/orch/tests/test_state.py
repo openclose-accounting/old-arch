@@ -93,21 +93,53 @@ def test_state_hash_tracks_dispatched_tasks():
     assert a.state_hash() != b.state_hash()
 
 
-def test_is_stalled_needs_two_identical_rounds(store):
+def test_is_stalled_compares_live_state_to_last_logged_round(store):
+    """`is_stalled` is called mid-round, BEFORE that round's own row is
+    appended (`run.py`'s `drive`): live state already carries this round's
+    edits, and the log holds every round up to but not including it. A prior
+    version compared `rows[-1]` to `rows[-2]` — two rounds that both predate
+    the current one — which is one round stale by construction."""
     st = _state()
     S.save(store, st)
-    assert S.is_stalled(store, st) is False
-    S.append_round(store, st, round_no=1, verdict="converged", manifest={},
+    assert S.is_stalled(store, st) is False, "nothing logged yet"
+
+    S.append_round(store, st, round_no=1, verdict="continue", manifest={},
                    tasks_dispatched=[], notes_added=0)
-    assert S.is_stalled(store, st) is False
+    # Round 2 is about to run with no plan change yet — live state still
+    # matches what round 1 logged.
+    assert S.is_stalled(store, st) is True, "round 2 would change nothing vs round 1"
     S.append_round(store, st, round_no=2, verdict="converged", manifest={},
                    tasks_dispatched=[], notes_added=0)
-    assert S.is_stalled(store, st) is True, "records produced, nothing changed"
 
+    # Round 3 DOES move a gap before the check runs.
     st.orch_plan[0].status = "resolved"
-    S.append_round(store, st, round_no=3, verdict="converged", manifest={},
+    assert S.is_stalled(store, st) is False, "round 3 changed a gap status"
+    S.append_round(store, st, round_no=3, verdict="continue", manifest={},
                    tasks_dispatched=[], notes_added=0)
+
+
+def test_is_stalled_false_while_plan_is_still_empty(store):
+    """An empty `orch_plan` compared against another empty `orch_plan` is not
+    evidence of stalling — it is evidence that planning has not started. Two
+    rounds that only set objectives (no gaps yet) must not be flagged, even
+    though their `state_hash` — gap ids/statuses only — is trivially
+    identical on both. This is the exact shape that used to force a run to
+    converge in round 3, the round that created its first gaps, before a
+    task could ever be dispatched against them."""
+    st = S.OrchState(case_id=CASE, session=SESSION, answers_turn=THREAD,
+                     user_intent="what files are on this case?")
+    S.save(store, st)
     assert S.is_stalled(store, st) is False
+
+    S.append_round(store, st, round_no=1, verdict="continue", manifest={},
+                   tasks_dispatched=[], notes_added=0)
+    st.objectives = [S.Objective("obj-01", "list the files")]
+    assert S.is_stalled(store, st) is False, "no plan yet — nothing to be stalled on"
+    S.append_round(store, st, round_no=2, verdict="continue", manifest={},
+                   tasks_dispatched=[], notes_added=0)
+
+    st.orch_plan = [S.Gap("gap-01", "obj-01", "fetch the file list")]
+    assert S.is_stalled(store, st) is False, "round 3 just created the first gap"
 
 
 def test_thread_resume(store):

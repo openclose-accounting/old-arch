@@ -10,7 +10,11 @@ import { redirect } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
 
 import { createSession, postTurn, type PostTurnInput } from "@/lib/api/chat";
-import { deleteCase as deleteCaseApi, renameCase as renameCaseApi } from "@/lib/api/cases";
+import {
+  deleteCase as deleteCaseApi,
+  renameCase as renameCaseApi,
+  renameSession as renameSessionApi,
+} from "@/lib/api/cases";
 import { ApiError } from "@/lib/api/client";
 import {
   cancelExtraction,
@@ -60,6 +64,26 @@ export async function startSession(
     return { ok: true, data };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Could not start a session." };
+  }
+}
+
+/** Rename one chat session. Not admin-gated, unlike `renameCase` — this is
+ *  the caller's own conversation, not a record every other member reads.
+ *  Also what overrides an auto-generated title someone doesn't like. */
+export async function renameSession(
+  caseId: string,
+  sessionId: string,
+  title: string,
+): Promise<ActionResult<{ title: string }>> {
+  const trimmed = title.trim();
+  if (!trimmed) return { ok: false, error: "Chat name is required." };
+
+  try {
+    const data = await renameSessionApi(caseId, sessionId, trimmed);
+    revalidatePath(`/case/${caseId}`);
+    return { ok: true, data: { title: data.title } };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Could not rename the chat." };
   }
 }
 

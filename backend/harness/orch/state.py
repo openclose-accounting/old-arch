@@ -294,10 +294,44 @@ def append_round(store, state: OrchState, *, round_no: int, verdict: str,
 
 
 def is_stalled(store, state: OrchState) -> bool:
-    """Two consecutive rounds with an identical state_hash: the loop produced
-    records but changed nothing."""
+    """THIS round versus the last durably-logged round: an identical
+    state_hash means the round that just ran did not move the plan.
+
+    Compares the LIVE state (this round's own `amend_gaps`/`update_gap` calls
+    already applied) against the most recently accrued row — not two past
+    rows against each other. Comparing `rows[-1]` to `rows[-2]` compares two
+    rounds that both predate the current one, so the verdict it produces is
+    always one round stale: a run whose first two rounds set no gaps (hash
+    identical on both, trivially — there is no plan yet) reads as "stalled"
+    and that flag then gets applied to round 3, the round that actually
+    plans the first gaps.
+
+    `not state.orch_plan` is excluded outright for the same reason `gate()`
+    refuses a verdict when `not state.objectives`: an empty plan compared
+    against another empty plan is not evidence of stalling, it is evidence
+    that planning has not started yet.
+    """
+    if not state.orch_plan:
+        return False
     rows = store.read("orch_state_accrued", case_id=state.case_id,
                       session=state.session, thread=state.answers_turn)
-    if len(rows) < 2:
+    if not rows:
         return False
-    return rows[-1]["state_hash"] == rows[-2]["state_hash"]
+    return state.state_hash() == rows[-1]["state_hash"]
+
+
+def rounds_completed(store, case_id: str, session: str, thread: str) -> int:
+    """How many rounds are durably logged for this thread — the source of truth
+    for resuming, `orch_state.budget['rounds_used']` is not.
+
+    `append_round` (the log write) and `save` (the state snapshot, which is
+    where `budget['rounds_used']` lives) are two separate writes, not one
+    transaction. A crash between them leaves a round logged here with the
+    snapshot still reporting the round before it; resuming from the snapshot
+    then re-runs and re-appends a round number that already exists, which is a
+    primary-key violation on `orch_state_accrued`, not a retry. This reads the
+    log directly so resuming is correct regardless of where a prior attempt
+    was interrupted.
+    """
+    rows = store.read("orch_state_accrued", case_id=case_id, session=session, thread=thread)
+    return max((r["round"] for r in rows), default=0)

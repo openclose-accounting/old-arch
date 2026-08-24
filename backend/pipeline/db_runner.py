@@ -160,17 +160,47 @@ def _store_p1(store, record: dict, *, case_id: str, file_id: str) -> dict[str, s
             "payload": phases[phase],
         }, case_id=case_id, by_entity="system")
         written[artifact] = rid
-    _link_file(store, case_id=case_id, file_id=file_id, ids=written)
+    _link_file(store, case_id=case_id, file_id=file_id, ids=written,
+              schema_payload=phases["2_schema"])
     return written
 
 
-def _link_file(store, *, case_id: str, file_id: str, ids: dict[str, str]) -> bool:
-    """Point `file_profiles` at the four rows, if a profile exists yet.
+def _sheet_names(schema_payload: dict) -> list[str]:
+    """The workbook's sheet names, straight off p1's own read of the file —
+    no tie catalogue involved, unlike `money_columns` / `columns[].measure`
+    (`database.md`: those are catalogue-derived and correctly stay empty
+    until a case has one). Listed regardless of per-sheet `status`: a sheet
+    that p1 could not map to a table is still a sheet that exists in the
+    workbook, and `file_profiles.sheets` says what is THERE, not what parsed.
+    """
+    seen: list[str] = []
+    for s in schema_payload.get("sheets", []) or []:
+        name = s.get("sheet")
+        if name and name not in seen:
+            seen.append(name)
+    return seen
+
+
+def _link_file(store, *, case_id: str, file_id: str, ids: dict[str, str],
+               schema_payload: dict | None = None) -> bool:
+    """Point `file_profiles` at the four rows, if a profile exists yet, and
+    refresh `sheets` from what this run's schema phase actually found.
 
     p1 runs before anything profiles a workbook, so on a first pass there is
     usually nothing to update — that is why the pointers are nullable. When a
     profile IS present (a re-run), leaving it stale would be worse than either
     extreme, so it is refreshed here.
+
+    `sheets` used to sit untouched at the `[]` the upload endpoint stamps in
+    before extraction ever runs (`files.py`'s `upload_files`) — nothing else
+    in the write path ever set it, so a file with fully-extracted structure
+    in `p1_2_schema` still read as "no sheets found" through the one bucket
+    (`file_profiles`) the orch is allowed to query. `money_columns` and
+    `columns` are deliberately left alone here: `database.md` specifies both
+    as derived from `input/tie_catalogue`, which does not exist until a case
+    has recon definitions — inventing values for them from p1 output would be
+    a plausible-looking guess in an audit product, which is worse than the
+    honest `not null` empty array the schema already allows.
     """
     from store.port import NotFound  # noqa: PLC0415
 
@@ -178,11 +208,15 @@ def _link_file(store, *, case_id: str, file_id: str, ids: dict[str, str]) -> boo
         profile = store.read("file_profiles", case_id=case_id, id=file_id)
     except NotFound:
         return False
-    store.write("file_profiles", {**profile,
-                "p1_1_fidelity_id": ids["p1_1_fidelity"],
-                "p1_2_schema_id": ids["p1_2_schema"],
-                "p1_3_result_id": ids["p1_3_result"],
-                "p1_4_clean_id": ids["p1_4_clean"]},
+    update = {
+        "p1_1_fidelity_id": ids["p1_1_fidelity"],
+        "p1_2_schema_id": ids["p1_2_schema"],
+        "p1_3_result_id": ids["p1_3_result"],
+        "p1_4_clean_id": ids["p1_4_clean"],
+    }
+    if schema_payload is not None:
+        update["sheets"] = _sheet_names(schema_payload)
+    store.write("file_profiles", {**profile, **update},
                 case_id=case_id, id=file_id, by_entity="system")
     return True
 

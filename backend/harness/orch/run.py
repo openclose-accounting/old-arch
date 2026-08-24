@@ -202,6 +202,54 @@ def _is_handled(store, case_id: str, turn_id: str, *, session: str = SESSION) ->
     return False
 
 
+# ------------------------------------------------------------------- title --
+
+# The two untouched-default titles a session can carry: the frontend always
+# sends "New conversation" (`nav-sheet.tsx`'s `onNewChat`), `ensure_session`
+# above stamps "case conversation" for a harness-created session with nobody
+# at the keyboard. Either one means "nobody has named this yet" — a title
+# outside this set was set on purpose, by a person or by this function
+# itself, and must never be overwritten again.
+_DEFAULT_TITLES = {"New conversation", "case conversation"}
+
+_TITLE_PROMPT = (
+    "Write a short title for a chat conversation, summarizing the user's "
+    "message below. 2-6 words, title case, no quotes, no trailing "
+    "punctuation. Output ONLY the title, nothing else."
+)
+
+
+def _maybe_title_session(store, case_id: str, session: str, text: str) -> None:
+    """Auto-name a session off its first substantive message, the same
+    "first real turn earns a title" pattern Claude/ChatGPT use.
+
+    Gated at the call site on `routing.intent != "pleasantry"`: a "hi" has
+    nothing to summarize, and spending a model call (or a rename) on it is
+    exactly the "hung product" failure `is_pleasantry` already exists to
+    avoid for the reply itself.
+
+    Fires at most once per session — the title check IS the "once" guard,
+    not a separate flag: once it moves off `_DEFAULT_TITLES` (by this
+    function or by an explicit user rename), every later call is a no-op.
+    That also means a title call failing here is never fatal to the turn —
+    the title just stays default, and the next non-pleasantry turn gets
+    another chance at it.
+    """
+    session_row = store.read("session_metadata", case_id=case_id, session=session)
+    if session_row.get("title") not in _DEFAULT_TITLES:
+        return
+    try:
+        title = llm_client.complete(_TITLE_PROMPT, text, case_id=case_id,
+                                    actor="title-generator", max_tokens=20)
+    except Exception:
+        return
+    title = title.strip().strip('"').strip()
+    if not title:
+        return
+    store.write("session_metadata", {**session_row, "title": title[:200]},
+               case_id=case_id, by_entity="system", session=session)
+
+
 # ------------------------------------------------------------------ driver --
 
 def trigger(store, case_id: str, turn_id: str, *, session: str = SESSION,
@@ -217,6 +265,9 @@ def trigger(store, case_id: str, turn_id: str, *, session: str = SESSION,
 
     routing = intent.classify(store, case_id, text=text,
                               explicit_question_id=explicit_question_id, session=session)
+
+    if routing.intent != "pleasantry":
+        _maybe_title_session(store, case_id, session, text)
 
     if routing.intent == "pleasantry":
         # No thread, no gate, no recon, no critic. There is nothing to evidence, which
@@ -298,7 +349,15 @@ def drive(store, state, *, user_query: str, worker=None,
     actions = ActionTools(store, state, session=state.session)
     messages: list[dict] = []
     gate_result = None
-    rounds = 0
+    # A resumed state already has completed rounds durably appended to
+    # `orch_state_accrued`. Starting back at 0 here would redo the last-logged
+    # round and hit its primary key. Read the log itself rather than
+    # `state.budget["rounds_used"]` — that snapshot is written by a separate,
+    # later call (`S.save`) than the log append, so a crash between the two
+    # leaves the snapshot one round behind the log (`S.rounds_completed`'s
+    # docstring has the detail); resuming from the log is correct regardless of
+    # where a prior attempt was interrupted.
+    rounds = S.rounds_completed(store, state.case_id, state.session, state.answers_turn)
 
     while rounds < max_rounds:
         rounds += 1

@@ -26,6 +26,21 @@ export async function listSessions(caseId: string): Promise<SessionsResponse> {
   return scopedFetch<SessionsResponse>(`/cases/${encodeURIComponent(caseId)}/sessions`);
 }
 
+/** Renames one session — never admin-gated, unlike `renameCase`: it is a
+ *  member's own conversation, not a record every other member reads. Also
+ *  what a person reaches for to override an auto-generated title
+ *  (`orch/run.py`'s `_maybe_title_session`) they don't like. */
+export async function renameSession(
+  caseId: string,
+  sessionId: string,
+  title: string,
+): Promise<{ session_id: string; title: string }> {
+  return scopedFetch<{ session_id: string; title: string }>(
+    `/cases/${encodeURIComponent(caseId)}/sessions/${encodeURIComponent(sessionId)}`,
+    { method: "PATCH", body: JSON.stringify({ title }) },
+  );
+}
+
 /** No `case_id`: the backend mints it (`case-NNN`, following the `case` ref_type)
  *  and returns it. A user names a case; the system identifies it. The distinction
  *  matters because `case_id` is what every Reference, turn and finding points at,

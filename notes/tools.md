@@ -101,7 +101,7 @@ table — a reference the orch is handed with no tool to follow it is a dead poi
 | `query_recons` / `get_recon(id, include_history?)`                          | `recon_data`, `recon_data_report`    | 2      |
 | `query_transactions` / `get_transaction(id)`                                | `case_all_transactions`              | 2      |
 | `get_transaction_group(id)` / `query_transaction_groups(measure?, period?)`  | `transaction_group`                  | 2      |
-| `get_file_profile(file_id)`                                                 | `file_profiles/`                     | 2      |
+| `query_files()` / `get_file_profile(file_id)`                               | `file_profiles/`                     | 2      |
 | `get_append_notes(ref)`                                                     | `append_note_accrued`                | 2      |
 | `get_case_metadata` / `get_client_metadata`                                 | `case_metadata`, `client_metadata`   | 2      |
 | `get_recon_plan`                                                            | `recon_plan`                         | 3      |

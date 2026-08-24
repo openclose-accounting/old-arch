@@ -706,6 +706,27 @@ class PgStore:
             conn.commit()
             return cur.rowcount > 0
 
+    def rename_session(self, case_id: str, session_id: str, title: str) -> bool:
+        """Change `session_metadata.title` — the same targeted-`UPDATE` shape
+        as `rename_case` above, and for the same reason: `write()` replaces
+        the whole row, and this table carries `phase`/`user_id`/`created_at`
+        that a title change has no business touching or re-supplying.
+
+        PgStore-only, alongside `rename_case`/`delete_case` — a title rename
+        is about the session row's own identity column, not an artifact
+        written through it.
+
+        Returns whether a row existed to rename, so the route can 404 rather
+        than report success for a session that isn't there.
+        """
+        with self._pool.connection() as conn:
+            cur = conn.execute(
+                "update session_metadata set title = %s where case_id = %s and session_id = %s",
+                (title, case_id, session_id),
+            )
+            conn.commit()
+            return cur.rowcount > 0
+
     # `file_profiles` first, then the leaves it points at. `table2.md`'s
     # `file_profiles_p1_*_fk`s run `file_profiles(case_id, file_id, p1_N_id) ->
     # p1_N(case_id, file_id, id)` with no `on delete` clause — the default `no

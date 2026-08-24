@@ -294,12 +294,20 @@ export interface ChatResponse {
   compaction: CompactionRow | null;
   /** Set while a reply is still streaming — render chunks, not `reply`. */
   streaming: StreamingReply | null;
+  /** Set while the orchestrator is working the plan, before there is any
+   *  reply to stream — `orch_state.orch_plan` for whichever thread is
+   *  unclaimed right now. Null once that turn is handled. */
+  progress: Progress | null;
 }
 
 export interface StreamingReply {
   reply_id: string;
   chunks: Array<{ seq: number; text: string }>;
   done: boolean;
+}
+
+export interface Progress {
+  gaps: Array<{ id: string; description: string; status: string }>;
 }
 
 /** `chat_compaction` — marks where the verbatim tail begins. */

@@ -120,9 +120,13 @@ class FakeStore:
         self.writes: list[tuple] = []
         self.appends: list[tuple] = []
         self.turns: list[dict] = []
+        self.renamed_sessions: list[tuple] = []
 
     def exists(self, artifact, **kw):
-        # Only "c1" is a real case; everything else 404s through require_case.
+        # Only "c1" is a real case, and only "session-1" a real session on it —
+        # everything else 404s through `require_case` / `rename_session`.
+        if artifact == "session_metadata":
+            return kw.get("case_id") == "c1" and kw.get("session") == "session-1"
         return kw.get("case_id") == "c1"
 
     def read(self, artifact, **kw):
@@ -134,6 +138,10 @@ class FakeStore:
     def append(self, artifact, entry, **kw):
         self.appends.append((artifact, entry, kw))
         return len(self.appends)
+
+    def rename_session(self, case_id, session_id, title):
+        self.renamed_sessions.append((case_id, session_id, title))
+        return True
 
 
 class FakeRef:
@@ -189,6 +197,7 @@ def test_every_frontend_path_is_registered():
         "/cases",
         "/cases/{case_id}",
         "/cases/{case_id}/sessions",
+        "/cases/{case_id}/sessions/{session_id}",
         "/cases/{case_id}/sessions/{session_id}/chat",
         "/cases/{case_id}/sessions/{session_id}/chat/streaming",
         "/cases/{case_id}/sessions/{session_id}/turns",
@@ -312,6 +321,39 @@ def test_create_session_mints_a_domain_valid_id(client, fake):
     # The session is where the human is recorded — every session-scoped row
     # resolves through this one field instead of carrying its own copy.
     assert store.writes[0][1]["user_id"] == "usr-001"   # from the Clerk header
+
+
+def test_rename_session_updates_the_title(client, fake):
+    _, store = fake
+    resp = client.patch("/cases/c1/sessions/session-1", headers=HEADERS,
+                        json={"title": "February card reconciliation"})
+    assert resp.status_code == 200, resp.text
+    assert resp.json() == {"session_id": "session-1", "title": "February card reconciliation"}
+    assert store.renamed_sessions == [("c1", "session-1", "February card reconciliation")]
+
+
+def test_rename_session_404s_on_unknown_session(client):
+    assert client.patch("/cases/c1/sessions/session-9", headers=HEADERS,
+                        json={"title": "x"}).status_code == 404
+
+
+def test_rename_session_404s_on_unknown_case(client):
+    assert client.patch("/cases/nope/sessions/session-1", headers=HEADERS,
+                        json={"title": "x"}).status_code == 404
+
+
+def test_rename_session_refuses_without_an_actor(client):
+    """Same posture as `post_turn`: a rename is a write, so `ActorDep` still
+    runs even though nothing it returns lands in the row itself."""
+    resp = client.patch("/cases/c1/sessions/session-1",
+                        headers={"X-Clerk-Organization-Id": ORG},
+                        json={"title": "x"})
+    assert resp.status_code == 401
+
+
+def test_rename_session_rejects_an_empty_title(client):
+    assert client.patch("/cases/c1/sessions/session-1", headers=HEADERS,
+                        json={"title": ""}).status_code == 422
 
 
 def test_create_case_writes_the_row_and_mints_the_id(client, fake):

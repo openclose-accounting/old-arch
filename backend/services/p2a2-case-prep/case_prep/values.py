@@ -22,6 +22,50 @@ sheet lost source_cell/value_formatted/number_format on EVERY day-grain row
 (a `provenance_gaps` rate near 100%, not the occasional miss this stat is
 meant to surface).
 
+A second, larger wrinkle in the same family: when a sheet has MORE THAN ONE
+table, `4_clean` nests every table's rows one level deeper than `3_result`
+does, under a table-identity key — usually the table's own `table_title`
+(`"Jan-26"`, `"Feb-26"`, ...), sometimes some other p1-chosen label for the
+untitled table (`"DATE"`). `3_result` never carries that wrapper: each table
+is already its own object in `sheets[].tables[]`, so its rows need no extra
+namespacing to tell them apart from another table's rows. The row/col path
+built from `path_segments` therefore always has one extra leading segment
+that the provenance map never registered — a GUARANTEED miss for every leaf
+in every table of a multi-table sheet, not an occasional gap. `attach_values`
+retries with that leading segment dropped before giving up; a false match
+this way would need some OTHER table's row+col path to collide exactly with
+this one's, which real sheet data does not do in practice. Single-table
+sheets are unaffected — the retry only runs after the direct lookup misses,
+so a sheet with no wrapper to begin with never reaches it.
+
+A third wrinkle, independent of the first two and often stacked on top of
+the second: a row with exactly one value can come out of `4_clean` as a
+BARE LEAF — the row-label segment itself IS the value, with no column
+segment underneath it (`clean["Jan-26"]["AMEX"] == 109.26`, not
+`{"AMEX": {"value": 109.26}}`). `3_result` never does this: every row's
+`values` dict always has at least one entry, and p1 names a single-value
+row's one and only column literally `"value"`. So even a correct row+wrapper
+match falls one segment short — `"AMEX"` against a provenance map that only
+has `"AMEX.value"`. `attach_values` retries every candidate path (direct,
+wrapper-stripped) with `.value` appended before giving up, for the same
+reason the wrapper retry is safe: only tried after every plainer candidate
+has already missed.
+
+A fourth wrinkle: some rows in `3_result` have `key: None` outright — p1
+could not name them (an isolated/uncaptured cell, or a lone value promoted
+into its own single-row table). Naively, that leaves nothing to build a row
+path from, so the old fallback registered the row's provenance keyed by its
+COLUMN NAME alone — discarding row identity entirely, and colliding with
+every other key-less row in the sheet that happens to share a column name.
+But `3_result` still names the row's own cell (`row["source"]["ind_var_cell"]`),
+and `4_clean` has independently landed on the same convention for exactly
+these leaves: it labels them `"(<cell>)"` in parens (`"(C35)"` for
+`ind_var_cell` `"C35"`). `_build_provenance_map` now synthesizes that same
+`"(<cell>)"` form as the row key whenever `key` is missing, which is what
+finally lets them join — the wrapper-stripping and `.value`-suffix retries
+above take care of whatever shape (single- or multi-column) the row turns
+out to have.
+
 `number_format` is always null today — p1 does not yet emit it (design.md
 Seam A gap 1, tracked as p2a2-task.md precondition 1). Absent-tolerated:
 null field, no error, surfaced only in stats by pipeline.py.
@@ -46,8 +90,27 @@ def attach_values(records: list, cleans: dict, results: dict) -> dict:
     provenance_gaps = 0
     for rec in records:
         pmap = prov_maps.get(rec.source_file_name, {})
-        key = ((rec.source_tab or "").strip(), ".".join(rec.path_segments))
-        entry = pmap.get(key)
+        tab = (rec.source_tab or "").strip()
+
+        # Two independent shape mismatches, so up to four candidate paths:
+        # the direct one, the multi-table-wrapper-stripped one (see module
+        # docstring's second wrinkle), and each of those again with the
+        # bare-leaf `.value` suffix (the third wrinkle). Tried in order,
+        # first hit wins — every candidate past the first is a fallback that
+        # only runs once every plainer one has already missed, so this can
+        # only recover a gap, never turn an existing correct match into a
+        # wrong one.
+        paths = [rec.path_segments]
+        if len(rec.path_segments) > 1:
+            paths.append(rec.path_segments[1:])
+        candidates = [".".join(p) for p in paths]
+        candidates += [f"{c}.value" for c in candidates]
+
+        entry = None
+        for candidate in candidates:
+            entry = pmap.get((tab, candidate))
+            if entry is not None:
+                break
         if entry is None:
             provenance_gaps += 1
             rec.source_cell = None
@@ -83,6 +146,14 @@ def _build_provenance_map(result: dict) -> dict:
         for table in sheet.get("tables", []) or []:
             for row in table.get("rows", []) or []:
                 row_key = row.get("key")
+                if row_key is None:
+                    # See the module docstring's fourth wrinkle. Falls
+                    # through to the old no-row-identity behavior only if
+                    # even `ind_var_cell` is missing (should not happen in
+                    # practice — p1 always names the row's own cell).
+                    ind_var_cell = (row.get("source") or {}).get("ind_var_cell")
+                    if ind_var_cell:
+                        row_key = f"({ind_var_cell})"
                 for col_key, val in (row.get("values") or {}).items():
                     col_dotted = col_key.replace(" > ", ".")
                     full_path = f"{row_key}.{col_dotted}" if row_key is not None else col_dotted
