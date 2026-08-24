@@ -108,11 +108,20 @@ export function CaseMenu({
         )}
       </Menu.Trigger>
       <Menu.Portal>
+        {/* `z-50` is not decoration. This popup is PORTALLED to the end of
+            <body>, so it shares a stacking context with the page — and a
+            portalled element with `z-index: auto` still paints BELOW any
+            positioned element that has a real z-index, whatever the DOM
+            order. The file grid's frozen header and gutter are
+            `sticky z-10` (`file-demo-grid.tsx`), so cells were painting over
+            this menu. 50 puts it level with the overlay sheets
+            (`detail-sheet.tsx`), and being portalled later in the document
+            settles ties in its favour. */}
         <Menu.Positioner
           side={variant === "row" ? "right" : "bottom"}
           align="end"
           sideOffset={4}
-          className="outline-none"
+          className="z-50 outline-none"
         >
           <Menu.Popup className="w-56 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md outline-none">
             {mode === "rename" ? (

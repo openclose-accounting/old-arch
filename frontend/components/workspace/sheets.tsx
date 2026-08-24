@@ -1,6 +1,5 @@
-import Link from "next/link";
-
 import { DetailSheet } from "@/components/shell/detail-sheet";
+import { ParamLink } from "@/components/workspace/param-link";
 import { VerdictBadge } from "@/components/workspace/recon-card";
 import type {
   AuditRow,
@@ -73,12 +72,12 @@ export function ReconSheet({
         </section>
       )}
 
-      <Link
+      <ParamLink
         href={hrefOpeningAudit(params, "recon", recon.id)}
         className="text-xs text-muted-foreground hover:text-foreground"
       >
         How do we know this? →
-      </Link>
+      </ParamLink>
     </DetailSheet>
   );
 }
@@ -124,12 +123,12 @@ export function TransactionSheet({
         </section>
       )}
 
-      <Link
+      <ParamLink
         href={hrefOpeningAudit(params, "transaction", txn.transaction_id)}
         className="text-xs text-muted-foreground hover:text-foreground"
       >
         How do we know this? →
-      </Link>
+      </ParamLink>
     </DetailSheet>
   );
 }

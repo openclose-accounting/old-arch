@@ -1,5 +1,4 @@
-import Link from "next/link";
-
+import { ParamLink } from "@/components/workspace/param-link";
 import {
   hrefTogglingChat,
   hrefTogglingFiles,
@@ -17,18 +16,18 @@ export function ContentToolbar({ params }: { params: QueryParams }) {
     <div className="flex items-center justify-end gap-2 border-b border-border px-4 py-2">
       {/* Both panes are collapsible and both say so the same way. Files first
           because it is the leftmost pane — the strip reads in pane order. */}
-      <Link
+      <ParamLink
         href={hrefTogglingFiles(params)}
         className="rounded-md px-1.5 py-1 text-xs text-muted-foreground hover:text-foreground"
       >
         {isFilePaneOpen(params) ? "hide files" : "show files"}
-      </Link>
-      <Link
+      </ParamLink>
+      <ParamLink
         href={hrefTogglingChat(params)}
         className="rounded-md px-1.5 py-1 text-xs text-muted-foreground hover:text-foreground"
       >
         {isChatOpen(params) ? "hide chat" : "show chat"}
-      </Link>
+      </ParamLink>
     </div>
   );
 }

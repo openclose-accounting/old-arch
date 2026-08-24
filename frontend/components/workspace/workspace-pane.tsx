@@ -1,5 +1,4 @@
-import Link from "next/link";
-
+import { ParamLink } from "@/components/workspace/param-link";
 import { ReconCard } from "@/components/workspace/recon-card";
 import type {
   FindingRow,
@@ -79,12 +78,12 @@ function FindingsFeed({
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-medium">Findings</h3>
         {findings.length > 5 && (
-          <Link
+          <ParamLink
             href={hrefTogglingFindings(params)}
             className="text-xs text-muted-foreground hover:text-foreground"
           >
             {open ? "show less" : `show all ${findings.length}`}
-          </Link>
+          </ParamLink>
         )}
       </div>
       {findings.length === 0 ? (
@@ -119,7 +118,7 @@ function FindingsFeed({
             );
             return (
               <li key={f.seq} className="rounded-md px-1 py-1 hover:bg-muted">
-                {href ? <Link href={href}>{body}</Link> : body}
+                {href ? <ParamLink href={href}>{body}</ParamLink> : body}
               </li>
             );
           })}

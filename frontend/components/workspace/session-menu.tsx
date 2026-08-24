@@ -7,7 +7,7 @@ import { renameSession } from "@/app/case/[id]/actions";
 import { cn } from "@/lib/utils";
 
 // The "…" trigger on each chat row in the nav sheet. A sibling of the row's
-// stretched `<Link>` (see `nav-sheet.tsx`), not a descendant — same reason as
+// stretched `<ParamLink>` (see `nav-sheet.tsx`), not a descendant — same reason as
 // `CaseMenu`: a `<button>` inside an `<a>` is invalid HTML, and Base UI's own
 // menu button would collide with the row's navigation on every click.
 //
@@ -66,7 +66,7 @@ export function SessionMenu({
       <Menu.Trigger
         aria-label="Chat options"
         // `relative`, matching `case-card.tsx`'s wrapper around `CaseMenu`: the
-        // row's own `<Link>` is `absolute inset-0` (see `nav-sheet.tsx`), and an
+        // row's own `<ParamLink>` is `absolute inset-0` (see `nav-sheet.tsx`), and an
         // absolutely-positioned box always paints above a plain static/inline
         // sibling regardless of DOM order — only another POSITIONED sibling
         // resolves by DOM order, which is what puts this button's clicks above
@@ -82,7 +82,9 @@ export function SessionMenu({
         <DotsIcon />
       </Menu.Trigger>
       <Menu.Portal>
-        <Menu.Positioner side="bottom" align="end" sideOffset={4} className="outline-none">
+        {/* `z-50` for the same reason as `case-menu.tsx` — a portalled popup
+            with no z-index paints under the file grid's `sticky z-10` cells. */}
+        <Menu.Positioner side="bottom" align="end" sideOffset={4} className="z-50 outline-none">
           <Menu.Popup className="w-52 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md outline-none">
             {mode === "rename" ? (
               <div className="flex flex-col gap-1.5 p-1.5">

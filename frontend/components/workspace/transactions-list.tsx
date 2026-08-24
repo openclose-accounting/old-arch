@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef } from "react";
 
+import { ParamLink } from "@/components/workspace/param-link";
 import type { TransactionRow } from "@/lib/types";
 import { hrefOpeningTxn, type QueryParams } from "@/lib/url";
 import { cn } from "@/lib/utils";
@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 // cell it came from, which needs the cell reference and every dim on screen
 // at once, not summarized into one line the reader has to parse.
 //
-// Grid rows wrapped in real `<Link>`s, not a `<table>`: an `<a>` cannot
+// Grid rows wrapped in real `<ParamLink>`s, not a `<table>`: an `<a>` cannot
 // legally wrap a `<tr>`, and this app's whole navigation model is real
 // links (`spec2.md` — every sub-surface is a URL), not an onClick handler
 // that happens to call `router.push`.
@@ -91,7 +91,7 @@ export function TransactionsList({
           const isHovered =
             hover != null && hover.tab === txn.source_tab && hover.cell === txn.source_cell;
           return (
-            <Link
+            <ParamLink
               key={txn.transaction_id}
               href={hrefOpeningTxn(params, txn.transaction_id)}
               data-hover-key={`${txn.source_tab}::${txn.source_cell}`}
@@ -129,7 +129,7 @@ export function TransactionsList({
               <span className="truncate text-muted-foreground" title={txn.note ?? undefined}>
                 {txn.note ?? "—"}
               </span>
-            </Link>
+            </ParamLink>
           );
         })}
       </div>

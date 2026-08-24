@@ -1,5 +1,4 @@
-import Link from "next/link";
-
+import { ParamLink } from "@/components/workspace/param-link";
 import type { ReconRow, ReconVerdict } from "@/lib/types";
 import { hrefOpeningRecon, type QueryParams } from "@/lib/url";
 import { cn } from "@/lib/utils";
@@ -46,7 +45,7 @@ export function VerdictBadge({ verdict }: { verdict: ReconVerdict | null }) {
 
 export function ReconCard({ row, params }: { row: ReconRow; params: QueryParams }) {
   return (
-    <Link
+    <ParamLink
       href={hrefOpeningRecon(params, row.id)}
       className="flex flex-col gap-2 rounded-lg border border-border p-3 transition-colors hover:border-ring"
     >
@@ -66,6 +65,6 @@ export function ReconCard({ row, params }: { row: ReconRow; params: QueryParams 
           </span>
         )}
       </div>
-    </Link>
+    </ParamLink>
   );
 }

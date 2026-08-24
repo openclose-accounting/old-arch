@@ -1,6 +1,6 @@
 import { Menu } from "lucide-react";
-import Link from "next/link";
 
+import { ParamLink } from "@/components/workspace/param-link";
 import type { CaseDetail } from "@/lib/types";
 import { hrefTogglingNav, type QueryParams } from "@/lib/url";
 
@@ -14,13 +14,13 @@ import { hrefTogglingNav, type QueryParams } from "@/lib/url";
 export function CaseHeader({ detail, params }: { detail: CaseDetail; params: QueryParams }) {
   return (
     <header className="flex items-center gap-3 border-b border-border px-4 py-2">
-      <Link
+      <ParamLink
         href={hrefTogglingNav(params)}
         aria-label="Open menu"
         className="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
       >
         <Menu className="size-4" />
-      </Link>
+      </ParamLink>
       {/* Omitted entirely when the case has no period — it is optional, and an empty
           arrow between two blanks reads as a broken field rather than an unset one. */}
       {detail.period_start && detail.period_end && (

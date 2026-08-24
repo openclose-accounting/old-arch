@@ -1,12 +1,12 @@
 "use client";
 
 import { ChevronDown, Database, MessageSquarePlus } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { startSession } from "@/app/case/[id]/actions";
 import { CaseMenu } from "@/components/dashboard/case-menu";
+import { ParamLink } from "@/components/workspace/param-link";
 import { ResizeHandle } from "@/components/workspace/resize-handle";
 import { SessionMenu } from "@/components/workspace/session-menu";
 import { useResizableWidth } from "@/components/workspace/use-resizable-width";
@@ -68,7 +68,10 @@ export function NavSheet({
   function onNewChat() {
     startTransition(async () => {
       const res = await startSession(detail.case_id, "New conversation");
-      if (res.ok) router.push(hrefOpeningChat(params, res.data.session_id));
+      // `replace`, matching `ParamLink` — this lands on the same route with a
+      // different `session` param, so pushing would put a history entry
+      // between the user and the case list for every chat they start.
+      if (res.ok) router.replace(hrefOpeningChat(params, res.data.session_id));
     });
   }
 
@@ -116,7 +119,7 @@ export function NavSheet({
                   // container to ~5 rows (`max-h-56`) is what makes "top 5, scroll
                   // for the rest" true without ever hiding a row from the DOM.
                   live.map((s) => (
-                    // `relative` + a stretched `<Link>` sibling, same pattern as
+                    // `relative` + a stretched `<ParamLink>` sibling, same pattern as
                     // `case-card.tsx`: the visible "…" trigger needs to be a real
                     // sibling of the link (a <button> inside an <a> is invalid
                     // HTML), painted after it so its clicks land above the link
@@ -130,7 +133,7 @@ export function NavSheet({
                           : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
                       )}
                     >
-                      <Link
+                      <ParamLink
                         href={hrefOpeningChat(params, s.session_id)}
                         title={s.title}
                         aria-label={s.title}
@@ -148,7 +151,7 @@ export function NavSheet({
             )}
           </div>
 
-          <Link
+          <ParamLink
             href={hrefOpeningCaseData(params)}
             className={cn(
               "flex items-center gap-2 rounded-md px-2 py-1.5 text-sm",
@@ -157,7 +160,7 @@ export function NavSheet({
           >
             <Database className="size-4 shrink-0 text-muted-foreground" />
             Case Data
-          </Link>
+          </ParamLink>
         </div>
 
         <div className="border-t border-border p-1.5">

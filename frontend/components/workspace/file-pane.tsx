@@ -1,12 +1,12 @@
 "use client";
 
 import { Loader2, Trash2, X } from "lucide-react";
-import Link from "next/link";
 
 import { DeleteFileDialog } from "@/components/workspace/delete-file-dialog";
 import { FileDemoGrid } from "@/components/files/file-demo-grid";
 import { FileExtractButton } from "@/components/workspace/file-extract-button";
 import { FileUploader } from "@/components/workspace/file-uploader";
+import { ParamLink } from "@/components/workspace/param-link";
 import { useFileActions } from "@/components/workspace/use-file-actions";
 import type { CaseFileRow, FileDemoResponse } from "@/lib/types";
 import { hrefSelectingFile, type QueryParams } from "@/lib/url";
@@ -70,7 +70,7 @@ export function FilePane({
                 f.superseded_by && "opacity-60",
               )}
             >
-              <Link
+              <ParamLink
                 href={hrefSelectingFile(params, f.file_id)}
                 title={f.filename}
                 className={cn(
@@ -80,7 +80,7 @@ export function FilePane({
               >
                 {isExtracting && <Loader2 className="size-3 shrink-0 animate-spin" />}
                 <span className="truncate">{f.key || f.filename}</span>
-              </Link>
+              </ParamLink>
               <button
                 type="button"
                 onClick={() => requestDelete(f)}

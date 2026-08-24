@@ -1,9 +1,9 @@
 "use client";
 
 import { Loader2, Trash2, X } from "lucide-react";
-import Link from "next/link";
 
 import { FileUploader } from "@/components/workspace/file-uploader";
+import { ParamLink } from "@/components/workspace/param-link";
 import { ResizeHandle } from "@/components/workspace/resize-handle";
 import { useResizableWidth } from "@/components/workspace/use-resizable-width";
 import type { CaseFileRow, UploadedFile } from "@/lib/types";
@@ -77,7 +77,7 @@ export function CaseDataFileList({
               : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
         )}
       >
-        <Link
+        <ParamLink
           href={hrefSelectingFile(params, f.file_id)}
           title={f.filename}
           className={cn(
@@ -87,7 +87,7 @@ export function CaseDataFileList({
         >
           {isExtracting && <Loader2 className="size-3.5 shrink-0 animate-spin" />}
           <span className="truncate">{f.key || f.filename}</span>
-        </Link>
+        </ParamLink>
         {isExtracting ? (
           <button
             type="button"

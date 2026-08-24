@@ -58,13 +58,37 @@ export default async function CasePage({
     throw e;
   }
 
-  // Independent of each other — one round of parallel fetches, not a waterfall.
-  const [{ files }, { sessions }, workspace, { questions }, findings] = await Promise.all([
+  // WAVE 1 — everything answerable from the URL alone.
+  //
+  // The three overlay fetches at the bottom used to be a third wave of their
+  // own, after the chat/demo wave below. They never needed to be: each one is
+  // keyed by a search param this function already has, so waiting on `files`
+  // and `sessions` first bought nothing and cost a full serial round trip to
+  // the database on every navigation that had an overlay open. Only the wave
+  // below genuinely depends on this one — it needs the DEFAULT file and
+  // session, which are whichever came back first here.
+  //
+  // At most one overlay is ever open, so at most one of the last three is a
+  // real request; the rest resolve instantly.
+  const auditRef = parseAuditParam(sp.audit);
+  const [
+    { files },
+    { sessions },
+    workspace,
+    { questions },
+    findings,
+    recon,
+    txn,
+    audit,
+  ] = await Promise.all([
     listFiles(id),
     listSessions(id),
     getWorkspace(id),
     listQuestions(id, "open"),
     listFindings(id),
+    sp.recon ? getRecon(id, sp.recon) : Promise.resolve(null),
+    sp.txn ? getTransaction(id, sp.txn) : Promise.resolve(null),
+    auditRef ? getAuditTrail(id, auditRef) : Promise.resolve(null),
   ]);
 
   // Both panes default to their first entry rather than to empty: a workspace
@@ -78,6 +102,10 @@ export default async function CasePage({
 
   const dataView = isCaseDataView(sp);
 
+  // WAVE 2 — the only fetches that genuinely cannot start until wave 1 lands,
+  // because each is keyed by a record wave 1 chose: the selected (or default)
+  // file, and the selected (or default) session.
+  //
   // The transaction list is only ever needed in the Case Data view — the chat
   // view's `FilePane` shows the raw grid, never the extracted rows.
   const [demo, chat, transactions] = await Promise.all([
@@ -86,14 +114,6 @@ export default async function CasePage({
     dataView && selectedFile
       ? listTransactions(id, selectedFile.filename)
       : Promise.resolve(null),
-  ]);
-
-  // At most one overlay, so at most one of these fetches happens.
-  const auditRef = parseAuditParam(sp.audit);
-  const [recon, txn, audit] = await Promise.all([
-    sp.recon ? getRecon(id, sp.recon) : Promise.resolve(null),
-    sp.txn ? getTransaction(id, sp.txn) : Promise.resolve(null),
-    auditRef ? getAuditTrail(id, auditRef) : Promise.resolve(null),
   ]);
 
   const chatOpen = isChatOpen(sp);

@@ -85,6 +85,132 @@ class ReadModel(Protocol):
     def list_members(self) -> list[dict]: ...
 
 
+# `get_chat`'s eight queries, as one. See that method's docstring for why.
+#
+# Every CTE below is one of the original statements, unchanged in what it
+# selects — only in how its result is carried back. Read them against
+# `_get_chat_multi_query` (kept directly beneath `get_chat`) when changing
+# anything here; the two are diffed on real data by `test_read_model.py`.
+#
+# `sess` is FIRST and everything hangs off it because a missing session is
+# `None` from this method, not an empty chat — and a `left join` from it is
+# what lets one row come back saying "no such session" instead of no row at
+# all, which would be indistinguishable from a session with nothing in it.
+_CHAT_SQL = """
+with sess as (
+    select session_id, user_id
+      from session_metadata
+     where case_id = %(cid)s and session_id = %(sid)s
+),
+t as (
+    -- The turn list, joined to the session for `by_user_id` exactly as before:
+    -- `turns` carries no user column of its own, one conversation having one
+    -- human. `handled_by` rides along for `prog` below and is stripped from the
+    -- output, since the original turn query never exposed it.
+    select tt.turn_id, tt.created_at, tt.type::text as type, tt.by_entity,
+           s.user_id as by_user_id, tt.text, tt.answers_question,
+           tt.reply_id, tt.event::text as event, tt.handled_by
+      from turns tt
+      cross join sess s
+     where tt.case_id = %(cid)s and tt.session_id = %(sid)s
+),
+turns_j as (
+    select coalesce(
+             jsonb_agg(to_jsonb(x) - 'handled_by' order by x.created_at, x.turn_id),
+             '[]'::jsonb) as v
+      from t x
+),
+replies_j as (
+    -- Only the replies these turns point at: `orch_submitTo_user` is
+    -- case-scoped, so an unfiltered read would drag in every other session's.
+    select coalesce(jsonb_object_agg(u.reply_id, to_jsonb(u)), '{}'::jsonb) as v
+      from (
+          select reply_id, created_at, answers_turn, reply,
+                 "references" as references
+            from orch_submitTo_user
+           where case_id = %(cid)s
+             and reply_id in (select reply_id from t where reply_id is not null)
+      ) u
+),
+comp as (
+    select to_jsonb(c) as v
+      from (
+          select compaction_id, created_at, covers_turns
+            from chat_compaction
+           where case_id = %(cid)s and session_id = %(sid)s
+      ) c
+),
+latest as (
+    -- `get_streaming`'s first query. The join to `t` is the original's join to
+    -- this session's turns, so a reply answering another session's turn is not
+    -- a candidate here either.
+    -- `done` is asked CASE-WIDE, not of this session's turns. `reply_id` is
+    -- unique per case, so "has an assistant turn been written for this reply"
+    -- has one answer and the session it was written in is not part of the
+    -- question. Scoping it here said "not done" about a reply finished in a
+    -- NEIGHBOURING session — see the note on `latest`'s join below.
+    select u.reply_id,
+           exists (select 1 from turns tt
+                    where tt.case_id = %(cid)s
+                      and tt.reply_id = u.reply_id) as done
+      from orch_submitTo_user u
+      join t q on q.turn_id = u.answers_turn
+     where u.case_id = %(cid)s
+     order by u.created_at desc
+     limit 1
+),
+stream as (
+    -- A CLOSED reply is not streaming, so it comes back null — the client
+    -- learns a reply finished by getting nothing here, and renders the stored
+    -- fold instead of re-concatenating chunks nobody approved.
+    select case
+             when l.done then null
+             else jsonb_build_object(
+                    'reply_id', l.reply_id,
+                    'done', false,
+                    'chunks', coalesce((
+                        select jsonb_agg(jsonb_build_object('seq', ch.seq, 'text', ch.text)
+                                         order by ch.seq)
+                          from orch_submitTo_user_streamingchunks ch
+                         where ch.case_id = %(cid)s and ch.reply_id = l.reply_id
+                           and ch.seq > 0), '[]'::jsonb))
+           end as v
+      from latest l
+),
+newest_user as (
+    select handled_by from t where type = 'user'
+     order by created_at desc, turn_id desc
+     limit 1
+),
+prog as (
+    -- `get_progress`: in flight iff the newest user turn exists and is
+    -- unclaimed. `orch_state` is rewritten every round, long before
+    -- `handled_by` is set, so the most-recently-updated row is the live thread.
+    select (
+        select jsonb_build_object('gaps', coalesce((
+                   select jsonb_agg(jsonb_build_object(
+                              'id', g->>'id',
+                              'description', g->>'description',
+                              'status', g->>'status'))
+                     from jsonb_array_elements(os.orch_plan::jsonb) g), '[]'::jsonb))
+          from orch_state os
+         where os.case_id = %(cid)s and os.session_id = %(sid)s
+         order by os.updated_at desc
+         limit 1
+    ) as v
+    where exists (select 1 from newest_user where handled_by is null)
+)
+select sess.session_id,
+       (select v from turns_j)   as turns,
+       (select v from replies_j) as replies,
+       (select v from comp)      as compaction,
+       (select v from stream)    as streaming,
+       (select v from prog)      as progress
+  from sess
+ right join (select 1) _ on true
+"""
+
+
 class PgReadModel:
     """`ReadModel` over one organization's Postgres database.
 
@@ -225,7 +351,45 @@ class PgReadModel:
         turn: a `turns` row of type 'assistant' carries a `reply_id` and never the
         prose, and flattening here would make the wire shape disagree with the
         table it came from.
+
+        ONE STATEMENT, and that is the point. The obvious way to write this —
+        and the way it was written — is a session-exists probe, then turns,
+        then the replies those turns name, then the compaction row, then
+        `get_streaming`'s two, then `get_progress`'s two: up to eight queries,
+        each a separate round trip. That reads fine on a database on the same
+        host and is ruinous on a managed one an internet hop away, where every
+        one of them costs the same ~70ms no matter how little it returns. This
+        endpoint measured 418ms to deliver 2.4KB.
+
+        So the pieces are assembled server-side, in CTEs, and come back as one
+        row of `jsonb`. The shape each CTE produces is deliberately identical
+        to what the separate queries returned, so nothing downstream can tell
+        the difference — `_chat_row_to_envelope` is the only place that knows
+        this is one query rather than eight.
+
+        The cost of the trick, stated: this is a big statement, and a change to
+        the chat wire shape now means editing SQL rather than Python. That is
+        the trade — one round trip instead of eight, for a query that has to be
+        read carefully. `test_read_model.py` pins the shape against the
+        multi-query original so the two cannot silently diverge.
         """
+        row = self._one(_CHAT_SQL, {"cid": case_id, "sid": session_id})
+        if row is None or row["session_id"] is None:
+            return None
+        return {
+            "session_id": session_id,
+            "turns": row["turns"],
+            "replies": row["replies"],
+            "compaction": row["compaction"],
+            "streaming": row["streaming"],
+            "progress": row["progress"],
+        }
+
+    def _get_chat_multi_query(self, case_id: str, session_id: str) -> dict | None:
+        """The pre-collapse implementation, kept ONLY as the oracle
+        `test_read_model.py` diffs `get_chat` against. Not called in
+        production, and not a fallback — if the two disagree the single-statement
+        version is wrong and gets fixed, rather than this one getting used."""
         if self._one(
             "select 1 from session_metadata where case_id = %s and session_id = %s",
             (case_id, session_id),
@@ -292,13 +456,38 @@ class PgReadModel:
         `done` knowable — the orchestrator writes the `turns` row of type
         'assistant' at close-out, so its presence IS the completion signal, and
         there is no separate status column to fall out of sync with it.
+
+        `done` is asked CASE-WIDE and that is deliberate. It used to be scoped
+        to `session_id`, which is a different and wrong question: `reply_id` is
+        unique per case, so whether a reply has been closed out does not depend
+        on who is asking.
+
+        KNOWN GAP, worth reading before trusting the row this returns.
+        `orch_submitTo_user` is case-scoped and carries `answers_turn` but no
+        `session_id` (`001_init.sql` says so in as many words: "`turns` is keyed
+        by session and this table is case-scoped, so there is no session column
+        to join on"). Turn ids restart per session, so `turn-001` exists in
+        every session on the case and the join below can match a reply that
+        belongs to a NEIGHBOURING session.
+
+        That is not hypothetical: session-8's `reply-007` answered its own
+        `turn-001`, session-7 also had a `turn-001`, and so session-7 adopted
+        it. With `done` scoped to the session it read as permanently unfinished
+        — and `chat-pane.tsx` polls `router.refresh()` every 700ms while a
+        reply looks open, so the page re-rendered forever.
+
+        The case-wide `done` closes that loop, because a reply finished
+        anywhere now reads as finished. It does NOT close the underlying hole:
+        a genuinely open reply in one session can still surface in another.
+        Fixing that properly means giving `orch_submitTo_user` a `session_id`
+        — a migration plus a writer change — rather than guessing which
+        session a colliding turn id meant.
         """
         latest = self._one(
             """
             select u.reply_id,
                    exists (select 1 from turns t
                             where t.case_id = u.case_id
-                              and t.session_id = %s
                               and t.reply_id = u.reply_id) as done
               from orch_submitTo_user u
               join turns q on q.case_id = u.case_id
@@ -308,7 +497,7 @@ class PgReadModel:
              order by u.created_at desc
              limit 1
             """,
-            (session_id, session_id, case_id),
+            (session_id, case_id),
         )
         if latest is None:
             return None
@@ -378,24 +567,34 @@ class PgReadModel:
     # -- workspace ----------------------------------------------------------
 
     def get_workspace(self, case_id: str) -> dict:
-        """`recon_plan` + the `recon_data_report` view in one call — the centre
-        pane always renders both, and splitting them is two round trips for one
-        screen."""
-        plan = self._all(
+        """`recon_plan` + the `recon_data_report` view in ONE round trip — the
+        centre pane always renders both, and the docstring here used to claim
+        "one call" while issuing two statements, which against a managed
+        database is two full network waits for one screen.
+
+        Both come back as `jsonb` from a single statement. Each subselect is
+        the query it replaced, unchanged: `plan` keeps its `order by id`, and
+        `recons` still defaults to `[]` because the view GROUPs BY case_id and
+        so has no row at all for a case with no recons — a distinction the
+        `coalesce` collapses exactly as `(report or {}).get(...)` did.
+        """
+        row = self._one(
             """
-            select id, recon_id, about, phase::text as phase
-              from recon_plan
-             where case_id = %s
-             order by id
+            select coalesce((
+                       select jsonb_agg(jsonb_build_object(
+                                  'id', p.id, 'recon_id', p.recon_id,
+                                  'about', p.about, 'phase', p.phase::text)
+                              order by p.id)
+                         from recon_plan p
+                        where p.case_id = %(cid)s), '[]'::jsonb) as plan,
+                   coalesce((
+                       select r.recons
+                         from recon_data_report r
+                        where r.case_id = %(cid)s), '[]'::jsonb) as recons
             """,
-            (case_id,),
+            {"cid": case_id},
         )
-        # The view GROUPs BY case_id, so a case with no recons has no row at all
-        # rather than a row holding an empty array.
-        report = self._one(
-            "select recons from recon_data_report where case_id = %s", (case_id,)
-        )
-        return {"plan": plan, "recons": (report or {}).get("recons") or []}
+        return {"plan": row["plan"], "recons": row["recons"]}
 
     def get_recon(self, case_id: str, recon_id: str) -> dict | None:
         """One recon folded with its LATEST attempt.

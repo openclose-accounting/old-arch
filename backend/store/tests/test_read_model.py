@@ -455,6 +455,122 @@ def test_progress_reflects_the_working_thread(seeded, pool):
     assert seeded.get_progress(CASE, "session-1") is None
 
 
+# --- the collapsed queries, against the implementations they replaced ------
+#
+# `get_chat` and `get_workspace` each became ONE statement because each round
+# trip to a managed database costs ~70ms whatever it returns — chat was eight
+# of them for 2.4KB. The risk that buys is a large SQL statement quietly
+# drifting from the shape the client expects, so `_get_chat_multi_query` is
+# kept beside `get_chat` purely as the oracle these diff against.
+
+
+def _normalise(o):
+    """Postgres renders a timestamp inside `jsonb` as an ISO string and trims
+    trailing zeros from the microseconds ('.37391'); psycopg hands back a
+    `datetime` for a plain column. Same instant, different Python type — and
+    identical once serialised, since the client parses both with `Date()`.
+    This is the only difference the collapse introduces, so it is normalised
+    here rather than asserted around."""
+    import datetime as _d
+    import re as _re
+
+    if isinstance(o, _d.datetime):
+        return o.astimezone(_d.timezone.utc).isoformat().replace("+00:00", "Z")
+    if isinstance(o, str):
+        try:
+            padded = _re.sub(r"\.(\d+)", lambda m: "." + m.group(1).ljust(6, "0")[:6],
+                             o.replace("Z", "+00:00"))
+            return _normalise(_d.datetime.fromisoformat(padded))
+        except (ValueError, TypeError):
+            return o
+    if isinstance(o, dict):
+        return {k: _normalise(v) for k, v in sorted(o.items())}
+    if isinstance(o, list):
+        return [_normalise(x) for x in o]
+    return o
+
+
+def test_collapsed_chat_matches_the_multi_query_original(seeded, pool):
+    """Every branch that made the original eight statements: turns, the
+    replies they name, an open stream, and a live thread's progress."""
+    assert _normalise(seeded.get_chat(CASE, "session-1")) == \
+        _normalise(seeded._get_chat_multi_query(CASE, "session-1"))
+
+    # …and with an orch_state row present, so `progress` is non-null too.
+    with pool.connection() as c:
+        c.execute(
+            """
+            insert into orch_state
+              (case_id, session_id, thread, created_at, updated_at, resumed_by,
+               goal, orch_plan, tasks, orch_working_notes, convergence, budget, fetched)
+            values (%s, 'session-1', 'turn-001', %s, %s, '[]', %s, %s,
+                    '[]', '[]', %s, %s, '[]')
+            """,
+            (CASE, NOW, NOW,
+             json.dumps({"user_intent": "hello", "objectives": []}),
+             json.dumps([{"id": "gap-01", "objective_id": "obj-01",
+                          "description": "determine filing status", "depends_on": [],
+                          "resolution_plan": None, "status": "resolved",
+                          "resolved_by": [], "blocked_on": None}]),
+             json.dumps({"rounds_without_new_records": 0, "last_seen": {}}),
+             json.dumps({"rounds_used": 1, "max_rounds": 8, "dispatches_used": 0})),
+        )
+        c.commit()
+
+    collapsed = seeded.get_chat(CASE, "session-1")
+    assert collapsed["progress"] is not None, "the branch under test must be live"
+    assert collapsed["streaming"] is not None, "ditto — an open reply exists"
+    assert _normalise(collapsed) == _normalise(seeded._get_chat_multi_query(CASE, "session-1"))
+
+
+def test_collapsed_chat_agrees_on_a_session_that_is_not_there(seeded):
+    """A missing session is `None`, never an empty chat — the one distinction a
+    single `left join`ed row could most easily lose."""
+    assert seeded.get_chat(CASE, "session-9") is None
+    assert seeded._get_chat_multi_query(CASE, "session-9") is None
+
+
+def test_collapsed_chat_agrees_on_a_session_with_no_turns(seeded, pool):
+    """The other half of the pair above: a real session with nothing in it must
+    come back as an EMPTY chat, not as `None`."""
+    with pool.connection() as c:
+        c.execute(
+            "insert into session_metadata (case_id, session_id, created_at, title, phase)"
+            " values (%s, 'session-empty', %s, 'quiet', 'active-last-24-hr')",
+            (CASE, NOW),
+        )
+        c.commit()
+    collapsed = seeded.get_chat(CASE, "session-empty")
+    assert collapsed is not None and collapsed["turns"] == []
+    assert _normalise(collapsed) == _normalise(seeded._get_chat_multi_query(CASE, "session-empty"))
+
+
+def test_collapsed_workspace_orders_and_defaults_like_the_original(seeded, pool):
+    """`order by id` and the empty-case default are the two things the
+    two-statement version got for free and this one has to say explicitly."""
+    with pool.connection() as c:
+        # Inserted out of order, so the ordering is actually exercised.
+        for rid, about, phase in [("plan-09", "ninth", "tied"),
+                                  ("plan-04", "fourth", "proposed")]:
+            c.execute(
+                "insert into recon_plan (case_id, id, recon_id, about, phase,"
+                " created_at, by_entity) values (%s,%s,null,%s,%s,%s,'system')",
+                (CASE, rid, about, phase, NOW),
+            )
+        c.commit()
+
+    ws = seeded.get_workspace(CASE)
+    ids = [p["id"] for p in ws["plan"]]
+    assert ids == sorted(ids), "plan must stay ordered by id"
+    assert "plan-04" in ids and "plan-09" in ids
+    assert isinstance(ws["recons"], list)
+
+    # A case with no recons at all: `recon_data_report` GROUPs BY case_id, so it
+    # has no row — which must read as [], not as a missing key or None.
+    empty = seeded.get_workspace("no-such-case")
+    assert empty == {"plan": [], "recons": []}
+
+
 # --- settings & allocation -------------------------------------------------
 
 

@@ -1,7 +1,6 @@
 "use client";
 
 import { Loader2, PanelLeft, PanelRight } from "lucide-react";
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { FileDemoGrid } from "@/components/files/file-demo-grid";
@@ -9,6 +8,7 @@ import { CaseDataFileList } from "@/components/workspace/case-data-file-list";
 import { DeleteFileDialog } from "@/components/workspace/delete-file-dialog";
 import { EdgeTab } from "@/components/workspace/edge-tab";
 import { FileExtractButton } from "@/components/workspace/file-extract-button";
+import { ParamLink } from "@/components/workspace/param-link";
 import { TransactionsList, type CellHover } from "@/components/workspace/transactions-list";
 import { useFileActions } from "@/components/workspace/use-file-actions";
 import type { CaseFileRow, FileDemoResponse, TransactionRow } from "@/lib/types";
@@ -190,7 +190,7 @@ export function CaseDataView({
                   scrolling the other. Yellow on the track, matched to the
                   hover highlight color itself, so the switch reads as "the
                   yellow thing" toggle rather than needing its own legend. */}
-              <Link
+              <ParamLink
                 href={hrefTogglingAutoNav(params)}
                 role="switch"
                 aria-checked={autoNavOn}
@@ -212,7 +212,7 @@ export function CaseDataView({
                     )}
                   />
                 </span>
-              </Link>
+              </ParamLink>
             </div>
 
             {!demo && !failed ? (

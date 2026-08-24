@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import os
 import threading
+import time
 from collections import OrderedDict
 from dataclasses import dataclass
 from typing import Any, Callable, Protocol
@@ -147,6 +148,50 @@ _LOOKUP_BY_ORGANIZATION = _LOOKUP_BY_ORG.replace(
 )
 
 
+# ---------------------------------------------------------------------------
+# checkout validation — the same guarantee, only when it can have lapsed
+# ---------------------------------------------------------------------------
+
+#: How long a pooled connection may sit unused before the next checkout
+#: re-validates it. Well under Neon's own idle cutoff (~5 min), so a
+#: connection killed by a scale-to-zero is always caught, and far longer than
+#: the gap between two requests in the same page load, so a busy pool stops
+#: paying for the check at all.
+CHECK_AFTER_IDLE_SECONDS = 20.0
+
+_LAST_USED = "_router_last_used"
+
+
+def _stamp(conn) -> None:
+    """`reset`/`configure` hook. Runs NO SQL — it only records when this
+    connection was last known good, which is what makes `_check_if_idle`
+    able to skip a round trip without guessing."""
+    setattr(conn, _LAST_USED, time.monotonic())
+
+
+def _check_if_idle(conn) -> None:
+    """`check` hook: validate on checkout, but only when the connection has
+    been sitting long enough to plausibly have died.
+
+    The unconditional `ConnectionPool.check_connection` this replaces is a
+    real round trip on EVERY checkout — it measured ~70ms against Neon, on
+    top of the ~70ms for the query itself, so validation was doubling the
+    cost of every read in the app to guard a failure that can only happen
+    after minutes of idleness.
+
+    The guarantee is unchanged where it matters. Neon scales a compute to
+    zero when idle and terminates its connections on the way down; the pool
+    cannot tell, hands out a socket that looks open, and the first query on
+    it raises `AdminShutdown`. That only happens to a connection that has
+    been idle — so checking exactly those, and trusting one used seconds
+    ago, catches the same failures for a fraction of the cost.
+    """
+    last = getattr(conn, _LAST_USED, None)
+    if last is None or (time.monotonic() - last) >= CHECK_AFTER_IDLE_SECONDS:
+        ConnectionPool.check_connection(conn)
+    _stamp(conn)
+
+
 class Router:
     """Resolves a Clerk organization to an organization, and an organization to a connection.
 
@@ -165,6 +210,7 @@ class Router:
         required_schema_version: str | None = None,
         sslmode: str = "require",
         channel_binding: str = "require",
+        organization_ttl: float = 30.0,
     ) -> None:
         # sslmode/channel_binding are parameters, not constants, because they
         # are a property of the TARGET rather than of routing. Neon requires
@@ -185,11 +231,45 @@ class Router:
         self._sslmode = sslmode
         self._channel_binding = channel_binding
 
+        # Resolved routes, `cache_key -> (expires_at, OrganizationRef)`.
+        #
+        # WHY: `deps.tenant` resolves the caller's organization on EVERY
+        # request, and that lookup is a query against the control plane —
+        # a different Neon project from the tenant's own, so it is a full
+        # network round trip before the request has touched its own data.
+        # It measured ~70ms even after the pool fixes above, on a join over
+        # two tiny tables whose contents change when an organization is
+        # provisioned, suspended or migrated: essentially never, relative to
+        # request rate.
+        #
+        # THE TRADEOFF, stated rather than buried, because `routing.md` T-09
+        # is explicit that this module fails closed: a cached route is a
+        # route that WAS servable up to `organization_ttl` seconds ago. For
+        # that window, an organization suspended or taken mid-migration
+        # keeps being served. Keep the TTL short enough that the window is
+        # an inconvenience rather than an incident, and call
+        # `invalidate_organization()` from anything that changes an
+        # organization's status so the common case is corrected at once
+        # rather than waited out.
+        #
+        # ONLY SUCCESSES ARE CACHED. A refusal — unknown, not ready, schema
+        # behind — is never stored, so a organization that has just finished
+        # provisioning becomes servable on its very next request instead of
+        # after a TTL, and the fail-closed paths keep hitting the database
+        # every time.
+        self._organization_ttl = organization_ttl
+        self._ref_cache: dict[str, tuple[float, OrganizationRef]] = {}
+        self._cache_lock = threading.Lock()
+
         self._pools: OrderedDict[str, ConnectionPool] = OrderedDict()
         self._lock = threading.Lock()
         self._control_pool = ConnectionPool(
             control_plane_dsn, min_size=1, max_size=pool_max, open=True,
-            kwargs={"row_factory": dict_row},
+            # `autocommit=True` — see the long note on the per-organization pool in
+            # `pool_for` below. Same reasoning, and this pool only ever runs the
+            # two single-statement `_LOOKUP_*` selects, so there is not even a
+            # multi-statement caller here to think about.
+            kwargs={"row_factory": dict_row, "autocommit": True},
             # The SAME checkout validation the per-organization pools get, and needed
             # more here rather than less: the control plane is a Neon compute too, it
             # scales to zero when idle, and EVERY case request resolves through it
@@ -200,7 +280,9 @@ class Router:
             #
             # `min_size=1` makes it strictly worse without this: the pool always holds
             # a connection open, so there is always one to go stale.
-            check=ConnectionPool.check_connection,
+            check=_check_if_idle,
+            configure=_stamp,
+            reset=_stamp,
             timeout=15.0,
             max_idle=300.0,
         )
@@ -210,13 +292,50 @@ class Router:
     def resolve_organization(self, clerk_organization_id: str) -> OrganizationRef:
         """Clerk org -> OrganizationRef. Raises `UnknownOrganization` / `OrganizationNotReady`."""
         return self._lookup(_LOOKUP_BY_ORG, clerk_organization_id,
-                            what=f"clerk_organization_id={clerk_organization_id!r}")
+                            what=f"clerk_organization_id={clerk_organization_id!r}",
+                            cache_key=f"clerk:{clerk_organization_id}")
 
     def resolve_organization_by_id(self, organization_id: str) -> OrganizationRef:
         """Same, keyed by `organization_id`. For provisioning and health checks."""
-        return self._lookup(_LOOKUP_BY_ORGANIZATION, organization_id, what=f"organization_id={organization_id!r}")
+        return self._lookup(_LOOKUP_BY_ORGANIZATION, organization_id,
+                            what=f"organization_id={organization_id!r}",
+                            cache_key=f"organization:{organization_id}")
 
-    def _lookup(self, sql: str, key: str, *, what: str) -> OrganizationRef:
+    def invalidate_organization(self, ref_or_id: Any = None) -> None:
+        """Forget cached routes — for one organization, or all of them.
+
+        Call this from anything that changes an organization's routing facts
+        (provisioning, suspension, a migration fan-out). Without it a status
+        change is invisible for up to `organization_ttl`; with it the cache
+        is a latency optimisation rather than a correctness window.
+
+        Takes an `OrganizationRef`, an `organization_id`, a
+        `clerk_organization_id`, or nothing (meaning all). Over-invalidating
+        costs one lookup, so the vague forms are deliberately accepted.
+        """
+        with self._cache_lock:
+            if ref_or_id is None:
+                self._ref_cache.clear()
+                return
+            ref = ref_or_id if isinstance(ref_or_id, OrganizationRef) else None
+            if ref is not None:
+                self._ref_cache.pop(f"organization:{ref.organization_id}", None)
+                if ref.clerk_organization_id:
+                    self._ref_cache.pop(f"clerk:{ref.clerk_organization_id}", None)
+                return
+            # A bare string could be either id. Drop both spellings rather
+            # than make the caller know which one it is holding.
+            self._ref_cache.pop(f"organization:{ref_or_id}", None)
+            self._ref_cache.pop(f"clerk:{ref_or_id}", None)
+
+    def _lookup(self, sql: str, key: str, *, what: str,
+                cache_key: str | None = None) -> OrganizationRef:
+        if cache_key is not None and self._organization_ttl > 0:
+            with self._cache_lock:
+                hit = self._ref_cache.get(cache_key)
+                if hit is not None and hit[0] > time.monotonic():
+                    return hit[1]
+
         with self._control_pool.connection() as conn:
             row = conn.execute(sql, (key,)).fetchone()
 
@@ -239,6 +358,14 @@ class Router:
                 f"organization {ref.organization_id!r} is on schema {ref.schema_version!r}, "
                 f"code requires {self._required_schema_version!r}"
             )
+
+        # Cached only here, past every gate — so the cache holds servable
+        # routes and nothing else, and each refusal above keeps costing a
+        # lookup rather than being remembered as a verdict.
+        if cache_key is not None and self._organization_ttl > 0:
+            with self._cache_lock:
+                self._ref_cache[cache_key] = (
+                    time.monotonic() + self._organization_ttl, ref)
         return ref
 
     # -- connect ------------------------------------------------------------
@@ -269,7 +396,37 @@ class Router:
 
             pool = ConnectionPool(
                 self._dsn_for(ref), min_size=0, max_size=self._pool_max,
-                open=True, kwargs={"row_factory": dict_row},
+                open=True,
+                # AUTOCOMMIT, and this is a latency decision with a correctness
+                # precondition — read both halves before changing it.
+                #
+                # psycopg3 defaults to `autocommit=False`, which means every
+                # checkout that runs a plain `conn.execute` pays THREE round
+                # trips instead of one: an implicit `BEGIN` before the
+                # statement, the statement, and a `ROLLBACK` when the pool
+                # takes the connection back. On a Neon compute one region away
+                # that measured 210ms per checkout against a 71ms network
+                # floor — i.e. two thirds of the cost of every read in this
+                # app was transaction bookkeeping for statements that do not
+                # need a transaction. Reads are the overwhelming majority of
+                # what goes through here.
+                #
+                # THE PRECONDITION: with autocommit on, a multi-statement write
+                # is only atomic if it says so. Every one in `pg_store.py`
+                # already does — `write()`'s delete+insert, `reset()`,
+                # `delete_file()` and the explode-key path all wrap themselves
+                # in an explicit `with conn.transaction():`, which behaves
+                # identically under autocommit. The one multi-statement block
+                # that does not is `claim_turn`, and it does not need to: its
+                # atomicity is a single conditional `update ... where
+                # handled_by is null`, and the `select` after it is a
+                # diagnostic that only runs when that update matched nothing.
+                #
+                # So: a NEW multi-statement write added to `pg_store.py` must
+                # open its own `conn.transaction()`. Under the old default it
+                # would have been atomic by accident; now it is atomic only on
+                # purpose, which is the tradeoff being made here deliberately.
+                kwargs={"row_factory": dict_row, "autocommit": True},
                 # Validate on CHECKOUT, and this is not belt-and-braces: every
                 # tenant database is a Neon compute that scales to zero when
                 # idle, and it terminates its connections on the way down. The
@@ -280,11 +437,14 @@ class Router:
                 # first after a quiet spell, which is the shape of a bug that
                 # never reproduces when you go looking for it.
                 #
-                # `check_connection` runs a trivial round trip and, on failure,
-                # discards the connection and tries the next — so the cost is
-                # one no-op query per checkout and the failure mode becomes a
-                # reconnect instead of an error.
-                check=ConnectionPool.check_connection,
+                # `_check_if_idle` runs that trivial round trip only for a
+                # connection idle long enough to have died (see its docstring)
+                # and, on failure, discards it and tries the next — so the
+                # failure mode is still a reconnect rather than an error,
+                # without charging every checkout for the privilege.
+                check=_check_if_idle,
+                configure=_stamp,
+                reset=_stamp,
                 # Bounded so a scaled-to-zero compute surfaces as a timeout with
                 # a name on it rather than a request that hangs until the
                 # frontend gives up. A cold Neon start is a few seconds.

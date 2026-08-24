@@ -10,7 +10,14 @@ import datetime as _dt
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from ..deps import ActorDep, RequireAdminDep, Tenant, TenantDep, require_case
+from ..deps import (
+    ActorDep,
+    RequireAdminDep,
+    Tenant,
+    TenantDep,
+    forget_case,
+    require_case,
+)
 
 router = APIRouter(tags=["cases"])
 
@@ -307,3 +314,7 @@ def delete_case(case_id: str, t: Tenant = TenantDep, _admin: None = RequireAdmin
     """
     require_case(t, case_id)
     t.store.delete_case(case_id)
+    # `require_case` caches existence proofs for `CASE_TTL_SECONDS`; without
+    # this the case it just deleted keeps answering 200-with-nothing for that
+    # window instead of 404.
+    forget_case(t.organization_id, case_id)

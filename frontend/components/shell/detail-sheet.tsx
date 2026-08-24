@@ -1,5 +1,4 @@
-import Link from "next/link";
-
+import { ParamLink } from "@/components/workspace/param-link";
 import { hrefClosingOverlays, type QueryParams } from "@/lib/url";
 
 // The one physical slide-over. Every overlay in the workspace renders inside it,
@@ -19,7 +18,7 @@ export function DetailSheet({
 }) {
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
-      <Link
+      <ParamLink
         href={hrefClosingOverlays(params)}
         aria-label="close"
         className="absolute inset-0 bg-black/30"
@@ -27,12 +26,12 @@ export function DetailSheet({
       <div className="relative flex h-full w-full max-w-2xl flex-col overflow-y-auto border-l border-border bg-background shadow-xl">
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-background px-4 py-2">
           <span className="text-sm font-medium">{title}</span>
-          <Link
+          <ParamLink
             href={hrefClosingOverlays(params)}
             className="text-sm text-muted-foreground hover:text-foreground"
           >
             [× close]
-          </Link>
+          </ParamLink>
         </div>
         <div className="flex flex-col gap-4 p-4">{children}</div>
       </div>

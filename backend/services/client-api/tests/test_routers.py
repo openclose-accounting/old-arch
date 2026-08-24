@@ -121,10 +121,12 @@ class FakeStore:
         self.appends: list[tuple] = []
         self.turns: list[dict] = []
         self.renamed_sessions: list[tuple] = []
+        self.exists_calls = 0
 
     def exists(self, artifact, **kw):
         # Only "c1" is a real case, and only "session-1" a real session on it —
         # everything else 404s through `require_case` / `rename_session`.
+        self.exists_calls += 1
         if artifact == "session_metadata":
             return kw.get("case_id") == "c1" and kw.get("session") == "session-1"
         return kw.get("case_id") == "c1"
@@ -150,6 +152,16 @@ class FakeRef:
     schema_version = "001"
     db_status = "ready"
     region_id = "ap-southeast-1"
+
+
+@pytest.fixture(autouse=True)
+def _clear_case_cache():
+    """`require_case` memoises existence per (organization, case) at module
+    scope, so without this one test's proof would satisfy the next one's
+    `require_case` and a route that never checked would look like it had."""
+    deps._CASE_CACHE.clear()
+    yield
+    deps._CASE_CACHE.clear()
 
 
 @pytest.fixture()
@@ -230,6 +242,54 @@ def test_unknown_case_is_404_not_empty(client):
     """A case id from another organization must not read as "exists but empty"."""
     assert client.get("/cases/nope/workspace", headers=HEADERS).status_code == 404
     assert client.get("/cases/nope/files", headers=HEADERS).status_code == 404
+
+
+def test_require_case_memoises_within_an_organization(client, fake):
+    """The second request must not re-ask the database whether c1 exists."""
+    _, store = fake
+    for _ in range(3):
+        assert client.get("/cases/c1/files", headers=HEADERS).status_code == 200
+    assert store.exists_calls == 1, "existence should be proven once, then cached"
+
+
+def test_require_case_cache_is_scoped_to_one_organization(fake):
+    """THE safety property. A case proven real in one organization must never
+    satisfy `require_case` for another — that is precisely the cross-tenant
+    leak the check exists to prevent, and a cache keyed on `case_id` alone
+    would reintroduce it while looking like an optimisation."""
+    read, store = fake
+
+    def _tenant_a():
+        return deps.Tenant(organization_id="org-1", ref=FakeRef(), store=store, read=read)
+
+    # Same store, but this organization has no such case.
+    class EmptyStore(FakeStore):
+        def exists(self, artifact, **kw):
+            self.exists_calls += 1
+            return False
+
+    other = EmptyStore()
+
+    def _tenant_b():
+        return deps.Tenant(organization_id="org-2", ref=FakeRef(), store=other, read=read)
+
+    app.dependency_overrides[deps.tenant] = _tenant_a
+    with TestClient(app) as c:
+        assert c.get("/cases/c1/files", headers=HEADERS).status_code == 200
+
+    app.dependency_overrides[deps.tenant] = _tenant_b
+    with TestClient(app) as c:
+        assert c.get("/cases/c1/files", headers=HEADERS).status_code == 404
+    assert other.exists_calls == 1, "org-2 must be made to prove it for itself"
+
+
+def test_deleting_a_case_forgets_its_cached_existence(client, fake):
+    """Otherwise the deleted case answers 200-with-nothing until the TTL."""
+    _, store = fake
+    assert client.get("/cases/c1/files", headers=HEADERS).status_code == 200
+    assert ("org-1", "c1") in deps._CASE_CACHE
+    deps.forget_case("org-1", "c1")
+    assert ("org-1", "c1") not in deps._CASE_CACHE
 
 
 def test_file_demo_404_when_not_extracted(client):

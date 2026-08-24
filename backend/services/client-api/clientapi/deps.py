@@ -37,6 +37,7 @@ from __future__ import annotations
 import os
 import sys
 import threading
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterator
@@ -281,6 +282,44 @@ def actor(
 ActorDep = Depends(actor)
 
 
+#: Cases known to exist, `(organization_id, case_id) -> expires_at`.
+#:
+#: `require_case` runs on nearly every route and costs a full round trip to the
+#: tenant database — ~70ms against Neon — before the route's own query has run,
+#: which on a page firing seven requests is most of a second spent asking a
+#: question whose answer almost never changes.
+#:
+#: It cannot be folded into the routes' own queries, which is the obvious fix
+#: and does not work here: a case with no files and a case that does not exist
+#: both come back as `[]` from `list_files`, so the emptiness of a result is
+#: exactly what cannot distinguish them. That is *why* this check exists as a
+#: separate query, and the only way to remove it outright would be to rewrite
+#: every `ReadModel` method to carry an existence marker.
+#:
+#: Two properties keep this cache from weakening what the check is for:
+#:
+#:  * KEYED BY ORGANIZATION. The failure this guards is one tenant learning
+#:    another's case is real, so a cached "yes" is scoped to the organization it
+#:    was proven in and can never answer for a different one.
+#:  * POSITIVES ONLY. A miss is never cached, so a case created a moment ago is
+#:    visible immediately, and every 404 path still hits the database.
+#:
+#: What it does cost: a case deleted elsewhere keeps answering 200-with-empty
+#: instead of 404 for up to the TTL. Short, and the same tradeoff (with the same
+#: reasoning) as `Router`'s route cache in `routing.py`.
+CASE_TTL_SECONDS = 30.0
+
+_CASE_CACHE: dict[tuple[str, str], float] = {}
+_CASE_CACHE_LOCK = threading.Lock()
+
+
+def forget_case(organization_id: str, case_id: str) -> None:
+    """Drop a cached existence proof. Call after deleting a case, so the 404
+    comes back at once rather than after `CASE_TTL_SECONDS`."""
+    with _CASE_CACHE_LOCK:
+        _CASE_CACHE.pop((organization_id, case_id), None)
+
+
 def require_case(t: Tenant, case_id: str) -> None:
     """404 unless this case exists in THIS organization's database.
 
@@ -290,8 +329,19 @@ def require_case(t: Tenant, case_id: str) -> None:
     and the closest this design comes to leaking that another tenant's case is
     real.
     """
+    key = (t.organization_id, case_id)
+    if CASE_TTL_SECONDS > 0:
+        with _CASE_CACHE_LOCK:
+            expires = _CASE_CACHE.get(key)
+        if expires is not None and expires > time.monotonic():
+            return
+
     if not t.store.exists("case_metadata", case_id=case_id):
         raise HTTPException(status_code=404, detail=f"no such case: {case_id!r}")
+
+    if CASE_TTL_SECONDS > 0:
+        with _CASE_CACHE_LOCK:
+            _CASE_CACHE[key] = time.monotonic() + CASE_TTL_SECONDS
 
 
 def require_admin(

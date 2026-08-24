@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
-import Link from "next/link";
 
+import { ParamLink } from "@/components/workspace/param-link";
 import { cn } from "@/lib/utils";
 
 // A tab that sticks out from the very edge of the SCREEN, not just its own
@@ -21,7 +21,7 @@ export function EdgeTab({
   href: string;
 }) {
   return (
-    <Link
+    <ParamLink
       href={href}
       title={label}
       aria-label={label}
@@ -33,6 +33,6 @@ export function EdgeTab({
       )}
     >
       <Icon className="size-3.5 shrink-0" />
-    </Link>
+    </ParamLink>
   );
 }

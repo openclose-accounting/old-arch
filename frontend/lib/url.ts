@@ -1,7 +1,15 @@
 // Every sub-surface of the workspace is a URL parameter, not a route
 // (spec2.md § Principles). These are the only writers of that state — a pane
-// that owns its selection in component state is one that cannot be linked to,
-// shared, or reached with the back button.
+// that owns its selection in component state is one that cannot be linked to
+// or shared.
+//
+// Params are linkable, but they are NOT history. Every href below changes
+// search params on the same route, and each one is navigated with `replace`
+// (see `components/workspace/param-link.tsx`) rather than pushed. Otherwise
+// opening the nav, picking a chat, selecting a file and opening a sheet is
+// four history entries, and Back walks backwards through pane states instead
+// of leaving the case. From a case, Back returns to the case list; overlays
+// are dismissed by their own close control, never by Back.
 //
 // The param set, in full:
 //

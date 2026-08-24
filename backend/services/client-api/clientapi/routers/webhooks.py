@@ -195,6 +195,12 @@ def clerk_webhook(event: ClerkEvent, background: BackgroundTasks):
                     (name, ref.organization_id),
                 )
                 conn.commit()
+            # `Router` caches resolved routes for `organization_ttl` seconds,
+            # and `name` is a field on the cached `OrganizationRef` — without
+            # this the rename is invisible to every request for that window,
+            # which is the exact staleness the cache's docstring says callers
+            # that change routing facts are responsible for correcting.
+            r.invalidate_organization(ref)
         return {"status": "updated", "organization_id": ref.organization_id}
 
     if event.type in _IGNORED_EVENTS:

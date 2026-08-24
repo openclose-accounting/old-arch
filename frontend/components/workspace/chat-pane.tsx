@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { Check, Circle, Loader2 } from "lucide-react";
 
 import { sendTurn } from "@/app/case/[id]/actions";
 import { Button } from "@/components/ui/button";
+import { ParamLink } from "@/components/workspace/param-link";
 import type { ChatResponse, Progress, Reference, TurnRow } from "@/lib/types";
 import { hrefForReference, type QueryParams } from "@/lib/url";
 import { cn } from "@/lib/utils";
@@ -39,13 +39,13 @@ function ReferenceChips({
         const href = hrefForReference(params, r);
         const label = `${r.ref_type}:${r.ref_id}`;
         return href ? (
-          <Link
+          <ParamLink
             key={label}
             href={href}
             className="rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground hover:text-foreground"
           >
             {r.ref_id}
-          </Link>
+          </ParamLink>
         ) : (
           <span
             key={label}
