@@ -33,6 +33,19 @@ def get_transaction(
     return row
 
 
+@router.get("/cases/{case_id}/transactions")
+def list_transactions(
+    case_id: str, source_file_name: str | None = None, t: Tenant = TenantDep
+):
+    """Every transaction, optionally narrowed to one file — the Case Data view's
+    transaction list. `source_file_name` rather than `file_id`: `case_all_transactions`
+    carries the raw filename (see `list_transactions`'s docstring), which is what
+    `file_profiles.filename` already gives the caller — no lookup needed.
+    """
+    require_case(t, case_id)
+    return {"transactions": t.read.list_transactions(case_id, source_file_name)}
+
+
 @router.get("/cases/{case_id}/audit")
 def audit_trail(
     case_id: str,

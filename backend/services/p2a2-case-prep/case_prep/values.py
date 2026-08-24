@@ -13,10 +13,14 @@ A record whose provenance can't be located gets nulls + a
 cover less than `4_clean` (p1's table detection, promoted orphan rows).
 
 One further real-data wrinkle: some sheets carry the same date as an
-ISO-with-time string in `3_result` (`"2026-01-01T00:00:00"`) but a bare
-ISO date in `4_clean` (`"2026-01-01"`) — openpyxl round-tripping a date
-cell through two independent code paths. The provenance map registers both
-forms for any row key that looks like midnight-ISO.
+ISO-with-time string in `3_result` (`"2026-01-01T00:00:00"` OR, from a
+different openpyxl round-trip path, `"2026-01-01 00:00:00"` with a space
+instead of "T") but a bare ISO date in `4_clean` (`"2026-01-01"`). The
+provenance map registers the bare-date form too for any row key that looks
+like midnight-ISO, T or space — until it only matched "T", every space-form
+sheet lost source_cell/value_formatted/number_format on EVERY day-grain row
+(a `provenance_gaps` rate near 100%, not the occasional miss this stat is
+meant to surface).
 
 `number_format` is always null today — p1 does not yet emit it (design.md
 Seam A gap 1, tracked as p2a2-task.md precondition 1). Absent-tolerated:
@@ -29,7 +33,7 @@ import re
 
 from .models import CasePrepError
 
-_ISO_DT_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})T\d{2}:\d{2}:\d{2}$")
+_ISO_DT_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})[T ]\d{2}:\d{2}:\d{2}$")
 
 
 def attach_values(records: list, cleans: dict, results: dict) -> dict:

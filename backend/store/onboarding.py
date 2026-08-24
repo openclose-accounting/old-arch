@@ -306,6 +306,26 @@ def onboarding_status(clerk_organization_id: str) -> dict[str, Any]:
         }
 
     ready = row["organization_status"] == "active" and row["db_status"] == "ready"
+
+    # `onboarding_complete` logged, yet not ready: `run_onboarding` doesn't
+    # reach that event without `_seed()` having already resolved a ready
+    # `organization_databases` row (it fails closed on `UnknownOrganization`
+    # otherwise), so this state means the row existed and now doesn't —
+    # something removed it after the fact, outside anything onboarding does.
+    # Reporting "provisioning" here would poll forever for a run that already
+    # finished; this is `failed` in every way that matters to a poller.
+    if not ready and last and last["event"] == EVENT_COMPLETE:
+        return {
+            "status": "failed",
+            "organization_id": row["organization_id"],
+            "name": row["name"],
+            "detail": (
+                "Provisioning completed, but the organization's database is no "
+                "longer registered. This isn't a step that can retry itself — "
+                "the control plane's own record of it disappeared after the "
+                "fact."
+            ),
+        }
     return {
         "status": "ready" if ready else "provisioning",
         "organization_id": row["organization_id"],

@@ -13,6 +13,11 @@
 //   findings  "1" while the findings feed is expanded
 //   chat      "0" collapses the chat pane (it defaults to open)
 //   files     "0" collapses the file pane (it defaults to open)
+//   view      "data" switches the whole page to Case Data; absent is chat
+//   nav       "1" opens the left nav sheet (case name, New Chat, Chats, Case Data)
+//   flist     "0" collapses Case Data's file navigator (it defaults to open)
+//   grid      "0" collapses Case Data's File View (it defaults to open)
+//   autonav   "0" turns off hover-scroll between All Transactions and File View
 //
 // The old p3/p4 params (pattern, column, tie, grid_file, grid_tab, tie_status,
 // recon_file) went with their components — see archive/frontend/lib/.
@@ -128,6 +133,84 @@ export function hrefForReference(
     default:
       return hrefOpeningAudit(params, ref.ref_type, ref.ref_id);
   }
+}
+
+// --- view ---------------------------------------------------------------
+// The workspace has two top-level views, chosen by `view`: absent (not
+// "chat") is the existing chat workspace, "data" is Case Data. Absent rather
+// than an explicit default value so every link minted before this existed —
+// a plain `/case/<id>` — still lands on the view it always did.
+
+export function isCaseDataView(params: QueryParams): boolean {
+  return params.view === "data";
+}
+
+/** Also closes the nav sheet — picking a destination inside it should not
+ *  leave it open over whatever it just linked to. */
+export function hrefOpeningCaseData(params: QueryParams): string {
+  return hrefSettingMany(params, { view: "data", nav: undefined });
+}
+
+/** Back to chat, optionally switching conversation in the same step — "New
+ *  Chat" and picking a session from "Chats" both land here, since either one
+ *  needs `view` cleared AND `session` set, and doing that as two navigations
+ *  would flash the Case Data layout between them. Also closes the nav sheet,
+ *  same reasoning as `hrefOpeningCaseData`. */
+export function hrefOpeningChat(params: QueryParams, sessionId?: string): string {
+  return hrefSettingMany(params, { view: undefined, session: sessionId, nav: undefined });
+}
+
+// --- nav sheet ----------------------------------------------------------
+// The left slide-over: case name, New Chat, Chats, Case Data up top, Case
+// Settings at the bottom (spec: workspace nav). One more independent toggle
+// alongside `chat`/`files` — it can be open in either top-level view.
+
+export function isNavOpen(params: QueryParams): boolean {
+  return params.nav === "1";
+}
+
+export function hrefTogglingNav(params: QueryParams): string {
+  return hrefSettingParam(params, "nav", params.nav === "1" ? undefined : "1");
+}
+
+// --- case data panes ---------------------------------------------------------
+// Case Data's own two collapsible edges — `flist` (the file navigator,
+// `CaseDataFileList`) and `grid` (File View, the raw sheet). Same
+// absent-means-open convention as `chat`/`files`: both default visible, "0"
+// collapses. Named separately from `chat`/`files` on purpose, even though the
+// idea is the same — those are chat-view panes, these are Case Data's, and a
+// case that leaves one view with a pane hidden should not silently affect
+// the other's layout too.
+
+export function isCaseFileListOpen(params: QueryParams): boolean {
+  return params.flist !== "0";
+}
+
+export function hrefTogglingCaseFileList(params: QueryParams): string {
+  return hrefSettingParam(params, "flist", params.flist === "0" ? undefined : "0");
+}
+
+export function isFileViewOpen(params: QueryParams): boolean {
+  return params.grid !== "0";
+}
+
+export function hrefTogglingFileView(params: QueryParams): string {
+  return hrefSettingParam(params, "grid", params.grid === "0" ? undefined : "0");
+}
+
+/** Whether hovering a transaction (or a File View cell) scrolls and
+ *  highlights its match on the other side. Same on-by-default convention —
+ *  "0" turns it off. A reader tracing one row by hand can find the constant
+ *  scrolling more distracting than helpful; this is their way out without
+ *  losing the local hover cross-hair, which stays on regardless (it never
+ *  moves anything, just colors the cell/row/column already under the
+ *  pointer). */
+export function isAutoNavOn(params: QueryParams): boolean {
+  return params.autonav !== "0";
+}
+
+export function hrefTogglingAutoNav(params: QueryParams): string {
+  return hrefSettingParam(params, "autonav", params.autonav === "0" ? undefined : "0");
 }
 
 // --- findings ---------------------------------------------------------------

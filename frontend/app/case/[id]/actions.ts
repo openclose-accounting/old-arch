@@ -10,9 +10,14 @@ import { redirect } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
 
 import { createSession, postTurn, type PostTurnInput } from "@/lib/api/chat";
-import { deleteCase as deleteCaseApi } from "@/lib/api/cases";
+import { deleteCase as deleteCaseApi, renameCase as renameCaseApi } from "@/lib/api/cases";
 import { ApiError } from "@/lib/api/client";
-import { cancelExtraction, extractFile, uploadFiles } from "@/lib/api/files";
+import {
+  cancelExtraction,
+  deleteFile as deleteFileApi,
+  extractFile,
+  uploadFiles,
+} from "@/lib/api/files";
 import type { UploadedFile } from "@/lib/types";
 
 export type ActionResult<T> =
@@ -125,6 +130,59 @@ export async function cancelCaseFileExtraction(
     return { ok: true, data };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Could not cancel." };
+  }
+}
+
+/** Delete one file — its bytes and everything p1 extracted from it. Irreversible.
+ *
+ *  Gated to `org:admin` here AND on the backend (`deps.require_admin`), same
+ *  posture as `deleteCase` below: this check produces the clean error message,
+ *  that one is the actual boundary. No `redirect` afterward — unlike a case,
+ *  there is still a page to be on; `revalidatePath` alone drops the file from
+ *  the tab strip and lets the selection fall back to whatever is left. */
+export async function deleteCaseFile(
+  caseId: string,
+  fileId: string,
+): Promise<ActionResult<null>> {
+  const { orgRole } = await auth();
+  if (orgRole !== "org:admin") {
+    return { ok: false, error: "Only organization admins can delete a file." };
+  }
+
+  try {
+    await deleteFileApi(caseId, fileId);
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Could not delete the file." };
+  }
+  revalidatePath(`/case/${caseId}`);
+  return { ok: true, data: null };
+}
+
+// --- rename ------------------------------------------------------------------
+
+/** Change the case's label. Gated to `org:admin`, same posture as `deleteCase`
+ *  below — a smaller edit, but still one every other member reads. */
+export async function renameCase(
+  caseId: string,
+  name: string,
+): Promise<ActionResult<{ name: string }>> {
+  const trimmed = name.trim();
+  if (!trimmed) return { ok: false, error: "Case name is required." };
+
+  const { orgRole } = await auth();
+  if (orgRole !== "org:admin") {
+    return { ok: false, error: "Only organization admins can rename a case." };
+  }
+
+  try {
+    const data = await renameCaseApi(caseId, trimmed);
+    // Both: the card on the dashboard and the header on the case's own page
+    // both show the name, and either could be where this was called from.
+    revalidatePath("/");
+    revalidatePath(`/case/${caseId}`);
+    return { ok: true, data: { name: data.name } };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Could not rename the case." };
   }
 }
 

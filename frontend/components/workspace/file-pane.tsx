@@ -1,26 +1,28 @@
 "use client";
 
-import { Loader2, X } from "lucide-react";
+import { Loader2, Trash2, X } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
 
-import { cancelCaseFileExtraction, extractCaseFile } from "@/app/case/[id]/actions";
+import { DeleteFileDialog } from "@/components/workspace/delete-file-dialog";
 import { FileDemoGrid } from "@/components/files/file-demo-grid";
 import { FileExtractButton } from "@/components/workspace/file-extract-button";
 import { FileUploader } from "@/components/workspace/file-uploader";
-import type { CaseFileRow, FileDemoResponse, UploadedFile } from "@/lib/types";
+import { useFileActions } from "@/components/workspace/use-file-actions";
+import type { CaseFileRow, FileDemoResponse } from "@/lib/types";
 import { hrefSelectingFile, type QueryParams } from "@/lib/url";
 import { cn } from "@/lib/utils";
 
-// Left pane — the evidence. Its whole job is that a claim made in the chat can be
-// checked against the cell it came from without navigating away.
+// Left pane of the CHAT view — the evidence. Its whole job is that a claim made
+// in the chat can be checked against the cell it came from without navigating
+// away. Untouched in shape since the Case Data view was added (see
+// `case-data-view.tsx`): that is a different surface for a different job
+// (browsing everything a file produced), this stays the quick evidence strip.
 //
-// A client component (not the server component it used to be) because it owns
-// one piece of state a server render cannot: which files THIS browser just
-// kicked p1 for and is waiting on. There is no "processing" column on
-// `file_profiles` to read that back from — a file is either prepped or it
-// isn't — so "extracting" here is optimistic, local, and cleared the moment
-// the extraction call settles (success, failure, or cancellation).
+// A client component because it owns state a server render cannot — which
+// files THIS browser just kicked p1 for and is waiting on, which one (if any)
+// is mid-delete-confirmation — via `useFileActions`, shared with
+// `CaseDataFileList` so the two surfaces cannot drift on what "processing" or
+// "cancelled" means.
 
 export function FilePane({
   caseId,
@@ -28,49 +30,27 @@ export function FilePane({
   selected,
   demo,
   params,
+  isAdmin,
 }: {
   caseId: string;
   files: CaseFileRow[];
   selected: CaseFileRow | null;
   demo: FileDemoResponse | null;
   params: QueryParams;
+  isAdmin: boolean;
 }) {
-  const [extracting, setExtracting] = useState<Set<string>>(new Set());
-  const [errors, setErrors] = useState<Record<string, string>>({});
-
-  function runExtraction(fileId: string) {
-    setExtracting((prev) => new Set(prev).add(fileId));
-    setErrors((prev) => {
-      if (!(fileId in prev)) return prev;
-      const { [fileId]: _drop, ...rest } = prev;
-      return rest;
-    });
-    void extractCaseFile(caseId, fileId).then((res) => {
-      if (!res.ok && !res.cancelled) {
-        setErrors((prev) => ({ ...prev, [fileId]: res.error }));
-      }
-      setExtracting((prev) => {
-        const next = new Set(prev);
-        next.delete(fileId);
-        return next;
-      });
-    });
-  }
-
-  // Every file the upload just minted, not just the first — a multi-select
-  // upload should process in parallel, the same way four `extract` clicks
-  // would have, not queue behind each other.
-  function handleUploaded(uploaded: UploadedFile[]) {
-    for (const f of uploaded) runExtraction(f.file_id);
-  }
-
-  function cancel(fileId: string) {
-    // Only asks the backend to stop; `extracting` is NOT cleared here. The
-    // `extractCaseFile` call `runExtraction` kicked off is what actually
-    // resolves — with `cancelled: true` once the backend honors this flag —
-    // and clearing the flag from two places would race whichever lands second.
-    void cancelCaseFileExtraction(caseId, fileId);
-  }
+  const {
+    extracting,
+    errors,
+    confirming,
+    deleting,
+    deleteError,
+    handleUploaded,
+    cancelExtracting,
+    requestDelete,
+    closeConfirm,
+    confirmDelete,
+  } = useFileActions(caseId);
 
   return (
     <div className="flex h-full flex-col overflow-hidden border-r border-border">
@@ -78,34 +58,44 @@ export function FilePane({
         {files.map((f) => {
           const isExtracting = extracting.has(f.file_id);
           return (
-            <span key={f.file_id} className="relative inline-flex">
+            <span
+              key={f.file_id}
+              className={cn(
+                "relative flex max-w-48 items-center gap-1 rounded-md py-1 pr-1 pl-2 text-xs transition-colors",
+                f.file_id === selected?.file_id
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-muted text-muted-foreground hover:text-foreground",
+                // A superseded file is still readable — an earlier version is
+                // evidence too — but it must not look current.
+                f.superseded_by && "opacity-60",
+              )}
+            >
               <Link
                 href={hrefSelectingFile(params, f.file_id)}
                 title={f.filename}
                 className={cn(
-                  "flex max-w-40 items-center gap-1.5 truncate rounded-md px-2 py-1 text-xs transition-colors",
-                  f.file_id === selected?.file_id
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted text-muted-foreground hover:text-foreground",
-                  // A superseded file is still readable — an earlier version is
-                  // evidence too — but it must not look current.
-                  f.superseded_by && "line-through opacity-60",
+                  "flex min-w-0 flex-1 items-center gap-1.5 truncate",
+                  f.superseded_by && "line-through",
                 )}
               >
                 {isExtracting && <Loader2 className="size-3 shrink-0 animate-spin" />}
                 <span className="truncate">{f.key || f.filename}</span>
               </Link>
+              <button
+                type="button"
+                onClick={() => requestDelete(f)}
+                disabled={!isAdmin}
+                title={isAdmin ? `Delete ${f.filename}` : "Only organization admins can delete a file."}
+                className="flex size-4 shrink-0 items-center justify-center rounded-sm opacity-70 transition-opacity hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-30"
+              >
+                <Trash2 className="size-3" />
+              </button>
               {isExtracting && (
                 <button
                   type="button"
-                  onClick={(e) => {
-                    // Not a navigation — the chip underneath is a Link.
-                    e.preventDefault();
-                    e.stopPropagation();
-                    cancel(f.file_id);
-                  }}
+                  onClick={() => cancelExtracting(f.file_id)}
                   title="Cancel extraction"
-                  className="absolute -right-1.5 -top-1.5 flex size-3.5 items-center justify-center rounded-full bg-background text-muted-foreground ring-1 ring-border transition-colors hover:text-destructive"
+                  className="absolute -top-1.5 -right-1.5 flex size-3.5 items-center justify-center rounded-full bg-background text-muted-foreground ring-1 ring-border transition-colors hover:text-destructive"
                 >
                   <X className="size-2.5" />
                 </button>
@@ -132,7 +122,7 @@ export function FilePane({
             <div>
               <button
                 type="button"
-                onClick={() => cancel(selected.file_id)}
+                onClick={() => cancelExtracting(selected.file_id)}
                 className="rounded-md border border-border px-2 py-1 text-xs transition-colors hover:border-ring"
               >
                 cancel
@@ -160,6 +150,14 @@ export function FilePane({
           <FileDemoGrid demo={demo} />
         )}
       </div>
+
+      <DeleteFileDialog
+        confirming={confirming}
+        deleting={deleting}
+        deleteError={deleteError}
+        onOpenChange={closeConfirm}
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }

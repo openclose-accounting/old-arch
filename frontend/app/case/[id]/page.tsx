@@ -1,8 +1,12 @@
 import { notFound } from "next/navigation";
+import { auth } from "@clerk/nextjs/server";
 
+import { CaseDataView } from "@/components/workspace/case-data-view";
 import { CaseHeader } from "@/components/workspace/case-header";
 import { ChatPane } from "@/components/workspace/chat-pane";
+import { ContentToolbar } from "@/components/workspace/content-toolbar";
 import { FilePane } from "@/components/workspace/file-pane";
+import { NavSheet } from "@/components/workspace/nav-sheet";
 import {
   AuditSheet,
   ReconSheet,
@@ -13,7 +17,7 @@ import { ApiError } from "@/lib/api/client";
 import { getCase, listSessions } from "@/lib/api/cases";
 import { getChat } from "@/lib/api/chat";
 import { getFileDemo, listFiles } from "@/lib/api/files";
-import { getAuditTrail, getTransaction } from "@/lib/api/records";
+import { getAuditTrail, listTransactions, getTransaction } from "@/lib/api/records";
 import {
   getRecon,
   getWorkspace,
@@ -21,8 +25,10 @@ import {
   listQuestions,
 } from "@/lib/api/workspace";
 import {
+  isCaseDataView,
   isChatOpen,
   isFilePaneOpen,
+  isNavOpen,
   parseAuditParam,
   type QueryParams,
 } from "@/lib/url";
@@ -42,6 +48,7 @@ export default async function CasePage({
 }) {
   const { id } = await params;
   const sp = await searchParams;
+  const { orgRole } = await auth();
 
   let detail;
   try {
@@ -69,9 +76,16 @@ export default async function CasePage({
     liveSessions[0]?.session_id ??
     null;
 
-  const [demo, chat] = await Promise.all([
+  const dataView = isCaseDataView(sp);
+
+  // The transaction list is only ever needed in the Case Data view — the chat
+  // view's `FilePane` shows the raw grid, never the extracted rows.
+  const [demo, chat, transactions] = await Promise.all([
     selectedFile ? getFileDemo(id, selectedFile.file_id) : Promise.resolve(null),
-    sessionId ? getChat(id, sessionId) : Promise.resolve(null),
+    dataView ? Promise.resolve(null) : sessionId ? getChat(id, sessionId) : Promise.resolve(null),
+    dataView && selectedFile
+      ? listTransactions(id, selectedFile.filename)
+      : Promise.resolve(null),
   ]);
 
   // At most one overlay, so at most one of these fetches happens.
@@ -98,36 +112,61 @@ export default async function CasePage({
 
   return (
     <div className="flex h-screen flex-col overflow-hidden">
-      <CaseHeader
-        detail={detail}
-        sessions={sessions}
-        currentSession={sessionId}
-        params={sp}
-      />
+      <CaseHeader detail={detail} params={sp} />
 
-      <div
-        className={cn("grid flex-1 overflow-hidden", columns)}
-      >
-        {filesOpen && (
-          <FilePane
+      {/* The nav sheet is a flex sibling of the view below it, not an overlay —
+          opening it pushes the chat/Case Data content over rather than covering
+          it, the same way `filesOpen`/`chatOpen` already resize their layout
+          instead of floating above it. */}
+      <div className="flex flex-1 overflow-hidden">
+        {isNavOpen(sp) && (
+          <NavSheet
+            detail={detail}
+            sessions={sessions}
+            currentSession={sessionId}
+            params={sp}
+            isAdmin={orgRole === "org:admin"}
+          />
+        )}
+
+        {dataView ? (
+          <CaseDataView
             caseId={id}
             files={files}
             selected={selectedFile}
             demo={demo}
+            transactions={transactions?.transactions ?? []}
             params={sp}
+            isAdmin={orgRole === "org:admin"}
           />
-        )}
+        ) : (
+          <div className="flex flex-1 flex-col overflow-hidden">
+            <ContentToolbar params={sp} />
+            <div className={cn("grid flex-1 overflow-hidden", columns)}>
+              {filesOpen && (
+                <FilePane
+                  caseId={id}
+                  files={files}
+                  selected={selectedFile}
+                  demo={demo}
+                  params={sp}
+                  isAdmin={orgRole === "org:admin"}
+                />
+              )}
 
-        <WorkspacePane
-          plan={workspace.plan}
-          recons={workspace.recons}
-          questions={questions}
-          findings={findings.findings}
-          params={sp}
-        />
+              <WorkspacePane
+                plan={workspace.plan}
+                recons={workspace.recons}
+                questions={questions}
+                findings={findings.findings}
+                params={sp}
+              />
 
-        {chatOpen && (
-          <ChatPane caseId={id} sessionId={sessionId} initial={chat} params={sp} />
+              {chatOpen && (
+                <ChatPane caseId={id} sessionId={sessionId} initial={chat} params={sp} />
+              )}
+            </div>
+          </div>
         )}
       </div>
 

@@ -75,6 +75,8 @@ class ReadModel(Protocol):
 
     # -- records ------------------------------------------------------------
     def get_transaction(self, case_id: str, transaction_id: str) -> dict | None: ...
+    def list_transactions(self, case_id: str,
+                          source_file_name: str | None = None) -> list[dict]: ...
     def audit_trail(self, case_id: str, ref_type: str | None = None,
                     ref_id: str | None = None) -> list[dict]: ...
 
@@ -463,6 +465,31 @@ class PgReadModel:
         row["notes"] = self.list_notes(case_id, "transaction", transaction_id)
         return row
 
+    def list_transactions(self, case_id: str,
+                          source_file_name: str | None = None) -> list[dict]:
+        """Every transaction, optionally narrowed to one file — the Case Data
+        view's transaction list. No `notes` join here: `get_transaction`'s
+        per-row note lookup is fine for one record, not for however many
+        hundred a file can produce, and a list row that wants its notes opens
+        the same overlay `get_transaction` already serves.
+
+        Filtered on `source_file_name`, not `file_id` — `case_all_transactions`
+        carries the raw filename (`table2.md`'s divergence #18), not a `file_ref`,
+        so the caller passes `file_profiles.filename` for the file it wants.
+        """
+        sql = """
+            select transaction_id, source_file_name, source_tab, source_cell,
+                   dims, value, value_formatted, measure, note
+              from case_all_transactions
+             where case_id = %s
+        """
+        params: list[Any] = [case_id]
+        if source_file_name is not None:
+            sql += " and source_file_name = %s"
+            params.append(source_file_name)
+        sql += " order by source_tab, transaction_id"
+        return self._all(sql, tuple(params))
+
     def audit_trail(self, case_id: str, ref_type: str | None = None,
                     ref_id: str | None = None) -> list[dict]:
         """`by_entity` and `by_user_id` travel together — returning one without the
@@ -632,7 +659,19 @@ def _reshape_p1_result(payload: Any, file_id: str) -> dict:
                 "table_title": table.get("table_title"),
                 "columns": columns,
                 "rows": [
-                    {"key": row.get("key"), "cells": row.get("values") or {}}
+                    {
+                        "key": row.get("key"),
+                        "cells": row.get("values") or {},
+                        # The row label's OWN cell — p1 calls it `ind_var_cell`
+                        # ("independent variable", the row axis), stored under
+                        # `source` alongside the sheet name. Dropped here until
+                        # now: nothing consumed it, but the frontend's
+                        # spreadsheet-coordinate view needs it to show which
+                        # literal column (e.g. "A") the row label itself came
+                        # from — `columns`/`cells` only ever cover the VALUE
+                        # columns, never this one.
+                        "source_cell": (row.get("source") or {}).get("ind_var_cell"),
+                    }
                     for row in table.get("rows") or []
                 ],
             })

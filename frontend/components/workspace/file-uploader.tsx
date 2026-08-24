@@ -4,18 +4,22 @@ import { useRef, useState, useTransition } from "react";
 
 import { uploadCaseFiles } from "@/app/case/[id]/actions";
 import type { UploadedFile } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
-// The "add files" affordance in the file pane's tab strip. A client component
-// because the file picker is browser state — but it does no fetching of its own:
-// the bytes go to a Server Action, which is where the Clerk session is verified.
+// The "add files" affordance — the chat view's tab strip (a small dashed
+// chip) and the Case Data view's file list (a full-width first button) both
+// use this, `fullWidth` picking which. A client component because the file
+// picker is browser state — but it does no fetching of its own: the bytes go
+// to a Server Action, which is where the Clerk session is verified.
 //
 // A hidden <input type="file"> behind a button, rather than a styled input,
-// because the native control cannot be made to match the strip and its label
-// text is not ours to set.
+// because the native control cannot be made to match either host and its
+// label text is not ours to set.
 
 export function FileUploader({
   caseId,
   onUploaded,
+  fullWidth = false,
 }: {
   caseId: string;
   // Called with the minted file ids on a successful upload, so the parent can
@@ -23,6 +27,7 @@ export function FileUploader({
   // here, because the parent is also what owns the "which files are extracting"
   // state the tab strip and body panel both read from.
   onUploaded?: (files: UploadedFile[]) => void;
+  fullWidth?: boolean;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [pending, start] = useTransition();
@@ -53,7 +58,10 @@ export function FileUploader({
         type="button"
         onClick={() => input.current?.click()}
         disabled={pending}
-        className="rounded-md border border-dashed border-border px-2 py-1 text-xs text-muted-foreground transition-colors hover:border-ring hover:text-foreground disabled:opacity-60"
+        className={cn(
+          "rounded-md border border-dashed border-border text-muted-foreground transition-colors hover:border-ring hover:text-foreground disabled:opacity-60",
+          fullWidth ? "w-full px-3 py-1.5 text-sm" : "px-2 py-1 text-xs",
+        )}
       >
         {pending ? "uploading…" : "+ add files"}
       </button>

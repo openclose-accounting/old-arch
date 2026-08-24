@@ -75,7 +75,7 @@ def _now() -> str:
 
 # ------------------------------------------------------------------- audit --
 
-def _wire_audit_sink(store, case_id: str) -> None:
+def _wire_audit_sink(store, case_id: str, *, session: str = SESSION) -> None:
     """Every LLM call lands in Bucket 5 of whichever Store is open — files under
     the sandbox root, or the `llm_calls` table on Postgres. Uses the one
     wrapper's sink hook, not a second client. This is now the ONLY destination:
@@ -84,13 +84,14 @@ def _wire_audit_sink(store, case_id: str) -> None:
     sink means the calls are not logged at all."""
     def sink(row):
         store.append("llm_calls", row, case_id=case_id, by_entity="system",
-                     session=SESSION)
+                     session=session)
     llm_client.set_audit_sink(sink)
 
 
 # -------------------------------------------------------------------- turns --
 
-def ensure_session(store, case_id: str, *, user_id: str | None = None) -> None:
+def ensure_session(store, case_id: str, *, session: str = SESSION,
+                   user_id: str | None = None) -> None:
     """Create this case's session row if it does not exist yet.
 
     On disk, writing a turn just creates a file and nothing has to exist
@@ -113,9 +114,9 @@ def ensure_session(store, case_id: str, *, user_id: str | None = None) -> None:
     is the honest value for a harness run with nobody at the keyboard, which
     is why the column is nullable.
     """
-    if store.exists("session_metadata", case_id=case_id, session=SESSION):
+    if store.exists("session_metadata", case_id=case_id, session=session):
         return
-    row = {"session_id": SESSION, "title": "case conversation",
+    row = {"session_id": session, "title": "case conversation",
            "phase": "active-last-24-hr"}
     if user_id:
         row["user_id"] = user_id
@@ -124,12 +125,12 @@ def ensure_session(store, case_id: str, *, user_id: str | None = None) -> None:
     except NotFound:
         pass  # unprojected case — let the store stamp it
     store.write("session_metadata", row, case_id=case_id, by_entity="system",
-                session=SESSION)
+                session=session)
 
 
-def write_turn(store, case_id: str, *, text: str, type_: str = "user",
-               by_entity: str = "human", by_user_id: str | None = None,
-               extra: dict | None = None) -> str:
+def write_turn(store, case_id: str, *, text: str, session: str = SESSION,
+               type_: str = "user", by_entity: str = "human",
+               by_user_id: str | None = None, extra: dict | None = None) -> str:
     """`by_user_id` names the human this turn belongs to — and it is recorded on
     the SESSION, not on the turn.
 
@@ -139,17 +140,18 @@ def write_turn(store, case_id: str, *, text: str, type_: str = "user",
     two in step. The argument is kept and forwarded to `ensure_session`, which
     stamps it once when the session is created. Callers get the id from Clerk.
     """
-    ensure_session(store, case_id, user_id=by_user_id)
-    turns = store.read("turns", case_id=case_id, session=SESSION)
+    ensure_session(store, case_id, session=session, user_id=by_user_id)
+    turns = store.read("turns", case_id=case_id, session=session)
     turn_id = f"turn-{len(turns) + 1:03d}"
     # No `handled` field: handled-ness is `handled_by`, written by claim_turn.
     # An absent claim is an unhandled turn, which is also what the schema says.
     row = {"turn_id": turn_id, "type": type_, "text": text, **(extra or {})}
-    store.append("turns", row, case_id=case_id, by_entity=by_entity, session=SESSION)
+    store.append("turns", row, case_id=case_id, by_entity=by_entity, session=session)
     return turn_id
 
 
-def _emit_bare_reply(store, case_id: str, turn_id: str, text: str) -> str:
+def _emit_bare_reply(store, case_id: str, turn_id: str, text: str, *,
+                     session: str = SESSION) -> str:
     """An `orch_submitTo_user` plus its assistant turn, with no claims and no state.
 
     Deliberately NOT `closeout.emit`: that one wants an OrchState and an assembler
@@ -167,18 +169,19 @@ def _emit_bare_reply(store, case_id: str, turn_id: str, text: str) -> str:
         "references": [],
     }, case_id=case_id, by_entity="orchestrator", id=reply_id)
 
-    turns = store.read("turns", case_id=case_id, session=SESSION)
+    turns = store.read("turns", case_id=case_id, session=session)
     store.append("turns", {
         "turn_id": f"turn-{len(turns) + 1:03d}",
         "type": "assistant",
         # `turns_shape` requires `text is null` on an assistant turn — the prose lives
         # in `orch_submitTo_user` and is resolved from there.
         "reply_id": reply_id,
-    }, case_id=case_id, by_entity="orchestrator", session=SESSION)
+    }, case_id=case_id, by_entity="orchestrator", session=session)
     return reply_id
 
 
-def _mark_handled(store, case_id: str, turn_id: str, thread: str) -> None:
+def _mark_handled(store, case_id: str, turn_id: str, thread: str, *,
+                  session: str = SESSION) -> None:
     """Claimed AFTER the round completes, not before it starts — that is what
     makes a re-trigger a resume rather than a no-op over unfinished work
     (R-37). Claiming on pick-up would serialize two workers over one turn as
@@ -188,12 +191,12 @@ def _mark_handled(store, case_id: str, turn_id: str, thread: str) -> None:
     A False return means another thread claimed it first; the round's own
     output has already landed either way, so there is nothing to undo.
     """
-    store.claim_turn(case_id=case_id, session=SESSION, turn_id=turn_id,
+    store.claim_turn(case_id=case_id, session=session, turn_id=turn_id,
                      by_thread=thread)
 
 
-def _is_handled(store, case_id: str, turn_id: str) -> bool:
-    for t in store.read("turns", case_id=case_id, session=SESSION):
+def _is_handled(store, case_id: str, turn_id: str, *, session: str = SESSION) -> bool:
+    for t in store.read("turns", case_id=case_id, session=session):
         if t.get("turn_id") == turn_id:
             return t.get("handled_by") is not None
     return False
@@ -201,18 +204,19 @@ def _is_handled(store, case_id: str, turn_id: str) -> bool:
 
 # ------------------------------------------------------------------ driver --
 
-def trigger(store, case_id: str, turn_id: str, *, explicit_question_id: str | None = None,
+def trigger(store, case_id: str, turn_id: str, *, session: str = SESSION,
+            explicit_question_id: str | None = None,
             worker=None, max_rounds: int = S.MAX_ROUNDS,
             debug_dir: Path | None = None) -> dict:
     """The whole database-first rule: triggered with an ID, never with text."""
-    _wire_audit_sink(store, case_id)
+    _wire_audit_sink(store, case_id, session=session)
 
-    turn = next(t for t in store.read("turns", case_id=case_id, session=SESSION)
+    turn = next(t for t in store.read("turns", case_id=case_id, session=session)
                 if t["turn_id"] == turn_id)
     text = turn.get("text", "")
 
     routing = intent.classify(store, case_id, text=text,
-                              explicit_question_id=explicit_question_id, session=SESSION)
+                              explicit_question_id=explicit_question_id, session=session)
 
     if routing.intent == "pleasantry":
         # No thread, no gate, no recon, no critic. There is nothing to evidence, which
@@ -223,8 +227,9 @@ def trigger(store, case_id: str, turn_id: str, *, explicit_question_id: str | No
         # claim about the books, so it cites nothing. `_mark_handled` claims the turn
         # against itself, the same way the ambiguous branch does.
         reply_id = _emit_bare_reply(store, case_id, turn_id,
-                                    "Hello — ask me anything about this case.")
-        _mark_handled(store, case_id, turn_id, turn_id)
+                                    "Hello — ask me anything about this case.",
+                                    session=session)
+        _mark_handled(store, case_id, turn_id, turn_id, session=session)
         return {"routing": routing.intent, "reply": reply_id, "rounds": 0}
 
     if routing.intent == "ambiguous":
@@ -233,13 +238,13 @@ def trigger(store, case_id: str, turn_id: str, *, explicit_question_id: str | No
         qid = f"q-{len(store.list_ids('questions', case_id=case_id)) + 1:02d}"
         store.write("questions", {
             "id": qid, "question": f"Which question does this answer? — {text!r}",
-            "status": "open", "kind": "decision", "session_id": SESSION,
+            "status": "open", "kind": "decision", "session_id": session,
             "asked_at": _now(), "answer": {}, "blocks": [],
         }, case_id=case_id, by_entity="intent-classifier", id=qid)
         # No thread was opened — the turn was answered with a question, so it
         # claims itself. Threads are named after their originating turn, which
         # is why a turn id is a valid claimant here.
-        _mark_handled(store, case_id, turn_id, turn_id)
+        _mark_handled(store, case_id, turn_id, turn_id, session=session)
         return {"routing": routing.intent, "asked": qid}
 
     if routing.intent == "answer" and routing.question_id:
@@ -253,12 +258,12 @@ def trigger(store, case_id: str, turn_id: str, *, explicit_question_id: str | No
                                              "by_entity": "human"}},
                     case_id=case_id, by_entity="human", id=routing.question_id)
 
-    thread = intent.thread_for(store, case_id, routing, turn_id, session=SESSION)
-    state = _load_or_create(store, case_id, thread, text, turn_id)
+    thread = intent.thread_for(store, case_id, routing, turn_id, session=session)
+    state = _load_or_create(store, case_id, thread, text, turn_id, session=session)
 
     result = drive(store, state, user_query=_thread_query(store, case_id, state, text),
                    worker=worker, max_rounds=max_rounds, debug_dir=debug_dir)
-    _mark_handled(store, case_id, turn_id, thread)
+    _mark_handled(store, case_id, turn_id, thread, session=session)
     return {"routing": routing.intent, "thread": thread, **result}
 
 
@@ -268,9 +273,10 @@ def _thread_query(store, case_id: str, state, text: str) -> str:
     return state.user_intent or text
 
 
-def _load_or_create(store, case_id: str, thread: str, text: str, turn_id: str):
-    if S.exists(store, case_id, SESSION, thread):
-        state = S.load(store, case_id, SESSION, thread)
+def _load_or_create(store, case_id: str, thread: str, text: str, turn_id: str, *,
+                    session: str = SESSION):
+    if S.exists(store, case_id, session, thread):
+        state = S.load(store, case_id, session, thread)
         state.resumed_by.append({"ref_type": "turn", "ref_id": turn_id})
         # An answer unblocks whatever was waiting on it.
         for g in state.orch_plan:
@@ -279,7 +285,7 @@ def _load_or_create(store, case_id: str, thread: str, text: str, turn_id: str):
                 if q.get("status") == "answered":
                     g.status = "queued"
         return state
-    return S.OrchState(case_id=case_id, session=SESSION, answers_turn=thread,
+    return S.OrchState(case_id=case_id, session=session, answers_turn=thread,
                        user_intent=text)
 
 

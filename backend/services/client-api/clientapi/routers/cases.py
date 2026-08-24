@@ -245,6 +245,23 @@ def create_case(body: NewCase, t: Tenant = TenantDep):
     return {"case_id": case_id}
 
 
+class RenameCase(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+
+
+@router.patch("/cases/{case_id}")
+def rename_case(
+    case_id: str, body: RenameCase, t: Tenant = TenantDep, _admin: None = RequireAdminDep,
+):
+    """Change the case's label. Admin-only, same posture as `delete_case` —
+    a rename is a smaller edit than a delete, but it is still an edit to a
+    record every other member reads, not something the person opening a
+    workbook should be doing by accident."""
+    require_case(t, case_id)
+    t.store.rename_case(case_id, body.name)
+    return {"case_id": case_id, "name": body.name}
+
+
 @router.delete("/cases/{case_id}", status_code=204)
 def delete_case(case_id: str, t: Tenant = TenantDep, _admin: None = RequireAdminDep):
     """Delete the case and everything under it. Irreversible.

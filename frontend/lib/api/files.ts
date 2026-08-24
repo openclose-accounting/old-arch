@@ -59,6 +59,17 @@ export async function extractFile(caseId: string, fileId: string): Promise<unkno
  *  backend answers `{cancelled: false}` rather than erroring when there was
  *  nothing left to cancel (already finished, already failed, never started) —
  *  that is a normal race with the extraction itself, not a caller mistake. */
+/** Delete one file outright — its bytes and everything p1 extracted from it.
+ *  403s unless the caller is `org:admin` (`deps.require_admin`, checked again
+ *  here even though `case/[id]/actions.ts`'s `deleteCaseFile` already checked
+ *  client-side; that check is UX, this one is the boundary). */
+export async function deleteFile(caseId: string, fileId: string): Promise<void> {
+  await scopedFetch<void>(
+    `/cases/${encodeURIComponent(caseId)}/files/${encodeURIComponent(fileId)}`,
+    { method: "DELETE" },
+  );
+}
+
 export async function cancelExtraction(
   caseId: string,
   fileId: string,

@@ -65,6 +65,19 @@ export async function createCase(input: CreateCaseInput): Promise<{ case_id: str
   });
 }
 
+/** Changes the case's label — never `case_id`, which is minted and permanent.
+ *  403s unless the caller is `org:admin` (`deps.require_admin`), same posture
+ *  as `deleteCase` below. */
+export async function renameCase(
+  caseId: string,
+  name: string,
+): Promise<{ case_id: string; name: string }> {
+  return scopedFetch<{ case_id: string; name: string }>(
+    `/cases/${encodeURIComponent(caseId)}`,
+    { method: "PATCH", body: JSON.stringify({ name }) },
+  );
+}
+
 /** Deletes the case and everything under it — irreversible, and 403s unless
  *  the caller is `org:admin` (`deps.require_admin`, checked again here even
  *  though `case/[id]/actions.ts`'s `deleteCase` already checked client-side;

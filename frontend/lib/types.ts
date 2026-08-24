@@ -109,6 +109,11 @@ export interface FileDemoCell {
 export interface FileDemoRow {
   key: string;
   cells: Record<string, FileDemoCell>;
+  /** The row label's OWN cell (p1's `ind_var_cell`) — e.g. "A684" for a row
+   *  whose date/label lived in column A. Separate from `cells`, which only
+   *  ever covers the VALUE columns; this is what lets the coordinate frame
+   *  show a letter for the row-label column too, not just the value ones. */
+  source_cell: string | null;
 }
 
 export interface FileDemoTable {
@@ -323,6 +328,10 @@ export interface TransactionDetail extends TransactionRow {
   dim_flags: string[];
   edit_log: unknown[];
   notes: AppendNoteRow[];
+}
+
+export interface TransactionsResponse {
+  transactions: TransactionRow[];
 }
 
 // --- audit ------------------------------------------------------------------

@@ -7,14 +7,16 @@ from __future__ import annotations
 
 import datetime as _dt
 import hashlib
+import logging
 import threading
 from pathlib import Path
 
 from fastapi import APIRouter, File, HTTPException, Response, UploadFile
 
-from ..deps import Tenant, TenantDep, require_case
+from ..deps import RequireAdminDep, Tenant, TenantDep, require_case
 
 router = APIRouter(tags=["files"])
+_log = logging.getLogger(__name__)
 
 # In-flight extractions, keyed by (case_id, file_id) -> the cancel flag `extract_file`
 # is polling. Module-level and process-local: FastAPI runs each sync route in its own
@@ -64,6 +66,28 @@ def file_demo(case_id: str, file_id: str, response: Response, t: Tenant = Tenant
         response.status_code = 404
         return {"detail": f"no extraction for file {file_id!r} yet"}
     return demo
+
+
+@router.delete("/cases/{case_id}/files/{file_id}", status_code=204)
+def delete_file(case_id: str, file_id: str, t: Tenant = TenantDep, _admin: None = RequireAdminDep):
+    """Delete one file outright — its bytes, its profile, its p1 output. Irreversible.
+
+    Admin-gated the same way `DELETE /cases/{case_id}` is: losing an uploaded
+    workbook and everything p1 made from it is exactly as unrecoverable as
+    losing the case it lives on, so it gets the same boundary.
+
+    An extraction already running for this file is asked to stop first
+    (best-effort, via `_cancel_events`) — without that, a p1 run that started
+    before the delete could still finish afterward and write fresh `p1_*` rows
+    for a `file_id` this call is in the middle of removing.
+    """
+    require_case(t, case_id)
+    with _cancel_lock:
+        event = _cancel_events.get((case_id, file_id))
+    if event is not None:
+        event.set()
+    if not t.store.delete_file(case_id, file_id):
+        raise HTTPException(status_code=404, detail=f"no such file: {file_id!r}")
 
 
 @router.post("/cases/{case_id}/files", status_code=201)
@@ -166,11 +190,13 @@ async def upload_files(
 
 @router.post("/cases/{case_id}/files/{file_id}/extract")
 def extract_file(case_id: str, file_id: str, t: Tenant = TenantDep):
-    """Run p1 over one uploaded workbook and store the four phase rows.
+    """Run p1 over one uploaded workbook and store the four phase rows, then
+    refresh the case's transactions (p2a2) over every file prepped so far.
 
-    **Slow and expensive: one LLM call per sheet.** Separate from the upload for
-    exactly that reason — an upload should not be able to time out because the
-    extractor is thinking, and a failed extraction should not lose the bytes.
+    **p1 is slow and expensive: one LLM call per sheet.** Separate from the
+    upload for exactly that reason — an upload should not be able to time out
+    because the extractor is thinking, and a failed extraction should not lose
+    the bytes.
 
     Synchronous rather than a background task: a caller that gets a 200 has a
     grid to render, and a caller that gets a 502 knows it. A background task
@@ -180,6 +206,13 @@ def extract_file(case_id: str, file_id: str, t: Tenant = TenantDep):
     is what makes it "synchronous" rather than blocking the whole service), so a
     concurrent `POST .../extract/cancel` can reach it and flip the flag it polls
     between sheets. See `_cancel_events` above and `ExtractionCancelled` below.
+
+    p2a2 (`_refresh_case_transactions`) runs right after, in the same request —
+    not a separate step the caller has to remember to trigger. It is cheap (no
+    model call, `case_prep/pipeline.py`) so paying for it on every file's turn
+    is fine, and it is best-effort: this file's own p1 output is already
+    durable by the time it runs, so a p2a2 hiccup must not turn a successful
+    extraction into a failed response.
     """
     require_case(t, case_id)
 
@@ -190,8 +223,8 @@ def extract_file(case_id: str, file_id: str, t: Tenant = TenantDep):
     with _cancel_lock:
         _cancel_events[(case_id, file_id)] = event
     try:
-        return run_p1_for_file(t.store, case_id=case_id, file_id=file_id,
-                                cancel_check=event.is_set)
+        result = run_p1_for_file(t.store, case_id=case_id, file_id=file_id,
+                                  cancel_check=event.is_set)
     except PipelineIOError as exc:
         # The workbook is not in `case_workbooks` — upload it first. The caller's
         # mistake, not ours.
@@ -211,6 +244,75 @@ def extract_file(case_id: str, file_id: str, t: Tenant = TenantDep):
     finally:
         with _cancel_lock:
             _cancel_events.pop((case_id, file_id), None)
+
+    _refresh_case_transactions(t, case_id)
+    return result
+
+
+def _refresh_case_transactions(t: Tenant, case_id: str) -> None:
+    """Re-run p2a2 over every currently-prepped file, so `case_all_transactions`
+    picks up this file the moment its own p1 finishes rather than waiting on a
+    separate step someone has to remember to run.
+
+    The manifest is rebuilt from `file_profiles` (plus `case_metadata` for
+    `mode`/`period`) on every call rather than read back from a prior
+    `p2a2_0_case` row — cheap, since p2a2 does no model call, and it means a
+    file that is not prepped YET is simply left out this time and picked up
+    the next time some other file's own extraction calls this again. `case_id`
+    doubles as `client_id`: p2a2's manifest wants a namespace for
+    `transaction_id` hashing (`case_prep/ids.py`), and nothing in
+    `case_metadata` models a separate "client" the case belongs to. `mode` and
+    `period` are carried along even though nothing in `case_prep/` reads them
+    off the manifest — `p2a2_0_case_envelope` (`001_init.sql`) requires the
+    stored payload to have all four keys, `case_id`/`files`/`period`/`mode`,
+    not just the two the pipeline itself actually uses.
+
+    Best-effort by design: this always runs after a file's own p1 output is
+    already durable, so a p2a2 failure here (a bad manifest shape, a model in
+    another file's output p2a2 cannot parse) must not turn that already-successful
+    extraction into an error response to the caller who triggered it.
+
+    One filename per manifest entry, keeping whichever prepped file with that
+    name uploaded LAST: `transaction_id` is hashed from `(client_id,
+    source_file_name, ...)` (`case_prep/ids.py`), never `file_id`, so two
+    `file_profiles` rows that happen to share a filename — a workbook
+    re-uploaded rather than replaced through `superseded_by`, which nothing
+    sets automatically today — would otherwise mint the same id twice and
+    fail the `case_all_transactions` primary key. Silently preferring the
+    newer upload is the same call `superseded_by`'s own name implies a newer
+    upload should win, just made here in code instead of in a column nothing
+    writes yet.
+    """
+    from pipeline.db_runner import run_p2a2_for_case  # noqa: PLC0415
+
+    case_row = t.read.get_case(case_id)
+    latest_by_filename: dict[str, dict] = {}
+    for f in t.read.list_files(case_id):
+        if not f["prepped"]:
+            continue
+        current = latest_by_filename.get(f["filename"])
+        if current is None or f["uploaded_at"] > current["uploaded_at"]:
+            latest_by_filename[f["filename"]] = f
+
+    manifest = {
+        "case_id": case_id,
+        "client_id": case_id,
+        "mode": case_row["mode"] if case_row else None,
+        "period": {
+            "start": str(case_row["period_start"]) if case_row and case_row["period_start"] else None,
+            "end": str(case_row["period_end"]) if case_row and case_row["period_end"] else None,
+        },
+        "files": [
+            {"file": f["filename"], "outlet": f["outlet"]}
+            for f in latest_by_filename.values()
+        ],
+    }
+    if not manifest["files"]:
+        return
+    try:
+        run_p2a2_for_case(t.store, case_id=case_id, case=manifest)
+    except Exception:
+        _log.exception("p2a2 refresh failed for case %s after a file extraction", case_id)
 
 
 @router.post("/cases/{case_id}/files/{file_id}/extract/cancel")

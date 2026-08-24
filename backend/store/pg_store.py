@@ -685,6 +685,72 @@ class PgStore:
             conn.commit()
             return cur.rowcount > 0
 
+    def rename_case(self, case_id: str, name: str) -> bool:
+        """Change `case_metadata.name` — the label, never `case_id` itself.
+
+        PgStore-only, alongside `delete_case`, for the same reason: this is
+        about the case row's own identity column, not an artifact written
+        through it. A plain `UPDATE`, not `Store.write()`'s upsert — `write()`
+        replaces the WHOLE row, and `case_metadata` carries columns (`measures`,
+        `tie_types`, the p2a2 pointers, …) that a rename has no business
+        touching or re-supplying just to change one field.
+
+        Returns whether a row existed to rename, so the route can 404 rather
+        than report success for a case that isn't there.
+        """
+        with self._pool.connection() as conn:
+            cur = conn.execute(
+                "update case_metadata set name = %s where case_id = %s",
+                (name, case_id),
+            )
+            conn.commit()
+            return cur.rowcount > 0
+
+    # `file_profiles` first, then the leaves it points at. `table2.md`'s
+    # `file_profiles_p1_*_fk`s run `file_profiles(case_id, file_id, p1_N_id) ->
+    # p1_N(case_id, file_id, id)` with no `on delete` clause — the default `no
+    # action` — so a p1 row is undeletable while `file_profiles` still points at
+    # it. `case_workbooks` has no FK to any of these and could go anywhere in
+    # the list; it is last for no reason beyond matching upload order in reverse.
+    _FILE_DELETE_TABLES = (
+        "file_profiles", "p1_1_fidelity", "p1_2_schema", "p1_3_result",
+        "p1_4_clean", "case_workbooks",
+    )
+
+    def delete_file(self, case_id: str, file_id: str) -> bool:
+        """Delete one file — its bytes, its profile, and its four p1 phase rows.
+
+        Not part of the `Store` protocol, same reasoning as `delete_case`: this
+        is about the artifact container (`file_profiles` + `case_workbooks` +
+        the p1_* rows keyed to it), not a single artifact write.
+
+        Deliberately does NOT touch `case_all_transactions` or any `p2a2_*`
+        table: those are case-wide output keyed by `source_file_name`, not
+        `file_id`, with no FK back to `file_profiles` — there is nothing here
+        that could enforce "belongs to this file" even if it tried, and this
+        service has no p2a2 route yet for a re-run to fix up after. A file
+        deleted before p2a2 ever ran (the only case this app's UI can produce
+        today) leaves nothing behind to clean up.
+
+        Returns whether `file_profiles` had a row for this file, so the route
+        can 404 a file that never existed or was already deleted rather than
+        report success for a delete that deleted nothing.
+        """
+        with self._pool.connection() as conn:
+            with conn.transaction():
+                cur = conn.execute(
+                    "delete from file_profiles where case_id = %s and file_id = %s",
+                    (case_id, file_id),
+                )
+                existed = cur.rowcount > 0
+                for t in self._FILE_DELETE_TABLES[1:]:
+                    conn.execute(
+                        sql.SQL("delete from {} where case_id = %s and file_id = %s").format(
+                            sql.Identifier(t)),
+                        (case_id, file_id),
+                    )
+                return existed
+
     # ------------------------------------------------------------- subscribe --
 
     def subscribe(self, fn: Callable[[str, "Reference | None"], None], *,

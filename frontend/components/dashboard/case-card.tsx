@@ -75,7 +75,7 @@ export function CaseCard({ row, isAdmin }: { row: CaseRow; isAdmin: boolean }) {
           <span className="rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
             {row.mode}
           </span>
-          <CaseMenu caseId={row.case_id} isAdmin={isAdmin} />
+          <CaseMenu caseId={row.case_id} currentName={row.name} isAdmin={isAdmin} />
         </div>
       </div>
 

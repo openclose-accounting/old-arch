@@ -42,7 +42,7 @@ sys.path.insert(0, str(REPO / "backend"))
 sys.path.insert(0, str(REPO / "backend" / "harness"))
 sys.path.insert(0, str(REPO / "backend" / "harness" / "agents"))
 
-from orch.run import SESSION, _worker, trigger  # noqa: E402
+from orch.run import _worker, trigger  # noqa: E402
 from store.provision_organization import control_dsn  # noqa: E402
 from store.routing import Router  # noqa: E402
 
@@ -71,8 +71,8 @@ class _WorkerArgs:
         self.case = case
 
 
-def pending_turns(store, read, case_id: str) -> list[str]:
-    """Unhandled `user` turns on this case, oldest first.
+def pending_turns(store, read, case_id: str, session: str) -> list[str]:
+    """Unhandled `user` turns on this case's session, oldest first.
 
     `handled_by is null` is the queue — the same column `claim_turn` compare-and-sets,
     so a turn cannot be drained twice and a worker that dies mid-round leaves the turn
@@ -81,7 +81,7 @@ def pending_turns(store, read, case_id: str) -> list[str]:
     Only `type = 'user'`: the agent's own turns are output, and draining one would
     make the loop answer itself.
     """
-    rows = store.read("turns", case_id=case_id, session=SESSION)
+    rows = store.read("turns", case_id=case_id, session=session)
     return [
         r["turn_id"] for r in rows
         if r.get("type") == "user" and not r.get("handled_by")
@@ -114,25 +114,35 @@ def _build_worker(store, case_id: str, *, no_recon: bool = False):
 
 def drain_case(store, read, case_id: str, *, verbose: bool = True,
                no_recon: bool = False) -> int:
-    """Run every pending turn on one case. Returns how many were handled."""
+    """Run every pending turn on every session of one case. Returns how many
+    were handled.
+
+    Every session, not just the case's first: `cases.create_session` mints a
+    new `session_id` (`session-2`, `session-3`, ...) each time a user starts a
+    fresh conversation on a case, and each is an independent queue of `turns`
+    rows — draining only one session would leave every later conversation on
+    the case permanently unanswered.
+    """
     handled = 0
-    for turn_id in pending_turns(store, read, case_id):
-        if verbose:
-            print(f"[worker] {case_id} {turn_id} — triggering", flush=True)
-        try:
-            out = trigger(store, case_id, turn_id,
-                          worker=_build_worker(store, case_id, no_recon=no_recon))
-        except Exception:  # noqa: BLE001
-            # One bad turn must not stop the queue, and it must not vanish either.
-            # The turn stays unclaimed, so a fixed worker retries it — which is why
-            # the traceback goes to the log rather than being swallowed.
-            print(f"[worker] {case_id} {turn_id} — FAILED", flush=True)
-            traceback.print_exc()
-            continue
-        handled += 1
-        if verbose:
-            print(f"[worker] {case_id} {turn_id} — {json.dumps(out, default=str)[:400]}",
-                  flush=True)
+    for sess in read.list_sessions(case_id):
+        session_id = sess["session_id"]
+        for turn_id in pending_turns(store, read, case_id, session_id):
+            if verbose:
+                print(f"[worker] {case_id}/{session_id} {turn_id} — triggering", flush=True)
+            try:
+                out = trigger(store, case_id, turn_id, session=session_id,
+                              worker=_build_worker(store, case_id, no_recon=no_recon))
+            except Exception:  # noqa: BLE001
+                # One bad turn must not stop the queue, and it must not vanish either.
+                # The turn stays unclaimed, so a fixed worker retries it — which is why
+                # the traceback goes to the log rather than being swallowed.
+                print(f"[worker] {case_id}/{session_id} {turn_id} — FAILED", flush=True)
+                traceback.print_exc()
+                continue
+            handled += 1
+            if verbose:
+                print(f"[worker] {case_id}/{session_id} {turn_id} — "
+                      f"{json.dumps(out, default=str)[:400]}", flush=True)
     return handled
 
 
