@@ -258,6 +258,64 @@ def run_p2a2_for_case(store, *, case_id: str, case: dict | None = None) -> dict:
     }
 
 
+# ---------------------------------------------------------------------- p3 --
+
+def run_p3_for_case(store, *, case_id: str) -> dict:
+    """Seed `recon_data` from the tie catalogue, once this case's four
+    required workbooks (SS/SPA/CIH/CCR — see `recon_runtime.match_file_roles`)
+    are all present and each maps to exactly one role.
+
+    This is what an orch turn's `assign_task` needs to exist before it can
+    dispatch anything to agent-recon: without it, `recon_data` stays empty
+    for any case built through the live upload path (the only thing that
+    ever wrote it before was `store.project`'s one-off legacy migration).
+
+    Best-effort and additive only. Not all fault: not every tie in the
+    catalogue has a live dispatch path yet (per_tender/lag/internal_
+    consistency kinds carry no `Tie`, same scope `recon_adapter.live_worker`
+    already has) — those are skipped, not written as unusable rows. A role
+    that cannot be matched unambiguously is a no-op, not a raise: it means
+    this case simply is not ready yet, which is a normal, expected state
+    while files are still being uploaded.
+    """
+    import sys as _sys
+
+    _REPO = Path(__file__).resolve().parents[2]
+    _sys.path.insert(0, str(_REPO / "backend" / "harness" / "agents"))
+    from recon_runtime import TIE_CATALOG, match_file_roles  # noqa: PLC0415
+    from store.project import _recon_id, _sides  # noqa: PLC0415
+
+    filenames = {
+        file_id: fetch_workbook(store, case_id=case_id, file_id=file_id)[0]
+        for file_id in list_workbooks(store, case_id=case_id)
+    }
+    mnemonics = match_file_roles(filenames)
+    if not {"SS", "SPA", "CIH", "CCR"}.issubset(mnemonics):
+        return {"case_id": case_id, "status": "waiting_on_files",
+                "matched_roles": sorted(mnemonics)}
+
+    existing = set(store.list_ids("recon_data_definition", case_id=case_id))
+    written = []
+    for legacy, cat in TIE_CATALOG.items():
+        side_a, side_b = _sides(cat, mnemonics)
+        if side_a is None:
+            continue  # no live Tie for this kind — see docstring
+        recon_id = _recon_id(legacy)
+        if recon_id in existing:
+            continue
+        store.write("recon_data_definition", {
+            "id": recon_id,
+            "recon_type": "cross-recon" if legacy.startswith("xtie-") else "primary-recon",
+            "about": cat.get("family"),
+            "side_a": side_a,
+            "side_b": side_b,
+        }, case_id=case_id, by_entity="system", id=recon_id)
+        written.append(recon_id)
+
+    return {"case_id": case_id, "status": "seeded" if written else "already_seeded",
+            "written": written}
+
+
 def _load_p1_outputs(store, *, case_id: str, case: dict) -> dict[str, tuple[dict, dict]]:
     """`{filename: (4_clean, 3_result)}` — p2a2's input contract, from the
     database instead of `cases/<id>/p1/r_<stem>/`.

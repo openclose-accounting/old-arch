@@ -174,12 +174,23 @@ def main(argv=None) -> int:
           f"{' once' if args.once else f' every {args.interval}s'}", flush=True)
 
     while True:
-        # Re-listed each pass rather than once at startup: a case created while the
-        # worker is running should be served without a restart, which is exactly what
-        # happens during a demo.
-        cases = [args.case] if args.case else [c["case_id"] for c in read.list_cases()]
-        for case_id in cases:
-            drain_case(store, read, case_id, no_recon=args.no_recon)
+        try:
+            # Re-listed each pass rather than once at startup: a case created while the
+            # worker is running should be served without a restart, which is exactly
+            # what happens during a demo.
+            cases = [args.case] if args.case else [c["case_id"] for c in read.list_cases()]
+            for case_id in cases:
+                drain_case(store, read, case_id, no_recon=args.no_recon)
+        except Exception:  # noqa: BLE001
+            # `drain_case` already isolates one bad TURN so it cannot stop the queue
+            # (R-37's own reasoning). This is the same guarantee one level up: a
+            # transient DB hiccup here — a Neon idle-connection timeout, a dropped
+            # socket on `list_cases()` itself — must not kill the whole polling
+            # loop. The alternative is a worker that silently stops draining every
+            # case's turns until a human notices it died and restarts it by hand,
+            # which is worse than one noisy skipped poll.
+            print("[worker] poll failed, retrying next interval", flush=True)
+            traceback.print_exc()
         if args.once:
             return 0
         time.sleep(args.interval)

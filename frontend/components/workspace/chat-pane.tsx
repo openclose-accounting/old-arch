@@ -23,7 +23,6 @@ import { cn } from "@/lib/utils";
 // Neon (scale-to-zero kills listeners; pooled connections have no session
 // features). See spec2 F-03 — SSE is the other candidate.
 const STREAM_POLL_MS = 700;
-const IDLE_POLL_MS = 4000;
 
 function ReferenceChips({
   references,
@@ -139,15 +138,35 @@ export function ChatPane({
   // plan (`progress`) or streaming the reply (`streaming`). The workspace pane
   // changes at the same time a reply lands — new recon results, closed
   // questions — so refreshing the route is what keeps the two panes agreeing.
+  //
+  // IN FLIGHT ONLY, which is what the note at the top of this file always said
+  // ("stops entirely when none is") and what the code did not do: it fell back
+  // to a 4s poll that never ended. `router.refresh()` re-renders the WHOLE
+  // route — seven queries and, in dev, the best part of a second — so an idle
+  // case re-rendered forever, pinning the dev server's CPU and, worse, racing
+  // the user: a refresh started before a click could land after it and put the
+  // previous session's tree back, which reads as "I clicked another chat and
+  // nothing happened".
+  //
+  // Nothing is lost by stopping. The only writer of what this page shows is
+  // the orchestrator, and `inFlight` is precisely "the orchestrator is
+  // working" — when it is false there is nothing to poll FOR. A turn the user
+  // sends re-renders through `sendTurn`'s `revalidatePath`, not through this.
+  //
+  // `visibilityState` guards the rest: a backgrounded tab still fires
+  // intervals, and a case left open in another window has no reason to keep
+  // re-rendering. It resumes on the next tick when the tab is focused again.
+  const inFlight = (!!chat?.streaming && !chat.streaming.done) || !!chat?.progress;
   useEffect(() => {
-    if (!sessionId) return;
-    const inFlight = (chat?.streaming && !chat.streaming.done) || !!chat?.progress;
-    const interval = setInterval(
-      () => router.refresh(),
-      inFlight ? STREAM_POLL_MS : IDLE_POLL_MS,
-    );
+    if (!sessionId || !inFlight) return;
+    const interval = setInterval(() => {
+      if (document.visibilityState === "visible") router.refresh();
+    }, STREAM_POLL_MS);
     return () => clearInterval(interval);
-  }, [sessionId, chat?.streaming, chat?.progress, router]);
+    // `inFlight` is a boolean, deliberately: the objects it is derived from are
+    // rebuilt by every refresh, so depending on them directly tore down and
+    // rebuilt the interval on each tick.
+  }, [sessionId, inFlight, router]);
 
   useEffect(() => {
     bottom.current?.scrollIntoView({ behavior: "smooth" });

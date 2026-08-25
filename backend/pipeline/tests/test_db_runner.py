@@ -40,6 +40,7 @@ from pipeline.db_runner import (  # noqa: E402
     list_workbooks,
     put_workbook,
     run_p2a2_for_case,
+    run_p3_for_case,
 )
 from store.pg_store import PgStore  # noqa: E402
 
@@ -270,6 +271,76 @@ def test_rerun_is_idempotent_in_ids(seeded: PgStore, case: dict):
     with seeded._pool.connection() as conn:
         n = conn.execute("select count(*) from p2a2_1_records").fetchone()
         assert list(n.values())[0] == 1
+
+
+# -------------------------------------------------------------------- p3 --
+
+def test_run_p3_seeds_recon_data_once_all_roles_are_present(seeded: PgStore, case: dict):
+    cid = case["case_id"]
+    out = run_p3_for_case(seeded, case_id=cid)
+    assert out["status"] == "seeded"
+    # Only the tie kinds carrying a live Tie object get a dispatchable
+    # definition — per_tender/lag/internal_consistency have no live dispatch
+    # path (see recon_adapter.live_worker) and are skipped, not written unusable.
+    assert set(out["written"]) == {"recon-001", "recon-003", "recon-004", "recon-005"}
+    row = seeded.read("recon_data_definition", case_id=cid, id="recon-001")
+    assert row["side_a"]["file"] == "file-001"   # chua-a-Sales-Summary-...
+    assert row["side_a"]["sheet"] == "Sheet1"
+    assert row["side_b"]["file"] == "file-003"   # chua-a-CASH-IN-HAND-...
+
+
+def test_run_p3_is_idempotent(seeded: PgStore, case: dict):
+    cid = case["case_id"]
+    run_p3_for_case(seeded, case_id=cid)
+    again = run_p3_for_case(seeded, case_id=cid)
+    assert again == {"case_id": cid, "status": "already_seeded", "written": []}
+
+
+def test_run_p3_waits_when_a_role_is_missing(store: PgStore, case: dict):
+    """3 of 4 required files uploaded is a normal, expected mid-upload state,
+    not an error — the case just is not ready for a coverage plan yet."""
+    cid = case["case_id"]
+    store.write("case_metadata", {
+        "case_id": cid, "mode": "accounting", "registry_version": "v1", "measures": [],
+        "catalogue_version": "v1", "tolerance_policies": {}, "tie_types": [],
+        "period_start": "2026-02-01", "period_end": "2026-02-28",
+    }, case_id=cid, by_entity="system")
+    for i, e in enumerate(case["files"][:3], start=1):
+        wb = INPUT / e["file"]
+        if wb.exists():
+            put_workbook(store, wb, case_id=cid, file_id=f"file-{i:03d}")
+
+    out = run_p3_for_case(store, case_id=cid)
+    assert out["status"] == "waiting_on_files"
+    assert store.list_ids("recon_data_definition", case_id=cid) == []
+
+
+def test_run_p3_matches_real_filenames_that_diverge_from_the_demo_fixture(store: PgStore, case: dict):
+    """A live case's uploaded filenames diverge from the demo fixture's exact
+    `chua-a-...xlsx` strings (prefix, punctuation, casing dropped) — this is
+    the shape a case built through the app's own upload route actually has,
+    and it must still resolve to the same four roles."""
+    cid = case["case_id"]
+    store.write("case_metadata", {
+        "case_id": cid, "mode": "accounting", "registry_version": "v1", "measures": [],
+        "catalogue_version": "v1", "tolerance_policies": {}, "tie_types": [],
+        "period_start": "2026-02-01", "period_end": "2026-02-28",
+    }, case_id=cid, by_entity="system")
+    renamed = {
+        "file-001": "Sales Summary - Feb'26",
+        "file-002": "Sales Payment Analysis - Feb'26",
+        "file-003": "CASH IN HAND REPORT (PAV) - 022026",
+        "file-004": "CREDIT CARD RECONCILITION 2026 - CBSB",
+    }
+    for fid, name in renamed.items():
+        store.ingest_raw("case_workbooks", {
+            "file_id": fid, "filename": name, "content_hash": "sha",
+            "byte_size": 1, "uploaded_at": db_runner._now(), "content": b"x",
+        }, case_id=cid)
+
+    out = run_p3_for_case(store, case_id=cid)
+    assert out["status"] == "seeded"
+    assert set(out["written"]) == {"recon-001", "recon-003", "recon-004", "recon-005"}
 
 
 # -------------------------------------------------------------- the wiring --

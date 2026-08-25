@@ -66,6 +66,40 @@ FILE_NAMES = {
 }
 
 
+# ------------------------------------------------------------- file matching
+# A live case's real uploaded filenames diverge from FILE_NAMES's exact demo
+# strings (different prefix, punctuation, casing) while still describing the
+# same four documents — matched by keyword instead of exact string so a
+# case's own uploads resolve to the same four roles `_cellstore` needs.
+
+_ROLE_KEYWORDS: dict[str, tuple[str, ...]] = {
+    "CCR": ("credit", "card"),
+    "CIH": ("cash", "hand"),
+    "SPA": ("sales", "payment"),
+    "SS": ("sales", "summary"),
+}
+
+
+def match_file_roles(filenames: dict[str, str]) -> dict[str, str]:
+    """`{file_id: filename}` -> `{role: file_id}` for the four tie-catalogue
+    roles (SS/SPA/CIH/CCR).
+
+    A role matches a filename when every one of its keywords appears in the
+    lowercased name — e.g. "CREDIT CARD RECONCILITION 2026 - CBSB" matches
+    CCR. A filename matching more than one role, or a role matched by more
+    than one filename, is DROPPED rather than guessed: a wrong role
+    assignment would silently point a tie at the wrong workbook, which is
+    worse than reporting the role as still missing.
+    """
+    by_role: dict[str, list[str]] = {role: [] for role in _ROLE_KEYWORDS}
+    for file_id, filename in filenames.items():
+        norm = filename.lower()
+        for role, keywords in _ROLE_KEYWORDS.items():
+            if all(kw in norm for kw in keywords):
+                by_role[role].append(file_id)
+    return {role: ids[0] for role, ids in by_role.items() if len(ids) == 1}
+
+
 # ------------------------------------------------------------------ gate detail
 
 def _gate_detail(result) -> dict:
@@ -129,23 +163,24 @@ def _cellstore(store, case_id: str = CASE_ID) -> CellStore:
     this is meant to run against. `case_workbooks.filename` is written by
     `put_workbook` at upload and is always there.
     """
-    by_filename = {v: k for k, v in FILE_NAMES.items()}
-    blobs: dict[str, bytes] = {}
-    for file_id in list_workbooks(store, case_id=case_id):
-        filename, blob = fetch_workbook(store, case_id=case_id, file_id=file_id)
-        key = by_filename.get(filename)
-        if key is not None:
-            blobs[key] = blob
+    fetched: dict[str, tuple[str, bytes]] = {
+        file_id: fetch_workbook(store, case_id=case_id, file_id=file_id)
+        for file_id in list_workbooks(store, case_id=case_id)
+    }
+    roles = match_file_roles({fid: name for fid, (name, _blob) in fetched.items()})
 
-    missing = sorted(set(FILE_NAMES) - set(blobs))
+    missing = sorted(set(FILE_NAMES) - set(roles))
     if missing:
         # Loudly, and here. A CellStore built without SS fails later inside
         # `index_range` with a KeyError that says nothing about the real cause.
         raise FileNotFoundError(
-            f"case {case_id!r} is missing workbooks {missing} in case_workbooks; "
+            f"case {case_id!r} is missing workbooks for roles {missing} — matched "
+            f"{sorted(roles)} out of uploaded filenames "
+            f"{sorted(name for _fid, (name, _b) in fetched.items())}; "
             f"upload them with pipeline.db_runner.put_workbook()"
         )
 
+    blobs = {role: fetched[file_id][1] for role, file_id in roles.items()}
     cs = CellStore(blobs)
     cs.index_range("SS", "Sheet1", "P9:AN36")
     cs.index_range("CCR", "MBB MERCHANT STATEMENT", "C675:N702")

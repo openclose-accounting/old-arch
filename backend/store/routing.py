@@ -161,6 +161,36 @@ CHECK_AFTER_IDLE_SECONDS = 20.0
 
 _LAST_USED = "_router_last_used"
 
+# TCP keepalives — a DIFFERENT failure mode than `_check_if_idle` above covers,
+# and needed alongside it rather than instead of it.
+#
+# `_check_if_idle`/`AdminShutdown` catches the case where Neon tears a
+# connection down cleanly: the socket is closed, and the next query on it
+# raises immediately. What it does NOT catch is the socket that dies without a
+# close — dropped by an intermediate proxy or NAT, or the compute vanishing
+# hard enough that no termination message ever reaches this process. Postgres
+# and psycopg have no opinion about that: to the OS the socket still looks
+# open, so a query sent on it just waits for a reply that will never come, and
+# nothing in libpq bounds that wait. It surfaces eventually as `SSL SYSCALL
+# error: Operation timed out` — but "eventually" is the OS's own TCP
+# retransmission timeout, which defaults to minutes, not seconds. That is what
+# made ONE dead connection look like the whole process had hung.
+#
+# Keepalives fix this at the transport layer, unconditionally, on every
+# connection: after `keepalives_idle` seconds of silence, the OS itself probes
+# the peer; if `keepalives_count` probes in a row go unanswered
+# (`keepalives_interval` apart), the OS declares the socket dead and any
+# pending read on it fails right away instead of waiting on a retransmission
+# timeout. Worst case to detect a silently-dropped peer: ~10 + 5*3 = 25s,
+# not minutes — and a live connection pays nothing extra, since keepalive
+# probes only fire on an otherwise-silent socket.
+_KEEPALIVE_KWARGS: dict[str, int] = {
+    "keepalives": 1,
+    "keepalives_idle": 10,
+    "keepalives_interval": 5,
+    "keepalives_count": 3,
+}
+
 
 def _stamp(conn) -> None:
     """`reset`/`configure` hook. Runs NO SQL — it only records when this
@@ -269,7 +299,13 @@ class Router:
             # `pool_for` below. Same reasoning, and this pool only ever runs the
             # two single-statement `_LOOKUP_*` selects, so there is not even a
             # multi-statement caller here to think about.
-            kwargs={"row_factory": dict_row, "autocommit": True},
+            #
+            # `**_KEEPALIVE_KWARGS` matters MORE here than on a per-organization
+            # pool: `min_size=1` means this pool always holds a connection open,
+            # so there is always one sitting idle, ready to go silently dead —
+            # and every case request resolves through it first, so one hung
+            # connection here stalls every route at once, not just one tenant's.
+            kwargs={"row_factory": dict_row, "autocommit": True, **_KEEPALIVE_KWARGS},
             # The SAME checkout validation the per-organization pools get, and needed
             # more here rather than less: the control plane is a Neon compute too, it
             # scales to zero when idle, and EVERY case request resolves through it
@@ -426,7 +462,13 @@ class Router:
                 # open its own `conn.transaction()`. Under the old default it
                 # would have been atomic by accident; now it is atomic only on
                 # purpose, which is the tradeoff being made here deliberately.
-                kwargs={"row_factory": dict_row, "autocommit": True},
+                #
+                # `**_KEEPALIVE_KWARGS` — see its own docstring: a clean Neon
+                # shutdown is already caught below by `_check_if_idle`; this is
+                # for the socket that dies WITHOUT a clean close, which
+                # otherwise hangs a checkout on the OS's own multi-minute
+                # retransmission timeout instead of failing fast.
+                kwargs={"row_factory": dict_row, "autocommit": True, **_KEEPALIVE_KWARGS},
                 # Validate on CHECKOUT, and this is not belt-and-braces: every
                 # tenant database is a Neon compute that scales to zero when
                 # idle, and it terminates its connections on the way down. The
