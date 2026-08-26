@@ -315,6 +315,12 @@ export interface StreamingReply {
 
 export interface Progress {
   gaps: Array<{ id: string; description: string; status: string }>;
+  /** The live feed, oldest first — one entry per tool call (or reasoning note)
+   *  as `loop.py` makes it, not folded once a round ends. `category` is
+   *  `"think"` for reasoning text with no tool attached (`tool` is null then)
+   *  and one of `"retrieve" | "plan" | "dispatch" | "ask" | "reply"`
+   *  otherwise. */
+  activity: Array<{ category: string; tool: string | null; description: string }>;
 }
 
 /** `chat_compaction` — marks where the verbatim tail begins. */

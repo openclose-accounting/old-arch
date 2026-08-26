@@ -182,23 +182,48 @@ newest_user as (
      order by created_at desc, turn_id desc
      limit 1
 ),
+current_thread as (
+    -- The thread actually being worked. `orch_activity` is written from the
+    -- FIRST tool call of round 1 (`activity.py`'s `ActivityFeed`, inside
+    -- `loop.py`'s round loop) — strictly before `orch_state` exists at all,
+    -- which is why this is the primary source and `orch_state.updated_at`
+    -- (rewritten only once a round COMMITS) is the fallback for the instant
+    -- before any call has landed yet. Both are singletons scoped THREAD, so
+    -- "most recently updated" is a real timestamp comparison either way.
+    select coalesce(
+             (select thread from orch_activity
+               where case_id = %(cid)s and session_id = %(sid)s
+               order by updated_at desc limit 1),
+             (select thread from orch_state
+               where case_id = %(cid)s and session_id = %(sid)s
+               order by updated_at desc limit 1)
+           ) as thread
+),
 prog as (
     -- `get_progress`: in flight iff the newest user turn exists and is
-    -- unclaimed. `orch_state` is rewritten every round, long before
-    -- `handled_by` is set, so the most-recently-updated row is the live thread.
-    select (
-        select jsonb_build_object('gaps', coalesce((
-                   select jsonb_agg(jsonb_build_object(
-                              'id', g->>'id',
-                              'description', g->>'description',
-                              'status', g->>'status'))
-                     from jsonb_array_elements(os.orch_plan::jsonb) g), '[]'::jsonb))
-          from orch_state os
-         where os.case_id = %(cid)s and os.session_id = %(sid)s
-         order by os.updated_at desc
-         limit 1
-    ) as v
-    where exists (select 1 from newest_user where handled_by is null)
+    -- unclaimed. Gaps and activity are both scoped to `current_thread`, so
+    -- they always describe the SAME thread even if `orch_state` and
+    -- `orch_activity` briefly disagree about which one is newest. `feed` is
+    -- already the one document holding the whole ordered array — no
+    -- aggregate, no `order by`, just the column.
+    select jsonb_build_object(
+             'gaps', coalesce((
+                 select jsonb_agg(jsonb_build_object(
+                            'id', g->>'id',
+                            'description', g->>'description',
+                            'status', g->>'status'))
+                   from orch_state os, jsonb_array_elements(os.orch_plan::jsonb) g
+                  where os.case_id = %(cid)s and os.session_id = %(sid)s
+                    and os.thread = ct.thread), '[]'::jsonb),
+             'activity', coalesce((
+                 select oa.feed
+                   from orch_activity oa
+                  where oa.case_id = %(cid)s and oa.session_id = %(sid)s
+                    and oa.thread = ct.thread), '[]'::jsonb)
+           ) as v
+      from current_thread ct
+     where ct.thread is not null
+       and exists (select 1 from newest_user where handled_by is null)
 )
 select sess.session_id,
        (select v from turns_j)   as turns,
@@ -555,35 +580,62 @@ class PgReadModel:
         return {"reply_id": latest["reply_id"], "chunks": chunks, "done": False}
 
     def get_progress(self, case_id: str, session_id: str) -> dict | None:
-        """The working thread's gaps, or `None` when nothing is in flight.
+        """The working thread's gaps AND its live activity feed, or `None` when
+        nothing is in flight.
 
-        "In flight" is read off `turns.handled_by`: it is set exactly once, by
-        `orch.run.trigger`, after `drive()` returns — so a null on the newest
-        turn means that turn's thread is still running. `orch_state` itself is
-        rewritten every ROUND (`S.save`, long before `handled_by` is set), so
-        the most-recently-updated row for this session is the thread actually
-        being worked. No `answers_turn` plumbing needed to find it — a session
-        works one thread at a time.
+        "In flight" is read off `turns.handled_by` (`_thread_in_flight`). Which
+        THREAD to show is resolved from `orch_activity` first, `orch_state`
+        second: `activity.py` writes the first activity row from round 1's
+        very first tool call, strictly before `orch_state` exists at all
+        (that only lands once a round COMMITS, `S.save`) — so activity is the
+        earlier and therefore primary signal of which thread is live; the
+        `orch_state` fallback only matters in the instant before any call has
+        landed yet, which is also the instant gaps/activity are both empty.
         """
         if not self._thread_in_flight(case_id, session_id):
             return None
 
+        thread = self._current_thread(case_id, session_id)
+        if thread is None:
+            return None
+
         state = self._one(
+            "select orch_plan from orch_state where case_id = %s and session_id = %s"
+            " and thread = %s",
+            (case_id, session_id, thread),
+        )
+        gaps = [{"id": g["id"], "description": g["description"], "status": g["status"]}
+                for g in state["orch_plan"]] if state else []
+
+        # ONE document, already in order — no aggregate, no `limit`.
+        feed = self._one(
+            "select feed from orch_activity where case_id = %s and session_id = %s"
+            " and thread = %s",
+            (case_id, session_id, thread),
+        )
+        activity = feed["feed"] if feed else []
+        return {"gaps": gaps, "activity": activity}
+
+    def _current_thread(self, case_id: str, session_id: str) -> str | None:
+        row = self._one(
             """
-            select orch_plan
-              from orch_state
+            select thread from orch_activity
              where case_id = %s and session_id = %s
-             order by updated_at desc
-             limit 1
+             order by updated_at desc limit 1
             """,
             (case_id, session_id),
         )
-        if state is None:
-            return None
-
-        gaps = [{"id": g["id"], "description": g["description"], "status": g["status"]}
-                for g in state["orch_plan"]]
-        return {"gaps": gaps}
+        if row is not None:
+            return row["thread"]
+        row = self._one(
+            """
+            select thread from orch_state
+             where case_id = %s and session_id = %s
+             order by updated_at desc limit 1
+            """,
+            (case_id, session_id),
+        )
+        return row["thread"] if row is not None else None
 
     # -- workspace ----------------------------------------------------------
 

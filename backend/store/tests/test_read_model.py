@@ -455,6 +455,38 @@ def test_progress_reflects_the_working_thread(seeded, pool):
     assert seeded.get_progress(CASE, "session-1") is None
 
 
+def test_progress_shows_activity_before_orch_state_exists(seeded, pool):
+    """`ActivityFeed` writes its document from round 1's very first tool call —
+    strictly before `S.save` ever runs. Gaps come back empty at that point
+    (there is no plan yet), but the activity feed must not be empty too."""
+    assert seeded.get_progress(CASE, "session-1") is None  # nothing logged yet
+
+    with pool.connection() as c:
+        c.execute(
+            """
+            insert into orch_activity (case_id, session_id, thread, created_at, updated_at, feed)
+            values (%s, 'session-1', 'turn-001', %s, %s, %s)
+            """,
+            (CASE, NOW, NOW, json.dumps([
+                {"round": 1, "category": "retrieve", "tool": "get_recon",
+                 "description": "recon 01"},
+                {"round": 1, "category": "think", "tool": None,
+                 "description": "checking the numbers"},
+                {"round": 1, "category": "dispatch", "tool": "assign_task",
+                 "description": "a task against gap-01"},
+            ])),
+        )
+        c.commit()
+
+    progress = seeded.get_progress(CASE, "session-1")
+    assert progress["gaps"] == [], "no orch_state row yet -> no gaps, not an error"
+    assert [a["category"] for a in progress["activity"]] == ["retrieve", "think", "dispatch"]
+    # document order, exactly as written — not re-sorted
+    assert progress["activity"][0]["description"] == "recon 01"
+    assert progress["activity"][1]["tool"] is None, "`think` entries carry no tool name"
+    assert progress["activity"][2]["tool"] == "assign_task"
+
+
 def test_working_covers_the_gap_before_progress_exists(seeded, pool):
     """The client polls on `working`, not on `progress`/`streaming` — those are
     both null in the window between "turn posted" and "first round committed",
@@ -549,11 +581,26 @@ def test_collapsed_chat_matches_the_multi_query_original(seeded, pool):
              json.dumps({"rounds_without_new_records": 0, "last_seen": {}}),
              json.dumps({"rounds_used": 1, "max_rounds": 8, "dispatches_used": 0})),
         )
+        # …and an activity document on the same thread, so `progress.activity`
+        # is exercised too, not just `progress.gaps`.
+        c.execute(
+            """
+            insert into orch_activity (case_id, session_id, thread, created_at, updated_at, feed)
+            values (%s, 'session-1', 'turn-001', %s, %s, %s)
+            """,
+            (CASE, NOW, NOW, json.dumps([
+                {"round": 1, "category": "retrieve", "tool": "get_recon",
+                 "description": "recon 01"},
+                {"round": 1, "category": "plan", "tool": "update_gap",
+                 "description": "gap-01 → resolved"},
+            ])),
+        )
         c.commit()
 
     collapsed = seeded.get_chat(CASE, "session-1")
     assert collapsed["progress"] is not None, "the branch under test must be live"
     assert collapsed["streaming"] is not None, "ditto — an open reply exists"
+    assert len(collapsed["progress"]["activity"]) == 2, "the branch under test must be live"
     assert _normalise(collapsed) == _normalise(seeded._get_chat_multi_query(CASE, "session-1"))
 
 

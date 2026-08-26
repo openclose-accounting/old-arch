@@ -155,6 +155,14 @@ _ALL = [
     _spec("orch_state_accrued", 4, "log",
           "b4-session/{session}/orch/threads/{thread}/orch_state_accrued.jsonl", None, ("system",),
           table="orch_state_accrued", seq_column="round", scope=THREAD),
+    # The live feed — ONE document per thread holding the whole feed so far,
+    # overwritten on every tool call by `activity.py`'s `ActivityFeed`. A
+    # singleton like `orch_state`, not a log like the artifact above it: there
+    # is nothing to fold, just a running list kept in memory and rewritten
+    # whole, far more often than once a round commits.
+    _spec("orch_activity", 4, "singleton",
+          "b4-session/{session}/orch/threads/{thread}/orch_activity.json", None, ("system",),
+          table="orch_activity", scope=THREAD),
 
     # --- Bucket 5 — audit. Any entity may write; that is the point of a log. ---
     # The one artifact whose SQL table has a real `seq bigint identity`.

@@ -20,6 +20,7 @@ sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT / "backend" / "harness"))
 
 from orch import loop as L, state as S  # noqa: E402
+from orch.activity import ActivityFeed  # noqa: E402
 from orch.tools_action import ACTION_TOOL_NAMES, ActionTools, action_tool_schemas  # noqa: E402
 from orch.tools_read import ReadTools  # noqa: E402
 from store import project  # noqa: E402
@@ -68,15 +69,17 @@ def env(store, monkeypatch):
     st.orch_plan = [S.Gap("gap-01", "obj-01", "card family tie")]
     reads = ReadTools(store, CASE, session="session-1", thread="turn-001", state=st)
     actions = ActionTools(store, st, session="session-1")
-    return store, st, reads, actions
+    feed = ActivityFeed.load(store, CASE, "session-1", "turn-001")
+    return store, st, reads, actions, feed
 
 
 def _run(env, turns, monkeypatch, **kw):
-    store, st, reads, actions = env
+    store, st, reads, actions, feed = env
     stub = StubLLM(turns)
     monkeypatch.setattr(L.llm_client, "complete_with_tools", stub)
     res = L.run_round(store, st, round_no=kw.pop("round_no", 1), user_query="reconcile",
-                      messages=[], reads_tools=reads, action_tools=actions, **kw)
+                      messages=[], reads_tools=reads, action_tools=actions,
+                      activity_feed=feed, **kw)
     return res, stub
 
 
@@ -121,7 +124,7 @@ def test_first_action_tool_ends_think(env, monkeypatch):
 def test_commit_captures_orch_working_note(env, monkeypatch):
     """OPEN (⑤): no action tool writes orch_working_notes, so loop.py
     code-captures the model's own reasoning at COMMIT instead."""
-    store, st, _, _ = env
+    store, st, _, _, _ = env
     turns = [
         _turn("because the case has no plan yet, set one",
               [_call("set_objectives", {"objectives": [{"text": "x"}]})]),
@@ -143,7 +146,7 @@ def test_commit_captures_orch_working_note(env, monkeypatch):
 
 
 def test_nothing_in_think_mutates_state(env, monkeypatch):
-    store, st, _, _ = env
+    store, st, _, _, _ = env
     before = st.as_dict()
     turns = [
         _turn("reading", [_call("case_overview")]),
@@ -170,7 +173,7 @@ def test_read_budget_forces_commit(env, monkeypatch):
 
 def test_synthesize_before_gate_is_rejected(env, monkeypatch):
     """Returns a tool-result error, does NOT raise, and writes no reply."""
-    store, st, _, actions = env
+    store, st, _, actions, _ = env
     out = actions.dispatch("synthesize_and_reply", {"reply": "all done"})
     assert "error" in out
     assert "gate has not fired" in out["error"]
@@ -179,7 +182,7 @@ def test_synthesize_before_gate_is_rejected(env, monkeypatch):
 
 
 def test_synthesize_allowed_once_gate_and_critic_pass(env):
-    _, _, _, actions = env
+    _, _, _, actions, _ = env
     actions.gate_fired = True
     assert "error" in actions.dispatch("synthesize_and_reply", {"reply": "x"})
     actions.critic_passed = True
@@ -204,7 +207,7 @@ def test_action_catalogue_matches_tools_md():
 def test_ask_user_does_not_block(env):
     """R-17: a state-setter, not a pause. If you find yourself writing a wait,
     re-read R-17."""
-    store, st, _, actions = env
+    store, st, _, actions, _ = env
     out = actions.dispatch("ask_user", {"gap_id": "gap-01",
                                         "text": "is E22 a real check?",
                                         "kind": "decision"})
@@ -225,7 +228,7 @@ def test_loop_has_no_pause_primitive():
 def test_amend_gaps_supports_merge(env):
     """A re-plan that discovers two gaps are one needs to say so, and the
     merged-away gap becomes abandoned, not deleted."""
-    _, st, _, actions = env
+    _, st, _, actions, _ = env
     actions.dispatch("amend_gaps", {"add": [
         {"objective_id": "obj-01", "description": "credit side"},
         {"objective_id": "obj-01", "description": "debit side"},
@@ -239,7 +242,7 @@ def test_amend_gaps_supports_merge(env):
 
 
 def test_malformed_action_is_rejected_not_coerced(env):
-    _, _, _, actions = env
+    _, _, _, actions, _ = env
     assert "error" in actions.dispatch("update_gap", {"gap_id": "gap-01",
                                                       "status": "finished"})
     assert "error" in actions.dispatch("set_objectives", {"objectives": []})
@@ -250,7 +253,7 @@ def test_malformed_action_is_rejected_not_coerced(env):
 
 
 def test_resolved_gap_needs_evidence(env):
-    _, _, _, actions = env
+    _, _, _, actions, _ = env
     out = actions.dispatch("update_gap", {"gap_id": "gap-01", "status": "resolved"})
     assert "error" in out and "no evidence" in out["error"]
 
@@ -263,7 +266,7 @@ def test_resolved_gap_needs_evidence(env):
 def test_blocked_on_user_must_go_through_ask_user(env):
     """Otherwise a gap is blocked with no question behind it, and the manifest
     points at nothing."""
-    _, _, _, actions = env
+    _, _, _, actions, _ = env
     out = actions.dispatch("update_gap", {"gap_id": "gap-01", "status": "blocked_on_user"})
     assert "error" in out and "ask_user" in out["error"]
 
@@ -271,7 +274,7 @@ def test_blocked_on_user_must_go_through_ask_user(env):
 def test_assign_task_takes_ids_not_definitions(env):
     """R-43: agent-recon fetches the definition itself, so a re-dispatch reads
     what is current."""
-    _, st, _, actions = env
+    _, st, _, actions, _ = env
     out = actions.dispatch("assign_task", {"gap_id": "gap-01",
                                            "recon_ids": ["recon-004", "recon-005"],
                                            "dispatch": "check the swap-netting pairing"})
@@ -285,7 +288,7 @@ def test_assign_task_takes_ids_not_definitions(env):
 def test_claims_without_evidence_rejected_at_tool_layer(env):
     """Before the critic ever sees it — the critic is the second line of
     defence, not the first."""
-    _, _, _, actions = env
+    _, _, _, actions, _ = env
     out = actions.dispatch("submit_to_critic", {
         "draft_reply": "the cards tie",
         "claims": [{"text": "the cards tie", "evidence": []}]})

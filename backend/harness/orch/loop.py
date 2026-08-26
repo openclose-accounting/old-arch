@@ -23,6 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "agents"))
 import llm_client  # noqa: E402
 
 from . import observe as observe_mod, prompts, state as S  # noqa: E402
+from .activity import ActivityFeed  # noqa: E402
 from .gate import gate  # noqa: E402
 from .tools_action import ActionTools, action_tool_schemas, is_action_tool  # noqa: E402
 from .tools_read import ReadTools, is_read_tool, read_tool_schemas  # noqa: E402
@@ -79,7 +80,7 @@ def _tool_result_msg(call_id: str, name: str, payload) -> dict:
 
 
 def run_round(store, state, *, round_no: int, user_query: str, messages: list[dict],
-              reads_tools: ReadTools, action_tools: ActionTools,
+              reads_tools: ReadTools, action_tools: ActionTools, activity_feed: ActivityFeed,
               gate_result=None, rundir: RunDir | None = None) -> RoundResult:
     """One round: OBSERVE (code) -> THINK (N calls) -> COMMIT (code)."""
     new_msgs = observe_mod.observe(store, state, round_no=round_no,
@@ -119,6 +120,11 @@ def run_round(store, state, *, round_no: int, user_query: str, messages: list[di
         messages.append({k: v for k, v in turn.items() if v is not None} or
                         {"role": "assistant", "content": ""})
 
+        # The live feed's `think` entries — reasoning text as it arrives, not
+        # folded into `orch_working_notes` until (if) this iteration commits.
+        if turn.get("content"):
+            activity_feed.log_think(round_no=round_no, content=turn["content"])
+
         if not calls:
             # Content with no call: the model is thinking out loud. Ask it to act.
             messages.append({"role": "user", "content":
@@ -146,6 +152,7 @@ def run_round(store, state, *, round_no: int, user_query: str, messages: list[di
                     except Exception as e:
                         payload = {"error": f"{type(e).__name__}: {e}"}
                     result.reads += 1
+                    activity_feed.log_tool_call(round_no=round_no, name=name, args=args)
                 messages.append(_tool_result_msg(c["id"], name, payload))
             if result.budget_hit:
                 continue  # let the model see the budget error and commit
@@ -161,6 +168,7 @@ def run_round(store, state, *, round_no: int, user_query: str, messages: list[di
             else:
                 payload = action_tools.dispatch(name, args)
                 result.actions.append(name)
+            activity_feed.log_tool_call(round_no=round_no, name=name, args=args)
             commit_log.append({"tool": name, "args": args, "result": payload})
             messages.append(_tool_result_msg(c["id"], name, payload))
 

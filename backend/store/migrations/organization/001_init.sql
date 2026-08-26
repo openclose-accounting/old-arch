@@ -684,6 +684,29 @@ create domain orch_state_j_synthesis as jsonb check (jsonb_matches_schema($json$
 }$json$, value));
 
 
+-- The live activity feed — ONE document per thread, the full feed so far, in
+-- order. Not an accrued log like `orch_state_accrued`: there is nothing to
+-- fold, `activity.py`'s `ActivityFeed` keeps the running list in memory and
+-- overwrites this whole array on every entry, same as `orch_state` itself
+-- being rewritten each round, just far more often (every tool call). `tool`
+-- is null for a `think` entry (reasoning with no call attached); `category`
+-- is the tool CLASS, matching `loop.py`'s own THINK/COMMIT test.
+create domain orch_activity_j_feed as jsonb check (jsonb_matches_schema($json${
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["round","category","tool","description"],
+    "properties": {
+      "round":       { "type": "integer", "minimum": 1 },
+      "category":    { "enum": ["retrieve","plan","dispatch","ask","reply","think"] },
+      "tool":        { "type": ["string","null"] },
+      "description": { "type": "string" }
+    }
+  }
+}$json$, value));
+
+
 -- The orch-gate's manifest (`M-10`), as `gate.py` actually builds it.
 --
 -- This domain was written from the spec's prose and named its keys `gap_id` /
@@ -1800,6 +1823,27 @@ create table orch_state_accrued (
   foreign key (case_id, session_id)
     references session_metadata(case_id, session_id) on delete cascade,
   constraint orch_state_accrued_round check (round >= 1)
+);
+
+-- The LIVE activity feed — ONE row per thread, holding the WHOLE feed so far as
+-- one jsonb array, overwritten on every tool call (`activity.py`'s `ActivityFeed`,
+-- called from `loop.py`'s THINK/COMMIT loop). Not an accrued log: there is one
+-- document per thread, not one row per entry, so the client's read is a single
+-- row lookup rather than an aggregate over N rows — the same singleton shape
+-- as `orch_state`, just rewritten far more often (every call, not once a round
+-- commits) and scoped to the same THREAD.
+create table orch_activity (
+  case_id    text                   not null,
+  session_id session_ref            not null,
+  thread     turn_ref               not null,
+  created_at timestamptz            not null,
+  updated_at timestamptz            not null,
+  feed       orch_activity_j_feed   not null,
+  primary key (case_id, session_id, thread),
+  foreign key (case_id, session_id)
+    references session_metadata(case_id, session_id) on delete cascade,
+  foreign key (case_id, session_id, thread)
+    references turns(case_id, session_id, turn_id)
 );
 
 -- All three sources are session-stamped, so all three take `by_user_id` from the

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
-import { Check, Circle, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 import { sendTurn } from "@/app/case/[id]/actions";
 import { Button } from "@/components/ui/button";
@@ -77,38 +77,43 @@ function Bubble({
   );
 }
 
-// The orchestrator's plan while it's still working — one row per gap, in
-// `orch_plan` order. `resolved` gets a check, `assigned` (a task dispatched
-// against it) spins, everything else (`queued`, `blocked_on_user`,
-// `abandoned`) is a plain dot. No round count, no gap ids — just what it's
-// doing.
+// One line per category the orchestrator can act in — `activity.py`'s own
+// vocabulary, not invented here. `think` is deliberately absent: it renders
+// as plain text, no label, in the switch below.
+const CATEGORY_LABEL: Record<string, string> = {
+  retrieve: "Retrieving",
+  plan: "Updating plan",
+  dispatch: "Dispatching",
+  ask: "Asking",
+  reply: "Drafting reply",
+};
+
+// The live activity feed — one line per tool call (or reasoning note), oldest
+// first, exactly as `loop.py` made them. `think` entries (no tool attached)
+// render as plain text; everything else gets its category bolded ahead of
+// the description, per `activity.py`'s `describe()`. The trailing spinner is
+// the only "is this live" cue this panel needs — it is only ever rendered
+// while `chat.working` is true, so its presence already means so.
 function ProgressPanel({ progress }: { progress: Progress }) {
-  if (progress.gaps.length === 0) return null;
+  if (progress.activity.length === 0) return null;
   return (
     <div className="self-start max-w-[92%] rounded-xl border border-border bg-muted/50 px-3 py-2">
-      <div className="flex flex-col gap-1.5">
-        {progress.gaps.map((g) => (
-          <div key={g.id} className="flex items-center gap-2 text-xs">
-            {g.status === "resolved" ? (
-              <Check className="size-3.5 shrink-0 text-muted-foreground" />
-            ) : g.status === "assigned" ? (
-              <Loader2 className="size-3.5 shrink-0 animate-spin text-foreground" />
+      <div className="flex flex-col gap-1">
+        {progress.activity.map((a, i) => (
+          <p key={i} className="text-xs text-muted-foreground">
+            {a.category === "think" ? (
+              a.description
             ) : (
-              <Circle className="size-3.5 shrink-0 text-muted-foreground" />
+              <>
+                <span className="font-medium text-foreground">
+                  {CATEGORY_LABEL[a.category] ?? a.category}
+                </span>{" "}
+                {a.description}
+              </>
             )}
-            <span
-              className={cn(
-                g.status === "resolved"
-                  ? "text-muted-foreground line-through"
-                  : g.status === "assigned"
-                    ? "text-foreground"
-                    : "text-muted-foreground",
-              )}
-            >
-              {g.description}
-            </span>
-          </div>
+          </p>
         ))}
+        <Loader2 className="mt-0.5 size-3.5 animate-spin text-muted-foreground" />
       </div>
     </div>
   );

@@ -39,6 +39,7 @@ sys.path.insert(0, str(REPO / "backend" / "harness" / "agents"))
 import llm_client  # noqa: E402
 
 from orch import closeout, intent, loop as L, observe as observe_mod, state as S  # noqa: E402
+from orch.activity import ActivityFeed  # noqa: E402
 from orch.gate import gate  # noqa: E402
 from orch.tools_action import ActionTools  # noqa: E402
 from orch.tools_read import ReadTools  # noqa: E402
@@ -347,6 +348,9 @@ def drive(store, state, *, user_query: str, worker=None,
     reads = ReadTools(store, state.case_id, session=state.session,
                       thread=state.answers_turn, state=state)
     actions = ActionTools(store, state, session=state.session)
+    # Loaded, not constructed empty: a resumed thread's feed continues where the
+    # last attempt left off, same as `orch_state` itself resuming mid-plan.
+    feed = ActivityFeed.load(store, state.case_id, state.session, state.answers_turn)
     messages: list[dict] = []
     gate_result = None
     # A resumed state already has completed rounds durably appended to
@@ -365,7 +369,7 @@ def drive(store, state, *, user_query: str, worker=None,
 
         L.run_round(store, state, round_no=rounds, user_query=user_query,
                     messages=messages, reads_tools=reads, action_tools=actions,
-                    gate_result=gate_result, rundir=rundir)
+                    activity_feed=feed, gate_result=gate_result, rundir=rundir)
 
         _run_dispatched_tasks(store, state, actions, worker=worker)
         observe_mod.advance_cursor(store, state)
