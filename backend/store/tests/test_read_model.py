@@ -455,6 +455,40 @@ def test_progress_reflects_the_working_thread(seeded, pool):
     assert seeded.get_progress(CASE, "session-1") is None
 
 
+def test_working_covers_the_gap_before_progress_exists(seeded, pool):
+    """The client polls on `working`, not on `progress`/`streaming` — those are
+    both null in the window between "turn posted" and "first round committed",
+    and `working` is precisely the field that stays true across it, so the
+    client never stops asking before there is anything to show."""
+    chat = seeded.get_chat(CASE, "session-1")
+    assert chat["working"] is True
+    assert chat["progress"] is None
+    # `session-1`'s turn-001 already has an open `orch_submitTo_user`
+    # (the `seeded` fixture), so `streaming` is non-null here too — but
+    # `working` does not depend on that either; a session with neither would
+    # still need `working` true to keep the client polling.
+
+    with pool.connection() as c:
+        c.execute(
+            "update turns set handled_by = 'turn-001' "
+            "where case_id = %s and session_id = 'session-1' and turn_id = 'turn-001'",
+            (CASE,),
+        )
+        c.commit()
+    assert seeded.get_chat(CASE, "session-1")["working"] is False
+
+
+def test_working_is_false_with_no_turns_at_all(seeded, pool):
+    with pool.connection() as c:
+        c.execute(
+            "insert into session_metadata (case_id, session_id, created_at, title, phase)"
+            " values (%s, 'session-empty', %s, 'quiet', 'active-last-24-hr')",
+            (CASE, NOW),
+        )
+        c.commit()
+    assert seeded.get_chat(CASE, "session-empty")["working"] is False
+
+
 # --- the collapsed queries, against the implementations they replaced ------
 #
 # `get_chat` and `get_workspace` each became ONE statement because each round

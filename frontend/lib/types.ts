@@ -298,6 +298,13 @@ export interface ChatResponse {
    *  reply to stream — `orch_state.orch_plan` for whichever thread is
    *  unclaimed right now. Null once that turn is handled. */
   progress: Progress | null;
+  /** True from the moment a turn is posted until `handled_by` lands — a
+   *  strictly WIDER window than `streaming`/`progress` being non-null (both
+   *  stay null until the orchestrator's first round actually commits). Poll
+   *  on THIS, not on the other two: polling on them leaves a gap right after
+   *  posting where nothing is in flight yet by their definition, and once the
+   *  client stops polling nothing tells it work has started. */
+  working: boolean;
 }
 
 export interface StreamingReply {

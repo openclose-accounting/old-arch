@@ -205,7 +205,17 @@ select sess.session_id,
        (select v from replies_j) as replies,
        (select v from comp)      as compaction,
        (select v from stream)    as streaming,
-       (select v from prog)      as progress
+       (select v from prog)      as progress,
+       -- Whether the newest user turn is still unclaimed — TRUE from the
+       -- moment `post_turn` writes it until `orch.run.trigger` sets
+       -- `handled_by`, which is a strictly WIDER window than `progress`
+       -- (non-null only once a round has actually committed `orch_state`) or
+       -- `streaming` (non-null only once close-out starts). The client polls
+       -- on this, not on those two, precisely to cover the gap between
+       -- "turn posted" and "first round committed" — during which both of
+       -- the others are legitimately null and there would otherwise be
+       -- nothing telling the client to keep asking.
+       coalesce((select handled_by is null from newest_user), false) as working
   from sess
  right join (select 1) _ on true
 """
@@ -383,6 +393,7 @@ class PgReadModel:
             "compaction": row["compaction"],
             "streaming": row["streaming"],
             "progress": row["progress"],
+            "working": row["working"],
         }
 
     def _get_chat_multi_query(self, case_id: str, session_id: str) -> dict | None:
@@ -446,7 +457,27 @@ class PgReadModel:
             "compaction": compaction,
             "streaming": self.get_streaming(case_id, session_id),
             "progress": self.get_progress(case_id, session_id),
+            "working": self._thread_in_flight(case_id, session_id),
         }
+
+    def _thread_in_flight(self, case_id: str, session_id: str) -> bool:
+        """TRUE iff the newest user turn in this session is unclaimed —
+        `turns.handled_by` is set exactly once, by `orch.run.trigger`, after
+        `drive()` returns. Shared by `working` (the client's poll signal) and
+        `get_progress` (which additionally needs `orch_state` to exist) so the
+        two cannot drift on what "in flight" means.
+        """
+        newest = self._one(
+            """
+            select handled_by
+              from turns
+             where case_id = %s and session_id = %s and type = 'user'
+             order by created_at desc, turn_id desc
+             limit 1
+            """,
+            (case_id, session_id),
+        )
+        return newest is not None and newest["handled_by"] is None
 
     def get_streaming(self, case_id: str, session_id: str, since: int = 0) -> dict | None:
         """The open reply's chunks, or `None` when nothing is streaming.
@@ -534,17 +565,7 @@ class PgReadModel:
         being worked. No `answers_turn` plumbing needed to find it — a session
         works one thread at a time.
         """
-        newest = self._one(
-            """
-            select handled_by
-              from turns
-             where case_id = %s and session_id = %s and type = 'user'
-             order by created_at desc, turn_id desc
-             limit 1
-            """,
-            (case_id, session_id),
-        )
-        if newest is None or newest["handled_by"] is not None:
+        if not self._thread_in_flight(case_id, session_id):
             return None
 
         state = self._one(

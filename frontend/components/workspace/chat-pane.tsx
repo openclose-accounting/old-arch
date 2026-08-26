@@ -148,24 +148,24 @@ export function ChatPane({
   // previous session's tree back, which reads as "I clicked another chat and
   // nothing happened".
   //
-  // Nothing is lost by stopping. The only writer of what this page shows is
-  // the orchestrator, and `inFlight` is precisely "the orchestrator is
-  // working" — when it is false there is nothing to poll FOR. A turn the user
-  // sends re-renders through `sendTurn`'s `revalidatePath`, not through this.
+  // `chat.working`, not `streaming`/`progress` — both of those are null in the
+  // gap between "turn posted" and "the orchestrator's first round commits",
+  // and polling on them leaves that gap with no timer running at all: once
+  // stopped, nothing tells the client work has started, so a turn posted into
+  // an idle pane could sit there forever with the reply already sitting in
+  // the database. `working` is server-computed off `turns.handled_by` and
+  // stays true across exactly that gap.
   //
   // `visibilityState` guards the rest: a backgrounded tab still fires
   // intervals, and a case left open in another window has no reason to keep
   // re-rendering. It resumes on the next tick when the tab is focused again.
-  const inFlight = (!!chat?.streaming && !chat.streaming.done) || !!chat?.progress;
+  const inFlight = !!chat?.working;
   useEffect(() => {
     if (!sessionId || !inFlight) return;
     const interval = setInterval(() => {
       if (document.visibilityState === "visible") router.refresh();
     }, STREAM_POLL_MS);
     return () => clearInterval(interval);
-    // `inFlight` is a boolean, deliberately: the objects it is derived from are
-    // rebuilt by every refresh, so depending on them directly tore down and
-    // rebuilt the interval on each tick.
   }, [sessionId, inFlight, router]);
 
   useEffect(() => {
