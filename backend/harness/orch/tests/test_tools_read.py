@@ -51,7 +51,18 @@ def test_case_overview_matches_projection(env):
     store, tools, st, rep = env
     ov = tools.case_overview()
     assert ov["recons"]["total"] == rep.counts["recon_data_definition"] == 7
-    assert ov["files"]["total"] == rep.counts["file_profiles"] == 4
+    # NOT `== rep.counts["file_profiles"] == 4` any more: `case_overview()`'s file
+    # count now only counts PREPPED files (`p1_3_result_id is not None`) — a file
+    # still mid-extraction has nothing behind it for the model to read, so it must
+    # not look "available" in chat. `_project_file_profiles` (this fixture's
+    # source) never stamps the p1_*_id pointer columns at all — it reshapes the
+    # legacy profiler output directly, with no p1-stage row to point at — so
+    # every migrated file reads as unprepped here even though the real chua-a
+    # case's files were, in fact, fully extracted. That is fixture-migration debt
+    # in `store/project.py`, not a live-path bug: a case built through the actual
+    # upload/extract route always gets its p1 pointers stamped by `_link_file`.
+    assert ov["files"]["total"] == 0
+    assert rep.counts["file_profiles"] == 4
     assert ov["transactions"]["rows"] == rep.counts["case_all_transactions"] == 4993
     assert ov["append_notes"]["total"] == rep.counts["append_note_accrued"] == 6
     assert ov["questions"]["open"] == 1 and ov["questions"]["answered"] == 1

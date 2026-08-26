@@ -420,14 +420,71 @@ def live_worker(store, case_id: str):
     _sys.path.insert(0, str(ROOT / "backend" / "services" / "p3-reconciliation"))
     _sys.path.insert(0, str(ROOT / "backend" / "harness" / "agents"))
 
+    import suba_tie
     import suba_tie_ai
     from assembler import assemble_tie_packet
     from harness import NOT_APPLICABLE, run_subA
     from recon_runtime import FILE_NAMES, TIE_CATALOG, _cellstore, _gate_detail
     from verifier import reexecute as verifier_reexecute
-    from verifier import resolve_side
+    from verifier import resolve_side, verify_tie
 
     cs = _cellstore(store, case_id)
+
+    def _sides_of(tie):
+        lhs = resolve_side(cs, tie.lhs, tie.lhs.selector.row_start, tie.lhs.selector.row_end,
+                           file_name=tie.lhs.anchor.file_name,
+                           sheet_name=tie.lhs.anchor.sheet_name,
+                           date_column=tie.lhs.selector.date_column)
+        rhs = resolve_side(cs, tie.rhs, tie.rhs.selector.row_start, tie.rhs.selector.row_end,
+                           file_name=tie.rhs.anchor.file_name,
+                           sheet_name=tie.rhs.anchor.sheet_name,
+                           date_column=tie.rhs.selector.date_column)
+        return lhs, rhs
+
+    def _diffs_by_day(tie) -> dict:
+        """This tie's per-day diffs, computed deterministically. Mismatched
+        days only — a day that already ties has no diff to net against, and
+        including it would let two zeroes read as evidence of a swap."""
+        lhs, rhs = _sides_of(tie)
+        result = verify_tie(tie, lhs, rhs)
+        return {i.day: i.diff for i in result.instances if i.status == "mismatch"}
+
+    def _prework_hypotheses(legacy: str, catalog: dict) -> list[dict]:
+        """Turn 0 — the "deterministic hypothesis prework" `run_subA`'s own
+        transcript has always named and no caller has ever supplied.
+
+        A tie with a `pair` belongs to a family whose two halves can absorb
+        each other's errors: a tender mis-keyed at the POS terminal leaves
+        equal-and-opposite residuals in card-credit and card-debit on the
+        same day. Neither half can see that alone, which is why both were
+        reporting three such days as unexplained genuine variances.
+
+        Pure code — resolving both sides and comparing is arithmetic, so
+        this costs cell reads and no model call. Best-effort by design: a
+        hypothesis is an aid to diagnosis, and failing to form one must
+        never fail the dispatch it was meant to help.
+        """
+        sibling = TIE_CATALOG.get(catalog.get("pair") or "")
+        if sibling is None or sibling.get("tie") is None:
+            return []
+        try:
+            own = _diffs_by_day(catalog["tie"])
+            sib = _diffs_by_day(sibling["tie"])
+        except Exception:
+            return []
+        hypothesis = suba_tie.discover_swap_netting_hypothesis(
+            tie_id=legacy, own_diffs_by_day=own, sibling_diffs_by_day=sib)
+        return [hypothesis] if hypothesis else []
+
+    def _already_known(hypothesis_id: str) -> bool:
+        """Both halves of a pair discover the same hypothesis, and it is one
+        fact about the books either way — promoted once, by whichever half
+        got there first."""
+        for wid in store.list_ids("case_state_working_notes", case_id=case_id):
+            for entry in store.read("case_state_working_notes", case_id=case_id, id=wid):
+                if hypothesis_id in str(entry.get("note_content", "")):
+                    return True
+        return False
 
     def _reexecute_for(tie):
         if tie is None:
@@ -476,18 +533,36 @@ def live_worker(store, case_id: str):
                     "gate_errors": [f"{recon_id}: kind {catalog.get('kind') if catalog else '?'} "
                                     f"has no LLM dispatch path in v1"]}
 
+        hypotheses = _prework_hypotheses(legacy, catalog)
+
         packet = assemble_tie_packet(
             tie_id=legacy, attempt=1, tie=catalog["tie"], sheets=catalog["sheets"],
             guidance=" ".join(s for s in [guidance, catalog.get("guidance_hint", "")] if s),
             case_map={"files": list(FILE_NAMES.values())},
-            active_hypotheses=[], hints_in_scope=[], answers=[])
+            active_hypotheses=hypotheses, hints_in_scope=[], answers=[])
         result = run_subA(
             packet,
             worker_fn=lambda p, c, h: suba_tie_ai.diagnose_tie_llm(p, c, h, case_id=case_id),
-            cellstore=cs, active_hypotheses=[],
+            cellstore=cs, active_hypotheses=hypotheses,
             reexecute_fn=_reexecute_for(catalog.get("tie")))
         out = result.outcome.as_dict()
         out["gate"] = _gate_detail(result)
+
+        # A hypothesis is a claim about the BOOKS, not about this run, so it
+        # promotes to case knowledge (R-46) rather than dying with the
+        # dispatch that formed it. Routed through `recon_working_notes` so
+        # `promote_notes` remains the one writer of `case_state_working_notes`.
+        for h in hypotheses:
+            if _already_known(h["id"]):
+                continue
+            out.setdefault("recon_working_notes", []).append({
+                "scope": "case",
+                "note_type": "hypothesis",
+                "pointed_id": [recon_id],
+                "content": f"{h['id']} ({h['support']}): {h['statement']} "
+                           f"Netting days: {', '.join(h['days'])}.",
+                "residual_gap": 0.0,
+            })
         return out
 
     return worker

@@ -57,14 +57,25 @@ export function FilePane({
       <div className="flex flex-wrap gap-1 border-b border-border p-2">
         {files.map((f) => {
           const isExtracting = extracting.has(f.file_id);
+          // `!f.prepped` catches a file that is not ready for a reason THIS tab
+          // never saw an extraction request for — auto-extraction kicked off
+          // from a different session, a reload mid-extraction, a prior attempt
+          // that failed silently as far as this tab knows. `isExtracting` alone
+          // is a client-local flag and misses all of those, which is what let an
+          // unprocessed file render identically to a ready one. Same orange
+          // reserved for "processing" as `CaseDataFileList`'s row — one color
+          // means one thing across both surfaces.
+          const isProcessing = isExtracting || !f.prepped;
           return (
             <span
               key={f.file_id}
               className={cn(
                 "relative flex max-w-48 items-center gap-1 rounded-md py-1 pr-1 pl-2 text-xs transition-colors",
-                f.file_id === selected?.file_id
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-muted text-muted-foreground hover:text-foreground",
+                isProcessing
+                  ? "bg-orange-500/10 text-orange-700 dark:text-orange-400"
+                  : f.file_id === selected?.file_id
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-muted text-muted-foreground hover:text-foreground",
                 // A superseded file is still readable — an earlier version is
                 // evidence too — but it must not look current.
                 f.superseded_by && "opacity-60",
@@ -72,7 +83,7 @@ export function FilePane({
             >
               <ParamLink
                 href={hrefSelectingFile(params, f.file_id)}
-                title={f.filename}
+                title={isProcessing ? `${f.filename} — processing` : f.filename}
                 className={cn(
                   "flex min-w-0 flex-1 items-center gap-1.5 truncate",
                   f.superseded_by && "line-through",
@@ -80,6 +91,9 @@ export function FilePane({
               >
                 {isExtracting && <Loader2 className="size-3 shrink-0 animate-spin" />}
                 <span className="truncate">{f.key || f.filename}</span>
+                {isProcessing && !isExtracting && (
+                  <span className="shrink-0 text-[10px] opacity-80">processing</span>
+                )}
               </ParamLink>
               <button
                 type="button"

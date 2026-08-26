@@ -85,6 +85,21 @@ class ReadTools:
     def _r(self, artifact, **kw):
         return self.store.read(artifact, case_id=self.case_id, **kw)
 
+    def _prepped_file_ids(self) -> list[str]:
+        """File ids whose p1 extraction has actually finished.
+
+        `p1_3_result_id is not None` is the same "prepped" signal
+        `read_model.list_files` derives for the UI (`p1_3_result_id is not
+        null`) — reused rather than a second, possibly-drifting definition of
+        "processed". An unprepped file has no extracted content behind it, so
+        surfacing it here would let the model cite or reason about a file it
+        cannot actually read anything from yet.
+        """
+        return [
+            fid for fid in self.store.list_ids("file_profiles", case_id=self.case_id)
+            if self._r("file_profiles", id=fid).get("p1_3_result_id") is not None
+        ]
+
     # ================================================================ 1 · nav
 
     @tool("case_overview",
@@ -98,7 +113,7 @@ class ReadTools:
             phase = self._r("recon_plan", id=pid).get("phase") or "unknown"
             by_phase[phase] = by_phase.get(phase, 0) + 1
 
-        files = self.store.list_ids("file_profiles", case_id=self.case_id)
+        files = self._prepped_file_ids()
         notes = self._r("append_note_accrued")
         noted_files = {
             n.get("pointed_at", {}).get("ref_id", "").split("!")[0]
@@ -220,13 +235,14 @@ class ReadTools:
         return out
 
     @tool("query_files",
-          "Every file on the case, with its real file_id, filename, outlet and "
-          "supersession status. `case_overview()` gives you only the count — call "
-          "this to learn the actual ids before citing or fetching one; a guessed "
-          "id will not resolve.")
+          "Every FULLY PROCESSED file on the case, with its real file_id, filename, "
+          "outlet and supersession status. `case_overview()` gives you only the "
+          "count — call this to learn the actual ids before citing or fetching one; "
+          "a guessed id will not resolve. A file still being extracted does not "
+          "appear here yet — there is nothing to read from it.")
     def query_files(self) -> list[dict]:
         out = []
-        for fid in self.store.list_ids("file_profiles", case_id=self.case_id):
+        for fid in self._prepped_file_ids():
             f = self._r("file_profiles", id=fid)
             out.append({
                 "file_id": f["file_id"],

@@ -332,3 +332,134 @@ def test_multiple_recons_in_one_task(store):
                      session="session-1", worker=_ok_worker())
     assert sub.produced == [{"ref_type": "recon", "ref_id": "recon-004"},
                             {"ref_type": "recon", "ref_id": "recon-005"}]
+
+
+# --- turn-0 hypothesis prework ---------------------------------------------
+#
+# `run_subA`'s transcript has always labelled turn 0 "deterministic hypothesis
+# prework", and every caller passed `active_hypotheses=[]` into it. These pin
+# the wiring that closes that gap: a paired tie forms its family's hypothesis
+# from arithmetic before the model is asked anything, and the model is handed
+# it. Without this, card-credit and card-debit each reported three days as
+# unexplained genuine variances that their own residuals jointly explain.
+
+
+def test_swap_netting_is_discovered_from_paired_diffs():
+    """The pattern is equal-and-opposite residuals on the same day. Two are
+    needed — one coincidence is not a hypothesis."""
+    import suba_tie
+
+    credit = {"2026-02-05": -521.0, "2026-02-06": -118.8,
+              "2026-02-07": -72.6, "2026-02-16": -24.0}
+    debit = {"2026-02-05": -253.0, "2026-02-06": 118.8,
+             "2026-02-07": 72.6, "2026-02-16": 24.0}
+
+    hyp = suba_tie.discover_swap_netting_hypothesis(
+        tie_id="tie-004", own_diffs_by_day=credit, sibling_diffs_by_day=debit)
+
+    assert hyp["id"] == "hyp-card-swap-netting"
+    assert hyp["days"] == ["2026-02-06", "2026-02-07", "2026-02-16"]
+    # 02-05 diverges on both sides but does NOT net — a real variance stays one.
+    assert "2026-02-05" not in hyp["days"]
+
+
+def test_prework_hypothesis_reaches_the_worker_and_promotes(store, monkeypatch):
+    """The two things the empty literals cost: the model never saw the
+    hypothesis, and nothing kept it once the dispatch ended.
+
+    Only the arithmetic is faked — `_diffs_by_day` and the real
+    `discover_swap_netting_hypothesis` both run, so this covers the whole
+    prework chain rather than asserting a stub was returned.
+    """
+    import recon_runtime
+    import verifier
+
+    # The real chua-a residuals: three days net to zero across the pair,
+    # 02-05 diverges on both sides without netting.
+    diffs = {
+        "card-credit": {"2026-02-05": -521.0, "2026-02-06": -118.8,
+                        "2026-02-07": -72.6, "2026-02-16": -24.0},
+        "card-debit": {"2026-02-05": -253.0, "2026-02-06": 118.8,
+                       "2026-02-07": 72.6, "2026-02-16": 24.0},
+    }
+
+    def fake_verify_tie(tie, lhs, rhs, *, tie_id=""):
+        instances = [type("I", (), {"day": d, "diff": v, "status": "mismatch"})()
+                     for d, v in diffs[tie.relationship_type].items()]
+        return type("R", (), {"instances": instances})()
+
+    seen = {}
+
+    def fake_run_subA(packet, *, worker_fn, cellstore, active_hypotheses, reexecute_fn):
+        seen["packet"] = packet.context.get("hypotheses")
+        seen["harness"] = active_hypotheses
+
+        class _R:
+            outcome = type("O", (), {"as_dict": lambda self: {
+                "verdict": "MATCHED_WITH_EXPLANATIONS", "match": "25/28",
+                "lhs_sum": 1.0, "rhs_sum": 2.0, "produced_by": "suba_tie_ai",
+                "explained": [{"day": d, "diff": 0.0,
+                               "explained_by": "hyp-card-swap-netting"}
+                              for d in ("2026-02-06", "2026-02-07", "2026-02-16")]}})()
+            transcript = []
+            exit_name, exit_code = "submit_outcome", 1
+        return _R()
+
+    monkeypatch.setattr(recon_runtime, "_cellstore", lambda *a, **k: object())
+    monkeypatch.setattr(verifier, "resolve_side", lambda *a, **k: None)
+    monkeypatch.setattr(verifier, "verify_tie", fake_verify_tie)
+    monkeypatch.setattr("harness.run_subA", fake_run_subA)
+
+    worker = A.live_worker(store, CASE)
+    out = worker("recon-004", {"_legacy_id": "tie-004"}, "", {})
+
+    # 1 — the model is handed it, in the packet AND in the harness call.
+    assert seen["harness"], "run_subA was still called with []"
+    assert seen["packet"] == seen["harness"], "packet and harness disagree"
+    hyp = seen["harness"][0]
+    assert hyp["id"] == "hyp-card-swap-netting"
+    assert hyp["days"] == ["2026-02-06", "2026-02-07", "2026-02-16"]
+    assert "2026-02-05" not in hyp["days"], "a non-netting variance was absorbed"
+
+    # 2 — it survives the dispatch as case knowledge, not run narrative.
+    notes = out["recon_working_notes"]
+    assert [n["scope"] for n in notes] == ["case"]
+    assert notes[0]["note_type"] == "hypothesis"
+    assert "2026-02-06" in notes[0]["content"]
+
+    before = set(store.list_ids("case_state_working_notes", case_id=CASE))
+    A.promote_notes(store, CASE, notes, session="session-1")
+    new = set(store.list_ids("case_state_working_notes", case_id=CASE)) - before
+    assert len(new) == 1
+    entries = store.read("case_state_working_notes", case_id=CASE, id=new.pop())
+    assert "hyp-card-swap-netting" in str(entries[0]["note_content"])
+
+
+def test_unpaired_tie_does_no_prework(store, monkeypatch):
+    """Prework is per-family. A tie with no `pair` must not pay for cell reads
+    it cannot use — and must not invent a hypothesis out of one side."""
+    import recon_runtime
+
+    called = []
+    monkeypatch.setattr(recon_runtime, "_cellstore", lambda *a, **k: object())
+    monkeypatch.setattr("suba_tie.discover_swap_netting_hypothesis",
+                        lambda **kw: called.append(kw) or None)
+
+    def fake_run_subA(packet, *, worker_fn, cellstore, active_hypotheses, reexecute_fn):
+        assert active_hypotheses == []
+
+        class _R:
+            outcome = type("O", (), {"as_dict": lambda self: {
+                "verdict": "MATCHED", "match": "28/28", "lhs_sum": 1.0,
+                "rhs_sum": 1.0, "produced_by": "suba_tie_ai"}})()
+            transcript = []
+            exit_name, exit_code = "submit_outcome", 1
+        return _R()
+
+    monkeypatch.setattr("harness.run_subA", fake_run_subA)
+
+    worker = A.live_worker(store, CASE)
+    out = worker("recon-001", {"_legacy_id": "tie-001"}, "", {})
+
+    assert called == [], "an unpaired tie reached the discovery function"
+    assert "recon_working_notes" not in out
