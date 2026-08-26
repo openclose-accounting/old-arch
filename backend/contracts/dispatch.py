@@ -94,12 +94,27 @@ class DispatchPacket:
 
     def __post_init__(self) -> None:
         has_tie, has_targets = self.tie is not None, self.targets is not None
+
+        # `cross_tie_resolve` is the one objective with no single lhs/rhs pair
+        # to describe (suba_tie_ai.py's own docstring: "pattern-mining across
+        # the whole pool, not a single dispatch's verdict") — it takes
+        # NEITHER `tie` nor `targets`. `assemble_cross_tie_packet` puts the
+        # member recon_ids in `context` instead, where they are auditable
+        # without being executable.
+        if self.objective == "cross_tie_resolve":
+            if has_tie or has_targets:
+                raise ValueError(
+                    f"tie-{self.tie_id} a{self.attempt}: objective 'cross_tie_resolve' takes "
+                    f"neither `tie` nor `targets` — put member recon_ids in `context` instead"
+                )
+            return
+
         if has_tie == has_targets:
             raise ValueError(
                 f"tie-{self.tie_id} a{self.attempt}: exactly one of tie/targets "
                 f"must be set (objective={self.objective!r})"
             )
-        if has_tie and self.objective not in ("verify_and_diagnose", "cross_tie_resolve"):
+        if has_tie and self.objective != "verify_and_diagnose":
             raise ValueError(f"objective {self.objective!r} requires `targets`, not `tie`")
         if has_targets and self.objective != "internal_consistency":
             raise ValueError(f"objective {self.objective!r} requires `tie`, not `targets`")

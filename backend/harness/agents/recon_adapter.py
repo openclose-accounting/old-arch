@@ -333,6 +333,24 @@ def run_task(store, case_id: str, task, *, session: str, worker,
         }, case_id=case_id, by_entity=_entity_for(outcome), id=recon_id)
 
         sub.produced.append({"ref_type": "recon", "ref_id": recon_id})
+
+        # A PARKED outcome's `question` and `state_digest` have no column on
+        # `recon_data_results` — the append above stores the verdict and drops
+        # both. So the orch could see that a dispatch parked, but never what it
+        # asked, which makes the whole ask-a-human path unreachable from above.
+        # Promote it as a `user_question` working note instead: that IS the
+        # existing route for "something the case needs a person to settle", and
+        # `get_working_notes` is already in the orch's read catalogue.
+        if outcome.get("verdict") == "PARKED" and outcome.get("question"):
+            digest = outcome.get("state_digest")
+            notes.append({
+                "scope": "case",
+                "note_type": "user_question",
+                "pointed_id": [recon_id],
+                "content": outcome["question"] + (f" (context: {digest})" if digest else ""),
+                "residual_gap": 0.0,
+            })
+
         notes.extend(outcome.get("recon_working_notes", []))
 
         # The agent-recon-gate: did this recon return a VALID Outcome? Not "do
@@ -420,11 +438,18 @@ def live_worker(store, case_id: str):
     _sys.path.insert(0, str(ROOT / "backend" / "services" / "p3-reconciliation"))
     _sys.path.insert(0, str(ROOT / "backend" / "harness" / "agents"))
 
+    import suba_crosstie
     import suba_tie
     import suba_tie_ai
-    from assembler import assemble_tie_packet
+    from assembler import (
+        assemble_cross_tie_packet, assemble_internal_consistency_packet, assemble_tie_packet,
+    )
+    from contracts.dispatch import Anchor, Selector, SideSpec, TargetSpec, Tie, Transform
+    from contracts.outcome import Outcome
     from harness import NOT_APPLICABLE, run_subA
-    from recon_runtime import FILE_NAMES, TIE_CATALOG, _cellstore, _gate_detail
+    from recon_runtime import CROSS_TIE_CATALOG, FILE_NAMES, TIE_CATALOG, _cellstore, _gate_detail
+    from residuals import FamilyResidual
+    from store.project import _recon_id
     from verifier import reexecute as verifier_reexecute
     from verifier import resolve_side, verify_tie
 
@@ -513,25 +538,373 @@ def live_worker(store, case_id: str):
 
         return _run
 
+    def _dispatch_internal_consistency(legacy: str, catalog: dict, guidance: str) -> dict:
+        """The `internal_consistency` objective — a single-file check with no
+        counterpart side, e.g. "does SUMMARY!E22 (=D5-D21) agree with the range
+        it claims to summarise?".
+
+        Everything this needs was already built and merely unreachable:
+        `assemble_internal_consistency_packet` makes the targets packet,
+        `DispatchPacket.__post_init__` accepts `targets` in place of `tie` for
+        exactly this objective, and `suba_tie_ai` carries `read_cell` /
+        `resolve_formula` for it (its `resolve_side` handler even returns an
+        error telling the model to use them instead). The only thing missing
+        was a caller.
+
+        `reexecute_fn=NOT_APPLICABLE` because `verifier.reexecute` re-derives a
+        two-sided day grid, which a targets packet does not have. That is a
+        real narrowing of the gate for this kind, so `_gate_detail` is told
+        about it rather than reporting a check that never ran as "pass".
+
+        This is the dispatch that can legitimately PARK: E22's answer is a
+        question about the workbook author's intent, not something more cell
+        reads can settle. `run_subA` turns `ParkRequested` into a PARKED
+        outcome, and `run_task` routes it to the orch as a question.
+        """
+        targets = [TargetSpec(cell=cell, expected_source=expected_source,
+                              sheet_name=sheet_name)
+                   for cell, expected_source, sheet_name in catalog["targets"]]
+        packet = assemble_internal_consistency_packet(
+            tie_id=legacy, attempt=1, sheets=catalog["sheets"], targets=targets,
+            guidance=" ".join(s for s in [guidance, catalog.get("guidance_hint", "")] if s),
+            case_map={"files": list(FILE_NAMES.values())}, answers=[])
+        result = run_subA(
+            packet,
+            worker_fn=lambda p, c, h: suba_tie_ai.diagnose_tie_llm(p, c, h, case_id=case_id),
+            cellstore=cs, active_hypotheses=[], reexecute_fn=NOT_APPLICABLE)
+        out = result.outcome.as_dict()
+        out["gate"] = _gate_detail(result, reexecuted=False)
+        return out
+
+    def _lag_packet(legacy: str, catalog: dict, guidance: str):
+        """A dispatch packet describing the lag check's EXTENT.
+
+        `DispatchPacket` requires exactly one of `tie` / `targets`, and a lag
+        rule is genuinely two-sided, so it takes the `tie` form. The `Tie`
+        here is **descriptive, not executable**: `Transform(combine=[...])`
+        says "these columns sum", which is true, but it has nowhere to record
+        that they sum at DIFFERENT day offsets — and the offsets are the whole
+        rule. Execution therefore never goes through this object; it goes
+        through `suba_tie.diagnose_lag_tie` against `catalog["lag"]`, and the
+        packet exists so the deterministic result is gated on the same path as
+        every other kind.
+        """
+        spec = catalog["lag"]
+        lhs, rhs = spec["lhs"], spec["rhs"]
+        columns = sorted({c["column"] for c in spec["components"]})
+        max_offset = max(c["offset_days"] for c in spec["components"])
+        tie = Tie(
+            relationship_type="tng<->wallet_lag",
+            lhs=SideSpec(Anchor("h", lhs["sheet"], file_name=lhs["file"]),
+                         Selector([lhs["column"]], row_start=lhs["row_start"],
+                                  row_end=lhs["row_end"], date_column=lhs["date_column"])),
+            rhs=SideSpec(Anchor("h", rhs["sheet"], file_name=rhs["file"]),
+                         Selector(columns, row_start=rhs["row_start"],
+                                  row_end=rhs["row_end"] + max_offset),
+                         Transform(combine=columns)))
+        return assemble_tie_packet(
+            tie_id=legacy, attempt=1, tie=tie, sheets=catalog["sheets"],
+            guidance=" ".join(s for s in [guidance, catalog.get("guidance_hint", "")] if s),
+            case_map={"files": list(FILE_NAMES.values())},
+            active_hypotheses=[], hints_in_scope=[], answers=[])
+
+    def _dispatch_lag(recon_id: str, legacy: str, catalog: dict, guidance: str) -> dict:
+        """The `lag` kind — deterministic, no model call.
+
+        `suba_tie.diagnose_lag_tie` was intact and unreferenced: the rule is
+        `lhs(d) == sum(rhs[col](d + offset))`, and testing it is arithmetic,
+        not judgment. What was missing was a caller and a real `Outcome` — the
+        one historical caller hand-assembled a dict and wrote it straight to
+        disk, so this kind had never once passed through the gate.
+
+        It goes through `run_subA` anyway, with a deterministic `worker_fn`.
+        That is the point: the schema gate then holds this kind to the same
+        verdict-conditional contract as the LLM kinds, which is how the old
+        hand-built `MATCHED_WITH_EXPLANATIONS` — carrying `match` and
+        `residuals` but no `explained`, the field that verdict requires —
+        would have been caught.
+
+        `reexecute_fn=NOT_APPLICABLE` for the same reason as
+        internal_consistency: `verifier.reexecute` re-derives a two-sided day
+        grid from an executable `Tie`, and this kind has none.
+        """
+        spec = catalog["lag"]
+        lhs, rhs = spec["lhs"], spec["rhs"]
+        stats, hypothesis = suba_tie.diagnose_lag_tie(
+            tie_id=legacy, cellstore=cs,
+            lhs_file=lhs["file"], lhs_sheet=lhs["sheet"], lhs_col=lhs["column"],
+            lhs_row_start=lhs["row_start"], lhs_row_end=lhs["row_end"],
+            date_col=lhs["date_column"],
+            rhs_file=rhs["file"], rhs_sheet=rhs["sheet"],
+            rhs_row_start=rhs["row_start"], rhs_row_end=rhs["row_end"],
+            lag_components=spec["components"])
+
+        residuals, explained, n = stats["residuals"], stats["explained"], stats["n"]
+        # The same three-way rule `diagnose_composite_tie` uses, so a reader
+        # does not have to hold two different meanings of these verdicts.
+        # Note the order: MATCHED_WITH_EXPLANATIONS wins over GENUINE_VARIANCE
+        # even WITH residuals outstanding — it means "the hypothesis fired on
+        # some days", not "every day is closed". Feb 5 and Feb 11 stay
+        # residual on this tie precisely so the cross-family stage can pick
+        # them up; calling the whole tie a genuine variance would bury that.
+        if not residuals and not explained:
+            verdict = "MATCHED"
+        else:
+            verdict = "MATCHED_WITH_EXPLANATIONS" if explained else "GENUINE_VARIANCE"
+
+        outcome = Outcome(
+            proposal_id=legacy, attempt=1, verdict=verdict, family=catalog.get("family", ""),
+            match=f"{stats['lag_matched']}/{n}",
+            lhs_sum=stats["lhs_sum"], rhs_sum=stats["rhs_sum"],
+            residuals=residuals, explained=explained, produced_by="suba_tie",
+            narrative=(f"lag rule {hypothesis['test_spec']}: {stats['lag_matched']}/{n} days agree "
+                       f"({stats['naive_matched']}/{n} agree without the lag). "
+                       f"{len(explained)} day(s) explained by {hypothesis['id']}, "
+                       f"{len(residuals)} residual."))
+
+        result = run_subA(
+            _lag_packet(legacy, catalog, guidance),
+            worker_fn=lambda p, c, h: outcome,
+            cellstore=cs, active_hypotheses=[hypothesis], reexecute_fn=NOT_APPLICABLE)
+        out = result.outcome.as_dict()
+        out["gate"] = _gate_detail(result, reexecuted=False)
+
+        # The lag rule IS the hypothesis — promote it on the same terms as
+        # swap-netting (R-46: a claim about the books outlives the dispatch),
+        # but only when it actually fired. A hypothesis with nothing to explain
+        # is not case knowledge.
+        if explained and not _already_known(hypothesis["id"]):
+            days = ", ".join(d for d in (e["day"] for e in explained) if d)
+            out.setdefault("recon_working_notes", []).append({
+                "scope": "case", "note_type": "hypothesis", "pointed_id": [recon_id],
+                "content": f"{hypothesis['id']} ({hypothesis['support']}): "
+                           f"{hypothesis['statement']}"
+                           + (f" Lag days: {days}." if days else ""),
+                "residual_gap": 0.0,
+            })
+        return out
+
+    def _per_tender_packet(legacy: str, catalog: dict, guidance: str):
+        """Descriptive only, same discipline as `_lag_packet`: `tie` here is
+        NOT what gets executed — `_dispatch_per_tender` runs eight separate
+        `verify_tie` calls against `catalog["per_tender"]["tenders"]` and
+        this packet exists only so the result is gated on the same path as
+        every other kind. `Selector` lists every tender column on each side
+        with no `Transform.combine` — combining would be the exact bug this
+        kind exists to avoid (an AMEX overstatement netting against a CASH
+        understatement inside ONE summed column).
+        """
+        spec = catalog["per_tender"]
+        lhs, rhs, tenders = spec["lhs"], spec["rhs"], spec["tenders"]
+        lhs_cols = sorted({pair[0] for pair in tenders.values()})
+        rhs_cols = sorted({pair[1] for pair in tenders.values()})
+        tie = Tie(
+            relationship_type="ss_spa_cross_check",
+            lhs=SideSpec(Anchor("h", lhs["sheet"], file_name=lhs["file"]),
+                         Selector(lhs_cols, row_start=lhs["row_start"], row_end=lhs["row_end"],
+                                  date_column=lhs["date_column"])),
+            rhs=SideSpec(Anchor("h", rhs["sheet"], file_name=rhs["file"]),
+                         Selector(rhs_cols, row_start=rhs["row_start"], row_end=rhs["row_end"],
+                                  date_column=rhs["date_column"])))
+        return assemble_tie_packet(
+            tie_id=legacy, attempt=1, tie=tie, sheets=catalog["sheets"],
+            guidance=" ".join(s for s in [guidance, catalog.get("guidance_hint", "")] if s),
+            case_map={"files": list(FILE_NAMES.values())},
+            active_hypotheses=[], hints_in_scope=[], answers=[])
+
+    def _dispatch_per_tender(recon_id: str, legacy: str, catalog: dict, guidance: str) -> dict:
+        """The `per_tender` kind — deterministic, no model call, one
+        `verify_tie` per tender column, rolled up into a single Outcome.
+
+        `verifier.verify_tie` was intact and already did exactly this work —
+        the historical caller ran the same eight-way loop inline in the
+        orchestrator script and always reported `verdict: "MATCHED"`
+        regardless of what the loop actually found, because nothing there
+        ever checked. This dispatch checks: MATCHED only when every tender
+        agrees on every day, GENUINE_VARIANCE otherwise, with residuals from
+        whichever tenders/days actually diverged.
+
+        `recon_results_j_residuals` allows only `{day, diff}`
+        (`additionalProperties: false`) — there is no field for WHICH tender
+        a residual belongs to, so that breakdown goes in `narrative` instead
+        of being silently dropped.
+
+        `reexecute_fn=NOT_APPLICABLE` for the same reason as lag: there is no
+        model claim here to re-verify — the numbers were computed once,
+        directly, not asserted by an LLM.
+        """
+        spec = catalog["per_tender"]
+        lhs_spec, rhs_spec, tenders = spec["lhs"], spec["rhs"], spec["tenders"]
+
+        residuals: list[dict] = []
+        mismatched_tenders: list[str] = []
+        total_checked = total_matched = 0
+        lhs_sum = rhs_sum = 0.0
+        for tender, (lhs_col, rhs_col) in sorted(tenders.items()):
+            tie = Tie(relationship_type="ss_spa_cross_check",
+                     lhs=SideSpec(Anchor("h", lhs_spec["sheet"], file_name=lhs_spec["file"]),
+                                  Selector([lhs_col])),
+                     rhs=SideSpec(Anchor("h", rhs_spec["sheet"], file_name=rhs_spec["file"]),
+                                  Selector([rhs_col])),
+                     tolerance_policy="exact")
+            lhs = resolve_side(cs, tie.lhs, lhs_spec["row_start"], lhs_spec["row_end"],
+                               file_name=lhs_spec["file"], sheet_name=lhs_spec["sheet"],
+                               date_column=lhs_spec["date_column"])
+            rhs = resolve_side(cs, tie.rhs, rhs_spec["row_start"], rhs_spec["row_end"],
+                               file_name=rhs_spec["file"], sheet_name=rhs_spec["sheet"],
+                               date_column=rhs_spec["date_column"])
+            r = verify_tie(tie, lhs, rhs, tie_id=f"{legacy}-{tender}")
+            total_checked += r.checked
+            total_matched += r.matched
+            lhs_sum += r.lhs_sum
+            rhs_sum += r.rhs_sum
+            tender_residuals = [{"day": i.day, "diff": i.diff} for i in r.instances
+                                if i.status not in ("match", "within_tolerance")]
+            if tender_residuals:
+                mismatched_tenders.append(tender)
+                residuals.extend(tender_residuals)
+
+        verdict = "GENUINE_VARIANCE" if residuals else "MATCHED"
+        outcome = Outcome(
+            proposal_id=legacy, attempt=1, verdict=verdict, family=catalog.get("family", ""),
+            match=f"{total_matched}/{total_checked}", lhs_sum=round(lhs_sum, 2),
+            rhs_sum=round(rhs_sum, 2), residuals=residuals, produced_by="suba_tie",
+            narrative=(f"{total_matched}/{total_checked} tender-day pairs matched across "
+                      f"{len(tenders)} tenders."
+                      + (f" Diverged: {', '.join(mismatched_tenders)}." if mismatched_tenders else "")))
+
+        result = run_subA(
+            _per_tender_packet(legacy, catalog, guidance),
+            worker_fn=lambda p, c, h: outcome,
+            cellstore=cs, active_hypotheses=[], reexecute_fn=NOT_APPLICABLE)
+        out = result.outcome.as_dict()
+        out["gate"] = _gate_detail(result, reexecuted=False)
+        return out
+
+    def _member_residuals(members: list[str]) -> list:
+        """Each member tie's LATEST result, as `FamilyResidual`s. A member
+        with no result yet contributes nothing — it has not run, not "it
+        agrees" — so its absence is silent here and loud in the caller,
+        which distinguishes "nothing to net" from "not ready to check".
+        """
+        out = []
+        ready = True
+        for legacy_member in members:
+            member_id = _recon_id(legacy_member)
+            results = store.read("recon_data_results", case_id=case_id, id=member_id)
+            if not results:
+                ready = False
+                continue
+            family = TIE_CATALOG.get(legacy_member, {}).get("family", legacy_member)
+            for r in results[-1].get("residuals") or []:
+                if r.get("day") is None:
+                    continue  # unparseable row — cannot net against a day it has none of
+                out.append(FamilyResidual(family, r["day"], r["diff"]))
+        return out, ready
+
+    def _dispatch_cross_tie(recon_id: str, legacy: str, catalog: dict, guidance: str) -> dict:
+        """The `cross-recon` kind — deterministic, no model call, and the
+        mechanism that produced the demo's Feb 5/11 TAXONOMY_GAP escalation.
+
+        `suba_crosstie.escalation_candidates` / `.run` and
+        `residuals.net_residuals` were intact and unreferenced: `xtie-001`
+        never had an `id` in the tie catalogue to seed a `recon_data`
+        row under, so nothing ever called them from the live path.
+
+        Reads its members' LATEST results directly off `recon_data_results`
+        rather than through `recon_data_report` — the report view carries
+        residual DAYS but not AMOUNTS (`001_init.sql:1081`), and netting
+        needs signed amounts.
+
+        A member that has not run yet is not a failure of this dispatch, but
+        it is also not silently "nothing to escalate" — the caller needs to
+        know to come back after running tie-004/005/006, not conclude the
+        books are clean. `INVALID_OUTCOME` says so explicitly rather than
+        letting an early dispatch masquerade as a clean MATCHED.
+        """
+        members = catalog.get("members", [])
+        residuals, ready = _member_residuals(members)
+        if not ready:
+            missing = [m for m in members if not store.read(
+                "recon_data_results", case_id=case_id, id=_recon_id(m))]
+            return {"verdict": "INVALID_OUTCOME", "produced_by": "recon_adapter",
+                    "gate_errors": [f"{recon_id}: waiting on results from "
+                                    f"{', '.join(_recon_id(m) for m in missing)}"]}
+
+        candidates = suba_crosstie.escalation_candidates(
+            residuals, min_families=catalog.get("min_families", 3))
+
+        if not candidates:
+            min_families = catalog.get("min_families", 3)
+            outcome = Outcome(
+                proposal_id=legacy, attempt=1, verdict="MATCHED", produced_by="suba_crosstie",
+                # MATCHED requires match/lhs_sum/rhs_sum (VERDICT_REQUIRED_FIELDS) same as any
+                # other clean tie — 0.0 is a real value here (no net residual to report), not a
+                # placeholder standing in for a missing one.
+                match=f"0 day(s) correlated across {len(members)} families (min {min_families})",
+                lhs_sum=0.0, rhs_sum=0.0,
+                narrative=f"no day carries unexplained residuals in {min_families}+ families "
+                         f"across {', '.join(_recon_id(m) for m in members)} this run.")
+        else:
+            outcome = suba_crosstie.run(tie_id=legacy, candidates=candidates, cellstore=cs)
+
+        packet = assemble_cross_tie_packet(
+            tie_id=legacy, attempt=1, sheets=[], guidance=guidance,
+            case_map={"files": list(FILE_NAMES.values())},
+            recon_ids=[_recon_id(m) for m in members])
+        result = run_subA(
+            packet, worker_fn=lambda p, c, h: outcome,
+            cellstore=cs, active_hypotheses=[], reexecute_fn=NOT_APPLICABLE)
+        out = result.outcome.as_dict()
+        out["gate"] = _gate_detail(result, reexecuted=False)
+
+        # TAXONOMY_GAP's `scoped_question` is the same kind of thing PARKED's
+        # `question` is — something that needs to reach the accountant — but
+        # unlike PARKED it is a valid, non-blocking Outcome verdict, so
+        # `run_task`'s PARKED-only promotion does not see it. Promote it here,
+        # at the source, rather than widening that check to a verdict it was
+        # not written to know about.
+        if out.get("verdict") == "TAXONOMY_GAP" and out.get("scoped_question"):
+            out.setdefault("recon_working_notes", []).append({
+                "scope": "case", "note_type": "user_question", "pointed_id": [recon_id],
+                "content": out["scoped_question"], "residual_gap": 0.0,
+            })
+        return out
+
     def worker(recon_id: str, definition: dict, guidance: str, budgets: dict) -> dict:
         legacy = definition.get("_legacy_id") or _legacy_of(recon_id)
+
+        if legacy and legacy.startswith("xtie-"):
+            cross_catalog = CROSS_TIE_CATALOG.get(legacy)
+            if cross_catalog is None:
+                return {"verdict": "INVALID_OUTCOME", "produced_by": "recon_adapter",
+                        "gate_errors": [f"{recon_id}: no cross-tie-catalogue entry for {legacy!r}"]}
+            return _dispatch_cross_tie(recon_id, legacy, cross_catalog, guidance)
+
         catalog = TIE_CATALOG.get(legacy)
-        if catalog is None or catalog.get("tie") is None:
-            # Kinds with no Tie (per-tender, lag, cross-recon) have no LLM
-            # dispatch path in this build. Report it rather than substituting a
-            # deterministic result that would look like a measurement.
-            # OPEN: this is a real narrowing of "full harness, not a slice"
-            # (agent-task.md hard constraint #3) that isn't named anywhere in
-            # agent-task.md itself — cross_tie_resolve/lag/per-tender kinds
-            # were already deterministic-only upstream (suba_tie_ai.py's own
-            # module docstring scopes it the same way), but forcing
-            # INVALID_OUTCOME for them here means assign_task on one of these
-            # recon_ids always fails up rather than dispatching. Doesn't block
-            # ⑩'s acceptance target (only tie-001..007 need a verdict), but a
-            # future objective that assigns xtie-* work will hit this.
+        if catalog is None:
             return {"verdict": "INVALID_OUTCOME", "produced_by": "recon_adapter",
-                    "gate_errors": [f"{recon_id}: kind {catalog.get('kind') if catalog else '?'} "
-                                    f"has no LLM dispatch path in v1"]}
+                    "gate_errors": [f"{recon_id}: no tie-catalogue entry for {legacy!r}"]}
+
+        if catalog.get("kind") == "internal_consistency":
+            return _dispatch_internal_consistency(legacy, catalog, guidance)
+
+        if catalog.get("kind") == "lag":
+            return _dispatch_lag(recon_id, legacy, catalog, guidance)
+
+        if catalog.get("kind") == "per_tender":
+            return _dispatch_per_tender(recon_id, legacy, catalog, guidance)
+
+        if catalog.get("tie") is None:
+            # Nothing left in TIE_CATALOG reaches this — every kind with a
+            # `tie: None` now has its own branch above. Kept as a guard
+            # rather than an assert: a future catalogue entry with a new kind
+            # and no dispatch written for it yet should fail loudly here
+            # rather than falling through to the `tie`-execution code below
+            # with `catalog["tie"]` missing.
+            return {"verdict": "INVALID_OUTCOME", "produced_by": "recon_adapter",
+                    "gate_errors": [f"{recon_id}: kind {catalog.get('kind')} "
+                                    f"has no dispatch path in v1"]}
 
         hypotheses = _prework_hypotheses(legacy, catalog)
 
@@ -546,7 +919,7 @@ def live_worker(store, case_id: str):
             cellstore=cs, active_hypotheses=hypotheses,
             reexecute_fn=_reexecute_for(catalog.get("tie")))
         out = result.outcome.as_dict()
-        out["gate"] = _gate_detail(result)
+        out["gate"] = _gate_detail(result, reexecuted=True)
 
         # A hypothesis is a claim about the BOOKS, not about this run, so it
         # promotes to case knowledge (R-46) rather than dying with the

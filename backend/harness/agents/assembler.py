@@ -40,6 +40,23 @@ def assemble_tie_packet(*, tie_id: str, attempt: int, tie: Tie, sheets: list[str
     )
 
 
+def assemble_cross_tie_packet(*, tie_id: str, attempt: int, sheets: list[str], guidance: str,
+                              case_map: dict, recon_ids: list[str],
+                              answers: Optional[list] = None,
+                              budgets: Optional[Budgets] = None) -> DispatchPacket:
+    """The `cross_tie_resolve` packet shape — `targets` substitutes for `tie`
+    in `internal_consistency`; here NEITHER substitutes, because there is no
+    single lhs/rhs pair to name. `recon_ids` (the family members under
+    correlation) goes into `context` instead: visible for audit, not wired to
+    anything `DispatchPacket.__post_init__` would try to execute against.
+    """
+    return DispatchPacket(
+        tie_id=tie_id, attempt=attempt, objective="cross_tie_resolve",
+        sheets=sheets, guidance=guidance, answers=answers or [],
+        context={"case_map": case_map, "recon_ids": recon_ids}, budgets=budgets or Budgets(),
+    )
+
+
 def assemble_internal_consistency_packet(*, tie_id: str, attempt: int, sheets: list[str],
                                           targets: list[TargetSpec], guidance: str, case_map: dict,
                                           answers: Optional[list] = None,

@@ -3,6 +3,12 @@
 Written 2026-08-26. Comparing `origin/demo-bfor-orch` (3d072b6) against `main` (b8c7dda).
 Merge base: 98ab732.
 
+**Status update:** §7 below is a work plan that has since been executed in full, on
+branch `feat/tie-007-internal-consistency`. Items 1–4 (restore coverage) are done —
+7 of 7 tie kinds now dispatch, plus the cross-family escalation. The diagnosis in
+§§0–6 describes `main` as it stood *before* that work; read it as the "why", and §7 as
+the "what was done about it".
+
 ---
 
 ## 0. The short answer
@@ -12,22 +18,24 @@ is not what made the old runs good either — the old planner was *more* hardcod
 the current one.
 
 What you actually lost is three specific things, none of which are about the
-chain-vs-ReAct question:
+chain-vs-ReAct question — **all three are now fixed; see §7**:
 
 1. **Coverage collapsed from 7 ties + 1 cross-tie to 4 ties.** Three of the seven tie
    kinds (`per_tender`, `lag`, `internal_consistency`) and the entire cross-family
-   escalation have no dispatch path on `main`. They are skipped at seed time and
-   force `INVALID_OUTCOME` if dispatched.
-2. **Cross-family residual netting is dead code.** `net_residuals` / `suba_crosstie`
-   had live callers on the old branch; on `main` the only references are a test and a
-   name-map string. That is the mechanism that produced the "Feb 5/11 escalated to
-   TAXONOMY_GAP with a scoped client question" moment — the single most impressive
-   thing the demo did.
+   escalation had no dispatch path on `main`. They were skipped at seed time and
+   forced `INVALID_OUTCOME` if dispatched. ✅ **Fixed — §7 items 1–4.**
+2. **Cross-family residual netting had no caller.** `net_residuals` /
+   `suba_crosstie` / `diagnose_cross_tie` were all still *present and intact* on
+   `main` — `suba_crosstie.py` simply had **zero importers**. That is the mechanism
+   that produced the "Feb 5/11 escalated to TAXONOMY_GAP with a scoped client
+   question" moment. ✅ **Fixed — §7 item 3**, reproduces the exact demo totals
+   (-1736.00 / -2051.00) against the real workbooks.
 3. **The guidance that reached each worker got thinner.** The old branch ran a
    dedicated `agent_recon.wake()` step that saw the whole findings tail and the active
    hypotheses, and *then* appended hand-written, family-specific hints. On `main`, the
    worker's `guidance` is whatever free text the orch model typed into
-   `assign_task(dispatch=...)`, plus one surviving static hint.
+   `assign_task(dispatch=...)`, plus one surviving static hint. **Still open — §7
+   item 8.**
 
 And one thing you did **not** lose, contrary to the framing: hypothesis discovery is
 now *better*. The old branch injected literal sibling `diffs_by_day` dicts into the
@@ -149,9 +157,51 @@ Three properties, all of which are load-bearing and all of which are absent toda
 
 `backend/agents/recon_runtime.py` on `demo-bfor-orch`, 861 lines, class `_Battery`.
 
-Be clear-eyed about this: **the demo's quality was authored, not derived.**
+### Correction (added after checking the session logs)
 
-Hardcoded into the module or the battery:
+An earlier draft of this section said "the demo's quality was authored, not derived."
+**That is wrong for v2 and only true of v1.** The on-disk evidence:
+
+`demo-bfor-orch` carries **17 real sessions** (`p3/session-8` … `session-27`), each
+with an `llm_calls.jsonl`. Session-27 alone logged **25 real LLM calls** —
+`suba_tie_ai`×20, `agent_recon`×2, `agent_intent`×2, `agent_chat`×1. And the outcomes
+**vary run to run**, which a replayed result cannot do:
+
+| session | tie-004 | tie-005 | xtie-001 fired? |
+|---|---|---|---|
+| 20 | **PARKED** | 22/28, residuals Feb 5/11/**14** | **no** |
+| 23 | 22/28, residuals Feb 5/11/**14** | 22/28, residuals Feb 5/11/**18** | yes |
+| 25 | 22/28, residuals Feb 5/11 | 22/28, residuals Feb 5/11/**14** | yes |
+| 26 | 22/28, residuals Feb 5/11 | **25/28**, residuals Feb 5/11/14 | yes |
+| 27 | 22/28, residuals Feb 5/11 | 22/28, residuals **[]** | **no** |
+
+Session-20's tie-004 *parked* — the worker hit a wall and asked rather than concluding.
+Sessions 20 and 27 produced **no cross-tie at all**, because `escalation_candidates`
+returned empty and the code guards with `if candidates:`. Match rates and residual days
+both differ across runs.
+
+**The correct line:**
+
+- **v1 — `orchestrator.py`, the frozen `p3/session-0/`:** substantially authored.
+  `force_verdict="LABEL_MISMATCH_RESOLVED"` passed in by the caller; a hand-typed
+  `answer_text = "Copy-paste bug — E13/E22 should reference…"` standing in for a human;
+  an `Outcome_stub` dict written straight to disk without passing through `run_subA`;
+  `exception_block = {"days": ["2026-02-05", "2026-02-11"], …}` as a literal.
+  (`force_verdict` is less bad than it sounds — `diagnose_simple_tie` only honours it
+  when `result.mismatched == 0 and result.one_sided == 0`, so it relabels a genuine
+  clean match rather than fabricating one.)
+- **v2 — `recon_runtime.py`, `p3/session-8..27/`:** the diagnosis was **real**. Real
+  cell reads, real per-tie LLM calls through the gate, residuals computed per run,
+  escalation conditional on `net_residuals` actually finding candidates. v2's own
+  comments draw the contrast explicitly: *"the exact days vary run to run now (the
+  LLM's residuals aren't the same every time), so this can't be a fixed guess the way
+  the heuristic version's hardcoded dates were."*
+
+So the honest boundary is: **the plan was authored; everything downstream of it was
+real.** And the plan is *still* authored today — `TIE_CATALOG` is that same mapping,
+extracted verbatim. The plan layer did not regress between G2 and G3.
+
+### What was hardcoded in the module or the battery
 
 - `CASE_ID = "chua-a-2026-02"` and the four exact `FILE_NAMES`
 - the tender→column map, 25 entries, as a space-separated string literal
@@ -225,6 +275,11 @@ fired after each extraction. 54 lines, no LLM.
 | Hypothesis persistence | session-local `HypothesisStore` | promoted to `case_state_working_notes` | **BETTER** |
 | Wave ordering | fixed script | model's choice | neutral / riskier |
 | Case scope | one hardcoded case | any case with 4 matching filenames | **BETTER** |
+
+*This table describes `main` as it stood at the start of this document. §7 below tracks
+what has since been fixed on `feat/tie-007-internal-consistency` — as of the latest
+update, three of the four **LOST** rows (`lag`, `internal_consistency`, cross-family
+netting) are done; only `per_tender` (§7 item 4) is still open.*
 
 ### The recon-002 gap you noticed
 
@@ -368,22 +423,13 @@ order. **Order matters:** step 3 is impossible before 1–2.
 
 ### Do these first — independent, cheaper, and where the quality actually went
 
-- **A. Restore coverage.** Give `per_tender`, `lag`, `internal_consistency` a dispatch
-  path, or at minimum stop them from being silently skipped at seed time. This is 3 of
-  7 ties.
-- **B. Re-wire cross-family netting.** `net_residuals` + `suba_crosstie` still exist
-  and still have passing tests. They need a caller that runs after a family's ties
-  return. This is the TAXONOMY_GAP escalation.
-- **C. Restore a guidance-authoring step.** Either give the orch a `wake`-equivalent
-  before dispatch, or make `assign_task`'s `dispatch` field explicitly require the
-  findings tail to have been read. Right now nothing forces the orch to look at prior
-  findings before writing guidance for the next tie.
-- **D. Make the live seeder write `kind` and `sheets`,** matching what the migration
-  writes.
+Restoring coverage and cross-family netting recovers most of what the demo did,
+without touching the planner question at all. Steps 1–3 above are the separate answer
+to *"and it should work on a case we have never seen."*
 
-A, B, C and D together would recover most of what the demo did, on any case, without
-touching the planner question at all. Then 1–2–3 is the answer to *"and it should
-work on a case we have never seen."*
+**The itemised, ordered version is §7 below.** Do not work from this paragraph — §7
+carries the actual file locations, the two guards that block each item, and the
+dependency order.
 
 ### Explicitly rejected
 
@@ -391,8 +437,373 @@ work on a case we have never seen."*
   stops recon.
 - **Make the orch plan the recons conversationally** — it cannot see cells, by design
   and by test, and coordinates are what execution needs. It would hallucinate ranges.
-- **Revert to `demo-bfor-orch`** — it is a single-case hardcoded script. It cannot run
-  case-002 at all.
+- **Revert to `demo-bfor-orch`** — its *diagnosis* was real (see §3's correction), but
+  `CASE_ID`, `FILE_NAMES`, the tender map and every `Tie` are module constants. It
+  cannot run case-002 at all. Salvage the mechanisms (§7), not the branch.
+
+---
+
+## 7. Work plan
+
+Ordered by dependency, then by drama-per-line. Items 1–4 recover demo-quality output
+and are days, not weeks — **most of the machinery is still in the tree, it just has no
+caller.** Item 10 is the only one that removes the hand-built plan.
+
+### The two guards that block everything in Tier 1
+
+Every skipped tie kind is fenced off in **two** places. Both must be opened:
+
+```python
+# backend/pipeline/db_runner.py:301  — no recon_data_definition row is ever written,
+# so the recon_id does not exist at all
+if side_a is None:
+    continue
+
+# backend/harness/agents/recon_adapter.py:519 — even given a row, dispatch refuses
+if catalog is None or catalog.get("tie") is None:
+    return {"verdict": "INVALID_OUTCOME", ...}
+```
+
+`_sides()` returns `(None, None)` whenever `cat.get("tie") is None`, which is exactly
+the `per_tender` / `lag` / `internal_consistency` kinds. Same guard also at
+`store/project.py:483`.
+
+---
+
+### Tier 1 — restore lost coverage
+
+*All four items — 1, 2, 3 and 4 — are done on branch `feat/tie-007-internal-consistency`.
+Coverage is 7 of 7 ties, plus the cross-family escalation. Nothing left in
+`TIE_CATALOG` is skipped.*
+
+#### 1. `internal_consistency` / tie-007 — ✅ DONE
+
+**Cheapest win by a wide margin: the path was fully built and merely fenced off.**
+
+Already present on `main`:
+
+- `suba_tie_ai` explicitly supports the `internal_consistency` objective —
+  `_task_json` serializes `packet.targets`, the tool list carries `read_cell` and
+  `resolve_formula`, and `resolve_side` returns a *helpful* error pointing at them:
+  `"invalid side, or this packet has no tie (internal_consistency objective — use
+  read_cell/resolve_formula instead)"`
+- `assemble_internal_consistency_packet()` in `assembler.py`
+- `harness.run_subA` accepts `NOT_APPLICABLE` for `reexecute_fn` on tie-less kinds
+- `TIE_CATALOG["tie-007"]` already carries its `targets`
+  (`[("E22","D5-D21","SUMMARY "), ("E13","D5-D12","SUMMARY ")]`)
+
+**What shipped:**
+
+| change | file |
+|---|---|
+| `_target_sides()` — parse `targets` into side_a/side_b (`E13:E22` vs `D5:D21`) | `store/project.py` |
+| seed `recon-007` via that fallback instead of skipping | `pipeline/db_runner.py` |
+| `_dispatch_internal_consistency()` — build the targets packet, `NOT_APPLICABLE` gate | `harness/agents/recon_adapter.py` |
+| promote a PARKED outcome's `question` as a `user_question` working note | `harness/agents/recon_adapter.py` |
+| `_gate_detail(..., reexecuted=)` — report a skipped check as `not_applicable`, not `pass` | `harness/agents/recon_runtime.py` |
+
+**Two things found while doing it that were not in the original estimate:**
+
+1. **A PARKED question had nowhere to land.** `recon_data_results` has no column for
+   `question` or `state_digest`, so the append stores the verdict and silently drops
+   both. The orch could see *that* a dispatch parked but never *what it asked* — which
+   makes the entire ask-a-human path unreachable from above. Fixed by promoting it as
+   a `user_question` working note (`working_note_type` already has that member, and
+   `get_working_notes` is already in the orch's read catalogue). This is in `run_task`,
+   so it covers **every** dispatch kind, not just tie-007.
+2. **`_gate_detail` would have reported a check that never ran as `"pass"`.** It infers
+   the re-execution result from the transcript, which records only that the gate
+   accepted — not which checks ran. With `NOT_APPLICABLE` passed, a
+   `STRUCTURAL_MISPARSE_RESOLVED` verdict would have carried
+   `{"check": "reexecution", "result": "pass", "note": "re-executed against source
+   cells"}` into the audit record. That is precisely the failure R-56 was raised to
+   kill, so the caller now states which it passed.
+
+Restores the SUMMARY!E13/E22 park → ask-the-human flow — the behaviour that made the
+demo read as genuinely reasoning rather than checking.
+
+#### 2. `lag` / tie-006 (TNG ↔ SINOPAY, Alipay-lag) — ✅ DONE
+
+`suba_tie.diagnose_lag_tie` was intact and unreferenced. Deterministic — no LLM call.
+
+**What shipped:**
+
+| change | file |
+|---|---|
+| `diagnose_lag_tie` now READS `date_col`, and classifies each day matched / explained / residual | `harness/agents/suba_tie.py` |
+| `TIE_CATALOG["tie-006"]["lag"]` — the lhs/rhs coordinates and the three offsets | `harness/agents/recon_runtime.py` |
+| `_lag_sides()` — derive side_a/side_b from that spec | `store/project.py` |
+| seed `recon-006` | `pipeline/db_runner.py` |
+| `_dispatch_lag()` — run the rule, build a real `Outcome`, gate it, promote the hypothesis | `harness/agents/recon_adapter.py` |
+
+**Verified against the real workbooks — it reproduces the demo exactly:**
+
+```
+naive matched : 15/28        <- the rule is doing real work, not restating a match
+lag   matched : 26/28        <- the v2 sessions' number
+residuals     : 2026-02-05 (-962.00), 2026-02-11 (-829.00)
+```
+
+Those are the two days the demo escalated cross-family. They stay residual on this tie
+*on purpose* — that is what #3 picks up.
+
+**Three things found while doing it:**
+
+1. **`date_col` was declared and never read.** It has been in `diagnose_lag_tie`'s
+   signature since it was written, and the body never touched it — every row came back
+   identified only by its sheet row number. The one historical caller then turned that
+   into a day with `f"2026-02-{row - 8:02d}"`: a literal month, literal year, literal
+   offset, wrong for any other period. **This mattered more than it looks** —
+   cross-family netting aligns on `day`, and a row number from a different sheet
+   aligns with nothing. #3 could not have worked on top of the old return shape.
+2. **The demo's hand-built outcome would fail the gate.** It set
+   `MATCHED_WITH_EXPLANATIONS` while carrying only `match` and `residuals` — and
+   `VERDICT_REQUIRED_FIELDS` for that verdict is `("match", "explained")`. Confirmed:
+   `gate_schema_check` on the old shape returns
+   `["verdict 'MATCHED_WITH_EXPLANATIONS' requires 'explained'"]`. It never fired
+   because that path bypassed `run_subA` entirely and wrote a dict straight to disk.
+   The new dispatch goes through the harness, so this kind is now held to the same
+   contract as the LLM kinds.
+3. **`MATCHED_WITH_EXPLANATIONS` may carry residuals.** It means "the hypothesis fired
+   on some days", not "every day is closed" — matching `diagnose_composite_tie`'s
+   existing rule (`MATCHED` only when there is nothing in either bucket). Getting this
+   backwards would have labelled tie-006 `GENUINE_VARIANCE` and buried the Feb 5/11
+   hand-off to the cross-family stage.
+
+#### 3. Cross-tie / cross-family netting — ✅ DONE
+
+All three pieces were intact and unreferenced: `suba_crosstie.run` →
+`escalation_candidates` (via `net_residuals`, `min_families=3`) →
+`suba_tie.diagnose_cross_tie` (`suba_tie.py:225`). What was missing was structural:
+nothing minted an `xtie-*` id, and nothing ran *after* a family's ties returned to
+collect their residuals and net them.
+
+**What shipped:**
+
+| change | file |
+|---|---|
+| `CROSS_TIE_CATALOG["xtie-001"]` — its three members, `min_families=3` | `harness/agents/recon_runtime.py` |
+| `_xtie_sides()` — both sides carry the full member list (see decision below) | `store/project.py` |
+| seed `recon-x01` in a second pass, once its members exist | `pipeline/db_runner.py` |
+| `_dispatch_cross_tie()` — read members' latest residuals, net, escalate or not | `harness/agents/recon_adapter.py` |
+| widened `DispatchPacket`'s tie/targets invariant for `cross_tie_resolve` | `contracts/dispatch.py` |
+| `assemble_cross_tie_packet()` — the third packet shape (neither `tie` nor `targets`) | `harness/agents/assembler.py` |
+| promote `TAXONOMY_GAP`'s `scoped_question` as a `user_question` note | `harness/agents/recon_adapter.py` |
+| fixed the migration path (`_project_recons`) to use the same fallback chain live seeding uses | `store/project.py` |
+
+**Verified end to end against the real seeded fixture (`p3/session-9`) — no faking
+anywhere in the path, including a real `reverse_lookup` against real workbook bytes:**
+
+```
+-521 (tie-004) + -253 (tie-005) + -962 (tie-006) = -1736.00   Feb 5
+-947 (tie-004) + -275 (tie-005) + -829 (tie-006) = -2051.00   Feb 11
+```
+
+`_dispatch_cross_tie` reproduces `TAXONOMY_GAP` with exactly those two totals and the
+session's own scoped question, word for word.
+
+**Three things found doing this one:**
+
+1. **`DispatchPacket` had no shape for `cross_tie_resolve` to actually use.**
+   `suba_tie_ai.py`'s own docstring already says cross-tie is "pattern-mining across
+   the whole pool, not a single dispatch's verdict" — but `__post_init__` required
+   `cross_tie_resolve` to carry a `tie`, and there is no non-arbitrary lhs/rhs split
+   across three families. Also found in passing: `assemble_tie_packet`'s existing
+   `"cross" in tie_id` objective check would never have matched `"xtie-001"` anyway
+   (no `"cross"` substring) — dormant since it was written on the old branch, never
+   exercised because the old orchestrator called `suba_crosstie.run` directly and
+   never went through a packet at all. Left as a flagged comment rather than fixed,
+   since nothing calls that branch now.
+2. **The design docs flag this exact gap as unresolved, not as a bug to silently
+   paper over.** `table2.md`'s "Still open" section: *"3/7 recons on disk have both
+   sides null... for x01 the cross-recon side shape is simply never populated... this
+   needs a decision, not a note."* The shape `database.md` illustrates
+   (`{recon_ids[], measure, days[]}`) is demonstrated there with a strictly
+   two-sided example (swap-netting: side_a=[recon-004], side_b=[recon-005]) —
+   `xtie-001` is genuinely three-way, so there is no split the schema's two sides can
+   honestly represent. **Decision made here:** both sides carry the FULL member list.
+   Schema-valid, doesn't invent an unsupported split, documented at `_xtie_sides`
+   with the tradeoff spelled out. Revisit if a real two-sided cross-recon (the
+   swap-netting case, formalized) is ever built — it would want the narrower shape.
+3. **The historical migration (`_project_recons`) never got items #1/#2's fix.**
+   Fixing the LIVE seeder's fallback chain didn't touch the SEPARATE migration path
+   that imports old `p3/session-N/` trees into the database — it was still calling
+   only `_sides`, so recon-006/007/x01 kept null sides there even after the live path
+   started populating them. Wired the same fallback chain into both, closing the
+   design doc's flagged 3/7 gap for the historical data too, not just fresh uploads.
+
+A latent bug also surfaced and got fixed: `_xtie_sides`' first draft returned
+`dict(side), dict(side)` — two dict copies sharing the SAME `recon_ids` LIST object,
+so mutating one side's list silently mutated the other's. Both sides now get
+independent lists; caught by a mutation-checked regression test.
+
+**The `if candidates:` guard is preserved** — sessions 20 and 27 in the real session
+history legitimately produced no escalation, and `_dispatch_cross_tie`'s `MATCHED`
+branch (with `lhs_sum=rhs_sum=0.0`, since `MATCHED` still requires those fields)
+covers exactly that case rather than forcing an escalation every run.
+
+#### 4. `per_tender` / tie-002 (SS ↔ SPA, 8 tenders) — ✅ DONE
+
+**Coverage is now 7 of 7 ties, plus the cross-tie escalation. Nothing in `TIE_CATALOG`
+is skipped any more.**
+
+**What shipped:**
+
+| change | file |
+|---|---|
+| `TIE_CATALOG["tie-002"]["per_tender"]` — the 8-tender map, row ranges, date columns | `harness/agents/recon_runtime.py` |
+| `_per_tender_sides()` — both sides carry the full column set (8 columns each) | `store/project.py` |
+| seed `recon-002` (closes the numbering gap) | `pipeline/db_runner.py` + migration path |
+| `_dispatch_per_tender()` — 8x `verify_tie`, rolled up into one `Outcome` | `harness/agents/recon_adapter.py` |
+
+**Verified against the real workbooks — reproduces the old inline loop's 224/224
+(8 tenders × 28 days), but now genuinely checked rather than asserted:**
+
+```
+AMEX  R↔D  28/28   CASH  T↔F  28/28   MASTER  Z↔H  28/28   MYDEBIT  AA↔J  28/28
+ONLINETRANSFER AC↔L 28/28   TNG AH↔N 28/28   VISA AL↔P 28/28   CV50 V↔R 28/28
+TOTAL: 224/224
+```
+
+**The one thing worth flagging:** the old code's inline loop **always reported
+`verdict: "MATCHED"`, unconditionally** — it summed `total_matched`/`total_checked`
+into a match string but never once branched on whether they were equal. The 224/224
+you saw in the demo happened to be real, but the code had no way to have told you if
+it weren't. `_dispatch_per_tender` actually checks: `MATCHED` only when every
+tender agrees on every day, `GENUINE_VARIANCE` otherwise — verified with a synthetic
+one-tender mismatch (`223/224`, correctly flagged).
+
+**One schema constraint shaped the design:** `recon_results_j_residuals` is
+`additionalProperties: false`, `{day, diff}` only — there is nowhere to record
+*which tender* a residual belongs to. That breakdown goes into `narrative`
+(`"223/224 tender-day pairs matched... Diverged: AMEX."`) rather than being silently
+dropped. Same tradeoff `xtie-001`'s `_xtie_sides` hit, same resolution: the audit
+trail survives in the field built for prose, because the structured field has no room
+for it.
+
+**Design note, same shape as `lag`:** `per_tender` has genuinely two real files, so
+its packet carries a `tie` — but that `Tie` is descriptive only, listing all 8 columns
+on each side with no `Transform.combine`. Combining would be the exact bug this kind
+exists to avoid: an AMEX overstatement summed against a CASH understatement inside one
+column would net to zero and hide both. Execution runs 8 separate `verify_tie` calls
+against `catalog["per_tender"]["tenders"]`, never against the packet's `Tie`.
+
+**A gap found and fixed in items #1/#2's own work while doing this one:**
+`test_run_p3_matches_real_filenames_that_diverge_from_the_demo_fixture`
+(`test_db_runner.py`) still asserted the OLD four-recon written set from before any of
+#1–#3 shipped — Postgres-gated, so it had been silently stale through both previous
+sessions without failing anything. Updated alongside tie-002's own tests.
+
+---
+
+### Tier 2 — the orch is flying blind on data it should already have
+
+#### 5. `recon_data_report` drops the residual *amounts*
+
+Highest-value item after the cross-tie work.
+
+```sql
+-- backend/store/migrations/organization/001_init.sql:1081
+(select jsonb_agg(d.value -> 'day')
+   from jsonb_array_elements(coalesce(r.residuals, '[]'::jsonb)) d) as residual_days
+```
+
+`query_recons` hands the orch residual **days** but not the **diffs**. So even as a
+stopgap while #3 is unbuilt, the orch *structurally cannot* spot a cross-family
+correlation conversationally — netting needs signed amounts. It would have to call
+`get_recon` on every recon individually to reassemble what one view could return.
+
+Fix: add `residual_amounts`, or return the full residual objects.
+
+#### 6. ~~Live seeder writes a thinner definition than the migration~~ — WRONG, withdrawn
+
+An earlier draft claimed `run_p3_for_case` gives the orch less than the migration
+because it omits `kind` and `sheets`. **`recon_data` has no `kind` or `sheets`
+column** (`001_init.sql:1000`) — the migration passes them and Postgres drops them,
+exactly as `recon_adapter.py:379` documents for `_legacy_id`:
+
+> `_legacy_id` is NOT a column on `recon_data` — the projection puts it in the dict it
+> writes, but nothing persists it
+
+So the two paths produce identical rows on Postgres, and the difference exists only in
+a `JsonStore`. There is nothing to fix here. **If case-002 feels thinner than
+case-001, look elsewhere** — most likely at the coverage gap (items 1–4) and at #5.
+
+#### 7. Bucket 7 has no door
+
+`p2a2_5_folded_shape`, `p2a2_5_formula_edges`, `p2a2_5_case_shape` are written every
+run and read by nothing (`store/layout.py:245-250`). None of `tools_read.py`'s 14
+artifacts is a `p2a2_*`. Even one read tool over `folded_shape` would give the orch
+label structure it currently has no access to at all.
+
+---
+
+### Tier 3 — guidance quality
+
+#### 8. There is no `wake` equivalent
+
+- **Old:** `agent_recon.wake(batch, findings_tail, active_hypotheses)` — a dedicated
+  LLM step, run immediately before each wave, that saw everything found so far and
+  authored per-tie guidance from it.
+- **New:** guidance is whatever the orch model typed into `assign_task(dispatch=...)`,
+  with nothing forcing it to have called `get_findings_log` first.
+
+Either restore the wake step, or have the dispatch path assemble findings and
+hypotheses into the packet mechanically rather than trusting the model to have done
+its reading.
+
+#### 9. Hypotheses do not come back
+
+`_prework_hypotheses` only forms the swap-netting hypothesis from a tie's `pair`.
+A hypothesis already promoted to `case_state_working_notes` is never fed back into a
+later packet's `active_hypotheses`. The old `HypothesisStore` had an explicit
+`apply_to` step for exactly this.
+
+---
+
+### Tier 4 — the symbolic layer
+
+#### 10. measures → inventory → planner
+
+Per §6: assign `measure` (Sub-C equivalent), build `measure_inventory` in code, then
+replace `run_p3_for_case` with the constrained planner call + validator + re-prompt
+loops. Only then can `TIE_CATALOG` be deleted.
+
+**Do not start here.** Items 1–4 are what recover demo-quality *output*; item 10 is
+what makes it work on a case nobody has hand-mapped. Different goals, and the first is
+much cheaper.
+
+---
+
+### Suggested order
+
+```
+1                ✅ done — internal_consistency / tie-007
+2                ✅ done — lag / tie-006
+3                ✅ done — cross-tie / xtie-001
+4                ✅ done — per_tender / tie-002  (coverage now 7 of 7 ties + the escalation)
+5                cheap; unblocks the orch's own cross-family reasoning
+8                guidance
+7, 9             context plumbing
+10               the symbolic layer
+```
+
+(6 is withdrawn — it was based on a wrong reading of the schema.)
+
+### Salvage inventory — what is still in the tree
+
+| Function | Location on `main` | Callers |
+|---|---|---|
+| `diagnose_lag_tie` | `suba_tie.py:166` | ✅ `recon_adapter` |
+| `diagnose_cross_tie` | `suba_tie.py:225` | ✅ `suba_crosstie` (still the only direct caller — by design) |
+| `escalation_candidates` | `suba_crosstie.py:31` | ✅ `recon_adapter` |
+| `suba_crosstie.run` | `suba_crosstie.py:44` | ✅ `recon_adapter` |
+| `net_residuals` | `services/p3-reconciliation/residuals.py:34` | ✅ `suba_crosstie` (via escalation_candidates) |
+| `merge_day_pair` | `residuals.py:58` | tests only |
+| `assemble_internal_consistency_packet` | `assembler.py:43` | ✅ `recon_adapter` |
+| `internal_consistency` objective | `suba_tie_ai.py` (`read_cell`, `resolve_formula`) | ✅ `recon_adapter` |
+
+Nothing in this table needs to be written. It needs to be **called**.
 
 ---
 
@@ -418,4 +829,17 @@ work on a case we have never seen."*
 | Bucket 7 artifacts | [store/layout.py:245](backend/store/layout.py:245) |
 | 14 readable artifacts, none `p2a2_*` | [tools_read.py](backend/harness/orch/tools_read.py) |
 | Raw-cell ban | [prompts.py:18](backend/harness/orch/prompts.py:18), `test_no_cellstore_import` |
-| Live seeder writes fewer fields than migration | [db_runner.py:306](backend/pipeline/db_runner.py:306) vs [project.py:485](backend/store/project.py:485) |
+| `recon_data` has no `kind`/`sheets`/`_legacy_id` column | `001_init.sql:1000`, [recon_adapter.py:379](backend/harness/agents/recon_adapter.py:379) |
+| 17 real v2 sessions with LLM call logs | `demo-bfor-orch:cases/chua-a-2026-02/sessions/session-{8..27}/llm_calls.jsonl` |
+| Outcomes vary run to run (not replayed) | `…/p3/session-{20,23,25,26,27}/work/tie/tie-00{4,5}/a1/3_outcome.json` |
+| xtie-001 absent in sessions 20 and 27 | `git ls-tree -r origin/demo-bfor-orch -- cases/chua-a-2026-02/p3/session-27/work/tie/` |
+| `force_verdict` only relabels a real clean match | `demo-bfor-orch:backend/agents/suba_tie.py:52` |
+| `suba_crosstie.py` has zero importers on `main` | `grep -rln "import suba_crosstie" backend --include='*.py'` → empty |
+| `internal_consistency` fully supported by `suba_tie_ai` | [suba_tie_ai.py:183](backend/harness/agents/suba_tie_ai.py:183) (`read_cell` / `resolve_formula`) |
+| `diagnose_lag_tie` / `diagnose_cross_tie` intact | [suba_tie.py:166](backend/harness/agents/suba_tie.py:166), [suba_tie.py:225](backend/harness/agents/suba_tie.py:225) |
+| Report view drops residual amounts, keeps days | `backend/store/migrations/organization/001_init.sql:1081` |
+| `escalation_candidates` / `suba_crosstie.run` intact | [suba_crosstie.py:31](backend/harness/agents/suba_crosstie.py:31), [suba_crosstie.py:44](backend/harness/agents/suba_crosstie.py:44) |
+| session-9 fixture: -1736.00 (Feb 5) / -2051.00 (Feb 11), TAXONOMY_GAP | `tests/fixtures/cases/chua-a-2026-02/p3/session-9/work/tie/xtie-001.json` |
+| design docs flag recon-x01's null sides as "needs a decision, not a note" | `notes/add-orch/table2.md:2388` ("Still open" section) |
+| database.md's cross-recon side example is two-sided (swap-netting), not the 3-way escalation | `notes/add-orch/database.md:252-258` |
+| `DispatchPacket` required a `tie` for every objective except `internal_consistency` | [contracts/dispatch.py](backend/contracts/dispatch.py) `__post_init__`, pre-fix |

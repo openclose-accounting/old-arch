@@ -102,10 +102,21 @@ def match_file_roles(filenames: dict[str, str]) -> dict[str, str]:
 
 # ------------------------------------------------------------------ gate detail
 
-def _gate_detail(result) -> dict:
+def _gate_detail(result, *, reexecuted: bool = True) -> dict:
     """Expands harness.run_subA's terse exit_name into what the gate
     actually checked and why, derived from the HarnessResult transcript it
-    already produces."""
+    already produces.
+
+    `reexecuted` is what the caller passed as `run_subA`'s `reexecute_fn`:
+    True for a real `verifier.reexecute`, False for `NOT_APPLICABLE`. It has
+    to be told, because the transcript records only that the gate accepted —
+    not which of its checks ran. Reporting a skipped re-execution as "pass"
+    is exactly the kind of check-that-never-ran R-56 was raised to kill, so a
+    kind with no two-sided day grid to re-derive — `internal_consistency`
+    (single-file targets, no counterpart side), `lag` (a same-file sum at
+    day offsets, not a `Tie`), `cross_tie_resolve` (compares OTHER RECONS,
+    not cells) — reports `not_applicable` instead.
+    """
     proposed = next((t["proposed_outcome"] for t in result.transcript if "proposed_outcome" in t), None)
     detail = {"gate_function": "agents.harness.run_subA (design.md sec 7.4's mediated exit loop)",
               "exit": result.exit_name, "exit_code": result.exit_code, "checks": []}
@@ -130,7 +141,15 @@ def _gate_detail(result) -> dict:
 
     numeric_verdicts = ("MATCHED", "MATCHED_WITH_EXPLANATIONS", "LABEL_MISMATCH_RESOLVED",
                         "STRUCTURAL_MISPARSE_RESOLVED")
-    if not rejected and verdict in numeric_verdicts:
+    if not rejected and verdict in numeric_verdicts and not reexecuted:
+        detail["checks"].append({
+            "check": "reexecution",
+            "description": "re-run reported numbers against source cells (harness.py's reexecute_fn), "
+                            "numeric verdicts only",
+            "result": "not_applicable",
+            "note": "this dispatch had no two-sided day grid to re-derive (no executable `Tie`), "
+                    "so run_subA was passed NOT_APPLICABLE and the check did not run"})
+    elif not rejected and verdict in numeric_verdicts:
         detail["checks"].append({
             "check": "reexecution",
             "description": "re-run reported numbers against source cells (harness.py's reexecute_fn), "
@@ -222,8 +241,23 @@ def _build_tie_catalog() -> dict:
     return {
         "tie-001": {"kind": "ai_simple", "family": "cash <-> cash book", "tie": tie1,
                     "sheets": ["SS!Sheet1", "CIH!CASH COLLECTION"]},
+        # `per_tender` carries no `Tie` for the same reason `lag` does not: it is
+        # EIGHT independent day-level comparisons (one per tender column),
+        # never one combined sum — `Transform(combine=[...])` would net an
+        # AMEX overstatement against a CASH understatement and report a
+        # tie that never happened. `recon_adapter._dispatch_per_tender`
+        # reads `per_tender` directly, same as `lag` reads `lag`.
         "tie-002": {"kind": "per_tender", "family": "SS <-> SPA cross-check",
-                    "sheets": ["SS!Sheet1", "SPA!Sheet1"]},
+                    "sheets": ["SS!Sheet1", "SPA!Sheet1"],
+                    "per_tender": {
+                        "lhs": {"file": "SS", "sheet": "Sheet1",
+                                "row_start": 9, "row_end": 36, "date_column": "B"},
+                        "rhs": {"file": "SPA", "sheet": "Sheet1",
+                                "row_start": 10, "row_end": 37, "date_column": "B"},
+                        "tenders": {"AMEX": ("R", "D"), "CASH": ("T", "F"), "MASTER": ("Z", "H"),
+                                    "MYDEBIT": ("AA", "J"), "ONLINETRANSFER": ("AC", "L"),
+                                    "TNG": ("AH", "N"), "VISA": ("AL", "P"), "CV50": ("V", "R")},
+                    }},
         "tie-003": {"kind": "ai_simple", "family": "AMEX <-> acquirer", "tie": tie3,
                     "sheets": ["SS!Sheet1", "CCR!MBB MERCHANT STATEMENT"],
                     "guidance_hint": (" Note: MBB!C703 (dated 2026-03-01) holds Feb's total, "
@@ -236,9 +270,23 @@ def _build_tie_catalog() -> dict:
         "tie-005": {"kind": "ai_composite_paired", "family": "card-debit <-> acquirer", "tie": tie5,
                     "pair": "tie-004", "sheets": ["SS!Sheet1", "CCR!MBB MERCHANT STATEMENT"],
                     "family_group": "card_wallet"},
+        # `lag` carries no `Tie` because a Tie compares one aligned day to one
+        # aligned day, and this rule does not: the RHS is a SUM over three
+        # wallet columns at DIFFERENT day offsets. The offsets are the whole
+        # mechanism, and a Selector has nowhere to put them — so the spec is
+        # its own shape, read by `recon_adapter._dispatch_lag`.
         "tie-006": {"kind": "lag", "family": "TNG / wallet (SS <-> SINOPAY)",
                     "sheets": ["SS!Sheet1", "CCR!SINOPAY MERCHANT STATEMENT"],
-                    "family_group": "card_wallet"},
+                    "family_group": "card_wallet",
+                    "lag": {
+                        "lhs": {"file": "SS", "sheet": "Sheet1", "column": "AH",
+                                "row_start": 9, "row_end": 36, "date_column": "B"},
+                        "rhs": {"file": "CCR", "sheet": "SINOPAY MERCHANT STATEMENT",
+                                "row_start": 675, "row_end": 702},
+                        "components": [{"column": "F", "offset_days": 0},
+                                       {"column": "C", "offset_days": 1},
+                                       {"column": "O", "offset_days": 0}],
+                    }},
         "tie-007": {"kind": "internal_consistency", "family": "SUMMARY internal consistency",
                     "sheets": ["CCR!SUMMARY "],
                     "targets": [("E22", "D5-D21", "SUMMARY "), ("E13", "D5-D12", "SUMMARY ")]},
@@ -246,3 +294,22 @@ def _build_tie_catalog() -> dict:
 
 
 TIE_CATALOG = _build_tie_catalog()
+
+
+# ------------------------------------------------------------- cross-tie catalogue
+# `xtie-001` compares OUTCOMES of other recons, not cells — it has no `Tie`, no
+# `targets`, no `lag` spec. Its members are the three families whose residuals
+# can genuinely correlate (`suba_crosstie.escalation_candidates`' own
+# `min_families=3` docstring: two families alone is the swap-netting
+# hypothesis's job, not an escalation). Kept separate from TIE_CATALOG rather
+# than merged into it — its keys are legacy TIE ids consumed by
+# `db_runner.run_p3_for_case`'s `for legacy, cat in TIE_CATALOG.items()` loop,
+# and an `xtie-*` entry there would be seeded as if it were a tie.
+
+CROSS_TIE_CATALOG: dict = {
+    "xtie-001": {
+        "family": "cross-tie escalation (card-credit / card-debit / wallet)",
+        "members": ["tie-004", "tie-005", "tie-006"],
+        "min_families": 3,
+    },
+}

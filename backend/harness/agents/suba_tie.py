@@ -22,7 +22,7 @@ from contracts.outcome import DayGridRow, Outcome
 from harness import BudgetExhausted, ParkRequested
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "services" / "p3-reconciliation"))
-from verifier import resolve_side, verify_tie  # noqa: E402
+from verifier import normalize_date, resolve_side, verify_tie  # noqa: E402
 
 _ZERO_EPSILON = 0.01
 
@@ -175,8 +175,27 @@ def diagnose_lag_tie(*, tie_id: str, cellstore, lhs_file: str, lhs_sheet: str, l
     numbering (SS's day-9-through-36 vs. CCR's SINOPAY tab, whose Feb block
     starts far into a multi-year sheet) — the two row ranges are NOT the
     same numbers and must be tracked separately. Returns
-    (naive_vs_lag_match_stats, hypothesis_proposal_dict)."""
+    (naive_vs_lag_match_stats, hypothesis_proposal_dict).
+
+    `date_col` is READ now. It was in this signature from the start and the
+    body never touched it, so every row came back identified only by its
+    sheet row number — which the one historical caller then turned into a
+    day with `f"2026-02-{row - 8:02d}"`, a literal month, year and offset
+    that is wrong for any other period. Resolving the real date here also
+    makes these residuals nettable against another family's: cross-family
+    correlation aligns on `day`, and a row number from a different sheet does
+    not align with anything.
+
+    Every classified day lands in exactly one of three buckets:
+
+      matched    the naive comparison (lhs vs the first component alone)
+                 already agreed — no lag needed to explain it
+      explained  naive disagreed but the lag rule agrees — this IS the
+                 hypothesis firing, and the day carries `explained_by`
+      residual   the lag rule does not close it either — a real gap
+    """
     lhs_col_cells = cellstore.read_column(lhs_file, lhs_sheet, lhs_col, lhs_row_start, lhs_row_end)
+    date_cells = cellstore.read_column(lhs_file, lhs_sheet, date_col, lhs_row_start, lhs_row_end)
     n = lhs_row_end - lhs_row_start + 1
 
     # Read every component column across the RHS window plus enough
@@ -189,11 +208,15 @@ def diagnose_lag_tie(*, tie_id: str, cellstore, lhs_file: str, lhs_sheet: str, l
 
     naive_matched = 0
     lag_matched = 0
-    residuals = []
+    residuals: list[dict] = []
+    explained: list[dict] = []
+    lhs_sum = 0.0
+    rhs_sum = 0.0
     for i in range(n):
         lhs_v = lhs_col_cells[i]["value"] or 0
         naive_v = comp_cols[lag_components[0]["column"]][i]["value"] or 0
-        if abs(round(lhs_v - naive_v, 2)) <= _ZERO_EPSILON:
+        naive_ok = abs(round(lhs_v - naive_v, 2)) <= _ZERO_EPSILON
+        if naive_ok:
             naive_matched += 1
 
         rhs_v = 0.0
@@ -203,10 +226,21 @@ def diagnose_lag_tie(*, tie_id: str, cellstore, lhs_file: str, lhs_sheet: str, l
             rhs_v += (cell["value"] or 0) if cell else 0
         diff = round(lhs_v - rhs_v, 2)
         day_row = lhs_row_start + i
+        # None when the row carries no parseable date. Kept as None rather
+        # than guessed: a residual with a wrong day would net against the
+        # wrong family's residual downstream.
+        day = normalize_date(date_cells[i]["value"]) if i < len(date_cells) else None
+        lhs_sum += lhs_v
+        rhs_sum += rhs_v
+
         if abs(diff) <= _ZERO_EPSILON:
             lag_matched += 1
+            if not naive_ok:
+                explained.append({"day": day, "row": day_row,
+                                  "diff": round(lhs_v - naive_v, 2),
+                                  "explained_by": "hyp-alipay-lag"})
         else:
-            residuals.append({"row": day_row, "diff": diff})
+            residuals.append({"day": day, "row": day_row, "diff": diff})
 
     hyp = {
         "id": "hyp-alipay-lag",
@@ -216,9 +250,11 @@ def diagnose_lag_tie(*, tie_id: str, cellstore, lhs_file: str, lhs_sheet: str, l
         "test_spec": f"lhs(d) == sum(rhs[col](d+offset) for col,offset in {lag_components})",
         "proposed_by": tie_id,
         "support": f"{lag_matched}/{n}",
+        "days": [e["day"] for e in explained if e["day"]],
     }
     outcome_stats = {"naive_matched": naive_matched, "lag_matched": lag_matched, "n": n,
-                     "residuals": residuals}
+                     "residuals": residuals, "explained": explained,
+                     "lhs_sum": round(lhs_sum, 2), "rhs_sum": round(rhs_sum, 2)}
     return outcome_stats, hyp
 
 

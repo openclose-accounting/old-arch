@@ -463,3 +463,438 @@ def test_unpaired_tie_does_no_prework(store, monkeypatch):
 
     assert called == [], "an unpaired tie reached the discovery function"
     assert "recon_working_notes" not in out
+
+
+# ------------------------------------------------- internal_consistency (tie-007)
+
+
+def _internal_consistency_worker(monkeypatch, outcome_dict, seen):
+    """Drive `live_worker` for tie-007 with everything below `run_subA` faked.
+
+    The CellStore and the model call are the only things stubbed — the packet
+    is assembled by the real `assemble_internal_consistency_packet`, so
+    `DispatchPacket.__post_init__`'s tie/targets invariant is genuinely
+    exercised rather than asserted around.
+    """
+    import recon_adapter
+    import recon_runtime
+
+    monkeypatch.setattr(recon_runtime, "_cellstore", lambda store, case_id: object())
+
+    def fake_run_subA(packet, *, worker_fn, cellstore, active_hypotheses, reexecute_fn):
+        seen["packet"] = packet
+        seen["reexecute_fn"] = reexecute_fn
+
+        class _R:
+            outcome = type("O", (), {"as_dict": lambda self: dict(outcome_dict)})()
+            transcript = [{"turn": 1, "proposed_outcome": dict(outcome_dict)},
+                          {"turn": 2, "exit": "gate_accepted"}]
+            exit_code = 1
+            exit_name = "accepted"
+
+        return _R()
+
+    monkeypatch.setattr("harness.run_subA", fake_run_subA)
+    return recon_adapter
+
+
+def test_internal_consistency_dispatches_a_targets_packet(store, monkeypatch):
+    """tie-007 used to return INVALID_OUTCOME purely because it has no `Tie`.
+    It has `targets`, and `suba_tie_ai` has supported that objective all
+    along — the only thing missing was a caller."""
+    seen = {}
+    outcome = {"verdict": "STRUCTURAL_MISPARSE_RESOLVED", "match": "2/2",
+               "narrative": "E13/E22 point at D5 where the adjacent block was meant.",
+               "produced_by": "suba_tie_ai"}
+    _internal_consistency_worker(monkeypatch, outcome, seen)
+
+    worker = A.live_worker(store, CASE)
+    out = worker("recon-007", {"_legacy_id": "tie-007"}, "decode the hardcoded cells", {})
+
+    assert out["verdict"] == "STRUCTURAL_MISPARSE_RESOLVED"
+    packet = seen["packet"]
+    assert packet.objective == "internal_consistency"
+    assert packet.tie is None
+    assert [(t.cell, t.expected_source) for t in packet.targets] == [
+        ("E22", "D5-D21"), ("E13", "D5-D12")]
+    assert "decode the hardcoded cells" in packet.guidance
+
+
+def test_internal_consistency_reports_reexecution_as_not_applicable(store, monkeypatch):
+    """`NOT_APPLICABLE` is passed because there is no two-sided day grid to
+    re-derive. The gate record has to SAY that — reporting a check that never
+    ran as "pass" is the exact failure R-56 was raised to kill."""
+    from harness import NOT_APPLICABLE
+
+    seen = {}
+    outcome = {"verdict": "STRUCTURAL_MISPARSE_RESOLVED", "match": "2/2",
+               "narrative": "resolved", "produced_by": "suba_tie_ai"}
+    _internal_consistency_worker(monkeypatch, outcome, seen)
+
+    worker = A.live_worker(store, CASE)
+    out = worker("recon-007", {"_legacy_id": "tie-007"}, "", {})
+
+    assert seen["reexecute_fn"] is NOT_APPLICABLE
+    reexec = [c for c in out["gate"]["checks"] if c["check"] == "reexecution"]
+    assert len(reexec) == 1
+    assert reexec[0]["result"] == "not_applicable"
+
+
+def test_unknown_tie_legacy_id_fails_up(store):
+    """Every kind in `TIE_CATALOG` now has a live dispatch path — the
+    `catalog.get("tie") is None` fallthrough guard in `worker()` is
+    unreachable from any REAL catalogue entry. What it still has to catch is
+    a `_legacy_id` that names no entry at all."""
+    worker = A.live_worker(store, CASE)
+    out = worker("recon-099", {"_legacy_id": "tie-099"}, "", {})
+    assert out["verdict"] == "INVALID_OUTCOME"
+    assert "no tie-catalogue entry" in out["gate_errors"][0]
+
+
+# ---------------------------------------------------------------- lag (tie-006)
+
+
+class _FakeCellStore:
+    """Enough CellStore for the lag rule: `read_column` over a dict of
+    `{(file, sheet, col): [values]}`, with dates on the LHS date column."""
+
+    def __init__(self, columns: dict, dates: list[str]):
+        self._columns = columns
+        self._dates = dates
+
+    def read_column(self, file_name, sheet_name, column, row_start, row_end):
+        key = (file_name, sheet_name, column)
+        if key == ("SS", "Sheet1", "B"):
+            values = self._dates
+        else:
+            values = self._columns.get(key, [])
+        out = []
+        for row in range(row_start, row_end + 1):
+            i = row - row_start
+            out.append({"value": values[i] if i < len(values) else None,
+                        "addr": f"{column}{row}"})
+        return out
+
+
+def _lag_store(monkeypatch, *, lhs, comp_f, comp_c, comp_o, days):
+    import recon_runtime
+    spec = recon_runtime.TIE_CATALOG["tie-006"]["lag"]
+    lhs_start = spec["lhs"]["row_start"]
+    rhs_start = spec["rhs"]["row_start"]
+    assert spec["lhs"]["column"] == "AH" and spec["lhs"]["date_column"] == "B"
+    cs = _FakeCellStore({
+        ("SS", "Sheet1", "AH"): lhs,
+        ("CCR", "SINOPAY MERCHANT STATEMENT", "F"): comp_f,
+        ("CCR", "SINOPAY MERCHANT STATEMENT", "C"): comp_c,
+        ("CCR", "SINOPAY MERCHANT STATEMENT", "O"): comp_o,
+    }, days)
+    monkeypatch.setattr(recon_runtime, "_cellstore", lambda store, case_id: cs)
+    return lhs_start, rhs_start
+
+
+def _pad(head, n=28):
+    return list(head) + [0] * (n - len(head))
+
+
+def test_lag_dispatch_returns_a_gated_outcome(store, monkeypatch):
+    """tie-006 used to return INVALID_OUTCOME. `diagnose_lag_tie` was intact
+    the whole time — only a caller was missing."""
+    days = [f"2026-02-{d:02d}" for d in range(1, 29)]
+    # day 1: naive match. day 2: closed only by C at +1 -> explained.
+    # day 3: nothing closes it -> residual.
+    _lag_store(monkeypatch,
+               lhs=_pad([100.0, 50.0, 70.0]),
+               comp_f=_pad([100.0, 0.0, 0.0]),
+               comp_c=_pad([0.0, 0.0, 50.0]),
+               comp_o=_pad([0.0, 0.0, 0.0]),
+               days=days)
+
+    worker = A.live_worker(store, CASE)
+    out = worker("recon-006", {"_legacy_id": "tie-006"}, "check the wallet lag", {})
+
+    assert out["verdict"] == "MATCHED_WITH_EXPLANATIONS"
+    assert [r["day"] for r in out["residuals"]] == ["2026-02-03"]
+    assert [e["day"] for e in out["explained"]] == ["2026-02-02"]
+    assert all(e["explained_by"] == "hyp-alipay-lag" for e in out["explained"])
+    # It went through the gate rather than being hand-assembled.
+    assert out["gate"]["exit"] == "accepted"
+    assert [c["result"] for c in out["gate"]["checks"] if c["check"] == "schema"] == ["pass"]
+
+
+def test_lag_reexecution_is_reported_as_not_applicable(store, monkeypatch):
+    """No executable `Tie`, so no two-sided day grid to re-derive. Saying
+    "pass" here would claim a verification that never ran."""
+    _lag_store(monkeypatch, lhs=_pad([100.0]), comp_f=_pad([100.0]),
+               comp_c=_pad([]), comp_o=_pad([]),
+               days=[f"2026-02-{d:02d}" for d in range(1, 29)])
+    worker = A.live_worker(store, CASE)
+    out = worker("recon-006", {"_legacy_id": "tie-006"}, "", {})
+    reexec = [c for c in out["gate"]["checks"] if c["check"] == "reexecution"]
+    assert [c["result"] for c in reexec] == ["not_applicable"]
+
+
+def test_lag_promotes_its_hypothesis_only_when_it_fires(store, monkeypatch):
+    """The lag rule IS hyp-alipay-lag. A run where nothing needed explaining
+    has discovered nothing about the books, so it promotes nothing."""
+    days = [f"2026-02-{d:02d}" for d in range(1, 29)]
+
+    # Everything ties naively — no lag needed.
+    _lag_store(monkeypatch, lhs=_pad([100.0]), comp_f=_pad([100.0]),
+               comp_c=_pad([]), comp_o=_pad([]), days=days)
+    quiet = A.live_worker(store, CASE)("recon-006", {"_legacy_id": "tie-006"}, "", {})
+    assert quiet["verdict"] == "MATCHED"
+    assert not quiet.get("recon_working_notes")
+
+    # Now a day only the lag closes.
+    _lag_store(monkeypatch, lhs=_pad([100.0, 50.0]), comp_f=_pad([100.0, 0.0]),
+               comp_c=_pad([0.0, 0.0, 50.0]), comp_o=_pad([]), days=days)
+    fired = A.live_worker(store, CASE)("recon-006", {"_legacy_id": "tie-006"}, "", {})
+    notes = fired["recon_working_notes"]
+    assert len(notes) == 1
+    assert notes[0]["note_type"] == "hypothesis"
+    assert "hyp-alipay-lag" in notes[0]["content"]
+    assert notes[0]["pointed_id"] == ["recon-006"]
+
+
+def test_parked_question_survives_the_dispatch(store, monkeypatch):
+    """`recon_data_results` has no column for a PARKED outcome's `question`,
+    so without promotion the orch can see THAT a dispatch parked but never
+    what it asked — which makes the ask-a-human path unreachable from above.
+    """
+    parked = {"verdict": "PARKED", "produced_by": "suba_tie_ai",
+              "question": "Is E22's D5 reference a real check or a copy-paste bug?",
+              "state_digest": "4/4 other SUMMARY cells decoded cleanly."}
+
+    A.run_task(store, CASE, _task(recon_ids=("recon-007",)),
+               session="session-1",
+               worker=lambda *_: dict(parked))
+
+    notes = [store.read("case_state_working_notes", case_id=CASE, id=w)
+             for w in store.list_ids("case_state_working_notes", case_id=CASE)]
+    flat = [entry for note in notes for entry in note]
+    asked = [e for e in flat if "copy-paste bug" in str(e.get("note_content", e))]
+    assert asked, f"the parked question was not promoted; got {flat}"
+
+
+# ---------------------------------------------------------------- cross-tie (xtie-001)
+
+
+def test_cross_tie_reproduces_the_demo_taxonomy_gap(store):
+    """`store` is migrated straight from `p3/session-9` — real recon-004/005/006
+    results, real workbook bytes in `case_workbooks`. No faking anywhere in
+    this test: `_dispatch_cross_tie` reads the real residuals, nets them, and
+    `diagnose_cross_tie` runs a REAL `reverse_lookup` against the real
+    CellStore. If this doesn't reproduce the session, the mechanism doesn't
+    work — there is nowhere left to hide a mistake.
+
+    `escalation_candidates`' own arithmetic, not asserted separately:
+    -521 + -253 + -962 = -1736 (Feb 5); -947 + -275 + -829 = -2051 (Feb 11).
+    """
+    out = A.live_worker(store, CASE)("recon-x01", {"_legacy_id": "xtie-001"},
+                                     "check for cross-family correlation", {})
+
+    assert out["verdict"] == "TAXONOMY_GAP"
+    assert {(r["day"], r["diff"]) for r in out["residuals"]} == {
+        ("2026-02-05", -1736.0), ("2026-02-11", -2051.0)}
+    assert "2026-02-05" in out["scoped_question"] and "2026-02-11" in out["scoped_question"]
+    # TAXONOMY_GAP requires scoped_question (VERDICT_REQUIRED_FIELDS) — it went
+    # through the real gate, not a hand-built dict.
+    assert out["gate"]["checks"][0] == {
+        "check": "schema",
+        "description": "verdict-conditional required fields present (contracts/outcome.py VERDICT_REQUIRED_FIELDS)",
+        "verdict_checked": "TAXONOMY_GAP", "required_fields": ["scoped_question"], "result": "pass"}
+
+
+def test_cross_tie_promotes_its_scoped_question(store):
+    """TAXONOMY_GAP's `scoped_question` is exactly the kind of thing PARKED's
+    `question` is — it needs to reach the accountant — but it is a valid,
+    non-blocking verdict, not an exit path `run_task`'s PARKED-only
+    promotion recognises. It has to be promoted at the source instead."""
+    out = A.live_worker(store, CASE)("recon-x01", {"_legacy_id": "xtie-001"}, "", {})
+    notes = out["recon_working_notes"]
+    assert len(notes) == 1
+    assert notes[0]["note_type"] == "user_question"
+    assert notes[0]["content"] == out["scoped_question"]
+    assert notes[0]["pointed_id"] == ["recon-x01"]
+
+
+def _reseed_members(store, *, r004, r005, r006):
+    """Overwrite the three members' LATEST result with a fabricated one, for
+    the two scenarios `session-9`'s real data cannot exercise: nothing
+    correlates, and a member has not run yet.
+    """
+    for recon_id, residuals in (("recon-004", r004), ("recon-005", r005), ("recon-006", r006)):
+        if residuals is None:
+            continue
+        attempt = len(store.read("recon_data_results", case_id=CASE, id=recon_id)) + 1
+        store.append("recon_data_results", {"attempt": attempt, "verdict": "MATCHED",
+                                             "residuals": residuals},
+                     case_id=CASE, by_entity="subA-recon", id=recon_id)
+
+
+def test_cross_tie_matched_when_nothing_correlates(store):
+    """A day in only one or two families is not an escalation — that's the
+    swap-netting hypothesis's job (`escalation_candidates`' own
+    `min_families=3` docstring). MATCHED still needs match/lhs_sum/rhs_sum
+    (VERDICT_REQUIRED_FIELDS) same as any other clean tie; 0.0 is a real
+    "no net residual" value here, not a placeholder standing in for a
+    missing one."""
+    _reseed_members(store, r004=[{"day": "2026-02-20", "diff": -5.0}], r005=[], r006=[])
+    out = A.live_worker(store, CASE)("recon-x01", {"_legacy_id": "xtie-001"}, "", {})
+    assert out["verdict"] == "MATCHED"
+    assert out["lhs_sum"] == out["rhs_sum"] == 0.0
+    assert not out.get("recon_working_notes")
+
+
+def test_cross_tie_fails_up_when_a_member_has_not_run(store, tmp_path):
+    """Dispatching xtie-001 before its members have any result is not
+    'nothing correlates' — that would misreport a books-are-clean verdict
+    the run never actually checked. It's 'not ready yet', same as
+    `run_p3_for_case`'s own waiting_on_files state, and it has to fail up
+    loudly enough that the orch retries after running the members instead of
+    concluding anything."""
+    import shutil
+    from store.json_store import JsonStore
+    fresh = JsonStore(tmp_path / "fresh")
+    shutil.copytree(store.root / "cases", fresh.root / "cases")
+    # Drop recon-006's results entirely — its definition still exists (from
+    # the migration), it has simply never been dispatched.
+    results_path = (fresh.root / "cases" / CASE / "b2-derived" / "recon_data" / "recon-006"
+                    / "results.jsonl")
+    assert results_path.exists(), f"fixture layout moved — {results_path} not found"
+    results_path.unlink()
+
+    out = A.live_worker(fresh, CASE)("recon-x01", {"_legacy_id": "xtie-001"}, "", {})
+    assert out["verdict"] == "INVALID_OUTCOME"
+    assert "recon-006" in out["gate_errors"][0]
+    assert "waiting on results" in out["gate_errors"][0]
+
+
+def test_cross_tie_unknown_legacy_id_fails_up(store):
+    """A malformed or unrecognised xtie- id must not silently fall through
+    to the tie-catalogue branch, which has no entry for it either."""
+    out = A.live_worker(store, CASE)("recon-x99", {"_legacy_id": "xtie-099"}, "", {})
+    assert out["verdict"] == "INVALID_OUTCOME"
+    assert "no cross-tie-catalogue entry" in out["gate_errors"][0]
+
+
+# ------------------------------------------------- DispatchPacket contract itself
+
+
+def test_cross_tie_resolve_packet_takes_neither_tie_nor_targets():
+    """The widened invariant this branch relies on. `cross_tie_resolve` is the
+    one objective with no single lhs/rhs pair — `assemble_cross_tie_packet`
+    puts member recon_ids in `context` instead, which the packet contract
+    must accept."""
+    from contracts.dispatch import DispatchPacket
+
+    packet = DispatchPacket(tie_id="xtie-001", attempt=1, objective="cross_tie_resolve",
+                            sheets=[], context={"recon_ids": ["recon-004"]})
+    assert packet.tie is None and packet.targets is None
+
+
+def test_cross_tie_resolve_still_rejects_a_tie_or_targets():
+    """Widening the invariant for the no-tie/no-targets case must not also
+    open it to accepting them — cross_tie_resolve compares OTHER RECONS'
+    outcomes, never cells, so a `tie` here would be silently unexecuted."""
+    from contracts.dispatch import Anchor, DispatchPacket, Selector, SideSpec, TargetSpec, Tie
+
+    tie = Tie(relationship_type="x", lhs=SideSpec(Anchor("h", "S"), Selector(["A"])),
+             rhs=SideSpec(Anchor("h", "S"), Selector(["B"])))
+    with pytest.raises(ValueError, match="neither `tie` nor `targets`"):
+        DispatchPacket(tie_id="xtie-001", attempt=1, objective="cross_tie_resolve",
+                       sheets=[], tie=tie)
+    with pytest.raises(ValueError, match="neither `tie` nor `targets`"):
+        DispatchPacket(tie_id="xtie-001", attempt=1, objective="cross_tie_resolve",
+                       sheets=[], targets=[TargetSpec(cell="A1", expected_source="B1")])
+
+
+def test_verify_and_diagnose_still_requires_exactly_one_of_tie_or_targets():
+    """The two pre-existing shapes are unchanged by widening the invariant
+    for the third one."""
+    from contracts.dispatch import DispatchPacket
+
+    with pytest.raises(ValueError, match="exactly one of tie/targets"):
+        DispatchPacket(tie_id="tie-001", attempt=1, objective="verify_and_diagnose", sheets=[])
+
+
+# ---------------------------------------------------------------- per_tender (tie-002)
+
+
+def test_per_tender_dispatches_against_the_real_workbooks(store):
+    """`store` is migrated from the real `p3/session-9` fixture — genuinely
+    computed, not asserted: the historical caller always wrote `verdict:
+    "MATCHED"` regardless of what its own loop found, because nothing there
+    ever checked. `224 = 8 tenders x 28 days`."""
+    out = A.live_worker(store, CASE)("recon-002", {"_legacy_id": "tie-002"},
+                                     "check the tender cross-check", {})
+    assert out["verdict"] == "MATCHED"
+    assert out["match"] == "224/224"
+    assert out["lhs_sum"] == out["rhs_sum"]
+    assert not out.get("residuals")
+    assert out["gate"]["checks"][0]["result"] == "pass"
+
+
+def test_per_tender_reexecution_is_reported_as_not_applicable(store):
+    """No model claim to re-verify here — the numbers were computed once,
+    directly. Saying "pass" would claim a check that never ran."""
+    out = A.live_worker(store, CASE)("recon-002", {"_legacy_id": "tie-002"}, "", {})
+    reexec = [c for c in out["gate"]["checks"] if c["check"] == "reexecution"]
+    assert [c["result"] for c in reexec] == ["not_applicable"]
+
+
+class _PerTenderMismatchCS:
+    """AMEX mismatches on day 1 (2026-02-01); every other tender/day agrees.
+    Enough CellStore for `_dispatch_per_tender`: `read_column` keyed on
+    (file, column), dates on each side's own date column.
+    """
+
+    def read_column(self, file_name, sheet_name, column, row_start, row_end):
+        import datetime as _dt
+        out = []
+        for row in range(row_start, row_end + 1):
+            addr = f"{column}{row}"
+            if column == "B":  # date column, both files
+                offset = row - row_start
+                out.append({"value": _dt.date(2026, 2, min(offset + 1, 28)), "addr": addr})
+            elif file_name == "SS" and column == "R" and row == row_start:
+                out.append({"value": 999.0, "addr": addr})  # AMEX, day 1 — mismatch
+            elif file_name == "SPA" and column == "D" and row == row_start:
+                out.append({"value": 100.0, "addr": addr})
+            else:
+                out.append({"value": 5.0, "addr": addr})  # every other tender/day agrees
+        return out
+
+
+def test_per_tender_reports_genuine_variance_with_the_diverging_tender_named(store, monkeypatch):
+    """A real mismatch must not be swallowed into a blanket MATCHED the way
+    the historical caller always reported it. `recon_results_j_residuals`
+    only allows `{day, diff}` (`additionalProperties: false`) — no room for
+    WHICH tender — so that breakdown has to survive in `narrative` instead of
+    being silently dropped."""
+    import recon_runtime
+    monkeypatch.setattr(recon_runtime, "_cellstore", lambda store, case_id: _PerTenderMismatchCS())
+
+    out = A.live_worker(store, CASE)("recon-002", {"_legacy_id": "tie-002"}, "", {})
+    assert out["verdict"] == "GENUINE_VARIANCE"
+    assert out["match"] == "223/224"
+    assert out["residuals"] == [{"day": "2026-02-01", "diff": 899.0}]
+    assert "AMEX" in out["narrative"]
+    # Only the diverging tender is named — everything else genuinely agreed.
+    for tender in ("CASH", "MASTER", "MYDEBIT", "ONLINETRANSFER", "TNG", "VISA", "CV50"):
+        assert tender not in out["narrative"]
+
+
+def test_per_tender_gate_rejects_a_verdict_missing_its_required_fields():
+    """A hand-built `MATCHED` outcome carrying `residuals` but no
+    `match`/`lhs_sum`/`rhs_sum` — the shape a deterministic dispatch that
+    skipped the gate could produce — must fail schema, same discipline as
+    lag's R-56 check."""
+    from contracts.outcome import Outcome, gate_schema_check
+
+    bad = Outcome(proposal_id="tie-002", attempt=1, verdict="MATCHED", residuals=[])
+    assert gate_schema_check(bad) == [
+        "verdict 'MATCHED' requires 'match'",
+        "verdict 'MATCHED' requires 'lhs_sum'",
+        "verdict 'MATCHED' requires 'rhs_sum'",
+    ]
