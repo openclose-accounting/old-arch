@@ -32,6 +32,7 @@ from .db_runner import (
     list_workbooks,
     put_workbook,
     run_case,
+    run_measures_for_case,
     run_p1_for_file,
     run_p2a2_for_case,
 )
@@ -44,5 +45,6 @@ __all__ = [
     "Workspace", "PipelineResult", "run_pipeline",
     # database-backed
     "put_workbook", "fetch_workbook", "list_workbooks",
-    "run_p1_for_file", "run_p2a2_for_case", "run_case", "PipelineIOError",
+    "run_p1_for_file", "run_p2a2_for_case", "run_measures_for_case", "run_case",
+    "PipelineIOError",
 ]

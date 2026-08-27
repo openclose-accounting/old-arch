@@ -258,6 +258,30 @@ def run_p2a2_for_case(store, *, case_id: str, case: dict | None = None) -> dict:
     }
 
 
+# ------------------------------------------------------------------ measures --
+
+def run_measures_for_case(store, *, case_id: str, complete_fn=None,
+                          batch_size: int = 40) -> dict:
+    """Assign `measure` to every label pattern p2a2 folded, then stamp the
+    transactions with it (`pipeline/measures.py`).
+
+    REAL LLM SPEND, and the only stage besides p1 that has any: one call per
+    `batch_size` patterns, over labels alone. It earns it — `measure` is null
+    on every transaction of every case today, which is what blocks
+    `transaction_group` (a group is transactions grouped BY measure) and what
+    leaves the recon planner with nothing symbolic to plan over.
+
+    Separated from `run_p2a2_for_case` rather than folded into it because p2a2
+    is deterministic and this is not: re-running p2a2 must keep producing the
+    same rows, and a stage that calls a model cannot promise that.
+    """
+    from pipeline.measures import assign_measures  # noqa: PLC0415 — needs no API key to import
+
+    report = assign_measures(store, case_id=case_id, complete_fn=complete_fn,
+                             batch_size=batch_size)
+    return {"case_id": case_id, **report}
+
+
 # ---------------------------------------------------------------------- p3 --
 
 def run_p3_for_case(store, *, case_id: str) -> dict:
@@ -469,8 +493,16 @@ def _link_case(store, *, case_id: str, ids: dict[str, str]) -> None:
 # ------------------------------------------------------------- the whole run --
 
 def run_case(store, *, case_id: str, case: dict, backend: str = "ai",
-             echo_log: bool = False) -> dict:
-    """Every workbook through p1, then p2a2 — database in, database out."""
+             echo_log: bool = False, measures: bool = True) -> dict:
+    """Every workbook through p1, then p2a2, then measure assignment —
+    database in, database out.
+
+    `measures=False` stops before the one non-deterministic stage, for a caller
+    that wants the derived rows without the model call that labels them. It
+    defaults ON because a case whose `measure` column is null everywhere is the
+    state that blocks `transaction_group` and leaves the planner nothing
+    symbolic to work with — the whole reason the stage exists.
+    """
     by_name = {store.read("case_workbooks", case_id=case_id, id=fid)["filename"]: fid
                for fid in list_workbooks(store, case_id=case_id)}
     p1_results = []
@@ -483,8 +515,11 @@ def run_case(store, *, case_id: str, case: dict, backend: str = "ai",
             )
         p1_results.append(run_p1_for_file(store, case_id=case_id, file_id=fid,
                                           backend=backend, echo_log=echo_log))
-    return {"p1": p1_results,
-            "p2a2": run_p2a2_for_case(store, case_id=case_id, case=case)}
+    out = {"p1": p1_results,
+           "p2a2": run_p2a2_for_case(store, case_id=case_id, case=case)}
+    if measures:
+        out["measures"] = run_measures_for_case(store, case_id=case_id)
+    return out
 
 
 def _now() -> Any:

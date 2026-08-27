@@ -26,6 +26,7 @@ test:
 	@python3 -m pytest backend/services/p3-reconciliation/tests/ -q
 	@python3 -m pytest backend/harness/agents/tests/ -q
 	@python3 -m pytest backend/store/tests -q
+	@python3 -m pytest backend/pipeline/tests -q
 	@python3 -m pytest backend/harness/orch/tests -q -m "not acceptance"
 
 # Real OpenAI spend — one full turn against the golden case, asserted against

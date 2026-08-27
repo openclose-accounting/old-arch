@@ -36,6 +36,7 @@ from contracts import config  # noqa: E402
 from store.json_store import JsonStore  # noqa: E402
 from store.layout import spec_for  # noqa: E402
 from store.port import Store, StoreError  # noqa: E402
+from store.recon_report import build_recon_report  # noqa: E402
 
 SYSTEM = "system"
 
@@ -412,8 +413,24 @@ def _project_metadata(store: Store, manifest: dict, case_id: str,
     registry = config.load_registry(reg_version)
     catalogue = config.load_catalogue("1.0")
 
+    # ONE write, not two. `client_metadata` is a DEPRECATED_ALIAS of
+    # `case_metadata` (`layout.py`: the identity table was merged, then
+    # un-merged back onto the case row), so the second write below used to land
+    # on this same document — and on a JsonStore, which stores a singleton as a
+    # whole document, it REPLACED it. Every field on this dict survived exactly
+    # until the client fields were written a few lines later: `period`,
+    # `measures`, `tie_types`, all of it, gone on the disk adapter and present
+    # on Postgres, where an upsert only touches the columns it names. Merged
+    # here so both adapters end up with the one row the schema describes.
+    client = {
+        "client_id": manifest.get("client_id"),
+        "entity_type": manifest.get("entity_type"),
+        "country": manifest.get("country"),
+        "client_notes": manifest.get("client_notes", []),
+    }
     store.write("case_metadata", rep.stamp({
         "case_id": case_id,
+        **client,
         # `case_metadata.name` is `not null`. Legacy disk manifests predate the column
         # and have no name — for them the id WAS the label, so falling back to `case_id`
         # restates a fact rather than inventing one. A manifest that carries a name wins.
@@ -431,14 +448,10 @@ def _project_metadata(store: Store, manifest: dict, case_id: str,
     }), case_id=case_id, by_entity=SYSTEM)
     rep.wrote("case_metadata")
 
-    # P-04: client_metadata earns its keep here — entity_type and country are
-    # facts about the entity, which is what the artifact is for.
-    store.write("client_metadata", rep.stamp({
-        "client_id": manifest.get("client_id"),
-        "entity_type": manifest.get("entity_type"),
-        "country": manifest.get("country"),
-        "client_notes": manifest.get("client_notes", []),
-    }), case_id=case_id, by_entity=SYSTEM)
+    # P-04: the client fields — entity_type, country, client_notes — are facts
+    # about the entity and are folded into the write above, on the row the
+    # alias points at. Still reported under their own name, because
+    # `get_client_metadata` is still how they are read.
     rep.wrote("client_metadata")
 
 
@@ -932,8 +945,11 @@ def _project_append_notes(store: Store, src: Path, manifest: dict, case_id: str,
 
 def _project_transaction_groups(store: Store, case_id: str, rep: ProjectionReport) -> None:
     """Empty but PRESENT, so case_overview() returns a real zero rather than
-    failing. Blocked on `measure`, which is null on every transaction row and
-    which no stage assigns — out of scope for v1."""
+    failing. Blocked on `measure`, which the projection does not assign — this
+    reshapes a legacy tree, and the legacy tree has no measures in it.
+    `pipeline/measures.py` is what assigns them on a case that runs the
+    pipeline; grouping transactions BY measure is the step after that, and
+    still out of scope here."""
     root = _fs_root(store)
     if root is None:
         # A relational store needs no empty directory to return zero: the
@@ -951,22 +967,13 @@ def _project_recon_report(store: Store, case_id: str, rep: ProjectionReport) -> 
         # In Postgres it IS the projection: `table2.md` B2 made it a view over
         # recon_data + recon_data_results rather than a stored second copy, so
         # writing it here would be writing a derived relation.
-        rep.skipped("recon_data_report", "derived as a view by this store")
+        # `read_only` is a property of the ARTIFACT, not of this store, so this
+        # branch is taken on disk too — which is why `query_recons` derives the
+        # rows through `recon_report.build_recon_report` instead of reading a
+        # file nothing writes.
+        rep.skipped("recon_data_report", "derived as a view, never projected")
         return
-    rows = []
-    for rid in store.list_ids("recon_data_definition", case_id=case_id):
-        defn = store.read("recon_data_definition", case_id=case_id, id=rid)
-        results = store.read("recon_data_results", case_id=case_id, id=rid)
-        latest = results[-1] if results else None
-        rows.append({
-            "id": rid,
-            "about": defn.get("about"),
-            "recon_type": defn.get("recon_type"),
-            "attempts": len(results),
-            "latest_verdict": latest.get("verdict") if latest else None,
-            "matched": latest.get("matched") if latest else None,
-            "residual_days": [r.get("day") for r in (latest or {}).get("residuals", [])],
-        })
+    rows = build_recon_report(store, case_id)
     store.write("recon_data_report", rep.stamp({"case_id": case_id, "recons": rows}),
                 case_id=case_id, by_entity=SYSTEM)
     rep.wrote("recon_data_report")

@@ -1070,14 +1070,21 @@ select
                           where r.case_id = rd.case_id and r.recon_id = rd.id),
       'latest_verdict', latest.verdict,
       'matched',        latest.matched,
-      'residual_days',  coalesce(latest.residual_days, '[]'::jsonb)
+      'residual_days',  coalesce(latest.residual_days, '[]'::jsonb),
+      -- The signed {day, diff} objects, not just the days. Netting a residual
+      -- across families needs the AMOUNT: two families off by +1736.00 and
+      -- -1736.00 on one day is a swap, and the same two days off by amounts
+      -- that do not net is not. With days alone the directory cannot tell
+      -- those apart, so every cross-family question forced a `get_recon` per
+      -- recon to re-assemble what this view already had in hand.
+      'residuals',      coalesce(latest.residuals, '[]'::jsonb)
     )
     order by rd.id
   ) as recons
 from recon_data rd
 -- LEFT JOIN: a recon with no results yet still belongs in the directory.
 left join lateral (
-  select r.verdict, r.matched,
+  select r.verdict, r.matched, r.residuals,
          (select jsonb_agg(d.value -> 'day')
             from jsonb_array_elements(coalesce(r.residuals, '[]'::jsonb)) d) as residual_days
     from recon_data_results r

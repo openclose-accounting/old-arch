@@ -12,6 +12,7 @@ never returns cell data.
 
 from __future__ import annotations
 
+import re
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -22,6 +23,32 @@ sys.path.insert(0, str(ROOT / "backend"))
 from pipeline.db_runner import fetch_workbook  # noqa: E402
 
 _MAX_PROFILE_RUNS = 2   # its own pool — NOT drawn from _MAX_TOOL_CALLS
+
+# The `wake` step's two caps. G2 ran a dedicated LLM call
+# (`agent_recon.wake(batch, findings_tail, active_hypotheses)`) immediately
+# before each wave, which saw everything found so far and authored per-tie
+# guidance from it. That call is gone, and nothing replaced it: guidance is
+# whatever the orch model happened to type into `assign_task(dispatch=...)`,
+# with nothing forcing it to have read the findings log first.
+#
+# `_wake_context` is the other half of the choice the notes leave open —
+# assemble the same inputs MECHANICALLY at launch time instead of restoring a
+# model call to author prose about them. Code cannot forget to read, and a
+# packet is a record, so what the sub-agent saw stays auditable.
+#
+# Capped because a packet is a prompt: a case with fifty recons must not turn
+# every dispatch into a directory listing. Sibling recons first, then whatever
+# still carries a residual — the two things a diagnosis actually nets against.
+_WAKE_RECONS = 12
+_WAKE_NOTES = 12
+
+# `"hyp-swap-001 (3/3): the two halves of the card family net to zero…"` — the
+# line `_dispatch_lag` and the swap-netting promotion both write. Parsing it
+# back is how a promoted hypothesis becomes an active one again; see
+# `_promoted_hypotheses`.
+_HYPOTHESIS_LINE = re.compile(
+    r"^\s*(?P<id>[A-Za-z][\w.-]*)\s*\((?P<support>[^)]*)\)\s*:\s*(?P<statement>.*)$",
+    re.DOTALL)
 
 # Verdicts that mean the sub-agent produced a real measurement. The
 # agent-recon-gate asks "did every requested recon return a valid Outcome?" —
@@ -450,6 +477,7 @@ def live_worker(store, case_id: str):
     from recon_runtime import CROSS_TIE_CATALOG, FILE_NAMES, TIE_CATALOG, _cellstore, _gate_detail
     from residuals import FamilyResidual
     from store.project import _recon_id
+    from store.recon_report import build_recon_report
     from verifier import reexecute as verifier_reexecute
     from verifier import resolve_side, verify_tie
 
@@ -473,6 +501,105 @@ def live_worker(store, case_id: str):
         lhs, rhs = _sides_of(tie)
         result = verify_tie(tie, lhs, rhs)
         return {i.day: i.diff for i in result.instances if i.status == "mismatch"}
+
+    def _related_recons(catalog: dict) -> list[str]:
+        """The recons whose findings bear DIRECTLY on this one: the other half
+        of a pair, or a cross-tie's members. They sort to the front of the wake
+        context because an equal-and-opposite residual is only meaningful
+        against the sibling that carries it."""
+        related = []
+        pair = catalog.get("pair")
+        if pair:
+            related.append(_recon_id(pair))
+        related.extend(_recon_id(m) for m in catalog.get("members", []) or [])
+        return [r for r in related if r]
+
+    def _promoted_hypotheses() -> list[dict]:
+        """Hypotheses already promoted to case knowledge, read back OUT.
+
+        `promote_notes` has always written them (R-46: a claim about the books
+        outlives the dispatch that formed it) and nothing has ever read them
+        back, so a hypothesis confirmed on tie-004 was invisible to tie-005 —
+        the old `HypothesisStore` had an explicit `apply_to` step for exactly
+        this, and it has no equivalent here.
+
+        Parsed back out of the note text because that is the shape this module
+        writes: `"{id} ({support}): {statement}"`. A note that does not parse
+        is still handed over — as a statement with the working-note id standing
+        in for a hypothesis id. Losing case knowledge because a string did not
+        match a regex is the worse failure.
+        """
+        out: list[dict] = []
+        for wid in store.list_ids("case_state_working_notes", case_id=case_id):
+            for entry in store.read("case_state_working_notes", case_id=case_id, id=wid):
+                if entry.get("note_type") != "hypothesis":
+                    continue
+                for item in entry.get("note_content") or []:
+                    text = item.get("hypothesis") if isinstance(item, dict) else str(item)
+                    if not text:
+                        continue
+                    m = _HYPOTHESIS_LINE.match(text)
+                    out.append({
+                        "id": m.group("id") if m else wid,
+                        "status": "active",
+                        "support": m.group("support") if m else "",
+                        "statement": (m.group("statement") if m else text).strip(),
+                        "promoted_from": {"ref_type": "working-note", "ref_id": wid},
+                    })
+        return out
+
+    def _active_hypotheses(prework: list[dict]) -> list[dict]:
+        """This run's prework plus everything already known, deduped by id.
+
+        Prework wins a collision: it was computed against THIS dispatch's own
+        cells minutes ago and carries the days, where the promoted copy is a
+        sentence written by an earlier run.
+        """
+        seen = {h.get("id") for h in prework}
+        out = list(prework)
+        for h in _promoted_hypotheses():
+            if h["id"] in seen:
+                continue
+            seen.add(h["id"])
+            out.append(h)
+        return out
+
+    def _wake_context(recon_id: str, related: list[str]) -> dict:
+        """What the wake step used to see: every result so far, and the case
+        knowledge standing behind it.
+
+        The sibling verdicts carry SIGNED residuals, not just days
+        (`recon_data_report`'s own fix) — which is what makes "my sibling is
+        off by the equal and opposite amount on the same day" a fact in the
+        packet rather than something the sub-agent would have to go and derive.
+
+        Best-effort: a dispatch must not fail because the context it would
+        have been nice to have could not be read.
+        """
+        try:
+            rows = [r for r in build_recon_report(store, case_id)
+                    if r["id"] != recon_id and r["attempts"]]
+        except Exception:
+            rows = []
+        rows.sort(key=lambda r: (0 if r["id"] in related else 1,
+                                 0 if r["residuals"] else 1, r["id"]))
+
+        notes: list[dict] = []
+        try:
+            for wid in store.list_ids("case_state_working_notes", case_id=case_id):
+                for entry in store.read("case_state_working_notes", case_id=case_id, id=wid):
+                    notes.append({
+                        "id": wid,
+                        "note_type": entry.get("note_type"),
+                        "pointed_id": entry.get("pointed_id"),
+                        "content": [i.get("hypothesis") if isinstance(i, dict) else str(i)
+                                    for i in entry.get("note_content") or []],
+                    })
+        except Exception:
+            notes = []
+
+        return {"recons": rows[:_WAKE_RECONS], "working_notes": notes[-_WAKE_NOTES:],
+                "related": related}
 
     def _prework_hypotheses(legacy: str, catalog: dict) -> list[dict]:
         """Turn 0 — the "deterministic hypothesis prework" `run_subA`'s own
@@ -538,7 +665,8 @@ def live_worker(store, case_id: str):
 
         return _run
 
-    def _dispatch_internal_consistency(legacy: str, catalog: dict, guidance: str) -> dict:
+    def _dispatch_internal_consistency(recon_id: str, legacy: str, catalog: dict,
+                                       guidance: str) -> dict:
         """The `internal_consistency` objective — a single-file check with no
         counterpart side, e.g. "does SUMMARY!E22 (=D5-D21) agree with the range
         it claims to summarise?".
@@ -564,19 +692,23 @@ def live_worker(store, case_id: str):
         targets = [TargetSpec(cell=cell, expected_source=expected_source,
                               sheet_name=sheet_name)
                    for cell, expected_source, sheet_name in catalog["targets"]]
+        hypotheses = _active_hypotheses([])
         packet = assemble_internal_consistency_packet(
             tie_id=legacy, attempt=1, sheets=catalog["sheets"], targets=targets,
             guidance=" ".join(s for s in [guidance, catalog.get("guidance_hint", "")] if s),
-            case_map={"files": list(FILE_NAMES.values())}, answers=[])
+            case_map={"files": list(FILE_NAMES.values())}, answers=[],
+            active_hypotheses=hypotheses,
+            findings=_wake_context(recon_id, []))
         result = run_subA(
             packet,
             worker_fn=lambda p, c, h: suba_tie_ai.diagnose_tie_llm(p, c, h, case_id=case_id),
-            cellstore=cs, active_hypotheses=[], reexecute_fn=NOT_APPLICABLE)
+            cellstore=cs, active_hypotheses=hypotheses, reexecute_fn=NOT_APPLICABLE)
         out = result.outcome.as_dict()
         out["gate"] = _gate_detail(result, reexecuted=False)
         return out
 
-    def _lag_packet(legacy: str, catalog: dict, guidance: str):
+    def _lag_packet(recon_id: str, legacy: str, catalog: dict, guidance: str,
+                    hypotheses: list[dict]):
         """A dispatch packet describing the lag check's EXTENT.
 
         `DispatchPacket` requires exactly one of `tie` / `targets`, and a lag
@@ -606,7 +738,8 @@ def live_worker(store, case_id: str):
             tie_id=legacy, attempt=1, tie=tie, sheets=catalog["sheets"],
             guidance=" ".join(s for s in [guidance, catalog.get("guidance_hint", "")] if s),
             case_map={"files": list(FILE_NAMES.values())},
-            active_hypotheses=[], hints_in_scope=[], answers=[])
+            active_hypotheses=hypotheses, hints_in_scope=[], answers=[],
+            findings=_wake_context(recon_id, _related_recons(catalog)))
 
     def _dispatch_lag(recon_id: str, legacy: str, catalog: dict, guidance: str) -> dict:
         """The `lag` kind — deterministic, no model call.
@@ -662,10 +795,11 @@ def live_worker(store, case_id: str):
                        f"{len(explained)} day(s) explained by {hypothesis['id']}, "
                        f"{len(residuals)} residual."))
 
+        hypotheses = _active_hypotheses([hypothesis])
         result = run_subA(
-            _lag_packet(legacy, catalog, guidance),
+            _lag_packet(recon_id, legacy, catalog, guidance, hypotheses),
             worker_fn=lambda p, c, h: outcome,
-            cellstore=cs, active_hypotheses=[hypothesis], reexecute_fn=NOT_APPLICABLE)
+            cellstore=cs, active_hypotheses=hypotheses, reexecute_fn=NOT_APPLICABLE)
         out = result.outcome.as_dict()
         out["gate"] = _gate_detail(result, reexecuted=False)
 
@@ -684,7 +818,8 @@ def live_worker(store, case_id: str):
             })
         return out
 
-    def _per_tender_packet(legacy: str, catalog: dict, guidance: str):
+    def _per_tender_packet(recon_id: str, legacy: str, catalog: dict, guidance: str,
+                           hypotheses: list[dict]):
         """Descriptive only, same discipline as `_lag_packet`: `tie` here is
         NOT what gets executed — `_dispatch_per_tender` runs eight separate
         `verify_tie` calls against `catalog["per_tender"]["tenders"]` and
@@ -710,7 +845,8 @@ def live_worker(store, case_id: str):
             tie_id=legacy, attempt=1, tie=tie, sheets=catalog["sheets"],
             guidance=" ".join(s for s in [guidance, catalog.get("guidance_hint", "")] if s),
             case_map={"files": list(FILE_NAMES.values())},
-            active_hypotheses=[], hints_in_scope=[], answers=[])
+            active_hypotheses=hypotheses, hints_in_scope=[], answers=[],
+            findings=_wake_context(recon_id, _related_recons(catalog)))
 
     def _dispatch_per_tender(recon_id: str, legacy: str, catalog: dict, guidance: str) -> dict:
         """The `per_tender` kind — deterministic, no model call, one
@@ -773,10 +909,11 @@ def live_worker(store, case_id: str):
                       f"{len(tenders)} tenders."
                       + (f" Diverged: {', '.join(mismatched_tenders)}." if mismatched_tenders else "")))
 
+        hypotheses = _active_hypotheses([])
         result = run_subA(
-            _per_tender_packet(legacy, catalog, guidance),
+            _per_tender_packet(recon_id, legacy, catalog, guidance, hypotheses),
             worker_fn=lambda p, c, h: outcome,
-            cellstore=cs, active_hypotheses=[], reexecute_fn=NOT_APPLICABLE)
+            cellstore=cs, active_hypotheses=hypotheses, reexecute_fn=NOT_APPLICABLE)
         out = result.outcome.as_dict()
         out["gate"] = _gate_detail(result, reexecuted=False)
         return out
@@ -812,9 +949,11 @@ def live_worker(store, case_id: str):
         row under, so nothing ever called them from the live path.
 
         Reads its members' LATEST results directly off `recon_data_results`
-        rather than through `recon_data_report` — the report view carries
-        residual DAYS but not AMOUNTS (`001_init.sql:1081`), and netting
-        needs signed amounts.
+        rather than through `recon_data_report`. The view now carries signed
+        amounts too, but it is keyed by recon and folds only the latest
+        attempt — this needs each member's residuals mapped onto its FAMILY
+        (`TIE_CATALOG[member]["family"]`), which is what `net_residuals`
+        correlates on and which no directory row carries.
 
         A member that has not run yet is not a failure of this dispatch, but
         it is also not silently "nothing to escalate" — the caller needs to
@@ -848,13 +987,16 @@ def live_worker(store, case_id: str):
         else:
             outcome = suba_crosstie.run(tie_id=legacy, candidates=candidates, cellstore=cs)
 
+        hypotheses = _active_hypotheses([])
+        member_ids = [_recon_id(m) for m in members]
         packet = assemble_cross_tie_packet(
             tie_id=legacy, attempt=1, sheets=[], guidance=guidance,
             case_map={"files": list(FILE_NAMES.values())},
-            recon_ids=[_recon_id(m) for m in members])
+            recon_ids=member_ids, active_hypotheses=hypotheses,
+            findings=_wake_context(recon_id, member_ids))
         result = run_subA(
             packet, worker_fn=lambda p, c, h: outcome,
-            cellstore=cs, active_hypotheses=[], reexecute_fn=NOT_APPLICABLE)
+            cellstore=cs, active_hypotheses=hypotheses, reexecute_fn=NOT_APPLICABLE)
         out = result.outcome.as_dict()
         out["gate"] = _gate_detail(result, reexecuted=False)
 
@@ -887,7 +1029,7 @@ def live_worker(store, case_id: str):
                     "gate_errors": [f"{recon_id}: no tie-catalogue entry for {legacy!r}"]}
 
         if catalog.get("kind") == "internal_consistency":
-            return _dispatch_internal_consistency(legacy, catalog, guidance)
+            return _dispatch_internal_consistency(recon_id, legacy, catalog, guidance)
 
         if catalog.get("kind") == "lag":
             return _dispatch_lag(recon_id, legacy, catalog, guidance)
@@ -906,13 +1048,15 @@ def live_worker(store, case_id: str):
                     "gate_errors": [f"{recon_id}: kind {catalog.get('kind')} "
                                     f"has no dispatch path in v1"]}
 
-        hypotheses = _prework_hypotheses(legacy, catalog)
+        prework = _prework_hypotheses(legacy, catalog)
+        hypotheses = _active_hypotheses(prework)
 
         packet = assemble_tie_packet(
             tie_id=legacy, attempt=1, tie=catalog["tie"], sheets=catalog["sheets"],
             guidance=" ".join(s for s in [guidance, catalog.get("guidance_hint", "")] if s),
             case_map={"files": list(FILE_NAMES.values())},
-            active_hypotheses=hypotheses, hints_in_scope=[], answers=[])
+            active_hypotheses=hypotheses, hints_in_scope=[], answers=[],
+            findings=_wake_context(recon_id, _related_recons(catalog)))
         result = run_subA(
             packet,
             worker_fn=lambda p, c, h: suba_tie_ai.diagnose_tie_llm(p, c, h, case_id=case_id),
@@ -925,7 +1069,7 @@ def live_worker(store, case_id: str):
         # promotes to case knowledge (R-46) rather than dying with the
         # dispatch that formed it. Routed through `recon_working_notes` so
         # `promote_notes` remains the one writer of `case_state_working_notes`.
-        for h in hypotheses:
+        for h in prework:
             if _already_known(h["id"]):
                 continue
             out.setdefault("recon_working_notes", []).append({

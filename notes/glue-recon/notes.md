@@ -358,13 +358,13 @@ and the artifacts that survive are written into a bucket the orch has no door in
 
 | G1 input | produced on `main`? | reaches a planner / the orch? |
 |---|---|---|
-| `patterns` (label shapes) | yes — `p2a2_5_folded_shape` | **no** |
+| `patterns` (label shapes) | yes — `p2a2_5_folded_shape` | **yes, since §7 #7** — `query_label_patterns` |
 | `formula_edges` | yes — `p2a2_5_formula_edges` | **no** |
 | `case_shape` | yes — `p2a2_5_case_shape` | **no** |
 | measure registry (30) | yes — `case_metadata.measures` | only via `get_case_metadata`, described as an archival snapshot |
 | tie catalogue (6 types) | yes — `case_metadata.tie_types` | same |
-| `measure` per record | **no** — declared `models.py:37`, emitted `emit.py:74`, **never assigned** | — |
-| `measure_inventory` | **no** — cannot exist without measures | — |
+| `measure` per record | **yes, since §7 #10 step 1** — `pipeline/measures.py` assigns it | via `query_transactions` |
+| `measure_inventory` | **yes, since §7 #10 step 2** — `measures.build_measure_inventory` | not yet — nothing consumes it until the planner exists |
 
 Verified: `grep` for anything that assigns `measure` across `backend/` returns only
 the declaration and the emit. `store/project.py:449` even has an
@@ -698,7 +698,7 @@ sessions without failing anything. Updated alongside tie-002's own tests.
 
 ### Tier 2 — the orch is flying blind on data it should already have
 
-#### 5. `recon_data_report` drops the residual *amounts*
+#### 5. `recon_data_report` drops the residual *amounts* — ✅ DONE
 
 Highest-value item after the cross-tie work.
 
@@ -715,6 +715,37 @@ correlation conversationally — netting needs signed amounts. It would have to 
 
 Fix: add `residual_amounts`, or return the full residual objects.
 
+**What shipped** — the full objects, beside `residual_days` rather than instead of it
+(the day list is what the recon cards render, and `read_model.get_workspace` hands the
+view straight to them):
+
+| change | file |
+|---|---|
+| `residuals` added to the view — the signed `{day, diff}` objects | `notes/add-orch/table2.md`, regenerated into `migrations/organization/001_init.sql` |
+| catch-up for an already-provisioned database (`create or replace view`) | `migrations/adhoc/2026-08-26_recon_report_residuals.sql` |
+| `build_recon_report()` — the view as a function, for the stores that have none | `store/recon_report.py` (new) |
+| `query_recons` derives the directory when there is no view to read | `harness/orch/tools_read.py` |
+
+**Two things found while doing it:**
+
+1. **The disk path returned nothing at all.** `recon_data_report` is registered
+   `read_only=True` for *every* store (`layout.py:96`), so `_project_recon_report`'s
+   own `if spec_for(...).read_only: skip` fired on `JsonStore` too — the projection
+   never wrote the document, and `query_recons` caught the `NotFound` and answered
+   `[]`. Any JSON-backed run saw a case with no recons on it. `build_recon_report` is
+   the same pattern `findings.build_findings_log` already uses: a view Postgres
+   computes in SQL is a pure function everywhere else.
+2. **`generate_from_table2.py` pointed at a file that no longer exists**
+   (`notes/table2.md`; it moved to `notes/add-orch/`), and `001_init.sql` had been
+   hand-edited since — the `orch_activity` table and its domain existed only in the
+   generated file. Regenerating would have silently deleted the live activity feed's
+   schema. Path fixed, and both blocks moved back into `table2.md`, so the generator
+   is faithful again.
+
+The arithmetic this unblocks, from the real case: Feb 5 is off by −521 on recon-004,
+−253 on recon-005 and −962 on recon-006 — which is the −1736 the cross-recon escalates.
+From the directory alone, in one call.
+
 #### 6. ~~Live seeder writes a thinner definition than the migration~~ — WRONG, withdrawn
 
 An earlier draft claimed `run_p3_for_case` gives the orch less than the migration
@@ -729,18 +760,37 @@ So the two paths produce identical rows on Postgres, and the difference exists o
 a `JsonStore`. There is nothing to fix here. **If case-002 feels thinner than
 case-001, look elsewhere** — most likely at the coverage gap (items 1–4) and at #5.
 
-#### 7. Bucket 7 has no door
+#### 7. Bucket 7 has no door — ✅ DONE (one door, over `folded_shape`)
 
 `p2a2_5_folded_shape`, `p2a2_5_formula_edges`, `p2a2_5_case_shape` are written every
 run and read by nothing (`store/layout.py:245-250`). None of `tools_read.py`'s 14
 artifacts is a `p2a2_*`. Even one read tool over `folded_shape` would give the orch
 label structure it currently has no access to at all.
 
+**What shipped:** `query_label_patterns(source_file_name?, contains?, pattern_id?)` —
+one entry per label template, with `dims_coverage`, `leaf_count` and two sample labels;
+`member_ids` only when a single `pattern_id` is asked for, because 28 transaction ids
+per daily column is the point of that query and noise in a listing. `contains` is
+case-insensitive on purpose: the same tender is `ALIPAY` in one workbook and
+`Alipay+ - Wallet (EDC)` in another, and that is exactly the pair the orch is looking
+for. Catalogue is now 24 read tools; `tools.md` §2 and the two count assertions
+updated with it — including `query_files`, which had been added to the code without
+ever reaching the doc or the test (both were asserting 22 against a 23-tool array, and
+had been failing on `main` before any of this).
+
+**Not a quarantine breach, and the test says so:** a pattern is a template, its samples
+and its dims — never a value, never a cell address. `test_label_patterns_carry_no_cells`
+holds that.
+
+`p2a2_5_formula_edges` and `p2a2_5_case_shape` still have no door. `formula_edges` is
+`[]` on this case (these workbooks arrive as values, not formulas), and nothing has
+asked for `case_shape` yet — one door was the item.
+
 ---
 
 ### Tier 3 — guidance quality
 
-#### 8. There is no `wake` equivalent
+#### 8. There is no `wake` equivalent — ✅ DONE (assembled in code, not restored as a call)
 
 - **Old:** `agent_recon.wake(batch, findings_tail, active_hypotheses)` — a dedicated
   LLM step, run immediately before each wave, that saw everything found so far and
@@ -752,18 +802,50 @@ Either restore the wake step, or have the dispatch path assemble findings and
 hypotheses into the packet mechanically rather than trusting the model to have done
 its reading.
 
-#### 9. Hypotheses do not come back
+**Took the second option.** Code cannot forget to read, it costs no model call, and a
+packet is already a record — so what a sub-agent was shown stays auditable.
+
+| change | file |
+|---|---|
+| `_wake_context(recon_id, related)` — every other recon's verdict and SIGNED residuals, plus the case's working notes | `harness/agents/recon_adapter.py` |
+| `findings=` on all three packet assemblers, landing in `context["findings"]` | `harness/agents/assembler.py` |
+| the sub-agent's prompt names it, and the system prompt says what to do with it | `harness/agents/suba_tie_ai.py` |
+
+Sibling recons sort to the front (the other half of a `pair`, a cross-tie's members) —
+an equal-and-opposite residual only means anything against the tie that carries it.
+Capped at 12 recons and 12 notes: a packet is a prompt, and a case with fifty recons
+must not turn every dispatch into a directory listing.
+
+This is where item #5 pays off twice — the wake context carries `residuals`, not
+`residual_days`, so "my sibling is off by the equal and opposite amount on this day" is
+a fact in the packet rather than something a worker would have to go and derive.
+
+#### 9. Hypotheses do not come back — ✅ DONE
 
 `_prework_hypotheses` only forms the swap-netting hypothesis from a tie's `pair`.
 A hypothesis already promoted to `case_state_working_notes` is never fed back into a
 later packet's `active_hypotheses`. The old `HypothesisStore` had an explicit
 `apply_to` step for exactly this.
 
+**What shipped:** `_promoted_hypotheses()` reads them back out and `_active_hypotheses()`
+merges them with this run's prework, deduped by id — **prework wins a collision**,
+because it was computed against this dispatch's own cells minutes ago and carries the
+days, where the promoted copy is a sentence an earlier run wrote. Every dispatch kind
+gets them now, including `internal_consistency` and the deterministic ones, which were
+passing `active_hypotheses=[]` literally.
+
+Parsed back out of the note text (`"{id} ({support}): {statement}"`) because that is the
+shape `promote_notes` writes. A note that does not parse is still handed over, as a
+statement under the working-note id: losing case knowledge because a string missed a
+regex is the worse failure. And reading one back does **not** re-promote it — only what
+a dispatch computed itself is a new finding, or every re-dispatch would write another
+copy of every note the case already carries.
+
 ---
 
 ### Tier 4 — the symbolic layer
 
-#### 10. measures → inventory → planner
+#### 10. measures → inventory → planner — ⬤ STEPS 1 AND 2 DONE, STEP 3 OPEN
 
 Per §6: assign `measure` (Sub-C equivalent), build `measure_inventory` in code, then
 replace `run_p3_for_case` with the constrained planner call + validator + re-prompt
@@ -772,6 +854,53 @@ loops. Only then can `TIE_CATALOG` be deleted.
 **Do not start here.** Items 1–4 are what recover demo-quality *output*; item 10 is
 what makes it work on a case nobody has hand-mapped. Different goals, and the first is
 much cheaper.
+
+**Step 1 — assign measures. ✅** `pipeline/measures.py`, wired as a stage
+(`python -m pipeline --stage measures`, and part of `--stage all`; deliberately NOT on
+the upload path, which would re-run it on every file). One schema-constrained call per
+batch of 40 patterns, over LABELS ONLY — a whitelist of seven pattern fields is what
+enforces that, so a field added to `Pattern` later does not silently start travelling
+to a model. 4993 transactions fold into 352 patterns, so the real case is labelled in
+nine calls rather than per row.
+
+Code validates, the model proposes: an assignment naming a measure the case's own
+registry snapshot does not carry is rejected, itemised, and sent back **once** — G1's
+own §3 step-3 re-prompt. What is still invalid after that is dropped and reported,
+because a pattern with no measure is a gap you can see and a wrong one is not.
+`{measure, flag_type, flag_description}`, exactly the §6 shape.
+
+**Step 2 — `build_measure_inventory`. ✅** Ported field-for-field from
+`demo-bfor-orch:…/recon/planner.py:84`, so a plan produced against it means what it
+meant there. **One forced deviation:** G1 filtered on `node_role == "leaf"`, derived
+from the formula graph, and `p2a2_5_formula_edges` is `edges: []` on this case — these
+workbooks arrive as values, not formulas. The roll-ups are in the labels instead
+(`Subtotal.ALIPAY`, `Grand Total.ALIPAY`), which is what `flag_type` is for and why
+step 1 asks for it. Summing a column and its own subtotal is double the side.
+
+What it produces on the real case, with measures assigned: one entry per
+(file, measure) with period min/max, grains, outlets and `outlet_ever_null` — including
+that SPA carries no VISA row on Feb 1, where the Sales Summary covers all 28 days. That
+asymmetry is the kind of thing a planner has to see and a filename cannot tell it.
+
+**Step 3 — the planner. ✗ NOT DONE, and deliberately.** Two things are still missing,
+and neither is a day's work:
+
+1. **A measure → coordinate compiler.** §5.2 is still true: a plan entry naming
+   `clearing.card.visa` in two files is not executable against a `CellStore`, which
+   resolves `Selector(["AL","Z"], row_start=9, row_end=36)`. The path now exists —
+   measure → patterns → member transactions → `source_cell` — but 42.5% of the real
+   case's transactions have a **null** `source_cell` (`001_init.sql:977` documents
+   exactly this), so compiling a side is its own problem with its own failure modes.
+2. **Nothing to validate the planner against offline.** The planner is one more
+   non-deterministic call, and the only acceptance criterion that means anything is
+   "does it reproduce the seven catalogue ties on chua-a-2026-02". That needs real
+   model runs of both new calls; it cannot be asserted from fixtures.
+
+Shipping a planner on those terms, and deleting `TIE_CATALOG` behind it, would put the
+7-of-7 coverage items 1–4 just restored at risk to remove a hand-written file that is
+currently working. The prerequisite it was blocked on is gone — there is a symbolic
+layer to plan over now — but step 3 is its own piece of work with its own validation
+budget.
 
 ---
 
@@ -782,13 +911,23 @@ much cheaper.
 2                ✅ done — lag / tie-006
 3                ✅ done — cross-tie / xtie-001
 4                ✅ done — per_tender / tie-002  (coverage now 7 of 7 ties + the escalation)
-5                cheap; unblocks the orch's own cross-family reasoning
-8                guidance
-7, 9             context plumbing
-10               the symbolic layer
+5                ✅ done — signed residuals in the directory (+ the disk path returned nothing at all)
+8                ✅ done — wake context assembled in code, not restored as a model call
+7                ✅ done — query_label_patterns, Bucket 7's first door
+9                ✅ done — promoted hypotheses come back as active ones
+10               ⬤ steps 1–2 done (measures + inventory); step 3 (planner) open
 ```
 
 (6 is withdrawn — it was based on a wrong reading of the schema.)
+
+**Found while doing 5–10, unrelated to any of them:** `store/project.py` wrote
+`case_metadata` and then `client_metadata`, which is a `DEPRECATED_ALIAS` of the *same*
+artifact — so on a `JsonStore`, where a singleton is one document, the second write
+REPLACED the first. `period`, `measures`, `tolerance_policies` and `tie_types` were
+gone on every disk-projected case, and present on Postgres, where an upsert only
+touches the columns it names. Two tests had been failing on `main` because of it. Now
+one merged write. `backend/pipeline/tests` also joined `make test`, which had never run
+them.
 
 ### Salvage inventory — what is still in the tree
 

@@ -299,7 +299,7 @@ def test_tool_array_is_static_across_phases():
     a = L.all_tool_schemas()
     b = L.all_tool_schemas()
     assert a == b
-    assert len(a) == 30, "22 read + 8 action"
+    assert len(a) == 32, "24 read + 8 action"
     names = [s["function"]["name"] for s in a]
     assert len(names) == len(set(names))
 

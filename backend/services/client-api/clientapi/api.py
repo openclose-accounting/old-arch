@@ -9,6 +9,12 @@ The routes live in `routers/`, one module per `frontend/lib/api/*.ts` module, so
 the contract has exactly two files per resource and a reviewer can diff them side
 by side.
 
+The one thing here that is not a route: `lifespan` starts `embedded_worker`'s
+drain loop for as long as this process runs, closing the write-then-enqueue
+contract `chat.py:post_turn` opens (202, then "the worker is told about it
+separately") without a human remembering to run `orch/worker.py` by hand in a
+spare terminal. See `embedded_worker.py` for what that does and does not do.
+
 What used to be here
 --------------------
 Everything disk-backed is in `archive/backend/client-api-disk/`: the pattern,
@@ -26,12 +32,24 @@ through the Store instead of the `p3/session-N/` tree.
 """
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 
-from . import routers as _routers
+from . import embedded_worker, routers as _routers
 from .onboarding import router as onboarding_router
 
-app = FastAPI(title="tax audit client-api")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    handle = embedded_worker.start()
+    try:
+        yield
+    finally:
+        embedded_worker.stop(handle)
+
+
+app = FastAPI(title="tax audit client-api", lifespan=lifespan)
 
 # Onboarding is the one router that is not case-scoped — it runs before the
 # organization has a database, so it reaches the control plane rather than a

@@ -446,7 +446,11 @@ def test_unpaired_tie_does_no_prework(store, monkeypatch):
                         lambda **kw: called.append(kw) or None)
 
     def fake_run_subA(packet, *, worker_fn, cellstore, active_hypotheses, reexecute_fn):
-        assert active_hypotheses == []
+        # NOT `== []` any more: a dispatch now carries the hypotheses already
+        # promoted to case knowledge, whatever tie formed them. What "no
+        # prework" means is that nothing here was computed from THIS tie's
+        # cells — every hypothesis present was read back out of a working note.
+        assert all(h.get("promoted_from") for h in active_hypotheses), active_hypotheses
 
         class _R:
             outcome = type("O", (), {"as_dict": lambda self: {
@@ -898,3 +902,137 @@ def test_per_tender_gate_rejects_a_verdict_missing_its_required_fields():
         "verdict 'MATCHED' requires 'lhs_sum'",
         "verdict 'MATCHED' requires 'rhs_sum'",
     ]
+
+
+# --------------------------------------------------- the wake context (⑧/⑨)
+
+
+def _capture_packet(monkeypatch, seen, *, verdict="MATCHED"):
+    """Everything below `run_subA` faked, the packet kept. The packet is
+    assembled by the real assembler, so what these tests read is what a
+    sub-agent would actually be handed."""
+    import recon_runtime
+
+    monkeypatch.setattr(recon_runtime, "_cellstore", lambda *a, **k: object())
+
+    def fake_run_subA(packet, *, worker_fn, cellstore, active_hypotheses, reexecute_fn):
+        seen["packet"] = packet
+        seen["active_hypotheses"] = active_hypotheses
+
+        class _R:
+            outcome = type("O", (), {"as_dict": lambda self: {
+                "verdict": verdict, "match": "28/28", "lhs_sum": 1.0, "rhs_sum": 1.0,
+                "produced_by": "suba_tie_ai"}})()
+            transcript = []
+            exit_name, exit_code = "submit_outcome", 1
+
+        return _R()
+
+    monkeypatch.setattr("harness.run_subA", fake_run_subA)
+    return seen
+
+
+def test_dispatch_carries_the_findings_the_wake_step_used_to_assemble(store, monkeypatch):
+    """The `wake` step is gone: guidance is whatever the orch model typed into
+    `assign_task(dispatch=...)`, with nothing forcing it to have called
+    `get_findings_log` first. So the packet assembles the same inputs in code.
+
+    What matters is the SIGNED residuals: recon-005 and recon-006 are both off
+    on 2026-02-05, and a worker that can see that is looking at a family-level
+    variance rather than at its own tie in isolation.
+    """
+    seen = _capture_packet(monkeypatch, {})
+    A.live_worker(store, CASE)("recon-004", {"_legacy_id": "tie-004"}, "check it", {})
+
+    findings = seen["packet"].context["findings"]
+    rows = {r["id"]: r for r in findings["recons"]}
+    assert "recon-004" not in rows, "a dispatch does not need its own prior result quoted at it"
+    assert "recon-005" in rows and "recon-006" in rows
+
+    feb5 = [r["diff"] for r in rows["recon-005"]["residuals"] if r["day"] == "2026-02-05"]
+    assert feb5 == [-253.0], "the sibling's residual arrived without its amount"
+
+    # The other half of the pair sorts to the front — an equal-and-opposite
+    # residual only means anything against the sibling that carries it.
+    assert findings["related"] == ["recon-005"]
+    assert findings["recons"][0]["id"] == "recon-005"
+
+
+def test_wake_context_carries_case_knowledge(store, monkeypatch):
+    """The second half of what `wake` saw: the notes already promoted to case
+    knowledge, whichever dispatch formed them."""
+    store.append("case_state_working_notes", {
+        "id": "wn-900", "note_type": "hypothesis", "session_id": "session-1",
+        "pointed_id": [{"ref_type": "recon", "ref_id": "recon-006"}],
+        "note_content": [{"hypothesis": "hyp-tng-lag-001 (26/28): TNG settles at T+1.",
+                          "findings": [], "residual_gap": 0.0}],
+    }, case_id=CASE, by_entity="agent-recon", id="wn-900")
+
+    seen = _capture_packet(monkeypatch, {})
+    A.live_worker(store, CASE)("recon-004", {"_legacy_id": "tie-004"}, "", {})
+
+    notes = seen["packet"].context["findings"]["working_notes"]
+    assert any(n["id"] == "wn-900" and "T+1" in " ".join(n["content"]) for n in notes)
+
+
+def test_promoted_hypotheses_come_back_as_active_ones(store, monkeypatch):
+    """⑨: `promote_notes` has always written case-level hypotheses and nothing
+    ever read them back, so a hypothesis confirmed on one tie was invisible to
+    the next. The old `HypothesisStore` had an explicit `apply_to` step; this
+    is its equivalent — parsed back out of the note text this module writes."""
+    store.append("case_state_working_notes", {
+        "id": "wn-901", "note_type": "hypothesis", "session_id": "session-1",
+        "pointed_id": [{"ref_type": "recon", "ref_id": "recon-006"}],
+        "note_content": [{"hypothesis": "hyp-tng-lag-001 (26/28): TNG settles at T+1.",
+                          "findings": [], "residual_gap": 0.0}],
+    }, case_id=CASE, by_entity="agent-recon", id="wn-901")
+
+    seen = _capture_packet(monkeypatch, {})
+    A.live_worker(store, CASE)("recon-004", {"_legacy_id": "tie-004"}, "", {})
+
+    active = {h["id"]: h for h in seen["active_hypotheses"]}
+    assert "hyp-tng-lag-001" in active
+    lag = active["hyp-tng-lag-001"]
+    assert lag["support"] == "26/28"
+    assert lag["statement"] == "TNG settles at T+1."
+    assert lag["promoted_from"] == {"ref_type": "working-note", "ref_id": "wn-901"}
+    # …and it reaches the model, not just the packet.
+    assert active.keys() == {h["id"] for h in seen["packet"].context["hypotheses"]}
+
+
+def test_reading_a_hypothesis_back_does_not_re_promote_it(store, monkeypatch):
+    """A hypothesis read back out of case knowledge is not a new finding. Only
+    what THIS dispatch computed promotes, or every re-dispatch would write
+    another copy of every note the case already carries."""
+    store.append("case_state_working_notes", {
+        "id": "wn-902", "note_type": "hypothesis", "session_id": "session-1",
+        "pointed_id": [{"ref_type": "recon", "ref_id": "recon-006"}],
+        "note_content": [{"hypothesis": "hyp-unrelated-001 (2/2): something else entirely.",
+                          "findings": [], "residual_gap": 0.0}],
+    }, case_id=CASE, by_entity="agent-recon", id="wn-902")
+
+    seen = _capture_packet(monkeypatch, {})
+    out = A.live_worker(store, CASE)("recon-001", {"_legacy_id": "tie-001"}, "", {})
+
+    assert any(h["id"] == "hyp-unrelated-001" for h in seen["active_hypotheses"])
+    assert "recon_working_notes" not in out
+
+
+def test_an_unparseable_note_still_reaches_the_dispatch(store, monkeypatch):
+    """A note written by something other than this module's own format is
+    still case knowledge. Losing it because a string did not match a regex is
+    the worse failure, so it arrives as a statement under the working-note id."""
+    store.append("case_state_working_notes", {
+        "id": "wn-903", "note_type": "hypothesis", "session_id": "session-1",
+        "pointed_id": None,
+        "note_content": [{"hypothesis": "the CCR file double-counts refunds",
+                          "findings": [], "residual_gap": 0.0}],
+    }, case_id=CASE, by_entity="agent-recon", id="wn-903")
+
+    seen = _capture_packet(monkeypatch, {})
+    A.live_worker(store, CASE)("recon-004", {"_legacy_id": "tie-004"}, "", {})
+
+    loose = next(h for h in seen["active_hypotheses"] if h["id"] == "wn-903")
+    assert loose["statement"] == "the CCR file double-counts refunds"
+    assert loose["support"] == ""
+
