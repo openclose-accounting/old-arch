@@ -591,6 +591,34 @@ def _case_directory(store, case_id: str, requested: list[str]) -> list[dict]:
     return rows
 
 
+def _q_ordinal(qid: str) -> tuple[int, str]:
+    """Sort key putting `q-09` before `q-10`.
+
+    `propose_recon_plan` mints ids by count, so the LATEST plan_approval is the
+    live round and the earlier ones are settled history. A lexical sort is
+    right for the first ninety-nine and wrong after, which is not a
+    distinction worth leaving to a listing order.
+    """
+    tail = qid.rsplit("-", 1)[-1]
+    return (int(tail) if tail.isdigit() else 1 << 30, qid)
+
+
+def _plan_steps(plan: dict | None) -> list:
+    return [s.get("recon_id") for s in (plan or {}).get("steps") or []]
+
+
+def _same_plan(approved: dict | None, proposed: dict) -> bool:
+    """Do these two plans dispatch the same recons, in the same order?
+
+    Identity is the ordered `recon_id` sequence and nothing else. That is the
+    part the user was actually agreeing to, and it is what the
+    `agent-recon-gate` later checks the dispatch against. `summary` and `why`
+    are the model's words ABOUT the plan; sending a reworded rationale back for
+    a second signature would teach it to say less rather than to plan better.
+    """
+    return _plan_steps(approved) == _plan_steps(proposed)
+
+
 def _task_tools(store, case_id: str, task, *, session: str, worker, profiler,
                 budget: ProfileBudget, sub: Submission, notes: list, outcomes: dict) -> dict:
     """The tool IMPLEMENTATIONS (`reAct.md` §8.1's split).
@@ -661,8 +689,8 @@ def _task_tools(store, case_id: str, task, *, session: str, worker, profiler,
         return {"applied": applied, "refused": refused}
 
     def propose_recon_plan(summary: str, steps: list) -> dict:
-        """Put the intended plan in front of the user, and answer whether it has
-        been approved.
+        """Put the intended plan in front of the user, and answer whether THIS
+        plan has been approved.
 
         Approval is a `plan_approval` question that the user ANSWERS — the same
         write path every other question uses, so approving a plan is a chat
@@ -672,11 +700,18 @@ def _task_tools(store, case_id: str, task, *, session: str, worker, profiler,
         dispatching; the user's answer arrives on a later turn and the gate in
         `agent_recon._invoke` opens.
 
-        An ALREADY-ANSWERED proposal on this case counts as approval, whatever
-        the user's words were. Parsing "yes" out of free text is not something
-        to do with a regex — the user answering at all is the signal, and their
-        actual words go back to the model as `their_answer` so a request for
-        changes is read as one rather than being swallowed by a truthy check.
+        A ROUND, not a one-shot. The user's answer goes back to the model as
+        `their_answer`, the model decides whether that settled the question,
+        and it either proposes again — which opens a new round — or proceeds.
+        Parsing "yes" out of free text is not something to do with a regex, and
+        it is not the code's judgement to make: the model reading its own
+        approval is the whole point of handing the words back.
+
+        So an answered card approves **the plan it carried**, not whatever is
+        proposed next. Re-proposing the same plan reads that approval;
+        proposing a revised one puts the revision to the user as a fresh card,
+        because the plan the gate later checks the dispatch against has to be a
+        record the user actually signed (`reAct.md` § 3, appended).
         """
         plan = {"summary": summary,
                 "steps": [{"recon_id": s.get("recon_id"),
@@ -686,20 +721,28 @@ def _task_tools(store, case_id: str, task, *, session: str, worker, profiler,
                           for s in (steps if isinstance(steps, list) else [])
                           if isinstance(s, dict)]}
 
-        existing_ids = list(store.list_ids("questions", case_id=case_id))
-        for qid in existing_ids:
-            q = store.read("questions", case_id=case_id, id=qid)
-            if q.get("kind") != "plan_approval":
-                continue
-            if q.get("answer"):
-                return {"status": "approved", "question_id": qid,
-                        "approved_plan": q.get("proposal"),
-                        "their_answer": (q.get("answer") or {}).get("text", "")}
-            # An unanswered proposal is still outstanding. Re-proposing would
-            # queue a second card asking the same thing of the same person.
-            return {"status": "awaiting_approval", "question_id": qid,
+        rows = [store.read("questions", case_id=case_id, id=qid)
+                for qid in store.list_ids("questions", case_id=case_id)]
+        existing_ids = [r["id"] for r in rows]
+        approvals = sorted((r for r in rows if r.get("kind") == "plan_approval"),
+                           key=lambda r: _q_ordinal(r["id"]))
+        latest = approvals[-1] if approvals else None
+
+        if latest is not None and not latest.get("answer"):
+            # Still outstanding. Re-proposing would queue a second card asking
+            # the same thing of the same person.
+            return {"status": "awaiting_approval", "question_id": latest["id"],
+                    "round": len(approvals),
                     "note": "a plan is already waiting on the user — stop and wait"}
 
+        if latest is not None and _same_plan(latest.get("proposal"), plan):
+            return {"status": "approved", "question_id": latest["id"],
+                    "round": len(approvals),
+                    "approved_plan": latest.get("proposal"),
+                    "their_answer": (latest.get("answer") or {}).get("text", "")}
+
+        # Nothing proposed yet, or the model read the answer and revised. Either
+        # way this plan has not been put to the user, so it goes on a card.
         qid = f"q-{len(existing_ids) + 1:02d}"
         while qid in existing_ids:
             qid = f"q-{int(qid.split('-')[1]) + 1:02d}"
@@ -712,8 +755,12 @@ def _task_tools(store, case_id: str, task, *, session: str, worker, profiler,
                        for s in plan["steps"] if s.get("recon_id")],
         }, case_id=case_id, by_entity="agent-recon", id=qid)
         return {"status": "awaiting_approval", "question_id": qid,
-                "note": "the plan is with the user — stop now; nothing dispatches "
-                        "until they answer"}
+                "round": len(approvals) + 1,
+                "note": ("your revised plan is with the user — stop now; the earlier "
+                         "approval does not carry over to it"
+                         if latest is not None else
+                         "the plan is with the user — stop now; nothing dispatches "
+                         "until they answer")}
 
     def ensure_file_profiled_tool(file_id: str) -> dict:
         status = ensure_file_profiled(store, case_id, file_id, budget=budget, profiler=profiler)

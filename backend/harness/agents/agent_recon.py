@@ -73,7 +73,7 @@ _SYSTEM = """You are agent-recon, the decider in a tax reconciliation system. Th
 
 You do not read spreadsheets. There is no tool here that reaches a cell, and that is deliberate: `subA_recon` dispatches a worker that does, and hands you back a verdict and residuals. You never compute a number yourself and never assert that a tie matched — the numbers come back from the worker, and whether the task is complete is decided by code after you stop.
 
-You propose your plan before you run it. Call `propose_recon_plan` FIRST, with the recons you intend to fire, in order, and your reason for each — then stop and wait. `subA_recon` and `subA_crosstie` are refused until the user has approved a plan, so there is nothing to gain by trying them first. If the user answers with changes rather than an approval, revise and propose again; their words are the instruction, not a suggestion.
+You propose your plan before you run it. Call `propose_recon_plan` FIRST, with the recons you intend to fire, in order, and your reason for each — then stop and wait. `subA_recon` and `subA_crosstie` are refused until the user has approved a plan, so there is nothing to gain by trying them first. If the user answers with changes rather than an approval, revise and propose again — that is a new round, and it waits for them again; if their answer changes nothing you intend to do, propose the same steps again to pick up the approval and go. Their words are the instruction, not a suggestion.
 
 Apart from that proposal you never speak to the user. If a worker parks a question for a human, it travels upward on its own; report nothing to the user yourself.
 
@@ -141,10 +141,12 @@ _TOOLS = [
         "name": "propose_recon_plan",
         "description": "Propose the recons you intend to fire, in order, each with your "
                        "reason — and stop. Nothing dispatches until the user approves it, so "
-                       "call this FIRST, before any subA_ call. The user either approves it "
-                       "or answers in words asking for changes; either way you get their "
-                       "reply on your next turn. If a plan on this case has already been "
-                       "approved, this returns that approval instead of asking again.",
+                       "call this FIRST, before any subA_ call. Their reply comes back as "
+                       "`their_answer` on your next turn. Call this again once you have read "
+                       "it: the SAME steps mean their answer changed nothing, and you get the "
+                       "approval and may dispatch; DIFFERENT steps are a revision, which goes "
+                       "back to them as a new card and waits again. An approval covers the "
+                       "plan it was given, not the next one.",
         "parameters": {"type": "object", "properties": {
             "summary": {"type": "string",
                         "description": "one or two sentences: what you intend to establish"},
@@ -208,6 +210,10 @@ class TaskRun:
     plan_approved: bool = False
 
 
+_R21_NUDGE = ("Say why before you act: repeat those calls with a sentence of reasoning "
+              "in the message. A dispatch with no stated reason is not accepted.")
+
+
 def run(*, case_id: str, dispatch: dict, tools: dict, complete_fn=None) -> TaskRun:
     """The THINK/ACT loop (§8.1). One LLM call per turn; tool results come
     back as observations and decide the next turn.
@@ -252,10 +258,16 @@ def run(*, case_id: str, dispatch: dict, tools: dict, complete_fn=None) -> TaskR
         # the model reaching for the tool it has rather than the recon the data
         # calls for, and it is the exact failure this layer exists to avoid.
         if not (assistant.get("content") or "").strip():
-            messages.append({"role": "user", "content":
-                             "Say why before you act: repeat those calls with a sentence "
-                             "of reasoning in the message. A dispatch with no stated reason "
-                             "is not accepted."})
+            # EVERY call gets a result first. The rejection is a tool result, not
+            # a bare user turn: an assistant message carrying `tool_calls` is only
+            # a valid history once each `tool_call_id` has been answered, and the
+            # provider rejects the whole next request otherwise — so skipping this
+            # turns a nudge the model should have read into a hard 400 that ends
+            # the task. Same shape as the orch's R-19 (`orch/loop.py`).
+            for call in calls:
+                messages.append({"role": "tool", "tool_call_id": call["id"],
+                                 "content": _json.dumps({"error": _R21_NUDGE})})
+            messages.append({"role": "user", "content": _R21_NUDGE})
             continue
 
         run_state.narrative.append(assistant["content"])

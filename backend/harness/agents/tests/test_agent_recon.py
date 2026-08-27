@@ -286,3 +286,26 @@ def test_an_unapproved_proposal_leaves_the_task_waiting_not_failed():
     assert not run.plan_approved
     assert run.errors == []
     assert run.dispatched == []
+
+
+def test_the_r21_rejection_answers_every_tool_call_it_rejects():
+    """An assistant message carrying `tool_calls` is only a valid history once
+    each `tool_call_id` has been answered. Rejecting with a bare user turn left
+    them unanswered, so the NEXT request 400s and the task dies on the nudge it
+    was supposed to read — the failure this asserts against."""
+    run, log, llm = _run([
+        _turn(None, [_call("subA_recon", {"recon_id": "recon-004", "guidance": "g"}),
+                     _call("subA_recon", {"recon_id": "recon-005", "guidance": "g"})]),
+        _turn("recon-004 first: it is the credit half.",
+              [_call("subA_recon", {"recon_id": "recon-004", "guidance": "g"})]),
+        _turn("done"),
+    ])
+
+    sent = llm.seen[2]
+    answered = {m["tool_call_id"] for m in sent if m["role"] == "tool"}
+    for m in sent:
+        if m["role"] == "assistant" and m.get("tool_calls"):
+            for c in m["tool_calls"]:
+                assert c["id"] in answered, f"{c['id']} left unanswered"
+    assert sent[-1]["role"] == "user" and "Say why before you act" in sent[-1]["content"]
+    assert [name for name, _ in log] == ["propose_recon_plan", "subA_recon"]

@@ -1375,3 +1375,102 @@ def test_an_answered_proposal_counts_as_approval_and_carries_their_words(store):
                                                              "why": "w"}])
     assert again["status"] == "approved"
     assert again["their_answer"] == "run the debit half first"
+
+
+def _answer(store, qid: str, text: str) -> None:
+    q = store.read("questions", case_id=CASE, id=qid)
+    store.write("questions", {**q, "status": "answered",
+                              "answer": {"text": text,
+                                         "answered_at": "2026-02-01T00:00:00+00:00",
+                                         "by_entity": "usr-001"}},
+                case_id=CASE, by_entity="human", id=qid)
+
+
+def test_a_revised_plan_after_an_answer_opens_a_new_round(store):
+    """The answer goes back to the model, the model decides whether that
+    settled it, and a revision is a NEW question — not an edit applied in place
+    under the old approval. The plan the gate later checks the dispatch against
+    has to be a record the user actually signed."""
+    tools = A._task_tools(store, CASE, _task(), session="session-1",
+                          worker=_ok_worker(), profiler=None, budget=A.ProfileBudget(),
+                          sub=A.Submission(task_id="task-001"), notes=[], outcomes={})
+    first = tools["propose_recon_plan"](summary="s", steps=[{"recon_id": "recon-004",
+                                                             "why": "w"}])
+    _answer(store, first["question_id"], "do recon-005 as well")
+
+    revised = tools["propose_recon_plan"](
+        summary="s", steps=[{"recon_id": "recon-004", "why": "w"},
+                            {"recon_id": "recon-005", "why": "they asked"}])
+
+    assert revised["status"] == "awaiting_approval"
+    assert revised["question_id"] != first["question_id"]
+    assert revised["round"] == 2
+    q = store.read("questions", case_id=CASE, id=revised["question_id"])
+    assert q["status"] == "open" and q["answer"] is None
+    assert [s["recon_id"] for s in q["proposal"]["steps"]] == ["recon-004", "recon-005"]
+
+
+def test_the_second_round_is_what_approves_the_revised_plan(store):
+    """The loop closes: answer, revise, ask again, answer, propose the same and
+    go. The approval that comes back names the REVISED plan."""
+    tools = A._task_tools(store, CASE, _task(), session="session-1",
+                          worker=_ok_worker(), profiler=None, budget=A.ProfileBudget(),
+                          sub=A.Submission(task_id="task-001"), notes=[], outcomes={})
+    first = tools["propose_recon_plan"](summary="s", steps=[{"recon_id": "recon-004",
+                                                             "why": "w"}])
+    _answer(store, first["question_id"], "do recon-005 as well")
+    revised_steps = [{"recon_id": "recon-004", "why": "w"},
+                     {"recon_id": "recon-005", "why": "they asked"}]
+    second = tools["propose_recon_plan"](summary="s", steps=revised_steps)
+    _answer(store, second["question_id"], "yes")
+
+    out = tools["propose_recon_plan"](summary="s", steps=revised_steps)
+
+    assert out["status"] == "approved"
+    assert out["question_id"] == second["question_id"]
+    assert out["their_answer"] == "yes"
+    assert [s["recon_id"] for s in out["approved_plan"]["steps"]] == ["recon-004", "recon-005"]
+
+
+def test_rewording_the_rationale_is_not_a_revision(store):
+    """Plan identity is the ordered recon_id sequence — what the user agreed to
+    and what the gate checks. Sending a reworded `why` back for a second
+    signature would teach the model to say less rather than to plan better."""
+    tools = A._task_tools(store, CASE, _task(), session="session-1",
+                          worker=_ok_worker(), profiler=None, budget=A.ProfileBudget(),
+                          sub=A.Submission(task_id="task-001"), notes=[], outcomes={})
+    first = tools["propose_recon_plan"](summary="tie the card family",
+                                        steps=[{"recon_id": "recon-004", "why": "w"}])
+    _answer(store, first["question_id"], "go ahead")
+
+    out = tools["propose_recon_plan"](
+        summary="establish the card family ties",
+        steps=[{"recon_id": "recon-004", "why": "the credit half, first"}])
+
+    assert out["status"] == "approved"
+    assert out["question_id"] == first["question_id"]
+
+
+def test_an_unanswered_proposal_is_not_re_asked(store):
+    """A second card asking the same thing of the same person is not a round —
+    it is a duplicate. The model stops and waits instead."""
+    tools = A._task_tools(store, CASE, _task(), session="session-1",
+                          worker=_ok_worker(), profiler=None, budget=A.ProfileBudget(),
+                          sub=A.Submission(task_id="task-001"), notes=[], outcomes={})
+    first = tools["propose_recon_plan"](summary="s", steps=[{"recon_id": "recon-004",
+                                                             "why": "w"}])
+    again = tools["propose_recon_plan"](summary="s", steps=[{"recon_id": "recon-005",
+                                                             "why": "different"}])
+
+    assert again["status"] == "awaiting_approval"
+    assert again["question_id"] == first["question_id"]
+    assert len([q for q in store.list_ids("questions", case_id=CASE)
+                if store.read("questions", case_id=CASE, id=q)["kind"] == "plan_approval"]) == 1
+
+
+def test_q_ordinal_orders_past_ninety_nine():
+    """`q-9` before `q-10`: the latest plan_approval is the live round, and a
+    lexical sort gets that wrong exactly when a case has had enough turns to
+    need the distinction."""
+    assert sorted(["q-10", "q-9", "q-100", "q-2"], key=A._q_ordinal) == [
+        "q-2", "q-9", "q-10", "q-100"]

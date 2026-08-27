@@ -1612,9 +1612,25 @@ Shape:
 - the answer folds back the way any answered question does, and only then does agent-recon
   dispatch.
 
-🚩 Open: whether an amendment is a new proposal (re-approve) or an edit applied in place. Lean
-re-approve — the approved plan is what the gate later checks the dispatch against, so it has to
-be a single unambiguous record.
+✅ **Answered: an amendment is a new proposal, and approval is a round the model closes.** The
+user's answer is handed back to agent-recon as `their_answer`; **the model** decides whether that
+settled the question, not a parser. Re-proposing the same steps reads the approval and dispatch
+opens; proposing different steps is a revision and goes back as a fresh card, which waits again.
+The loop repeats until the model proposes what was last approved.
+
+Two things follow, and both are enforced in code
+(`recon_adapter.propose_recon_plan`, tests in `test_recon_adapter.py`):
+
+- **An approval covers the plan it was given, not the next one.** Otherwise the record the
+  `agent-recon-gate` checks the dispatch against is one the user never signed — an amendment
+  would be applied in place, unrecorded, under an approval granted for something else.
+- **Plan identity is the ordered `recon_id` sequence, and nothing else.** That is the part the
+  user agreed to and the part the gate checks. `summary` and `why` are the model's words *about*
+  the plan; sending a reworded rationale back for a second signature would teach it to say less
+  rather than to plan better.
+
+An UNANSWERED proposal is still not re-asked — a second card putting the same question to the
+same person is a duplicate, not a round.
 
 ---
 
