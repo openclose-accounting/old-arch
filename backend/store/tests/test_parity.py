@@ -142,8 +142,8 @@ def _seed(store) -> None:
                      case_id=CASE, id=USER)
     store.write("case_metadata", {
         "case_id": CASE, "name": "Case One", "mode": "accounting", "registry_version": "v1",
-        "measures": [], "catalogue_version": "v1", "tolerance_policies": {},
-        "tie_types": [], "period_start": "2026-01-01", "period_end": "2026-01-31",
+        "measures": [],
+        "period_start": "2026-01-01", "period_end": "2026-01-31",
     }, case_id=CASE, by_entity="system")
     store.write("recon_data", {
         "id": "recon-004", "recon_type": "primary-recon", "about": "card family",

@@ -19,8 +19,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "backend"))
+# This module's own directory, so `agent_recon` imports by name whichever way
+# the process reached us — `orch/run.py` adds it, a test adds it, and a plain
+# `import recon_adapter` from `backend/` does not.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from pipeline.db_runner import fetch_workbook  # noqa: E402
+from store.port import NotFound  # noqa: E402
+from store.recon_report import build_recon_report  # noqa: E402
 
 _MAX_PROFILE_RUNS = 2   # its own pool — NOT drawn from _MAX_TOOL_CALLS
 
@@ -69,6 +75,12 @@ class Submission:
     verdict: str = "returned"                              # returned | failed
     gate_errors: list[str] = field(default_factory=list)
     profiled: list[str] = field(default_factory=list)
+    # The agent-recon-gate's own record (`R-56`: a gate result lives on the
+    # record of the thing it judged). Set by `run_task` from
+    # `agent_recon_gate`; when it is None `as_row` falls back to summarising
+    # `verdict` + `gate_errors`, which is what a Submission built by hand in a
+    # test still carries.
+    gate: dict | None = None
 
     def as_dict(self) -> dict:
         """The full submission, `profiled` included — for callers in this process."""
@@ -90,14 +102,18 @@ class Submission:
         # "returned" or "failed", which is exactly what `passed` encodes, and the errors
         # become the failing check's `errors`. The in-process API keeps its own names —
         # `_run_dispatched_tasks` reads `sub.verdict` — so only the stored shape changes.
-        passed = self.verdict == "returned"
-        check = {"check": "subA gate", "result": "pass" if passed else "fail"}
-        if self.gate_errors:
-            check["errors"] = list(self.gate_errors)
+        if self.gate is not None:
+            gate = self.gate
+        else:
+            passed = self.verdict == "returned"
+            check = {"check": "subA gate", "result": "pass" if passed else "fail"}
+            if self.gate_errors:
+                check["errors"] = list(self.gate_errors)
+            gate = {"passed": passed, "checks": [check]}
         return {
             "task_id": self.task_id,
             "produced": self.produced,
-            "gate": {"passed": passed, "checks": [check]},
+            "gate": gate,
         }
 
 
@@ -283,111 +299,656 @@ def promote_notes(store, case_id: str, recon_working_notes: list[dict], *,
     return promoted
 
 
-def run_task(store, case_id: str, task, *, session: str, worker,
-             profiler=None, budget: ProfileBudget | None = None) -> Submission:
-    """Execute one orch task and write the submission that wakes the orch.
+# ============================================================ the coverage plan
+#
+# `recon_plan` is Bucket 3, writable by `orchestrator` and `agent-recon`
+# (`layout.py:120`), read by the orch through `get_recon_plan` — and until now
+# written by NOBODY, so that tool returned an empty table on every case. It is
+# this layer's plan artifact: `reAct.md` §11.1 names `recon_plan.phase` as the
+# agent-recon-gate's one write, and §8 makes "which recons to test, and in what
+# order" this layer's decision. Drafting it is deterministic (one entry per
+# recon that exists); deciding what to do with an entry is not.
 
-    `task.recon_ids` are **References** — the adapter takes a recon_id and
-    never a copy of the definition (R-43). agent-recon fetches the definition
-    itself, so a re-dispatch reads whatever is current.
+
+def draft_plan_entries(store, case_id: str) -> list[str]:
+    """One `proposed` plan entry per recon with none — code, no model.
+
+    The G1 equivalent (`draft_coverage_plan`) had a post-check: every money
+    column claimed by at least one entry. This has the same shape and a
+    narrower claim, because `recon_data` is what exists to be planned over: no
+    recon may be left out of the plan, so nothing can be worked on without
+    being visible in the plan the orch reads.
+    """
+    planned = set()
+    existing_ids = store.list_ids("recon_plan", case_id=case_id)
+    for pid in existing_ids:
+        entry = store.read("recon_plan", case_id=case_id, id=pid)
+        if entry.get("recon_id"):
+            planned.add(entry["recon_id"])
+
+    written = []
+    # The next id comes from the ids that EXIST, not from how many recons are
+    # planned. A case projected from a legacy tree carries `plan-08` — a
+    # planned line item with no recon behind it — so counting recon-bearing
+    # entries lands the next write straight on top of an id already in use.
+    seq = max((_plan_seq(pid) for pid in existing_ids), default=0)
+    for recon_id in store.list_ids("recon_data_definition", case_id=case_id):
+        if recon_id in planned:
+            continue
+        seq += 1
+        defn = store.read("recon_data_definition", case_id=case_id, id=recon_id)
+        pid = f"plan-{seq:02d}"
+        store.write("recon_plan", {
+            "id": pid,
+            "recon_id": recon_id,
+            # `about` is `not null` and a recon's own `about` may be null
+            # (`recon-x01` on disk is exactly that) — the id is a true label
+            # where a guess would not be.
+            "about": defn.get("about") or recon_id,
+            "phase": "proposed",
+            "rationale": "seeded from the case's recon specs; not yet decided this session",
+        }, case_id=case_id, by_entity="agent-recon", id=pid)
+        written.append(pid)
+    return written
+
+
+def _plan_seq(plan_id: str) -> int:
+    """`plan-07` -> 7. An id that is not in that shape contributes nothing to
+    the high-water mark rather than raising: it cannot collide with one that
+    is, and refusing to plan a case over an id we do not recognise would be
+    the wrong trade."""
+    try:
+        return int(str(plan_id).split("-")[-1])
+    except (ValueError, IndexError):
+        return 0
+
+
+def _plan_entry_for(store, case_id: str, recon_id: str) -> dict | None:
+    for pid in store.list_ids("recon_plan", case_id=case_id):
+        entry = store.read("recon_plan", case_id=case_id, id=pid)
+        if entry.get("recon_id") == recon_id:
+            return entry
+    return None
+
+
+# Phases that REPORT AN OUTCOME rather than a decision. The model may not set
+# these — the same principle that keeps `declare_goal_achieved` out of the
+# orch's catalogue: a layer does not get to grade its own work. Code derives
+# them from the verdicts at the gate.
+_VERDICT_PHASES = frozenset({"tied", "tied_with_open_exception", "open_exception"})
+_DECIDABLE_PHASES = frozenset({"proposed", "confirmed", "waived", "missing_document"})
+
+# verdict -> the phase it puts its plan entry in. `TAXONOMY_GAP` and `PARKED`
+# both mean "measured, and the answer needs a person", which is an open
+# exception rather than a tie; `tied_with_open_exception` is deliberately not
+# used, because its `exception` payload wants a `question_id` that only the
+# orch's `ask_user` can mint.
+_PHASE_FOR_VERDICT = {
+    "MATCHED": "tied",
+    "MATCHED_WITH_EXPLANATIONS": "tied",
+    "LABEL_MISMATCH_RESOLVED": "tied",
+    "STRUCTURAL_MISPARSE_RESOLVED": "tied",
+    "GENUINE_VARIANCE": "open_exception",
+    "TAXONOMY_GAP": "open_exception",
+    "PARKED": "open_exception",
+}
+
+
+def advance_plan_phases(store, case_id: str, outcomes: dict) -> dict:
+    """The agent-recon-gate's write (`reAct.md` §11.1's Writes column).
+
+    Only from a verdict, and only by code. A recon whose dispatch failed
+    (`BUDGET_EXHAUSTED` twice, `INVALID_OUTCOME`) keeps whatever phase it had:
+    nothing was measured, so nothing about the plan changed, and moving it
+    would report progress that did not happen.
+    """
+    moved = {}
+    for recon_id, outcome in outcomes.items():
+        phase = _PHASE_FOR_VERDICT.get(outcome.get("verdict"))
+        if phase is None:
+            continue
+        entry = _plan_entry_for(store, case_id, recon_id)
+        if entry is None or entry.get("phase") == phase:
+            continue
+        store.write("recon_plan", {**entry, "phase": phase},
+                    case_id=case_id, by_entity="agent-recon", id=entry["id"])
+        moved[recon_id] = phase
+    return moved
+
+
+# ================================================================== the gate
+
+def agent_recon_gate(requested: list[str], outcomes: dict, *, dispatch_errors=(),
+                     run_errors=(), awaiting_plan: str | None = None) -> dict:
+    """The **agent-recon-gate** (`reAct.md` §11.1, §13) — code, never a model.
+
+    Mechanically: did every recon this task requested return a valid
+    `Outcome`? NOT "do the numbers match" — that is the `suba-recon-gate` one
+    level down, and a `GENUINE_VARIANCE` is a perfectly good task completion.
+    This gate only asks whether the work was **done**.
+
+    It COMPOSES the gate below it rather than repeating it: a recon whose
+    numbers failed re-execution comes back as `INVALID_OUTCOME` from
+    `run_subA`, and each check here records the subA gate's own exit beside
+    the verdict, so one read of the submission says what happened and why
+    (`R-56`: a gate result lives on the record of the thing it judged).
+
+    `awaiting_plan` is the one state that is neither pass nor fail. agent-recon
+    proposes its plan and stops; until the user answers, nothing was dispatched
+    — and calling that a failure would send the orch off to re-plan work that is
+    simply waiting on a human. The gate reports `blocked`, names the question,
+    and passes: the task did the only thing it was permitted to do.
+
+    The orch-gate is the next composition up — same programmatic chain, wider
+    question (`gate.py`: every gap resolved-with-evidence or blocked, and no
+    resolved gap standing on a task that failed here).
+    """
+    checks: list[dict] = []
+    errors: list[str] = []
+    dispatch_errors = list(dispatch_errors)
+
+    if awaiting_plan and not outcomes:
+        return {"passed": True, "blocked_on": {"ref_type": "question", "ref_id": awaiting_plan},
+                "errors": [],
+                "checks": [{"check": "the plan is with the user", "result": "blocked",
+                            "note": f"proposed as {awaiting_plan}; nothing dispatches "
+                                    f"until it is answered"}]}
+
+    for recon_id in requested:
+        outcome = outcomes.get(recon_id)
+        check = {"check": f"{recon_id} returned a valid Outcome"}
+        # A reason recorded while dispatching — "budget exhausted twice", the
+        # worker's own gate errors — is more specific than anything this gate
+        # can say from the verdict alone, so it is reported instead of a
+        # generic restatement and it leads the list the orch re-plans from.
+        specific = [e for e in dispatch_errors if e.startswith(f"{recon_id}:")]
+        if outcome is None:
+            check["result"] = "fail"
+            check["errors"] = specific or [
+                f"{recon_id}: requested by this task and never dispatched"]
+            errors.extend(check["errors"])
+        elif outcome.get("verdict") not in _VALID_VERDICTS:
+            check["result"] = "fail"
+            check["errors"] = specific or [
+                f"{recon_id}: {e}" for e in
+                (outcome.get("gate_errors")
+                 or [f"verdict {outcome.get('verdict')!r} is not a valid Outcome"])]
+            errors.extend(check["errors"])
+        else:
+            check["result"] = "pass"
+            check["note"] = (f"{outcome['verdict']} · subA gate: "
+                             f"{(outcome.get('gate') or {}).get('exit', 'not_gated')}")
+        checks.append(check)
+
+    # A recon fired as a PREREQUISITE — a cross-recon's members, say — is not
+    # in `requested` and so gets no check of its own, but a failure on it is
+    # still why the task did not do what it was asked to. Reported rather than
+    # dropped on the floor.
+    unclaimed = [e for e in dispatch_errors if e not in errors]
+    if unclaimed:
+        checks.append({"check": "dispatches outside the requested set", "result": "fail",
+                       "errors": unclaimed})
+        errors.extend(unclaimed)
+
+    for err in run_errors:
+        checks.append({"check": "agent-recon reached a decision", "result": "fail",
+                       "errors": [str(err)]})
+        errors.append(str(err))
+
+    return {"passed": not errors, "checks": checks, "errors": errors}
+
+
+# ======================================================= OBSERVE + the tools
+
+def _observe(store, case_id: str, task, requested: list[str]) -> dict:
+    """Phase 1 — code assembles the dispatch (`reAct.md` §9.1). No LLM call.
+
+    `R-43`: the task carries recon IDS, and this is where they are resolved —
+    once, here, so a re-dispatched task reads whatever the row says now rather
+    than a copy the orch made a round ago. What goes in is what §9.1 lists:
+    the task, each recon's definition, its plan phase, and its progress so
+    far. What does NOT go in is a cell, at this layer or any other above subA.
+    """
+    directory = _case_directory(store, case_id, requested)
+
+    recons = []
+    for recon_id in requested:
+        try:
+            defn = store.read("recon_data_definition", case_id=case_id, id=recon_id)
+        except NotFound:
+            recons.append({"recon_id": recon_id, "error": "no such recon on this case"})
+            continue
+        results = store.read("recon_data_results", case_id=case_id, id=recon_id)
+        latest = results[-1] if results else None
+        entry = _plan_entry_for(store, case_id, recon_id)
+        recons.append({
+            "recon_id": recon_id,
+            "about": defn.get("about"),
+            "recon_type": defn.get("recon_type"),
+            "side_a": defn.get("side_a"),
+            "side_b": defn.get("side_b"),
+            "plan_phase": (entry or {}).get("phase"),
+            "attempts": len(results),
+            "latest_verdict": (latest or {}).get("verdict"),
+            "residuals": (latest or {}).get("residuals") or [],
+        })
+    return {
+        "task_id": task.id,
+        "gap_id": task.gap_id,
+        "orch_guidance": task.dispatch,
+        "requested_recons": requested,
+        "recons": recons,
+        # What the whole case already knows, folded in rather than left to be
+        # fetched: see `_case_directory`.
+        "case_state": {"recons_on_case": len(directory), "directory": directory},
+    }
+
+
+# How many directory rows OBSERVE carries. A case has a handful of recons; the
+# cap exists so that a case which one day has hundreds degrades into "read the
+# rest with query_recons" instead of into an unreadable prompt.
+_OBSERVE_DIRECTORY = 40
+
+
+def _case_directory(store, case_id: str, requested: list[str]) -> list[dict]:
+    """Every recon on the case, with what has already been measured on it.
+
+    Folded into OBSERVE rather than left to `query_recons` for two reasons.
+    It is FREE — assembled by code, so it costs none of the 15 reads `R-44`
+    allows, and a decider should not have to spend its orienting budget
+    learning what the last session already did. And it is UNMISSABLE — the
+    alternative is trusting the model to have called the read tool first,
+    which is precisely the failure the wake step's absence caused one layer
+    down (§7 item 8).
+
+    It carries the SIGNED residuals, not just the days: whether a sibling's
+    residual nets against this one's is the difference between a family-level
+    explanation and two unexplained variances, and that is arithmetic on the
+    amounts.
+
+    `plan_phase` is what makes "already done" legible — a recon sitting at
+    `tied` has a verdict this session should not spend a dispatch reproducing
+    unless something has changed that would change the reading.
+    """
+    phases = {}
+    for pid in store.list_ids("recon_plan", case_id=case_id):
+        entry = store.read("recon_plan", case_id=case_id, id=pid)
+        if entry.get("recon_id"):
+            phases[entry["recon_id"]] = entry.get("phase")
+
+    rows = []
+    for row in build_recon_report(store, case_id)[:_OBSERVE_DIRECTORY]:
+        rows.append({
+            "recon_id": row["id"],
+            "about": row.get("about"),
+            "recon_type": row.get("recon_type"),
+            "plan_phase": phases.get(row["id"]),
+            "attempts": row.get("attempts", 0),
+            "latest_verdict": row.get("latest_verdict"),
+            "residuals": row.get("residuals") or [],
+            "in_this_task": row["id"] in requested,
+        })
+    return rows
+
+
+def _task_tools(store, case_id: str, task, *, session: str, worker, profiler,
+                budget: ProfileBudget, sub: Submission, notes: list, outcomes: dict) -> dict:
+    """The tool IMPLEMENTATIONS (`reAct.md` §8.1's split).
+
+    `agent_recon.py` owns the schemas and the loop and never imports
+    `cellstore`; this function owns the store, the worker and the harness. The
+    raw-file ban therefore holds by construction rather than by instruction —
+    there is no implementation here that returns a cell, so no prompt can ask
+    for one.
+    """
+    def _defn(recon_id: str):
+        return store.read("recon_data_definition", case_id=case_id, id=recon_id)
+
+    def get_recon(recon_id: str, include_history: bool = False) -> dict:
+        try:
+            defn = dict(_defn(recon_id))
+        except NotFound:
+            return {"error": f"no recon {recon_id!r} on this case"}
+        results = store.read("recon_data_results", case_id=case_id, id=recon_id)
+        defn["results"] = results if include_history else results[-1:]
+        defn["attempts"] = len(results)
+        return defn
+
+    def query_recons() -> list[dict]:
+        return build_recon_report(store, case_id)
+
+    def get_recon_plan() -> list[dict]:
+        return [store.read("recon_plan", case_id=case_id, id=pid)
+                for pid in store.list_ids("recon_plan", case_id=case_id)]
+
+    def get_working_notes() -> list[dict]:
+        out = []
+        for wid in store.list_ids("case_state_working_notes", case_id=case_id):
+            out.extend(store.read("case_state_working_notes", case_id=case_id, id=wid))
+        return out
+
+    def get_file_profile(file_id: str) -> dict:
+        try:
+            return store.read("file_profiles", case_id=case_id, id=file_id)
+        except NotFound:
+            return {"error": f"no profile for {file_id!r}"}
+
+    def amend_plan(entries: list) -> dict:
+        applied, refused = [], []
+        for item in entries if isinstance(entries, list) else []:
+            if not isinstance(item, dict):
+                continue
+            recon_id = item.get("recon_id")
+            entry = _plan_entry_for(store, case_id, recon_id) if recon_id else None
+            if entry is None:
+                refused.append({"recon_id": recon_id, "why": "no plan entry for that recon"})
+                continue
+            phase = item.get("phase") or entry.get("phase")
+            if phase in _VERDICT_PHASES:
+                # The gate writes these, from verdicts. Refusing here is the
+                # same rule as the orch having no `declare_goal_achieved`.
+                refused.append({"recon_id": recon_id, "why":
+                                f"{phase!r} reports an outcome — code sets it from the "
+                                f"verdict, not you"})
+                continue
+            if phase not in _DECIDABLE_PHASES:
+                refused.append({"recon_id": recon_id, "why": f"unknown phase {phase!r}"})
+                continue
+            store.write("recon_plan", {**entry, "phase": phase,
+                                       "rationale": item.get("rationale") or entry.get("rationale")},
+                        case_id=case_id, by_entity="agent-recon", id=entry["id"])
+            applied.append({"recon_id": recon_id, "phase": phase})
+        return {"applied": applied, "refused": refused}
+
+    def propose_recon_plan(summary: str, steps: list) -> dict:
+        """Put the intended plan in front of the user, and answer whether it has
+        been approved.
+
+        Approval is a `plan_approval` question that the user ANSWERS — the same
+        write path every other question uses, so approving a plan is a chat
+        turn and not a second, parallel notion of user input. `ask_user`'s R-17
+        posture holds here too: this does not pause anything. It records the
+        proposal, reports `awaiting_approval`, and the task ends without
+        dispatching; the user's answer arrives on a later turn and the gate in
+        `agent_recon._invoke` opens.
+
+        An ALREADY-ANSWERED proposal on this case counts as approval, whatever
+        the user's words were. Parsing "yes" out of free text is not something
+        to do with a regex — the user answering at all is the signal, and their
+        actual words go back to the model as `their_answer` so a request for
+        changes is read as one rather than being swallowed by a truthy check.
+        """
+        plan = {"summary": summary,
+                "steps": [{"recon_id": s.get("recon_id"),
+                           "about": (_plan_entry_for(store, case_id, s.get("recon_id")) or {}).get(
+                               "about"),
+                           "why": s.get("why", "")}
+                          for s in (steps if isinstance(steps, list) else [])
+                          if isinstance(s, dict)]}
+
+        existing_ids = list(store.list_ids("questions", case_id=case_id))
+        for qid in existing_ids:
+            q = store.read("questions", case_id=case_id, id=qid)
+            if q.get("kind") != "plan_approval":
+                continue
+            if q.get("answer"):
+                return {"status": "approved", "question_id": qid,
+                        "approved_plan": q.get("proposal"),
+                        "their_answer": (q.get("answer") or {}).get("text", "")}
+            # An unanswered proposal is still outstanding. Re-proposing would
+            # queue a second card asking the same thing of the same person.
+            return {"status": "awaiting_approval", "question_id": qid,
+                    "note": "a plan is already waiting on the user — stop and wait"}
+
+        qid = f"q-{len(existing_ids) + 1:02d}"
+        while qid in existing_ids:
+            qid = f"q-{int(qid.split('-')[1]) + 1:02d}"
+        store.write("questions", {
+            "id": qid, "kind": "plan_approval", "status": "open",
+            "question": summary,
+            "proposal": plan,
+            "session_id": session, "asked_at": None, "answer": None,
+            "blocks": [{"ref_type": "recon", "ref_id": s["recon_id"]}
+                       for s in plan["steps"] if s.get("recon_id")],
+        }, case_id=case_id, by_entity="agent-recon", id=qid)
+        return {"status": "awaiting_approval", "question_id": qid,
+                "note": "the plan is with the user — stop now; nothing dispatches "
+                        "until they answer"}
+
+    def ensure_file_profiled_tool(file_id: str) -> dict:
+        status = ensure_file_profiled(store, case_id, file_id, budget=budget, profiler=profiler)
+        if status["status"] not in ("already_fresh",):
+            sub.profiled.append(f"{file_id}:{status['status']}")
+        return status
+
+    def _dispatch(recon_id: str, guidance: str, *, expect: str) -> dict:
+        try:
+            definition = _defn(recon_id)
+        except NotFound:
+            return {"error": f"no recon {recon_id!r} on this case"}
+        recon_type = definition.get("recon_type")
+        if recon_type != expect:
+            other = "subA_crosstie" if recon_type == "cross-recon" else "subA_recon"
+            return {"error": f"{recon_id} is a {recon_type}, not a {expect} — use {other}"}
+
+        for file_id in _files_in(definition):
+            ensure_file_profiled_tool(file_id)
+
+        outcome = _run_one(store, case_id, recon_id, definition, guidance,
+                           session=session, worker=worker, sub=sub, notes=notes)
+        outcomes[recon_id] = outcome
+        return _worker_result(recon_id, outcome)
+
+    def subA_recon(recon_id: str, guidance: str) -> dict:
+        return _dispatch(recon_id, guidance, expect="primary-recon")
+
+    def subA_crosstie(recon_id: str, guidance: str) -> dict:
+        return _dispatch(recon_id, guidance, expect="cross-recon")
+
+    return {"get_recon": get_recon, "query_recons": query_recons,
+            "get_recon_plan": get_recon_plan, "get_working_notes": get_working_notes,
+            "get_file_profile": get_file_profile, "amend_plan": amend_plan,
+            "propose_recon_plan": propose_recon_plan,
+            "ensure_file_profiled": ensure_file_profiled_tool,
+            "subA_recon": subA_recon, "subA_crosstie": subA_crosstie}
+
+
+def _worker_result(recon_id: str, outcome: dict) -> dict:
+    """What a dispatch hands back UP to the decider.
+
+    Typed fields only — `R-22`: thoughts do not cross a layer boundary, and
+    the worker's `narrative` is its reasoning about its own run. The verdict,
+    the sums, the residuals and a parked question are measurements and
+    requests, which is what the next decision is made from.
+    """
+    return {
+        "recon_id": recon_id,
+        "verdict": outcome.get("verdict"),
+        "matched": outcome.get("match"),
+        "lhs_sum": outcome.get("lhs_sum"),
+        "rhs_sum": outcome.get("rhs_sum"),
+        "residuals": outcome.get("residuals", []),
+        "explained": outcome.get("explained", []),
+        "question": outcome.get("question") or outcome.get("scoped_question"),
+        "gate": (outcome.get("gate") or {}).get("exit"),
+        "gate_errors": outcome.get("gate_errors", []),
+    }
+
+
+def _run_one(store, case_id: str, recon_id: str, definition: dict, guidance: str, *,
+             session: str, worker, sub: Submission, notes: list) -> dict:
+    """One `subA_recon` / `subA_crosstie` call, end to end: dispatch, `R-45`
+    routing, the result row, and whatever has to be promoted out of it."""
+    outcome = _dispatch_once(worker, recon_id, definition, guidance,
+                             budgets={"tool_calls": 30})
+
+    # -- R-45 routing.
+    if outcome.get("verdict") == "BUDGET_EXHAUSTED":
+        # ONE re-dispatch with a larger budget, carrying partial_call_log
+        # so the second attempt starts where the first stopped.
+        outcome = _dispatch_once(
+            worker, recon_id, definition, guidance,
+            budgets={"tool_calls": 60,
+                     "partial_call_log": outcome.get("partial_call_log")})
+        if outcome.get("verdict") == "BUDGET_EXHAUSTED":
+            sub.gate_errors.append(f"{recon_id}: budget exhausted twice")
+
+    if outcome.get("verdict") == "INVALID_OUTCOME":
+        # Fail up IMMEDIATELY, no local retry — the orch needs to know why
+        # before it re-plans, so gate_errors travels with the task.
+        sub.gate_errors.extend(
+            f"{recon_id}: {e}" for e in outcome.get("gate_errors", ["invalid outcome"]))
+
+    attempt = len(store.read("recon_data_results", case_id=case_id, id=recon_id)) + 1
+    store.append("recon_data_results", {
+        "attempt": attempt,
+        "verdict": outcome.get("verdict"),
+        "matched": outcome.get("match"),
+        "lhs_sum": outcome.get("lhs_sum"),
+        "rhs_sum": outcome.get("rhs_sum"),
+        "residuals": outcome.get("residuals", []),
+        # `explained` is DROPPED, and deliberately rather than by oversight:
+        # `recon_data_results` has no such column and no domain describes it, so
+        # including it made the whole append raise StoreError — which stored
+        # nothing at all, explained residuals included. Losing one field beats
+        # losing the result row. Giving it a real home is a schema change
+        # (`recon_results_j_residuals` would need an `explained` sibling), not
+        # something to invent here.
+        "cell_refs": outcome.get("cell_refs", []),
+        "day_grid": outcome.get("day_grid"),
+        "session_id": session,
+        # `not_gated`, not `accepted`. `recon_results_not_gated` reads
+        # `(gate->>'exit' = 'not_gated') = (checks is empty)`, so the old default —
+        # exit "accepted" with zero checks — violated it by construction. It is
+        # reached exactly when the outcome carries no gate of its own, which is the
+        # INVALID_OUTCOME path: nothing gated it, so saying "accepted" also claimed
+        # a verification that never happened. The result row was rejected outright,
+        # meaning a failed recon left no record at all.
+        "gate": outcome.get("gate") or {"exit": "not_gated", "checks": []},
+    }, case_id=case_id, by_entity=_entity_for(outcome), id=recon_id)
+
+    if {"ref_type": "recon", "ref_id": recon_id} not in sub.produced:
+        sub.produced.append({"ref_type": "recon", "ref_id": recon_id})
+
+    # A PARKED outcome's `question` and `state_digest` have no column on
+    # `recon_data_results` — the append above stores the verdict and drops
+    # both. So the orch could see that a dispatch parked, but never what it
+    # asked, which makes the whole ask-a-human path unreachable from above.
+    # Promote it as a `user_question` working note instead: that IS the
+    # existing route for "something the case needs a person to settle", and
+    # `get_working_notes` is already in the orch's read catalogue.
+    if outcome.get("verdict") == "PARKED" and outcome.get("question"):
+        digest = outcome.get("state_digest")
+        notes.append({
+            "scope": "case",
+            "note_type": "user_question",
+            "pointed_id": [recon_id],
+            "content": outcome["question"] + (f" (context: {digest})" if digest else ""),
+            "residual_gap": 0.0,
+        })
+
+    notes.extend(outcome.get("recon_working_notes", []))
+    return outcome
+
+
+# ==================================================== the deterministic decider
+
+def dispatch_as_listed(*, case_id: str, dispatch: dict, tools: dict):
+    """A decider with no model in it: fire every requested recon once, in the
+    order the orch listed them, with the orch's own guidance.
+
+    This is what the layer did before it had a decider, kept as an explicit,
+    named choice rather than as the absence of one. It is what a test drives
+    when the thing under test is the adapter and not the decision, and what
+    `--no-llm` runs get. Cross-recons route to `subA_crosstie` — the tools
+    refuse the wrong kind, so the routing has to be right even here.
+    """
+    from agent_recon import TaskRun  # noqa: PLC0415 — avoids a module-level cycle
+
+    run_state = TaskRun()
+    guidance = dispatch.get("orch_guidance", "")
+    for entry in dispatch.get("recons", []):
+        recon_id = entry.get("recon_id")
+        tool = "subA_crosstie" if entry.get("recon_type") == "cross-recon" else "subA_recon"
+        result = tools[tool](recon_id=recon_id, guidance=guidance)
+        run_state.tool_calls += 1
+        run_state.dispatched.append({"recon_id": recon_id,
+                                     "verdict": (result or {}).get("verdict"), "tool": tool})
+    return run_state
+
+
+def agent_recon_decider(*, complete_fn=None):
+    """The real decider: `agent_recon.run`, with the model call bound.
+
+    A factory rather than the function itself so `orch/run.py` can hand it to
+    `run_task` the same way it hands over `live_worker` — one seam, one place
+    that decides what is real and what is stubbed.
+    """
+    import agent_recon  # noqa: PLC0415
+
+    def _decide(*, case_id: str, dispatch: dict, tools: dict):
+        return agent_recon.run(case_id=case_id, dispatch=dispatch, tools=tools,
+                               complete_fn=complete_fn)
+
+    return _decide
+
+
+# ======================================================== the task, five phases
+
+def run_task(store, case_id: str, task, *, session: str, worker,
+             profiler=None, budget: ProfileBudget | None = None,
+             decider=None) -> Submission:
+    """One orch task, through agent-recon's five phases (`reAct.md` §8).
+
+        1. OBSERVE   code assembles the dispatch              no LLM call
+        2. THINK  ┐  the decider: which recon next, and why   LLM (or `dispatch_as_listed`)
+        3. ACT    ┘  subA_recon / subA_crosstie — typed calls
+        4. GATE      agent-recon-gate: did the work get done  no LLM call
+        5. SUBMIT    promote, then write the submission
 
     `worker(recon_id, definition, guidance, budgets) -> outcome dict` is the
-    seam onto the existing runtime. Injected so the boundary is real and
-    testable rather than an import.
+    seam onto subA. `decider(case_id=, dispatch=, tools=) -> TaskRun` is the
+    seam onto the decision — `dispatch_as_listed` when none is given, because
+    a caller that has not chosen should get the behaviour it can predict, not
+    a model call it did not ask for. `orch/run.py` passes the real one.
+
+    `task.recon_ids` are **References** (R-43): this layer resolves them, so a
+    re-dispatch reads whatever the row says now.
     """
     budget = budget or ProfileBudget()
     sub = Submission(task_id=task.id)
     notes: list[dict] = []
+    outcomes: dict[str, dict] = {}
+    requested = [ref["ref_id"] for ref in task.recon_ids]
 
-    for ref in task.recon_ids:
-        recon_id = ref["ref_id"]
-        definition = store.read("recon_data_definition", case_id=case_id, id=recon_id)
+    # 1 — OBSERVE. The plan is drafted first: a recon nothing has planned is
+    # invisible to `get_recon_plan`, and the phase this task will move is the
+    # gate's one write.
+    draft_plan_entries(store, case_id)
+    dispatch = _observe(store, case_id, task, requested)
 
-        for file_id in _files_in(definition):
-            status = ensure_file_profiled(store, case_id, file_id,
-                                          budget=budget, profiler=profiler)
-            if status["status"] not in ("already_fresh",):
-                sub.profiled.append(f"{file_id}:{status['status']}")
+    # 2/3 — THINK + ACT, interleaved. Each verdict is an observation that
+    # decides the next call; that is what makes this layer ReAct and not a
+    # loop (§8.1).
+    tools = _task_tools(store, case_id, task, session=session, worker=worker,
+                        profiler=profiler, budget=budget, sub=sub, notes=notes,
+                        outcomes=outcomes)
+    run_state = (decider or dispatch_as_listed)(case_id=case_id, dispatch=dispatch, tools=tools)
 
-        outcome = _dispatch_once(worker, recon_id, definition, task.dispatch,
-                                 budgets={"tool_calls": 30})
+    # 4 — GATE. Code, never a model.
+    gate_result = agent_recon_gate(
+        requested, outcomes,
+        dispatch_errors=sub.gate_errors,
+        run_errors=getattr(run_state, "errors", []),
+        awaiting_plan=(None if getattr(run_state, "plan_approved", False)
+                       else getattr(run_state, "plan_question", None)))
+    sub.gate = gate_result
+    sub.gate_errors = list(gate_result["errors"])
+    sub.verdict = "returned" if gate_result["passed"] else "failed"
+    advance_plan_phases(store, case_id, outcomes)
 
-        # -- R-45 routing.
-        if outcome.get("verdict") == "BUDGET_EXHAUSTED":
-            # ONE re-dispatch with a larger budget, carrying partial_call_log
-            # so the second attempt starts where the first stopped.
-            outcome = _dispatch_once(
-                worker, recon_id, definition, task.dispatch,
-                budgets={"tool_calls": 60,
-                         "partial_call_log": outcome.get("partial_call_log")})
-            if outcome.get("verdict") == "BUDGET_EXHAUSTED":
-                sub.verdict = "failed"
-                sub.gate_errors.append(f"{recon_id}: budget exhausted twice")
-
-        if outcome.get("verdict") == "INVALID_OUTCOME":
-            # Fail up IMMEDIATELY, no local retry — the orch needs to know why
-            # before it re-plans, so gate_errors travels with the task.
-            sub.verdict = "failed"
-            sub.gate_errors.extend(
-                f"{recon_id}: {e}" for e in outcome.get("gate_errors", ["invalid outcome"]))
-
-        attempt = len(store.read("recon_data_results", case_id=case_id, id=recon_id)) + 1
-        store.append("recon_data_results", {
-            "attempt": attempt,
-            "verdict": outcome.get("verdict"),
-            "matched": outcome.get("match"),
-            "lhs_sum": outcome.get("lhs_sum"),
-            "rhs_sum": outcome.get("rhs_sum"),
-            "residuals": outcome.get("residuals", []),
-            # `explained` is DROPPED, and deliberately rather than by oversight:
-            # `recon_data_results` has no such column and no domain describes it, so
-            # including it made the whole append raise StoreError — which stored
-            # nothing at all, explained residuals included. Losing one field beats
-            # losing the result row. Giving it a real home is a schema change
-            # (`recon_results_j_residuals` would need an `explained` sibling), not
-            # something to invent here.
-            "cell_refs": outcome.get("cell_refs", []),
-            "day_grid": outcome.get("day_grid"),
-            "session_id": session,
-            # `not_gated`, not `accepted`. `recon_results_not_gated` reads
-            # `(gate->>'exit' = 'not_gated') = (checks is empty)`, so the old default —
-            # exit "accepted" with zero checks — violated it by construction. It is
-            # reached exactly when the outcome carries no gate of its own, which is the
-            # INVALID_OUTCOME path: nothing gated it, so saying "accepted" also claimed
-            # a verification that never happened. The result row was rejected outright,
-            # meaning a failed recon left no record at all.
-            "gate": outcome.get("gate") or {"exit": "not_gated", "checks": []},
-        }, case_id=case_id, by_entity=_entity_for(outcome), id=recon_id)
-
-        sub.produced.append({"ref_type": "recon", "ref_id": recon_id})
-
-        # A PARKED outcome's `question` and `state_digest` have no column on
-        # `recon_data_results` — the append above stores the verdict and drops
-        # both. So the orch could see that a dispatch parked, but never what it
-        # asked, which makes the whole ask-a-human path unreachable from above.
-        # Promote it as a `user_question` working note instead: that IS the
-        # existing route for "something the case needs a person to settle", and
-        # `get_working_notes` is already in the orch's read catalogue.
-        if outcome.get("verdict") == "PARKED" and outcome.get("question"):
-            digest = outcome.get("state_digest")
-            notes.append({
-                "scope": "case",
-                "note_type": "user_question",
-                "pointed_id": [recon_id],
-                "content": outcome["question"] + (f" (context: {digest})" if digest else ""),
-                "residual_gap": 0.0,
-            })
-
-        notes.extend(outcome.get("recon_working_notes", []))
-
-        # The agent-recon-gate: did this recon return a VALID Outcome? Not "do
-        # the numbers match" — that is one level down.
-        if outcome.get("verdict") not in _VALID_VERDICTS:
-            sub.verdict = "failed"
-            if not any(recon_id in e for e in sub.gate_errors):
-                sub.gate_errors.append(
-                    f"{recon_id}: verdict {outcome.get('verdict')!r} is not a valid Outcome")
-
+    # 5 — SUBMIT. Promotion is mandatory here (R-46): a task cannot return
+    # without having decided what of its run was case knowledge.
     promote_notes(store, case_id, notes, session=session)
 
     # THE WRITE IS THE UPWARD TRIGGER. No separate signal.
@@ -423,10 +984,14 @@ def _legacy_of(recon_id: str) -> str | None:
 
     Needed because `_legacy_id` is NOT a column on `recon_data` — the projection puts
     it in the dict it writes, but nothing persists it, so a definition read back out of
-    Postgres never has one. `TIE_CATALOG` is keyed by the legacy id, so every live
-    dispatch resolved to `catalog=None` and returned INVALID_OUTCOME without ever
-    running a reconciliation. The mapping is total and deterministic, so deriving it
-    beats storing a second copy of the id.
+    Postgres never has one. The spec pack and the legacy sessions are both keyed
+    by the legacy id, so `_legacy_of` is what lets a `recon-NNN` row line up with
+    them. The mapping is total and deterministic, so deriving it beats storing a
+    second copy of the id.
+
+    It no longer gates DISPATCH — the spec rides on the row, so a recon with no
+    legacy id still executes. What it is still needed for is the `tie_id` a
+    packet carries and the member lookups a cross-recon does.
     """
     if not recon_id or not recon_id.startswith("recon-"):
         return None
@@ -474,14 +1039,33 @@ def live_worker(store, case_id: str):
     from contracts.dispatch import Anchor, Selector, SideSpec, TargetSpec, Tie, Transform
     from contracts.outcome import Outcome
     from harness import NOT_APPLICABLE, run_subA
-    from recon_runtime import CROSS_TIE_CATALOG, FILE_NAMES, TIE_CATALOG, _cellstore, _gate_detail
+    from contracts.recon_spec import SpecError, executable_tie
+    from recon_runtime import FILE_NAMES, _cellstore, _gate_detail
     from residuals import FamilyResidual
     from store.project import _recon_id
-    from store.recon_report import build_recon_report
     from verifier import reexecute as verifier_reexecute
     from verifier import resolve_side, verify_tie
 
     cs = _cellstore(store, case_id)
+
+    def _spec_of(recon_id: str) -> dict:
+        """One recon's executable spec, off its own row.
+
+        This used to be `TIE_CATALOG[legacy_id]` — a module constant of seven
+        hand-mapped ties, which is why a recon the constant did not name could
+        not run no matter what the row said. The row is the source now, so a
+        sibling lookup is a read against the same case rather than against a
+        table compiled into the application.
+
+        Best-effort: a missing row or a spec-less one yields `{}`, and the
+        callers distinguish "no sibling to compare against" (fine) from "this
+        recon cannot be executed" (an INVALID_OUTCOME naming the row).
+        """
+        try:
+            return store.read("recon_data_definition", case_id=case_id,
+                              id=recon_id).get("spec") or {}
+        except Exception:
+            return {}
 
     def _sides_of(tie):
         lhs = resolve_side(cs, tie.lhs, tie.lhs.selector.row_start, tie.lhs.selector.row_end,
@@ -616,12 +1200,16 @@ def live_worker(store, case_id: str):
         hypothesis is an aid to diagnosis, and failing to form one must
         never fail the dispatch it was meant to help.
         """
-        sibling = TIE_CATALOG.get(catalog.get("pair") or "")
-        if sibling is None or sibling.get("tie") is None:
+        pair = catalog.get("pair")
+        if not pair:
             return []
+        sibling = _spec_of(_recon_id(pair))
         try:
-            own = _diffs_by_day(catalog["tie"])
-            sib = _diffs_by_day(sibling["tie"])
+            own_tie, sib_tie = executable_tie(catalog), executable_tie(sibling)
+            if own_tie is None or sib_tie is None:
+                return []
+            own = _diffs_by_day(own_tie)
+            sib = _diffs_by_day(sib_tie)
         except Exception:
             return []
         hypothesis = suba_tie.discover_swap_netting_hypothesis(
@@ -932,7 +1520,7 @@ def live_worker(store, case_id: str):
             if not results:
                 ready = False
                 continue
-            family = TIE_CATALOG.get(legacy_member, {}).get("family", legacy_member)
+            family = _spec_of(member_id).get("family", legacy_member)
             for r in results[-1].get("residuals") or []:
                 if r.get("day") is None:
                     continue  # unparseable row — cannot net against a day it has none of
@@ -945,14 +1533,14 @@ def live_worker(store, case_id: str):
 
         `suba_crosstie.escalation_candidates` / `.run` and
         `residuals.net_residuals` were intact and unreferenced: `xtie-001`
-        never had an `id` in the tie catalogue to seed a `recon_data`
-        row under, so nothing ever called them from the live path.
+        never had an `id` to seed a `recon_data` row under, so nothing ever
+        called them from the live path.
 
         Reads its members' LATEST results directly off `recon_data_results`
         rather than through `recon_data_report`. The view now carries signed
         amounts too, but it is keyed by recon and folds only the latest
         attempt — this needs each member's residuals mapped onto its FAMILY
-        (`TIE_CATALOG[member]["family"]`), which is what `net_residuals`
+        (the member's own `spec.family`), which is what `net_residuals`
         correlates on and which no directory row carries.
 
         A member that has not run yet is not a failure of this dispatch, but
@@ -1016,17 +1604,18 @@ def live_worker(store, case_id: str):
     def worker(recon_id: str, definition: dict, guidance: str, budgets: dict) -> dict:
         legacy = definition.get("_legacy_id") or _legacy_of(recon_id)
 
-        if legacy and legacy.startswith("xtie-"):
-            cross_catalog = CROSS_TIE_CATALOG.get(legacy)
-            if cross_catalog is None:
-                return {"verdict": "INVALID_OUTCOME", "produced_by": "recon_adapter",
-                        "gate_errors": [f"{recon_id}: no cross-tie-catalogue entry for {legacy!r}"]}
-            return _dispatch_cross_tie(recon_id, legacy, cross_catalog, guidance)
-
-        catalog = TIE_CATALOG.get(legacy)
-        if catalog is None:
+        # The row's own spec, with the passed-in definition preferred over a
+        # re-read: `run_task` hands the definition it already loaded, and going
+        # back to the store would let a row edited mid-task execute as
+        # something other than what was dispatched.
+        catalog = definition.get("spec") or _spec_of(recon_id)
+        if not catalog:
             return {"verdict": "INVALID_OUTCOME", "produced_by": "recon_adapter",
-                    "gate_errors": [f"{recon_id}: no tie-catalogue entry for {legacy!r}"]}
+                    "gate_errors": [f"{recon_id}: no executable spec on the recon — "
+                                    "it has been proposed but nothing has said how to run it"]}
+
+        if catalog.get("kind") == "cross_recon":
+            return _dispatch_cross_tie(recon_id, legacy, catalog, guidance)
 
         if catalog.get("kind") == "internal_consistency":
             return _dispatch_internal_consistency(recon_id, legacy, catalog, guidance)
@@ -1037,22 +1626,26 @@ def live_worker(store, case_id: str):
         if catalog.get("kind") == "per_tender":
             return _dispatch_per_tender(recon_id, legacy, catalog, guidance)
 
-        if catalog.get("tie") is None:
-            # Nothing left in TIE_CATALOG reaches this — every kind with a
-            # `tie: None` now has its own branch above. Kept as a guard
-            # rather than an assert: a future catalogue entry with a new kind
-            # and no dispatch written for it yet should fail loudly here
-            # rather than falling through to the `tie`-execution code below
-            # with `catalog["tie"]` missing.
+        # Every kind that carries no `tie` has its own branch above, so
+        # reaching here with none is a spec the dispatcher cannot execute — a
+        # kind nothing has written a path for, or a malformed `tie`. Both fail
+        # loudly, naming the row, rather than falling through into the
+        # tie-execution code below.
+        try:
+            tie = executable_tie(catalog)
+        except SpecError as e:
             return {"verdict": "INVALID_OUTCOME", "produced_by": "recon_adapter",
-                    "gate_errors": [f"{recon_id}: kind {catalog.get('kind')} "
-                                    f"has no dispatch path in v1"]}
+                    "gate_errors": [f"{recon_id}: {e}"]}
+        if tie is None:
+            return {"verdict": "INVALID_OUTCOME", "produced_by": "recon_adapter",
+                    "gate_errors": [f"{recon_id}: kind {catalog.get('kind')!r} "
+                                    f"has no dispatch path"]}
 
         prework = _prework_hypotheses(legacy, catalog)
         hypotheses = _active_hypotheses(prework)
 
         packet = assemble_tie_packet(
-            tie_id=legacy, attempt=1, tie=catalog["tie"], sheets=catalog["sheets"],
+            tie_id=legacy, attempt=1, tie=tie, sheets=catalog.get("sheets", []),
             guidance=" ".join(s for s in [guidance, catalog.get("guidance_hint", "")] if s),
             case_map={"files": list(FILE_NAMES.values())},
             active_hypotheses=hypotheses, hints_in_scope=[], answers=[],
@@ -1061,7 +1654,7 @@ def live_worker(store, case_id: str):
             packet,
             worker_fn=lambda p, c, h: suba_tie_ai.diagnose_tie_llm(p, c, h, case_id=case_id),
             cellstore=cs, active_hypotheses=hypotheses,
-            reexecute_fn=_reexecute_for(catalog.get("tie")))
+            reexecute_fn=_reexecute_for(tie))
         out = result.outcome.as_dict()
         out["gate"] = _gate_detail(result, reexecuted=True)
 

@@ -6,6 +6,7 @@ Run: `python3 -m pytest backend/harness/agents/tests/test_recon_adapter.py -q`
 from __future__ import annotations
 
 import inspect
+import json
 import sys
 from pathlib import Path
 
@@ -82,7 +83,13 @@ def test_submit_record_has_no_prose(store):
     # requires it, and `{verdict, errors}` (which the dataclass still uses in-process)
     # was rejected by the domain. Lossless: `verdict` only ever takes two values.
     assert rec["gate"]["passed"] is True
-    assert rec["gate"]["checks"] == [{"check": "subA gate", "result": "pass"}]
+    # ONE CHECK PER REQUESTED RECON, naming the verdict and the subA gate's own
+    # exit — the agent-recon-gate composes the gate below it rather than
+    # restating a single pass/fail (`R-56`: the gate result lives on the record
+    # of the thing it judged, and one read says why).
+    assert rec["gate"]["checks"] == [
+        {"check": "recon-004 returned a valid Outcome", "result": "pass",
+         "note": "MATCHED_WITH_EXPLANATIONS · subA gate: not_gated"}]
     # ...and the in-process view is unchanged for callers that read it.
     assert sub.verdict == "returned"
     for banned in ("narrative", "reply", "prose", "explanation", "summary"):
@@ -544,15 +551,14 @@ def test_internal_consistency_reports_reexecution_as_not_applicable(store, monke
     assert reexec[0]["result"] == "not_applicable"
 
 
-def test_unknown_tie_legacy_id_fails_up(store):
-    """Every kind in `TIE_CATALOG` now has a live dispatch path — the
-    `catalog.get("tie") is None` fallthrough guard in `worker()` is
-    unreachable from any REAL catalogue entry. What it still has to catch is
-    a `_legacy_id` that names no entry at all."""
+def test_recon_with_no_spec_fails_up(store):
+    """A recon can exist without being executable — proposed, but nothing has
+    said how to run it. Every kind that HAS a spec has a dispatch path, so what
+    the guard still has to catch is a row carrying no spec at all."""
     worker = A.live_worker(store, CASE)
     out = worker("recon-099", {"_legacy_id": "tie-099"}, "", {})
     assert out["verdict"] == "INVALID_OUTCOME"
-    assert "no tie-catalogue entry" in out["gate_errors"][0]
+    assert "no executable spec" in out["gate_errors"][0]
 
 
 # ---------------------------------------------------------------- lag (tie-006)
@@ -582,7 +588,8 @@ class _FakeCellStore:
 
 def _lag_store(monkeypatch, *, lhs, comp_f, comp_c, comp_o, days):
     import recon_runtime
-    spec = recon_runtime.TIE_CATALOG["tie-006"]["lag"]
+    from pipeline.recon_specs import load_specs
+    spec = load_specs(CASE)["tie-006"]["lag"]
     lhs_start = spec["lhs"]["row_start"]
     rhs_start = spec["rhs"]["row_start"]
     assert spec["lhs"]["column"] == "AH" and spec["lhs"]["date_column"] == "B"
@@ -774,12 +781,12 @@ def test_cross_tie_fails_up_when_a_member_has_not_run(store, tmp_path):
     assert "waiting on results" in out["gate_errors"][0]
 
 
-def test_cross_tie_unknown_legacy_id_fails_up(store):
-    """A malformed or unrecognised xtie- id must not silently fall through
-    to the tie-catalogue branch, which has no entry for it either."""
+def test_cross_tie_with_no_spec_fails_up(store):
+    """An unrecognised cross-recon id must not silently fall through to the
+    tie-execution branch, which has nothing to run for it either."""
     out = A.live_worker(store, CASE)("recon-x99", {"_legacy_id": "xtie-099"}, "", {})
     assert out["verdict"] == "INVALID_OUTCOME"
-    assert "no cross-tie-catalogue entry" in out["gate_errors"][0]
+    assert "no executable spec" in out["gate_errors"][0]
 
 
 # ------------------------------------------------- DispatchPacket contract itself
@@ -825,12 +832,25 @@ def test_verify_and_diagnose_still_requires_exactly_one_of_tie_or_targets():
 # ---------------------------------------------------------------- per_tender (tie-002)
 
 
+def _per_tender_definition():
+    """recon-002 as `run_task` would hand it over.
+
+    The spec is passed in rather than read back off a row because tie-002 is
+    NOT in the migrated fixture: the legacy `session-9` these tests project
+    from never ran it. It used to dispatch anyway, because the tie catalogue
+    was global and every case had all seven whether or not the case's own data
+    said so — which is precisely the coupling that was removed.
+    """
+    from pipeline.recon_specs import load_specs
+    return {"_legacy_id": "tie-002", "spec": load_specs(CASE)["tie-002"]}
+
+
 def test_per_tender_dispatches_against_the_real_workbooks(store):
     """`store` is migrated from the real `p3/session-9` fixture — genuinely
     computed, not asserted: the historical caller always wrote `verdict:
     "MATCHED"` regardless of what its own loop found, because nothing there
     ever checked. `224 = 8 tenders x 28 days`."""
-    out = A.live_worker(store, CASE)("recon-002", {"_legacy_id": "tie-002"},
+    out = A.live_worker(store, CASE)("recon-002", _per_tender_definition(),
                                      "check the tender cross-check", {})
     assert out["verdict"] == "MATCHED"
     assert out["match"] == "224/224"
@@ -842,7 +862,7 @@ def test_per_tender_dispatches_against_the_real_workbooks(store):
 def test_per_tender_reexecution_is_reported_as_not_applicable(store):
     """No model claim to re-verify here — the numbers were computed once,
     directly. Saying "pass" would claim a check that never ran."""
-    out = A.live_worker(store, CASE)("recon-002", {"_legacy_id": "tie-002"}, "", {})
+    out = A.live_worker(store, CASE)("recon-002", _per_tender_definition(), "", {})
     reexec = [c for c in out["gate"]["checks"] if c["check"] == "reexecution"]
     assert [c["result"] for c in reexec] == ["not_applicable"]
 
@@ -879,7 +899,7 @@ def test_per_tender_reports_genuine_variance_with_the_diverging_tender_named(sto
     import recon_runtime
     monkeypatch.setattr(recon_runtime, "_cellstore", lambda store, case_id: _PerTenderMismatchCS())
 
-    out = A.live_worker(store, CASE)("recon-002", {"_legacy_id": "tie-002"}, "", {})
+    out = A.live_worker(store, CASE)("recon-002", _per_tender_definition(), "", {})
     assert out["verdict"] == "GENUINE_VARIANCE"
     assert out["match"] == "223/224"
     assert out["residuals"] == [{"day": "2026-02-01", "diff": 899.0}]
@@ -1036,3 +1056,322 @@ def test_an_unparseable_note_still_reaches_the_dispatch(store, monkeypatch):
     assert loose["statement"] == "the CCR file double-counts refunds"
     assert loose["support"] == ""
 
+
+# ================================ agent-recon: the five phases (reAct.md §8)
+
+
+def _decider_from(script):
+    """A decider that runs `script(tools) -> None`, standing in for the loop.
+
+    The loop itself is tested in `test_agent_recon.py`; what these tests are
+    about is the layer around it — OBSERVE assembling the dispatch, the tool
+    implementations, the gate, and SUBMIT.
+    """
+    import agent_recon
+
+    def _decide(*, case_id, dispatch, tools):
+        run = agent_recon.TaskRun()
+        script(dispatch, tools, run)
+        return run
+
+    return _decide
+
+
+def test_observe_resolves_the_ids_the_orch_sent(store):
+    """Phase 1 — code assembles the dispatch (§9.1), and `R-43` is honoured
+    HERE: the task carries ids, and this layer resolves them, so a re-dispatch
+    reads whatever the row says now."""
+    seen = {}
+
+    def script(dispatch, tools, run):
+        seen["dispatch"] = dispatch
+
+    A.run_task(store, CASE, _task(("recon-004", "recon-x01")), session="session-1",
+               worker=_ok_worker(), decider=_decider_from(script))
+
+    d = seen["dispatch"]
+    assert d["task_id"] == "task-001" and d["gap_id"] == "gap-01"
+    assert d["orch_guidance"] == "check the swap-netting pairing"
+    assert [r["recon_id"] for r in d["recons"]] == ["recon-004", "recon-x01"]
+    assert d["recons"][1]["recon_type"] == "cross-recon"
+    # Prior state travels: what has already been measured is what makes
+    # "which recon next" a decision rather than a list.
+    assert d["recons"][0]["attempts"] >= 1
+    assert "latest_verdict" in d["recons"][0] and "residuals" in d["recons"][0]
+    # …and no cell, at this layer or above it.
+    assert "cells" not in json.dumps(d)
+
+
+def test_observe_carries_what_the_case_already_knows(store):
+    """A decider that cannot see the last session's verdicts will re-run them.
+
+    Folded into OBSERVE rather than left to `query_recons`: it costs none of
+    `R-44`'s 15 reads, and it cannot be missed by a model that did not think to
+    look — which is exactly how the wake step's absence failed one layer down.
+    """
+    seen = {}
+    A.run_task(store, CASE, _task(("recon-004",)), session="session-1",
+               worker=_ok_worker(), decider=_decider_from(lambda d, t, r: seen.update(d=d)))
+
+    directory = {row["recon_id"]: row for row in seen["d"]["case_state"]["directory"]}
+    assert set(directory) == set(store.list_ids("recon_data_definition", case_id=CASE))
+    assert directory["recon-004"]["in_this_task"] is True
+    # …and the recons NOT in this task, which is the half a decider has to see
+    # to know what it does not need to repeat.
+    assert directory["recon-005"]["in_this_task"] is False
+    assert directory["recon-005"]["latest_verdict"]
+    assert directory["recon-005"]["plan_phase"], "plan phase is what makes 'done' legible"
+    # Signed amounts: whether a sibling's residual NETS against this one is the
+    # difference between a family explanation and two genuine variances.
+    feb5 = [r["diff"] for r in directory["recon-005"]["residuals"] if r["day"] == "2026-02-05"]
+    assert feb5 == [-253.0]
+
+
+def test_the_plan_is_drafted_before_the_task_thinks(store):
+    """agent-recon's plan artifact. `recon_plan` is writable by this layer,
+    read by the orch through `get_recon_plan`, and was written by nothing —
+    that tool returned an empty table on every case."""
+    A.run_task(store, CASE, _task(), session="session-1", worker=_ok_worker(),
+               decider=_decider_from(lambda d, t, r: None))
+
+    entries = [store.read("recon_plan", case_id=CASE, id=pid)
+               for pid in store.list_ids("recon_plan", case_id=CASE)]
+    planned = {e["recon_id"] for e in entries}
+    # A SUPERSET, not an equality: this case was projected from a legacy tree
+    # that already carries plan rows, one of which (`plan-08`) deliberately has
+    # no recon at all — a planned line item with no counterpart yet. Drafting is
+    # additive and idempotent; what it guarantees is that no recon is missing.
+    assert set(store.list_ids("recon_data_definition", case_id=CASE)) <= planned, \
+        "every recon must be visible in the plan the orch reads"
+    assert all(e["about"] for e in entries), "`about` is not null, even for recon-x01"
+
+    before = len(entries)
+    A.run_task(store, CASE, _task(), session="session-1", worker=_ok_worker(),
+               decider=_decider_from(lambda d, t, r: None))
+    assert len(store.list_ids("recon_plan", case_id=CASE)) == before, "drafting is not idempotent"
+
+
+def test_a_new_plan_entry_does_not_land_on_an_id_already_in_use(store):
+    """`plan-08` on this case is a planned line item with NO recon behind it,
+    which is exactly the shape that breaks a counter derived from how many
+    recons are planned: the next write lands on an id that already exists and
+    silently replaces a real entry."""
+    before = {pid: store.read("recon_plan", case_id=CASE, id=pid)
+              for pid in store.list_ids("recon_plan", case_id=CASE)}
+    unplanned = [p for p, e in before.items() if not e.get("recon_id")]
+    assert unplanned, "fixture no longer has a recon-less plan entry — rewrite this test"
+
+    store.write("recon_data_definition", {
+        "id": "recon-009", "recon_type": "primary-recon", "about": "a new recon",
+        "side_a": {}, "side_b": {}}, case_id=CASE, by_entity="system", id="recon-009")
+    A.draft_plan_entries(store, CASE)
+
+    after = {pid: store.read("recon_plan", case_id=CASE, id=pid)
+             for pid in store.list_ids("recon_plan", case_id=CASE)}
+    for pid, entry in before.items():
+        assert after[pid]["recon_id"] == entry.get("recon_id"), f"{pid} was overwritten"
+    assert A._plan_entry_for(store, CASE, "recon-009") is not None
+
+
+def test_the_gate_moves_the_plan_phase_from_the_verdict(store):
+    """§11.1's one write. From a VERDICT, and only by code."""
+    def script(dispatch, tools, run):
+        tools["subA_recon"](recon_id="recon-004", guidance="g")
+
+    A.run_task(store, CASE, _task(), session="session-1",
+               worker=_ok_worker("MATCHED"), decider=_decider_from(script))
+    entry = A._plan_entry_for(store, CASE, "recon-004")
+    assert entry["phase"] == "tied"
+
+    A.run_task(store, CASE, _task(), session="session-1",
+               worker=_ok_worker("GENUINE_VARIANCE"), decider=_decider_from(script))
+    assert A._plan_entry_for(store, CASE, "recon-004")["phase"] == "open_exception"
+
+
+def test_the_model_cannot_set_a_phase_that_reports_an_outcome(store):
+    """The same rule that keeps `declare_goal_achieved` out of the orch's
+    catalogue: a layer does not grade its own work."""
+    refused = {}
+
+    def script(dispatch, tools, run):
+        refused["tied"] = tools["amend_plan"](entries=[
+            {"recon_id": "recon-004", "phase": "tied"}])
+        refused["ok"] = tools["amend_plan"](entries=[
+            {"recon_id": "recon-004", "phase": "waived", "rationale": "no counterpart file"}])
+
+    A.run_task(store, CASE, _task(), session="session-1", worker=_ok_worker(),
+               decider=_decider_from(script))
+
+    assert refused["tied"]["applied"] == []
+    assert "code sets it from the verdict" in refused["tied"]["refused"][0]["why"]
+    assert refused["ok"]["applied"] == [{"recon_id": "recon-004", "phase": "waived"}]
+    entry = A._plan_entry_for(store, CASE, "recon-004")
+    assert entry["phase"] == "waived" and entry["rationale"] == "no counterpart file"
+
+
+def test_the_two_dispatch_tools_refuse_each_other_s_kind(store):
+    """Typed calls, not one tool with a mode flag: a cross-recon nets other
+    recons' OUTCOMES and a primary recon resolves cells, and sending one to
+    the other is a mistake worth naming."""
+    seen = {}
+
+    def script(dispatch, tools, run):
+        seen["wrong_way"] = tools["subA_crosstie"](recon_id="recon-004", guidance="g")
+        seen["other_way"] = tools["subA_recon"](recon_id="recon-x01", guidance="g")
+
+    A.run_task(store, CASE, _task(), session="session-1", worker=_ok_worker(),
+               decider=_decider_from(script))
+
+    assert "use subA_recon" in seen["wrong_way"]["error"]
+    assert "use subA_crosstie" in seen["other_way"]["error"]
+
+
+def test_a_dispatch_returns_typed_fields_and_no_prose(store):
+    """`R-22` — thoughts do not cross a layer boundary. The verdict, the sums
+    and the residuals are measurements; the worker's narrative is its own
+    reasoning about its own run, and it stays there."""
+    seen = {}
+
+    def script(dispatch, tools, run):
+        seen["result"] = tools["subA_recon"](recon_id="recon-004", guidance="g")
+
+    A.run_task(store, CASE, _task(), session="session-1",
+               worker=_ok_worker(narrative="I checked X and then Y"),
+               decider=_decider_from(script))
+
+    result = seen["result"]
+    assert result["verdict"] == "MATCHED_WITH_EXPLANATIONS"
+    assert result["residuals"] == [{"day": "2026-02-05"}]
+    assert "narrative" not in result
+
+
+def test_a_requested_recon_that_was_never_dispatched_fails_the_gate(store):
+    """§11.1 — the gate asks whether the work was DONE. A decider that decided
+    not to fire something the orch asked for does not get to call the task
+    returned; it fails up and the orch re-plans (`R-45`)."""
+    def script(dispatch, tools, run):
+        tools["subA_recon"](recon_id="recon-004", guidance="g")
+
+    sub = A.run_task(store, CASE, _task(("recon-004", "recon-005")), session="session-1",
+                     worker=_ok_worker(), decider=_decider_from(script))
+
+    assert sub.verdict == "failed"
+    assert "recon-005" in sub.gate_errors[0] and "never dispatched" in sub.gate_errors[0]
+    assert sub.gate["passed"] is False
+    assert [c["result"] for c in sub.gate["checks"]] == ["pass", "fail"]
+
+
+def test_the_gate_records_one_check_per_recon_with_the_suba_gate_s_exit(store):
+    """The composition `reAct.md` §13 describes: this gate does not re-do the
+    numbers, it records what the gate below it decided, so one read of the
+    submission says what happened and why."""
+    def script(dispatch, tools, run):
+        tools["subA_recon"](recon_id="recon-004", guidance="g")
+
+    sub = A.run_task(store, CASE, _task(), session="session-1",
+                     worker=_ok_worker(gate={"exit": "accepted", "checks": []}),
+                     decider=_decider_from(script))
+    assert sub.gate["checks"][0]["note"].endswith("subA gate: accepted")
+
+
+def test_guidance_comes_from_agent_recon_not_the_orch(store):
+    """§14: *how to read a residual* is this layer's decision. The orch's own
+    reasoning reaches it in OBSERVE; what reaches the worker is what
+    agent-recon decided to tell it."""
+    seen = {}
+
+    def worker(recon_id, definition, guidance, budgets):
+        seen["guidance"] = guidance
+        return {"verdict": "MATCHED", "produced_by": "suba_tie_ai"}
+
+    def script(dispatch, tools, run):
+        tools["subA_recon"](recon_id="recon-004",
+                            guidance="tie-005 is off by the opposite amount on Feb 5")
+
+    A.run_task(store, CASE, _task(), session="session-1", worker=worker,
+               decider=_decider_from(script))
+    assert seen["guidance"] == "tie-005 is off by the opposite amount on Feb 5"
+
+
+def test_dispatch_as_listed_is_the_decider_when_none_is_given(store):
+    """The deterministic decider, named rather than implied: a caller that has
+    not chosen gets the behaviour it can predict, not a model call it did not
+    ask for. Cross-recons still route to the right tool."""
+    fired = []
+
+    def worker(recon_id, definition, guidance, budgets):
+        fired.append((recon_id, guidance))
+        return {"verdict": "MATCHED", "produced_by": "suba_tie_ai"}
+
+    A.run_task(store, CASE, _task(("recon-004", "recon-x01")), session="session-1",
+               worker=worker)
+    assert [r for r, _ in fired] == ["recon-004", "recon-x01"]
+    assert all(g == "check the swap-netting pairing" for _, g in fired)
+
+
+
+# ------------------------------------------------------- the plan-approval gate
+
+
+def test_a_task_waiting_on_plan_approval_is_blocked_not_failed():
+    """Nothing was dispatched, and that is correct — the plan is with the user.
+    Reporting it as a failure would send the orch off to re-plan work that is
+    simply waiting on a human."""
+    gate = A.agent_recon_gate(["recon-004"], {}, awaiting_plan="q-01")
+    assert gate["passed"]
+    assert gate["errors"] == []
+    assert gate["blocked_on"] == {"ref_type": "question", "ref_id": "q-01"}
+    assert gate["checks"][0]["result"] == "blocked"
+
+
+def test_a_task_that_dispatched_is_gated_normally_even_with_a_plan_question():
+    """The block is about having dispatched NOTHING. Once outcomes exist the
+    ordinary question — did every requested recon return a valid Outcome —
+    is the one that matters again."""
+    gate = A.agent_recon_gate(["recon-004"], {"recon-004": {"verdict": "MATCHED"}},
+                              awaiting_plan="q-01")
+    assert gate["passed"]
+    assert "blocked_on" not in gate
+    assert gate["checks"][0]["result"] == "pass"
+
+
+def test_propose_recon_plan_writes_a_plan_approval_question(store):
+    """The proposal lands as a question the user answers — the same write path
+    every other question uses, so approving a plan is a chat turn and not a
+    second notion of user input."""
+    tools = A._task_tools(store, CASE, _task(), session="session-1",
+                          worker=_ok_worker(), profiler=None, budget=A.ProfileBudget(),
+                          sub=A.Submission(task_id="task-001"), notes=[], outcomes={})
+    out = tools["propose_recon_plan"](
+        summary="tie the card family",
+        steps=[{"recon_id": "recon-004", "why": "the credit half, first"}])
+
+    assert out["status"] == "awaiting_approval"
+    q = store.read("questions", case_id=CASE, id=out["question_id"])
+    assert q["kind"] == "plan_approval"
+    assert q["status"] == "open" and q["answer"] is None
+    assert q["proposal"]["summary"] == "tie the card family"
+    assert q["proposal"]["steps"][0]["recon_id"] == "recon-004"
+
+
+def test_an_answered_proposal_counts_as_approval_and_carries_their_words(store):
+    """The user answering at all is the signal — their actual words go back to
+    the model rather than being reduced to a truthy check, so "run the debit
+    half first" is read as the instruction it is."""
+    tools = A._task_tools(store, CASE, _task(), session="session-1",
+                          worker=_ok_worker(), profiler=None, budget=A.ProfileBudget(),
+                          sub=A.Submission(task_id="task-001"), notes=[], outcomes={})
+    first = tools["propose_recon_plan"](summary="s", steps=[{"recon_id": "recon-004",
+                                                             "why": "w"}])
+    qid = first["question_id"]
+    q = store.read("questions", case_id=CASE, id=qid)
+    store.write("questions", {**q, "status": "answered",
+                              "answer": {"text": "run the debit half first",
+                                         "answered_at": "2026-02-01T00:00:00+00:00",
+                                         "by_entity": "usr-001"}},
+                case_id=CASE, by_entity="human", id=qid)
+
+    again = tools["propose_recon_plan"](summary="s", steps=[{"recon_id": "recon-004",
+                                                             "why": "w"}])
+    assert again["status"] == "approved"
+    assert again["their_answer"] == "run the debit half first"

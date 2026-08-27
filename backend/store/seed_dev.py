@@ -47,9 +47,9 @@ from contracts.config import case_metadata_config  # noqa: E402
 from store.provision_organization import control_dsn  # noqa: E402
 from store.routing import Router  # noqa: E402
 
-# Workbooks only. The versioned registry and tie catalogue moved to
-# `backend/contracts/` — they are shipped config, not test input, and
-# `contracts.config` is now the single reader of both.
+# Workbooks only. The versioned registry moved to `backend/contracts/` — it is
+# shipped config, not test input, and `contracts.config` is now its single
+# reader.
 INPUT = REPO / "tests" / "fixtures" / "input"
 USER_ID = "usr-001"
 
@@ -98,8 +98,6 @@ CASES = [
     },
 ]
 
-CATALOGUE_VERSION = "1.0"
-
 
 def _load_env() -> None:
     """Export .env into the process. `routing.env_secret_resolver` reads os.environ,
@@ -119,9 +117,9 @@ def _read_json(path: Path) -> dict:
 
 
 def build_case_metadata(case: dict) -> dict:
-    """Manifest + registry + catalogue -> the flat `case_metadata` row.
+    """Manifest + registry -> the flat `case_metadata` row.
 
-    `measures`/`tolerance_policies`/`tie_types` are NOT in the manifest — they are
+    `measures` is NOT in the manifest — it is
     snapshotted from the versioned config the manifest names, the same join
     `store/project.py::_project_metadata` makes. Nothing here is invented: every
     value traces to a file under `input/`.
@@ -146,12 +144,11 @@ def build_case_metadata(case: dict) -> dict:
         "entity_type": case["entity_type"],
         "country": case["country"],
         "client_notes": case.get("client_notes", []),
-        # The five config-derived columns, from the one loader `POST /cases` also uses.
-        # Two code paths assembling the same five fields is how the shapes drift.
+        # The config-derived columns, from the one loader `POST /cases` also uses.
+        # Two code paths assembling the same fields is how the shapes drift.
         **case_metadata_config(
             mode=case["mode"],
             registry_version=case["registry_version"],
-            catalogue_version=CATALOGUE_VERSION,
         ),
         # Optional since the 2026-08-11 migration, and both-or-neither by constraint. The
         # authored cases below both carry one; a case that does not seeds without.
@@ -175,7 +172,6 @@ def seed(organization_id: str, *, dry_run: bool = False) -> dict:
             meta = build_case_metadata(case)
             report["cases"][case["case_id"]] = {
                 "measures": len(meta["measures"]),
-                "tie_types": len(meta["tie_types"]),
                 "workbooks": [
                     {"file_id": f"file-{i:03d}", "filename": f,
                      "bytes": (INPUT / f).stat().st_size}

@@ -692,7 +692,7 @@ class PgStore:
         about the case row's own identity column, not an artifact written
         through it. A plain `UPDATE`, not `Store.write()`'s upsert — `write()`
         replaces the WHOLE row, and `case_metadata` carries columns (`measures`,
-        `tie_types`, the p2a2 pointers, …) that a rename has no business
+        `registry_version`, the p2a2 pointers, …) that a rename has no business
         touching or re-supplying just to change one field.
 
         Returns whether a row existed to rename, so the route can 404 rather

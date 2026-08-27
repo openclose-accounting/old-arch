@@ -1495,3 +1495,132 @@ This table is the remaining work.
 
 Tracked elsewhere: `R-05` → `orch-memory.md` M-08 (same question). `R-43` `R-53` `R-54` `R-55` →
 `assembler.md` (kept their ids).
+
+
+
+
+
+
+
+# Appended information
+# Removing the tie catalogue; agent-recon proposes its plan
+
+Status note, 2026-08-26. Records where the recon path actually stands after the
+internal-consistency work, the decision to delete the tie catalogue outright, and the two
+forks that decision opens. Nothing here is built yet except what § 1 and § 3 describe as
+already in place.
+
+> **Legend.** ✅ = decided · 🚩 = open · ⏳ = decided, not yet built.
+
+---
+
+## 1 · Where the three checks landed
+
+**Gates.** Three of them, no LLM at any: `subA-recon-gate` judges the numbers (schema +
+re-execution, inside `run_subA`); `agent-recon-gate` asks only whether every requested recon
+returned a valid `Outcome`, recording the subA exit beside each verdict; `orch-gate` is the
+superset — the same programmatic chain plus gaps, evidence, questions and flags, and it now
+refuses a resolved gap whose task failed below.
+
+**Agent-recon's history.** The requested recons always arrived with their attempts, latest
+verdict and residuals, and duplicate plan entries were never possible (drafting is idempotent
+per recon). What was missing was the rest of the case: learning that `recon-005` already ran
+last session required the decider to *choose* to call `query_recons` — the same
+"trusting the model to have read first" failure as the missing wake step one layer down. Now
+folded into OBSERVE, assembled by code from `recon_data_report` joined with `recon_plan`
+phases:
+
+```
+case_state.directory[] = {recon_id, about, recon_type, plan_phase,
+                          attempts, latest_verdict, residuals, in_this_task}
+```
+
+Free (costs none of R-44's 15 reads), unmissable, and carries **signed** residuals so a
+sibling that nets against this one is visible without a fetch. Prompt rules that go with it: a
+recon at `tied` is not re-fired without naming what changed (a human answer, a promoted
+hypothesis, a sibling's residual); an `open_exception` re-fired unchanged gets the same answer;
+and a task needing a recon that does not exist on the case dispatches what it can, says what is
+missing, and stops — creating recons is not available to it.
+
+---
+
+## 2 · The tie catalogue is deterministic everywhere — and there are two of them
+
+They have swapped roles.
+
+| what it is | who consumes it |
+| --- | --- |
+| `recon_runtime.TIE_CATALOG` — 7 hand-mapped instances with cell coordinates | `db_runner.run_p3_for_case` (seeds `recon_data`), `store/project.py` (legacy migration), `recon_adapter.live_worker` (execution, pair/family lookup) — **all code, no model** |
+| `contracts/tie_catalogue/1.0.json` — 6 tie *types* (`completeness`, `cash_custody`, `balance_roll`, `banking`, `settlement`, `aggregation`) over measure prefixes, plus 4 tolerance policies | `config.py` snapshots it into `case_metadata.tie_types` → read by nothing but the orch's `get_case_metadata`, which calls it an archival snapshot |
+
+So the vocabulary designed as *judgement input* — exactly what G1's planner prompt consumed
+alongside the measure inventory — is inert, and the coordinate fixture that should be a
+planner's *output* is the only thing driving the pipeline. Agent-recon sees neither; it is
+handed recons that already exist.
+
+✅ **Decision: delete the tie catalogue from the app entirely.** Archive it if useful, but it
+leaves the live tree. The premise for keeping it does not hold — reconciliation is not an
+enumerable list of tie shapes. It is an accounting principle: *the records we hold must match
+the real world.* Tender information, sales, expenses and their receipts each demand
+reconciliation because of what they are, not because a JSON file named the pairing. A catalogue
+of tie types is a list that never finishes. Replace it later with a **skill** that lets
+agent-recon reason about its own recon plan from those principles; proceed without either for
+now.
+
+### 2.1 · The fork this opens 🚩
+
+`TIE_CATALOG` conflates two things:
+
+- the **decision** — "SS card columns tie to the MBB acquirer statement";
+- the **coordinates** that make it executable — `AL`+`Z`, rows 9–36, date column `B`.
+
+Today the recon rows carry only a bounding box (`side_a`/`side_b`). Every kind-specific
+detail — the eight tender pairings, the lag offsets and their day shifts, the `E22`/`E13`
+target pairs, `combine`, `pair`, `family_group` — exists nowhere but that module constant.
+Deleting it naively stops execution for every case, including the ones already in the dev
+database and the demo fixture the recon suite is built on.
+
+✅ **Answered: the coordinates move onto the recon rows.** They become per-recon data, not a
+module constant — which is where they belonged the moment recons became database records.
+
+⏳ Still to build: the migration that lifts all seven instances onto their rows, and the
+dispatcher reading the spec from the row rather than from the import.
+
+### 2.2 · What a planner would still need
+
+Steps 1–2 of item 10 are in place (measures assigned; `build_measure_inventory` producing the
+shape a planner plans over). Step 3 is the flip. The unchanged missing piece: a plan naming
+`clearing.card.visa` in two files still has to compile down to
+`Selector(["AL","Z"], rows 9–36)` before anything can execute it. No model invents coordinates.
+
+---
+
+## 3 · Agent-recon proposes its plan before it starts
+
+✅ **Answered: the plan lands as a question card, via the orch.** Not a side channel — the
+existing `orch_submitTo_user` / `questions` path, so approval is a `questions` row with the
+same lifecycle (`open` → `answered`), and the plan is visible in the same place as every other
+thing the orch has asked.
+
+Shape:
+
+- agent-recon calls a tool to **propose** its recon plan before dispatching anything;
+- the orch surfaces it to the user through the existing reply path;
+- the UI renders it with the plan-approval component
+  (`frontend/components/workspace/plan-approval-card.tsx`) — approve button plus a free-text
+  box to amend;
+- the answer folds back the way any answered question does, and only then does agent-recon
+  dispatch.
+
+🚩 Open: whether an amendment is a new proposal (re-approve) or an edit applied in place. Lean
+re-approve — the approved plan is what the gate later checks the dispatch against, so it has to
+be a single unambiguous record.
+
+---
+
+## 4 · Consequence to keep in view
+
+Until the planner exists, **coverage gaps are something agent-recon can report but not fix.**
+With the catalogue gone it cannot even name the vocabulary it is missing against — which is the
+honest state, and the argument for the skill in § 2 rather than for keeping a JSON file that no
+code reads.

@@ -37,8 +37,8 @@ def store(pool) -> PgStore:
     # Nearly everything is FK'd to a case; make one so tests read as tests.
     s.write("case_metadata", {
         "case_id": CASE, "name": "Case One", "mode": "accounting", "registry_version": "v1",
-        "measures": [], "catalogue_version": "v1", "tolerance_policies": {},
-        "tie_types": [], "period_start": "2026-01-01", "period_end": "2026-01-31",
+        "measures": [],
+        "period_start": "2026-01-01", "period_end": "2026-01-31",
     }, case_id=CASE, by_entity="system")
     return s
 
@@ -304,8 +304,7 @@ def test_a_case_can_be_written_with_no_period(pool):
     store = PgStore(pool)
     store.write("case_metadata", {
         "case_id": "case-02", "name": "Case Two", "mode": "accounting", "registry_version": "v1",
-        "measures": [], "catalogue_version": "v1", "tolerance_policies": {},
-        "tie_types": [],
+        "measures": [],
     }, case_id="case-02", by_entity="system")
     got = store.read("case_metadata", case_id="case-02")
     assert got["period_start"] is None and got["period_end"] is None
@@ -315,7 +314,7 @@ def test_half_a_period_is_rejected(store: PgStore):
     """`case_metadata_period_pair`. Raw SQL because the point is the database's rule, not
     the Store's — and one bound would otherwise sit there bounding nothing."""
     insert = """insert into case_metadata (case_id, name, mode, registry_version, measures,
-                    catalogue_version, tolerance_policies, tie_types, created_at,
+                    created_at,
                     by_entity, period_start, period_end)
                 values (%s, 'n', 'accounting', 'v1', '[]', 'v1', '{}', '[]', now(),
                         'system', %s, %s)"""
@@ -332,7 +331,7 @@ def test_a_backwards_period_is_still_rejected(store: PgStore):
         with store._pool.connection() as c:
             c.execute(
                 """insert into case_metadata (case_id, name, mode, registry_version, measures,
-                       catalogue_version, tolerance_policies, tie_types, created_at,
+                       created_at,
                        by_entity, period_start, period_end)
                    values ('case-04', 'n', 'accounting', 'v1', '[]', 'v1', '{}', '[]', now(),
                            'system', '2026-01-31', '2026-01-01')"""

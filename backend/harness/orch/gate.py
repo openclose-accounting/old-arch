@@ -79,6 +79,30 @@ def _ref_ok(ref: dict, resolver) -> bool:
         return False
 
 
+def _failed_tasks_for(state, gap_id: str) -> list:
+    """Tasks serving this gap whose **agent-recon-gate** failed, and which no
+    later task for the same gap has superseded.
+
+    This is the composition `reAct.md` §13 names in the orch-gate's "basis"
+    column: *composes task gates*. The three gates are one programmatic chain
+    — `suba-recon-gate` judges the numbers, `agent-recon-gate` judges whether
+    the task's recons returned valid Outcomes at all, and this one judges the
+    round, asking the wider question on top of both. Without this step the
+    chain broke at the last link: a gap could be claimed resolved citing a
+    recon that exists, while the task that was supposed to verify it came back
+    `failed`, and the gate would pass it because the reference resolved.
+
+    A later successful task supersedes an earlier failure deliberately: that
+    is `R-45`'s route working — fail up, orch re-plans, re-dispatch — and it
+    would be perverse for a successful retry to stay blocked by the attempt it
+    replaced.
+    """
+    serving = [t for t in state.tasks if t.gap_id == gap_id]
+    if any(t.status == "returned" for t in serving):
+        return []
+    return [t for t in serving if t.status == "failed"]
+
+
 def gate(state, *, defects=(), notes=(), resolver=None) -> GateResult:
     """Compute the manifest and the verdict from gap statuses.
 
@@ -114,6 +138,15 @@ def gate(state, *, defects=(), notes=(), resolver=None) -> GateResult:
                     + ", ".join(f"{b.get('ref_type')}:{b.get('ref_id')}" for b in bad)
                 )
                 remaining.append({"gap": g.id, "why": "evidence does not resolve"})
+                continue
+            failed = _failed_tasks_for(state, g.id)
+            if failed:
+                errors.append(
+                    f"{g.id} is resolved, but the agent-recon-gate failed on "
+                    + ", ".join(t.id for t in failed)
+                    + "; ".join([""] + [e for t in failed for e in t.gate_errors])
+                )
+                remaining.append({"gap": g.id, "why": "its task failed the agent-recon-gate"})
                 continue
             evidence.extend(g.resolved_by)
         else:  # queued | assigned

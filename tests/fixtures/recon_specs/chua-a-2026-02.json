@@ -1,0 +1,311 @@
+{
+  "case_id": "chua-a-2026-02",
+  "specs": {
+    "tie-001": {
+      "kind": "ai_simple",
+      "family": "cash <-> cash book",
+      "sheets": [
+        "SS!Sheet1",
+        "CIH!CASH COLLECTION"
+      ],
+      "tie": {
+        "relationship_type": "cash<->cash_book",
+        "tolerance_policy": "exact",
+        "align_on": [
+          "period"
+        ],
+        "grain": "day",
+        "composite_day_match_min": null,
+        "lhs": {
+          "file": "SS",
+          "sheet": "Sheet1",
+          "columns": [
+            "T"
+          ],
+          "rows": {
+            "start": 9,
+            "end": 36
+          },
+          "date_column": "B"
+        },
+        "rhs": {
+          "file": "CIH",
+          "sheet": "CASH COLLECTION",
+          "columns": [
+            "E"
+          ],
+          "rows": {
+            "start": 8,
+            "end": 35
+          },
+          "date_column": "A"
+        }
+      }
+    },
+    "tie-002": {
+      "kind": "per_tender",
+      "family": "SS <-> SPA cross-check",
+      "sheets": [
+        "SS!Sheet1",
+        "SPA!Sheet1"
+      ],
+      "per_tender": {
+        "lhs": {
+          "file": "SS",
+          "sheet": "Sheet1",
+          "row_start": 9,
+          "row_end": 36,
+          "date_column": "B"
+        },
+        "rhs": {
+          "file": "SPA",
+          "sheet": "Sheet1",
+          "row_start": 10,
+          "row_end": 37,
+          "date_column": "B"
+        },
+        "tenders": {
+          "AMEX": [
+            "R",
+            "D"
+          ],
+          "CASH": [
+            "T",
+            "F"
+          ],
+          "MASTER": [
+            "Z",
+            "H"
+          ],
+          "MYDEBIT": [
+            "AA",
+            "J"
+          ],
+          "ONLINETRANSFER": [
+            "AC",
+            "L"
+          ],
+          "TNG": [
+            "AH",
+            "N"
+          ],
+          "VISA": [
+            "AL",
+            "P"
+          ],
+          "CV50": [
+            "V",
+            "R"
+          ]
+        }
+      }
+    },
+    "tie-003": {
+      "kind": "ai_simple",
+      "family": "AMEX <-> acquirer",
+      "sheets": [
+        "SS!Sheet1",
+        "CCR!MBB MERCHANT STATEMENT"
+      ],
+      "guidance_hint": " Note: MBB!C703 (dated 2026-03-01) holds Feb's total, corroborated by SUMMARY!J16 + SPA!C38=20 \u2014 a label/date shift, not a real mismatch, once you find it via reverse_lookup or by noting the sums already agree.",
+      "tie": {
+        "relationship_type": "amex<->acquirer",
+        "tolerance_policy": "exact",
+        "align_on": [
+          "period"
+        ],
+        "grain": "day",
+        "composite_day_match_min": null,
+        "lhs": {
+          "file": "SS",
+          "sheet": "Sheet1",
+          "columns": [
+            "R"
+          ],
+          "rows": {
+            "start": 9,
+            "end": 36
+          },
+          "date_column": "B"
+        },
+        "rhs": {
+          "file": "CCR",
+          "sheet": "MBB MERCHANT STATEMENT",
+          "columns": [
+            "C"
+          ],
+          "rows": {
+            "start": 675,
+            "end": 702
+          },
+          "date_column": "A"
+        }
+      }
+    },
+    "tie-004": {
+      "kind": "ai_composite_paired",
+      "family": "card-credit <-> acquirer",
+      "sheets": [
+        "SS!Sheet1",
+        "CCR!MBB MERCHANT STATEMENT"
+      ],
+      "pair": "tie-005",
+      "family_group": "card_wallet",
+      "tie": {
+        "relationship_type": "card-credit",
+        "tolerance_policy": "exact",
+        "align_on": [
+          "period"
+        ],
+        "grain": "day",
+        "composite_day_match_min": 0.9,
+        "lhs": {
+          "file": "SS",
+          "sheet": "Sheet1",
+          "columns": [
+            "AL",
+            "Z"
+          ],
+          "rows": {
+            "start": 9,
+            "end": 36
+          },
+          "date_column": "B",
+          "combine": [
+            "AL",
+            "Z"
+          ]
+        },
+        "rhs": {
+          "file": "CCR",
+          "sheet": "MBB MERCHANT STATEMENT",
+          "columns": [
+            "L"
+          ],
+          "rows": {
+            "start": 675,
+            "end": 702
+          },
+          "date_column": "A"
+        }
+      }
+    },
+    "tie-005": {
+      "kind": "ai_composite_paired",
+      "family": "card-debit <-> acquirer",
+      "sheets": [
+        "SS!Sheet1",
+        "CCR!MBB MERCHANT STATEMENT"
+      ],
+      "pair": "tie-004",
+      "family_group": "card_wallet",
+      "tie": {
+        "relationship_type": "card-debit",
+        "tolerance_policy": "exact",
+        "align_on": [
+          "period"
+        ],
+        "grain": "day",
+        "composite_day_match_min": 0.9,
+        "lhs": {
+          "file": "SS",
+          "sheet": "Sheet1",
+          "columns": [
+            "AA"
+          ],
+          "rows": {
+            "start": 9,
+            "end": 36
+          },
+          "date_column": "B"
+        },
+        "rhs": {
+          "file": "CCR",
+          "sheet": "MBB MERCHANT STATEMENT",
+          "columns": [
+            "F",
+            "I"
+          ],
+          "rows": {
+            "start": 675,
+            "end": 702
+          },
+          "date_column": "A",
+          "combine": [
+            "F",
+            "I"
+          ]
+        }
+      }
+    },
+    "tie-006": {
+      "kind": "lag",
+      "family": "TNG / wallet (SS <-> SINOPAY)",
+      "sheets": [
+        "SS!Sheet1",
+        "CCR!SINOPAY MERCHANT STATEMENT"
+      ],
+      "family_group": "card_wallet",
+      "lag": {
+        "lhs": {
+          "file": "SS",
+          "sheet": "Sheet1",
+          "column": "AH",
+          "row_start": 9,
+          "row_end": 36,
+          "date_column": "B"
+        },
+        "rhs": {
+          "file": "CCR",
+          "sheet": "SINOPAY MERCHANT STATEMENT",
+          "row_start": 675,
+          "row_end": 702
+        },
+        "components": [
+          {
+            "column": "F",
+            "offset_days": 0
+          },
+          {
+            "column": "C",
+            "offset_days": 1
+          },
+          {
+            "column": "O",
+            "offset_days": 0
+          }
+        ]
+      }
+    },
+    "tie-007": {
+      "kind": "internal_consistency",
+      "family": "SUMMARY internal consistency",
+      "sheets": [
+        "CCR!SUMMARY "
+      ],
+      "targets": [
+        [
+          "E22",
+          "D5-D21",
+          "SUMMARY "
+        ],
+        [
+          "E13",
+          "D5-D12",
+          "SUMMARY "
+        ]
+      ]
+    },
+    "xtie-001": {
+      "kind": "cross_recon",
+      "family": "cross-tie escalation (card-credit / card-debit / wallet)",
+      "sheets": [],
+      "members": [
+        "tie-004",
+        "tie-005",
+        "tie-006"
+      ],
+      "min_families": 3
+    }
+  }
+}

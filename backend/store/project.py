@@ -243,22 +243,21 @@ def _fs_root(store: Store) -> Path | None:
 
 
 def _project_config(store: Store, manifest: dict, rep: ProjectionReport) -> None:
-    """Copy the registry and tie catalogue into sandbox/config/, snapshotted by
-    version. B2 already specifies that a case snapshots these at creation; this
-    is what lets a run read against the rules that were in force when it ran."""
+    """Copy the registry into sandbox/config/, snapshotted by version. B2
+    already specifies that a case snapshots it at creation; this is what lets a
+    run read against the rules that were in force when it ran."""
     config_root = getattr(store, "config_root", None)
     if config_root is None:
         # `routing.md` T-14 is the open question this sits on: whether the
-        # registry and tie catalogue are ever organization-scoped. Today they
-        # are global input files, so a database-backed store has nowhere to
-        # put them and the case reads them from `input/` as before.
-        rep.skipped("config/registry + config/tie_catalogue",
-                    "store has no config_root (T-14: these are still global files)")
+        # registry is ever organization-scoped. Today it is a global input
+        # file, so a database-backed store has nowhere to put it and the case
+        # reads it from `input/` as before.
+        rep.skipped("config/registry",
+                    "store has no config_root (T-14: this is still a global file)")
         return
     reg_version = manifest.get("registry_version", "acct-1.0")
     for kind, version, src in (
         ("registry", reg_version, config.REGISTRY_DIR / f"{reg_version}.json"),
-        ("tie_catalogue", "1.0", config.CATALOGUE_DIR / "1.0.json"),
     ):
         dest = config_root / kind / version / f"{version}.json"
         dest.parent.mkdir(parents=True, exist_ok=True)
@@ -300,7 +299,7 @@ def _project_file_profiles(store: Store, src: Path, manifest: dict, case_id: str
     Returns (file_name -> file_id, mnemonic -> file_id).
     """
     prof_dir = src / "p3" / "case-memory" / "profiles"
-    money = _money_columns_by_mnemonic()
+    money = _money_columns_by_mnemonic(case_id)
     file_ids: dict[str, str] = {}
     mnemonics: dict[str, str] = {}
 
@@ -389,20 +388,19 @@ def _project_file_profiles(store: Store, src: Path, manifest: dict, case_id: str
     return file_ids, mnemonics
 
 
-def _money_columns_by_mnemonic() -> dict[str, list[str]]:
+def _money_columns_by_mnemonic(case_id: str) -> dict[str, list[str]]:
     """`money_columns` is the one field neither source names. Derive it from
-    the tie catalogue's column references — those columns are money by
-    construction, since a tie is what makes them comparable."""
-    from recon_runtime import TIE_CATALOG  # noqa: PLC0415 — path set up at import
+    the case's recon specs — the columns they reference are money by
+    construction, since a tie is what makes two columns comparable.
 
-    out: dict[str, set[str]] = {}
-    for entry in TIE_CATALOG.values():
-        tie = entry.get("tie")
-        if tie is None:
-            continue
-        for side in (tie.lhs, tie.rhs):
-            out.setdefault(side.anchor.file_name, set()).update(side.selector.columns)
-    return {k: sorted(v) for k, v in out.items()}
+    A case with no spec pack yields `{}`, and every profile is written with no
+    money columns. That is right: nothing has said which columns are money
+    yet.
+    """
+    from contracts.recon_spec import money_columns  # noqa: PLC0415
+    from pipeline.recon_specs import load_specs  # noqa: PLC0415
+
+    return money_columns(load_specs(case_id))
 
 
 def _project_metadata(store: Store, manifest: dict, case_id: str,
@@ -411,7 +409,6 @@ def _project_metadata(store: Store, manifest: dict, case_id: str,
     snapshot folded into case_metadata (P-03's routing decision)."""
     reg_version = manifest.get("registry_version", "acct-1.0")
     registry = config.load_registry(reg_version)
-    catalogue = config.load_catalogue("1.0")
 
     # ONE write, not two. `client_metadata` is a DEPRECATED_ALIAS of
     # `case_metadata` (`layout.py`: the identity table was merged, then
@@ -419,7 +416,7 @@ def _project_metadata(store: Store, manifest: dict, case_id: str,
     # on this same document — and on a JsonStore, which stores a singleton as a
     # whole document, it REPLACED it. Every field on this dict survived exactly
     # until the client fields were written a few lines later: `period`,
-    # `measures`, `tie_types`, all of it, gone on the disk adapter and present
+    # `measures`, all of it, gone on the disk adapter and present
     # on Postgres, where an upsert only touches the columns it names. Merged
     # here so both adapters end up with the one row the schema describes.
     client = {
@@ -440,10 +437,7 @@ def _project_metadata(store: Store, manifest: dict, case_id: str,
         # extends the spec's shape rather than being dropped for lack of a home.
         "period": manifest.get("period"),
         "registry_version": registry.get("registry_version"),
-        "catalogue_version": catalogue.get("catalogue_version"),
         "measures": registry.get("measures"),
-        "tolerance_policies": catalogue.get("tolerance_policies"),
-        "tie_types": catalogue.get("tie_types"),
         "files": [{"file_id": fid, "file_name": n} for n, fid in file_ids.items()],
     }), case_id=case_id, by_entity=SYSTEM)
     rep.wrote("case_metadata")
@@ -471,13 +465,19 @@ def _project_transactions(store: Store, src: Path, case_id: str,
 
 def _project_recons(store: Store, src: Path, work_session: Path, case_id: str,
                     mnemonics: dict[str, str], rep: ProjectionReport) -> None:
-    """TIE_CATALOG + work/tie/*.json -> recon_data/<id>/{definition,results}.
+    """The case's recon specs + work/tie/*.json -> recon_data/<id>/{definition,results}.
 
     The split is `database.md`'s own distinction made physical: definition
     immutable, results an append-only time series.
-    """
-    from recon_runtime import CROSS_TIE_CATALOG, TIE_CATALOG  # noqa: PLC0415
 
+    A legacy session on a case with no spec pack still migrates: the ROUNDS are
+    the history and they are all in `work/tie/*.json`. What such a row loses is
+    its sides and its `spec` — it is a record of a recon that ran, not one that
+    can be re-run — and `rep.null` counts exactly that.
+    """
+    from pipeline.recon_specs import load_specs  # noqa: PLC0415
+
+    specs = load_specs(case_id)
     session_id = work_session.name
     # findings.jsonl is the only place a tie outcome carries a timestamp — the
     # round records themselves have no `ts`, so created_at comes from here.
@@ -490,7 +490,7 @@ def _project_recons(store: Store, src: Path, work_session: Path, case_id: str,
     for tf in tie_files:
         legacy = tf.stem
         recon_id = _recon_id(legacy)
-        cat = TIE_CATALOG.get(legacy) or CROSS_TIE_CATALOG.get(legacy) or {}
+        cat = specs.get(legacy, {})
         rounds = _read_json(tf)
 
         # One shape per kind, tried in the same fallback order the live
@@ -519,6 +519,7 @@ def _project_recons(store: Store, src: Path, work_session: Path, case_id: str,
             "sheets": cat.get("sheets", []),
             "side_a": side_a,
             "side_b": side_b,
+            "spec": cat or None,
             "_legacy_id": legacy,
         }), case_id=case_id, by_entity=SYSTEM, id=recon_id)
         rep.wrote("recon_data_definition")
@@ -570,10 +571,16 @@ def _project_recons(store: Store, src: Path, work_session: Path, case_id: str,
 
 
 def _sides(cat: dict, mnemonics: dict[str, str]) -> tuple[dict | None, dict | None]:
-    """Parse the catalogue's Tie into side_a / side_b. `file` becomes a
-    file_id, not the SS mnemonic."""
+    """Parse a spec's two-sided `tie` into side_a / side_b. `file` becomes a
+    file_id, not the SS mnemonic.
+
+    Reads the spec's JSON shape rather than a built `Tie`: the spec is what the
+    recon row carries, and rebuilding dataclasses only to read five fields back
+    off them would put `contracts.dispatch` in the path of a projection that
+    executes nothing.
+    """
     tie = cat.get("tie")
-    if tie is None:
+    if not tie:
         return None, None
 
     def one(side):
@@ -582,14 +589,14 @@ def _sides(cat: dict, mnemonics: dict[str, str]) -> tuple[dict | None, dict | No
         # a plausible-looking wrong value here is what makes a broken reference
         # survive all the way to the gate.
         return {
-            "file": mnemonics.get(side.anchor.file_name),
-            "sheet": side.anchor.sheet_name,
-            "columns": list(side.selector.columns),
-            "rows": {"start": side.selector.row_start, "end": side.selector.row_end},
-            "date_column": side.selector.date_column,
+            "file": mnemonics.get(side["file"]),
+            "sheet": side["sheet"],
+            "columns": list(side["columns"]),
+            "rows": {"start": side["rows"]["start"], "end": side["rows"]["end"]},
+            "date_column": side.get("date_column", ""),
         }
 
-    return one(tie.lhs), one(tie.rhs)
+    return one(tie["lhs"]), one(tie["rhs"])
 
 
 _CELL_RE = re.compile(r"^([A-Z]+)([0-9]+)$")
@@ -614,8 +621,7 @@ def _target_sides(cat: dict, mnemonics: dict[str, str]) -> tuple[dict | None, di
           -> side_a  E13:E22   side_b  D5:D21
 
     This is a bounding box, deliberately: the exact per-cell pairing lives in
-    `TIE_CATALOG["tie-007"]["targets"]` and the dispatcher reads it from
-    there. What the row has to carry is (a) a shape `recon_data_j_side`
+    the spec's own `targets`, and the dispatcher reads it from there. What the row has to carry is (a) a shape `recon_data_j_side`
     accepts and (b) the `file` that `recon_adapter._files_in` profiles — not a
     second, drifting copy of the target list.
 

@@ -285,41 +285,53 @@ def run_measures_for_case(store, *, case_id: str, complete_fn=None,
 # ---------------------------------------------------------------------- p3 --
 
 def run_p3_for_case(store, *, case_id: str) -> dict:
-    """Seed `recon_data` from the tie catalogue, once this case's four
-    required workbooks (SS/SPA/CIH/CCR — see `recon_runtime.match_file_roles`)
-    are all present and each maps to exactly one role.
+    """Seed `recon_data` from this case's spec pack, once its four required
+    workbooks (SS/SPA/CIH/CCR — see `recon_runtime.match_file_roles`) are all
+    present and each maps to exactly one role.
 
     This is what an orch turn's `assign_task` needs to exist before it can
     dispatch anything to agent-recon: without it, `recon_data` stays empty
     for any case built through the live upload path (the only thing that
     ever wrote it before was `store.project`'s one-off legacy migration).
 
-    Best-effort and additive only. Every kind in the catalogue now has a live
-    dispatch path except `xtie-001`'s prerequisites are handled separately
-    below. `internal_consistency`, `lag` and `per_tender` all carry no `Tie` —
-    a targets check has no counterpart side, a lag rule sums several columns
-    at different day offsets, and a per-tender check is eight independent
-    day-level comparisons rather than one combined sum — none of which a
-    `Selector` + `Transform` can express as a single two-sided comparison. All
-    three DO dispatch, so their sides come from `_target_sides` / `_lag_sides`
-    / `_per_tender_sides`. A role that cannot be matched unambiguously is a
-    no-op, not a raise: it means this case simply is not ready yet, which is a
-    normal, expected state while files are still being uploaded.
+    The pack is per-case input (`pipeline.recon_specs`), not a compiled-in
+    catalogue. A case with no pack seeds nothing and reports `no_specs` —
+    the honest shape of "nothing has planned this case yet". The old
+    `TIE_CATALOG` had no way to express that state: every case looked planned,
+    because every case got the same seven ties.
 
-    `CROSS_TIE_CATALOG`'s cross-recons seed in a SECOND pass, once their
-    member ties are written — `xtie-001` compares recon-004/005/006's
-    OUTCOMES, so its sides (`_xtie_sides`) can only reference recon_ids that
-    already exist. A member being unseeded is the same "not ready yet" as a
-    missing role, not an error.
+    Each seeded row carries its own `spec`, so the recon is executable from the
+    row rather than from a lookup keyed by its id.
+
+    Best-effort and additive only. `internal_consistency`, `lag` and
+    `per_tender` all carry no `tie` — a targets check has no counterpart side,
+    a lag rule sums several columns at different day offsets, and a per-tender
+    check is eight independent day-level comparisons rather than one combined
+    sum — none of which a `Selector` + `Transform` can express as a single
+    two-sided comparison. All three DO dispatch, so their sides come from
+    `_target_sides` / `_lag_sides` / `_per_tender_sides`. A role that cannot be
+    matched unambiguously is a no-op, not a raise: it means this case simply is
+    not ready yet, which is a normal, expected state while files are still
+    being uploaded.
+
+    `cross_recon` specs seed in a SECOND pass, once their member recons are
+    written — a cross-recon compares recon-004/005/006's OUTCOMES, so its sides
+    (`_xtie_sides`) can only reference recon_ids that already exist. A member
+    being unseeded is the same "not ready yet" as a missing role, not an error.
     """
     import sys as _sys
 
     _REPO = Path(__file__).resolve().parents[2]
     _sys.path.insert(0, str(_REPO / "backend" / "harness" / "agents"))
-    from recon_runtime import CROSS_TIE_CATALOG, TIE_CATALOG, match_file_roles  # noqa: PLC0415
+    from pipeline.recon_specs import load_specs  # noqa: PLC0415
+    from recon_runtime import match_file_roles  # noqa: PLC0415
     from store.project import (  # noqa: PLC0415
         _lag_sides, _per_tender_sides, _recon_id, _sides, _target_sides, _xtie_sides,
     )
+
+    specs = load_specs(case_id)
+    if not specs:
+        return {"case_id": case_id, "status": "no_specs", "written": []}
 
     filenames = {
         file_id: fetch_workbook(store, case_id=case_id, file_id=file_id)[0]
@@ -332,10 +344,13 @@ def run_p3_for_case(store, *, case_id: str) -> dict:
 
     existing = set(store.list_ids("recon_data_definition", case_id=case_id))
     written = []
-    for legacy, cat in TIE_CATALOG.items():
+    cross = {k: v for k, v in specs.items() if v.get("kind") == "cross_recon"}
+    for legacy, cat in specs.items():
+        if legacy in cross:
+            continue  # second pass — its members have to be rows first
         side_a, side_b = _sides(cat, mnemonics)
         if side_a is None:
-            # No two-sided `Tie`, which is not the same as no dispatch path.
+            # No two-sided `tie`, which is not the same as no dispatch path.
             # `internal_consistency` describes itself with `targets` and `lag`
             # with `lag`; both dispatch, so both get their sides derived rather
             # than being skipped.
@@ -351,10 +366,11 @@ def run_p3_for_case(store, *, case_id: str) -> dict:
             continue
         store.write("recon_data_definition", {
             "id": recon_id,
-            "recon_type": "cross-recon" if legacy.startswith("xtie-") else "primary-recon",
+            "recon_type": "primary-recon",
             "about": cat.get("family"),
             "side_a": side_a,
             "side_b": side_b,
+            "spec": cat,
         }, case_id=case_id, by_entity="system", id=recon_id)
         written.append(recon_id)
 
@@ -363,7 +379,7 @@ def run_p3_for_case(store, *, case_id: str) -> dict:
     # be a real row before `_xtie_sides` can reference it. `existing | written`
     # covers both a resumed seeding run and a same-call seeding run.
     seeded_ids = existing | set(written)
-    for legacy, cat in CROSS_TIE_CATALOG.items():
+    for legacy, cat in cross.items():
         recon_id = _recon_id(legacy)
         if recon_id in seeded_ids:
             continue
@@ -375,7 +391,7 @@ def run_p3_for_case(store, *, case_id: str) -> dict:
             continue
         store.write("recon_data_definition", {
             "id": recon_id, "recon_type": "cross-recon", "about": cat.get("family"),
-            "side_a": side_a, "side_b": side_b,
+            "side_a": side_a, "side_b": side_b, "spec": cat,
         }, case_id=case_id, by_entity="system", id=recon_id)
         written.append(recon_id)
 

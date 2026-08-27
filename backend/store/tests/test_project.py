@@ -213,15 +213,28 @@ def test_p03_fields_are_routed_not_dropped(projected):
 
 
 def test_case_metadata_snapshots_the_config(projected):
-    """B2 specifies that a case snapshots the registry and catalogue at
-    creation — this is what lets a run read against the rules in force."""
+    """B2 specifies that a case snapshots the registry at creation — this is
+    what lets a run read against the rules in force."""
     store, _ = projected
     meta = store.read("case_metadata", case_id=CASE)
     assert meta["measures"], "registry measures not snapshotted"
-    assert meta["tolerance_policies"], "catalogue tolerance_policies not snapshotted"
-    assert meta["tie_types"]
-    assert meta["catalogue_version"] == "1.0"
+    assert meta["registry_version"] == "acct-1.0"
     assert (store.config_root / "registry" / "acct-1.0" / "acct-1.0.json").exists()
+
+
+def test_recon_definitions_carry_their_executable_spec(projected):
+    """The spec rides on the row, so a recon is executable from what the case
+    holds rather than from a table compiled into the application."""
+    store, _ = projected
+    kinds = {}
+    for rid in store.list_ids("recon_data_definition", case_id=CASE):
+        spec = store.read("recon_data_definition", case_id=CASE, id=rid).get("spec")
+        assert spec, f"{rid} has no spec"
+        kinds[rid] = spec["kind"]
+    assert kinds["recon-004"] == "ai_composite_paired"
+    assert kinds["recon-006"] == "lag"
+    assert kinds["recon-007"] == "internal_consistency"
+    assert kinds["recon-x01"] == "cross_recon"
 
 
 def test_transaction_group_is_present_but_empty(projected):

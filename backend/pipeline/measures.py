@@ -11,7 +11,8 @@ G1's planner proposed ties over MEASURES and its executor resolved a side by
 filtering facts on `measure`. On this side of the rewrite `measure` is declared
 (`case_prep/models.py`), emitted (`emit.py`), and **never assigned** — null on
 all 4993 rows of the real case — so there is nothing symbolic to plan over and
-`TIE_CATALOG`'s hand-written coordinates are the only executable spec there is.
+hand-written coordinates (now `recon_data.spec`) are the only executable spec
+there is.
 This module is what fills that column.
 
 **Step 1 — `assign_measures`.** The Sub-C equivalent: one narrow, schema-

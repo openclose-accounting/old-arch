@@ -929,6 +929,50 @@ touches the columns it names. Two tests had been failing on `main` because of it
 one merged write. `backend/pipeline/tests` also joined `make test`, which had never run
 them.
 
+### Beyond the ten — agent-recon exists now
+
+Not one of the items above: those were about recovering the demo's *output*.
+This is the layer `reAct.md` §8 specifies and the code did not have — the
+middle of orch → agent-recon → subA was an adapter with no decision in it, so
+§14's three agent-recon decisions had gone up (which recons, in what order, to
+the orch picking ids off `TIE_CATALOG`'s seeded list) and down (how to read a
+residual, to `suba_tie_ai`, the layer §14 says decides nothing).
+
+| phase (§8) | what shipped |
+|---|---|
+| 1 OBSERVE | `_observe()` — the task, each recon's definition, plan phase, attempts and residuals. `R-43` resolved here, once |
+| 2 THINK / 3 ACT | `agent_recon.run()` — a real tool-calling loop. Reads: `get_recon`, `query_recons`, `get_recon_plan`, `get_working_notes`, `get_file_profile`. Actions: `amend_plan`, `ensure_file_profiled`, `subA_recon`, `subA_crosstie` |
+| 4 GATE | `agent_recon_gate()` — pure function: did every requested recon return a valid Outcome, and what did the subA gate below say |
+| 5 SUBMIT | unchanged — promote, then the `recon_agent_submitTo_orch` write that is the upward trigger |
+
+**Schemas here, implementations there.** `agent_recon.py` never imports
+`cellstore` and never receives one; `recon_adapter._task_tools` owns the store,
+the worker and the harness. `R-42` by construction, not by prompt.
+
+**`R-21` is enforced**: an assistant message carrying tool calls with no
+`content` is rejected and re-asked. **`R-44`**: `_MAX_READS = 15` as a
+sub-budget of `_MAX_TOOL_CALLS = 48`, and exhausting it redirects rather than
+ending the task. **§11.1's warning** fires before the cap bites.
+
+**The plan is real.** `recon_plan` is writable by `agent-recon` and was written
+by nothing — `get_recon_plan` returned an empty table on every case.
+`draft_plan_entries` seeds one entry per recon (additive, idempotent); the gate
+moves `phase` from the verdict; `amend_plan` lets the decider confirm, waive or
+mark a document missing — and **refuses** `tied` / `open_exception`, which
+report an outcome. Same rule as the orch having no `declare_goal_achieved`.
+
+**The gate chain is joined up.** `gate.py` now refuses to count a resolved gap
+as evidence when the task serving it failed the agent-recon-gate (superseded by
+a later returned task, per `R-45`). That is §13's "composes task gates", which
+was the one link not actually wired.
+
+**Still open here:** concurrent dispatch (`R-50/51/52`, §10.2) — several
+`subA_recon` calls in one assistant message still run one after another; and
+the `suba_tie.py` → `suba_recon.py` filename ripple §10.1 records as "docs
+updated; code not yet". Neither changes what a task decides.
+
+---
+
 ### Salvage inventory — what is still in the tree
 
 | Function | Location on `main` | Callers |

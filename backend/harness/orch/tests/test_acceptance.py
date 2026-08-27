@@ -80,7 +80,7 @@ def test_golden_case_manifest(store):
     manifest per ⑩.3."""
     exp = _expected()
     turn_id = R.write_turn(store, CASE, text="reconcile the card family for February")
-    out = R.trigger(store, CASE, turn_id, worker=_live_worker())
+    out = R.trigger(store, CASE, turn_id, worker=_live_worker(store))
 
     assert out["verdict"] not in exp["verdict_must_not_be"], (
         "goal_met on this case means ⑦ has the original bug — q-02 is open and "
@@ -118,7 +118,11 @@ def _resolver_for(store):
     return _r
 
 
-def _live_worker():
+def _live_worker(store):
+    """`live_worker(store, case_id)` — it takes the store because the CellStore
+    is built from `case_workbooks`. This was calling it with one argument,
+    which is a TypeError the moment the test runs; it needs real OpenAI spend,
+    so nothing in `make test` ever reached the line."""
     import recon_adapter
 
-    return recon_adapter.live_worker(CASE)
+    return recon_adapter.live_worker(store, CASE)

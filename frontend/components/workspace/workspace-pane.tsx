@@ -1,4 +1,5 @@
 import { ParamLink } from "@/components/workspace/param-link";
+import { PlanApprovalCard } from "@/components/workspace/plan-approval-card";
 import { ReconCard } from "@/components/workspace/recon-card";
 import type {
   FindingRow,
@@ -134,12 +135,16 @@ export function WorkspacePane({
   questions,
   findings,
   params,
+  caseId,
+  sessionId,
 }: {
   plan: ReconPlanRow[];
   recons: ReconRow[];
   questions: QuestionRow[];
   findings: FindingRow[];
   params: QueryParams;
+  caseId: string;
+  sessionId: string;
 }) {
   return (
     <div className="flex h-full flex-col overflow-hidden">
@@ -148,9 +153,18 @@ export function WorkspacePane({
         {questions.length > 0 && (
           <section className="flex flex-col gap-2">
             <h3 className="text-sm font-medium">Waiting on you</h3>
-            {questions.map((q) => (
-              <QuestionCard key={q.id} q={q} />
-            ))}
+            {questions.map((q) =>
+              q.kind === "plan_approval" ? (
+                <PlanApprovalCard
+                  key={q.id}
+                  q={q}
+                  caseId={caseId}
+                  sessionId={sessionId}
+                />
+              ) : (
+                <QuestionCard key={q.id} q={q} />
+              ),
+            )}
           </section>
         )}
 

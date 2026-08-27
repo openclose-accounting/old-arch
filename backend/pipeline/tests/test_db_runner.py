@@ -118,8 +118,7 @@ def seeded(store: PgStore, case: dict) -> PgStore:
     cid = case["case_id"]
     store.write("case_metadata", {
         "case_id": cid, "mode": "accounting", "registry_version": "v1", "measures": [],
-        "catalogue_version": "v1", "tolerance_policies": {}, "tie_types": [],
-        "period_start": "2026-02-01", "period_end": "2026-02-28",
+                "period_start": "2026-02-01", "period_end": "2026-02-28",
     }, case_id=cid, by_entity="system")
     for i, e in enumerate(case["files"], start=1):
         fid = f"file-{i:03d}"
@@ -146,8 +145,7 @@ def test_put_and_fetch_workbook_roundtrip(store: PgStore, case: dict):
     cid = case["case_id"]
     store.write("case_metadata", {
         "case_id": cid, "mode": "accounting", "registry_version": "v1", "measures": [],
-        "catalogue_version": "v1", "tolerance_policies": {}, "tie_types": [],
-        "period_start": "2026-02-01", "period_end": "2026-02-28",
+                "period_start": "2026-02-01", "period_end": "2026-02-28",
     }, case_id=cid, by_entity="system")
     wb = next(p for p in (INPUT / e["file"] for e in case["files"]) if p.exists())
     info = put_workbook(store, wb, case_id=cid, file_id="file-001")
@@ -247,8 +245,7 @@ def test_p2a2_refuses_when_p1_output_is_missing(store: PgStore, case: dict):
     cid = case["case_id"]
     store.write("case_metadata", {
         "case_id": cid, "mode": "accounting", "registry_version": "v1", "measures": [],
-        "catalogue_version": "v1", "tolerance_policies": {}, "tie_types": [],
-        "period_start": "2026-02-01", "period_end": "2026-02-28",
+                "period_start": "2026-02-01", "period_end": "2026-02-28",
     }, case_id=cid, by_entity="system")
     with pytest.raises(PipelineIOError, match="run p1 first|no workbook"):
         run_p2a2_for_case(store, case_id=cid, case=case)
@@ -280,7 +277,7 @@ def test_run_p3_seeds_recon_data_once_all_roles_are_present(seeded: PgStore, cas
     out = run_p3_for_case(seeded, case_id=cid)
     assert out["status"] == "seeded"
     # A kind is seeded when it has a live dispatch path in `recon_adapter.
-    # live_worker` — every kind in `TIE_CATALOG` now does, plus the cross-tie
+    # live_worker` — every kind in the spec pack does, plus the cross-tie
     # once its members exist. `recon-x01` is NOT in this set: it needs
     # recon-004/005/006 to already be seeded, which only happens within this
     # same call (see `test_run_p3_seeds_the_cross_tie_once_its_members_exist`
@@ -393,8 +390,7 @@ def test_run_p3_waits_when_a_role_is_missing(store: PgStore, case: dict):
     cid = case["case_id"]
     store.write("case_metadata", {
         "case_id": cid, "mode": "accounting", "registry_version": "v1", "measures": [],
-        "catalogue_version": "v1", "tolerance_policies": {}, "tie_types": [],
-        "period_start": "2026-02-01", "period_end": "2026-02-28",
+                "period_start": "2026-02-01", "period_end": "2026-02-28",
     }, case_id=cid, by_entity="system")
     for i, e in enumerate(case["files"][:3], start=1):
         wb = INPUT / e["file"]
@@ -414,8 +410,7 @@ def test_run_p3_matches_real_filenames_that_diverge_from_the_demo_fixture(store:
     cid = case["case_id"]
     store.write("case_metadata", {
         "case_id": cid, "mode": "accounting", "registry_version": "v1", "measures": [],
-        "catalogue_version": "v1", "tolerance_policies": {}, "tie_types": [],
-        "period_start": "2026-02-01", "period_end": "2026-02-28",
+                "period_start": "2026-02-01", "period_end": "2026-02-28",
     }, case_id=cid, by_entity="system")
     renamed = {
         "file-001": "Sales Summary - Feb'26",

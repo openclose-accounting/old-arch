@@ -206,11 +206,11 @@ def create_case(body: NewCase, t: Tenant = TenantDep):
 
       1. `case_metadata.name` now exists (2026-08-11 adhoc migration), so the
          `name` this route has always accepted has somewhere to go.
-      2. The five config-derived `not null` columns now have a producer outside
+      2. The config-derived `not null` columns now have a producer outside
          `seed_dev`: `contracts.config.case_metadata_config`. That is the same
          function `seed_dev.build_case_metadata` calls, deliberately — a seeded
-         case and a created one must snapshot the registry and tie catalogue by
-         one code path, or the two drift and only a recon run finds out.
+         case and a created one must snapshot the registry by one code path, or
+         the two drift and only a recon run finds out.
 
     `spec2.md` F-02's original blocker (p1 being a CLI script) was already gone:
     `pipeline.db_runner.run_case` is a callable stage. p1 is still NOT kicked

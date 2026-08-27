@@ -440,12 +440,20 @@ def _run_dispatched_tasks(store, state, actions, *, worker) -> None:
         return
     import recon_adapter
 
+    # The REAL decider, not `dispatch_as_listed`: on the live path a task is a
+    # scoped sub-goal for agent-recon to think about — which recon first, what
+    # each worker needs told, what the last verdict changes — not a list to
+    # execute in order (`reAct.md` §8.1). `run_task` defaults to the
+    # deterministic one, so this is the line that makes the layer real.
+    decider = recon_adapter.agent_recon_decider()
+
     for task in state.tasks:
         if task.status != "queued":
             continue
         task.status = "dispatched"
         sub = recon_adapter.run_task(store, state.case_id, task,
-                                     session=state.session, worker=worker)
+                                     session=state.session, worker=worker,
+                                     decider=decider)
         task.status = "returned" if sub.verdict == "returned" else "failed"
         task.gate_errors.extend(sub.gate_errors)
 

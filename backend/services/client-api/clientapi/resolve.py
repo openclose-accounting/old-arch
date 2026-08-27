@@ -80,7 +80,7 @@ _FRESHNESS_ARTIFACTS = _JOIN_1_2_ARTIFACTS + _JOIN_3_ARTIFACTS + _JOIN_4_ARTIFAC
 
 CASES_ROOT_ENV = "TAX_CASES_ROOT"
 
-# Where the versioned config (registry/, tie_catalogue/) lives, relative to
+# Where the versioned config (registry/) lives, relative to
 # the repo root. One constant so the walk-up and the joins cannot disagree.
 #
 # `backend/contracts/`, not `tests/fixtures/input/`, as of 2026-08-11: these two files are
@@ -122,7 +122,7 @@ def find_cases_root(start: Path | None = None) -> Path:
 
 def find_repo_root(start: Path | None = None) -> Path:
     """Return the directory that contains the versioned config
-    (`backend/contracts/registry/`, `backend/contracts/tie_catalogue/`).
+    (`backend/contracts/registry/`).
 
     Separate from `find_cases_root()` because the two are no longer the same
     directory. Case data can be a detached copy, and the config lives under
@@ -234,19 +234,6 @@ def resolve_registry(case_dir: Path, root: Path | None = None) -> Path:
     if not registry_path.exists():
         raise FileNotFoundError(f"registry {version!r} not found at {registry_path}")
     return registry_path
-
-
-def resolve_tie_catalogue(root: Path | None = None) -> Path:
-    """`backend/contracts/tie_catalogue/<version>.json` — unlike the measure registry,
-    case.json carries no per-case tie_catalogue_version field (there's only
-    ever been one catalogue version so far), so this takes the
-    highest-numbered file present rather than a case-pinned version."""
-    root = root or find_repo_root()
-    catalogue_dir = root / CONFIG_REL / "tie_catalogue"
-    candidates = sorted(catalogue_dir.glob("*.json"))
-    if not candidates:
-        raise FileNotFoundError(f"no tie catalogue found under {catalogue_dir}")
-    return candidates[-1]
 
 
 def freshness_token(case_dir: Path) -> tuple:

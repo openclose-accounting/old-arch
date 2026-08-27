@@ -301,9 +301,9 @@ if __name__ == "__main__":
 
 def _lag_spec():
     import sys as _sys
-    _sys.path.insert(0, str(ROOT / "backend" / "harness" / "agents"))
-    from recon_runtime import TIE_CATALOG
-    return TIE_CATALOG["tie-006"]["lag"]
+    _sys.path.insert(0, str(ROOT / "backend"))
+    from pipeline.recon_specs import load_specs
+    return load_specs("chua-a-2026-02")["tie-006"]["lag"]
 
 
 def _run_lag():

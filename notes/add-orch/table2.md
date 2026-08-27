@@ -339,6 +339,33 @@ create domain case_all_transactions_j_dims as jsonb check (jsonb_matches_schema(
 -- database.md's example, and every real side also carries `date_column`. The doc's shape
 -- rejects all seven recon definitions in the corpus. The object form is also the better
 -- one — no range string to parse. See divergence #12.
+-- The EXECUTABLE spec for one recon — what a dispatcher needs in order to run
+-- it, on the row rather than in a module constant.
+--
+-- It lived in `recon_runtime.TIE_CATALOG`, a hand-mapped Python dict of one
+-- case's seven ties, and that made the catalogue both the plan and the only
+-- executable description of it: nothing could reconcile a recon the catalogue
+-- did not already name, and every case got the same seven. Moving it here is
+-- what lets a recon be created by anything — a planner, an agent, a person —
+-- and still be executable, because the row carries its own instructions.
+--
+-- `kind` is validated and the rest is not, deliberately. The kinds' parameters
+-- are genuinely different shapes (a two-sided tie, a per-tender pairing map, a
+-- lag rule with day offsets, a list of cell targets, a set of member recons),
+-- and pinning each one here would put a schema migration in the path of every
+-- new kind of check the system learns. The dispatcher validates what it needs
+-- and fails loudly with the recon id when a spec cannot be executed; a domain
+-- that rejects the row instead would lose the plan as well as the run.
+create domain recon_data_j_spec as jsonb check (jsonb_matches_schema($json${
+  "type": "object",
+  "required": ["kind"],
+  "properties": {
+    "kind": { "enum": ["ai_simple","ai_composite_paired","per_tender","lag",
+                       "internal_consistency","cross_recon"] }
+  }
+}$json$, value));
+
+
 create domain recon_data_j_side as jsonb check (jsonb_matches_schema($json${
   "oneOf": [
     { "type": "object",
@@ -1122,6 +1149,11 @@ create table recon_data (
   about      text,                          -- null on disk for recon-x01 (see divergences)
   side_a     recon_data_j_side not null,
   side_b     recon_data_j_side not null,
+  -- NULLABLE: a recon can be proposed before anything knows how to execute it,
+  -- and that state has to be expressible. A dispatch against a spec-less row
+  -- fails with "no executable spec", which is a visible gap; a `not null` here
+  -- would instead make the gap unrecordable.
+  spec       recon_data_j_spec,
   created_at timestamptz       not null,
   by_entity  entity_ref        not null,
   by_user_id user_ref          references users(user_id),

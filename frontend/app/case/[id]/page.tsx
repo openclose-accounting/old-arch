@@ -180,6 +180,8 @@ export default async function CasePage({
                 questions={questions}
                 findings={findings.findings}
                 params={sp}
+                caseId={id}
+                sessionId={sessionId}
               />
 
               {chatOpen && (
