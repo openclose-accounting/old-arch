@@ -29,6 +29,7 @@ from store.port import NotFound  # noqa: E402
 from store.recon_report import build_recon_report  # noqa: E402
 
 _MAX_PROFILE_RUNS = 2   # its own pool — NOT drawn from _MAX_TOOL_CALLS
+_MAX_MEASURE_RUNS = 1   # likewise; assignment is case-wide and idempotent
 
 # The `wake` step's two caps. G2 ran a dedicated LLM call
 # (`agent_recon.wake(batch, findings_tail, active_hypotheses)`) immediately
@@ -103,7 +104,7 @@ class Submission:
         # become the failing check's `errors`. The in-process API keeps its own names —
         # `_run_dispatched_tasks` reads `sub.verdict` — so only the stored shape changes.
         if self.gate is not None:
-            gate = self.gate
+            gate = _stored_gate(self.gate)
         else:
             passed = self.verdict == "returned"
             check = {"check": "subA gate", "result": "pass" if passed else "fail"}
@@ -117,6 +118,35 @@ class Submission:
         }
 
 
+def _stored_gate(gate: dict) -> dict:
+    """The in-process gate result -> the shape the column actually holds.
+
+    `agent_recon_gate` returns `errors` beside `passed`/`checks`/`blocked_on`,
+    because in-process callers read it — `run_task` copies it onto
+    `sub.gate_errors` and the orch re-plans from it. The COLUMN is
+    `{passed, checks, blocked_on?}` with `additionalProperties: false`, so
+    passing the result through verbatim is a CheckViolation on every submission
+    carrying a gate. It went unnoticed because no agent-recon task had ever
+    reached a Postgres submission write: `recon_data` was empty on every
+    Postgres case until the planner could create one.
+
+    Errors are FOLDED rather than dropped. A top-level error that no check
+    already carries becomes its own failing check, so the stored record still
+    says what went wrong — the projection is lossless, which is the condition
+    `as_row` already sets for mapping instead of widening the domain.
+    """
+    checks = [dict(c) for c in gate.get("checks") or []]
+    accounted = {e for c in checks for e in (c.get("errors") or [])}
+    unaccounted = [e for e in gate.get("errors") or [] if e not in accounted]
+    if unaccounted:
+        checks.append({"check": "the task returned what it was asked for",
+                       "result": "fail", "errors": unaccounted})
+    stored = {"passed": bool(gate.get("passed")), "checks": checks}
+    if gate.get("blocked_on"):
+        stored["blocked_on"] = gate["blocked_on"]
+    return stored
+
+
 class ProfileBudget:
     """`ensure_file_profiled`'s own pool. p1 is one LLM call per sheet, so
     sharing `_MAX_TOOL_CALLS` would make the recon budget depend on whether a
@@ -124,6 +154,25 @@ class ProfileBudget:
     business."""
 
     def __init__(self, limit: int = _MAX_PROFILE_RUNS):
+        self.limit = limit
+        self.used = 0
+
+    def spend(self) -> bool:
+        if self.used >= self.limit:
+            return False
+        self.used += 1
+        return True
+
+
+class MeasureBudget:
+    """`ensure_measures_assigned`'s own pool, for `ProfileBudget`'s reason.
+
+    One run per task. Assignment is idempotent and case-wide, so a second run
+    in the same task cannot discover anything the first did not — a retry would
+    only ever be the model reacting to a failure it cannot fix from here.
+    """
+
+    def __init__(self, limit: int = _MAX_MEASURE_RUNS):
         self.limit = limit
         self.used = 0
 
@@ -178,6 +227,56 @@ def ensure_file_profiled(store, case_id: str, file_id: str, *, budget: ProfileBu
     store.write("file_profiles", {**profile, **updated},
                 case_id=case_id, by_entity="profiler", id=file_id)
     return {"file_id": file_id, "status": "reprofiled", "fresh": True}
+
+
+def measures_assigned(store, case_id: str) -> tuple[int, int]:
+    """`(labelled, total)` transactions on this case."""
+    try:
+        records = store.read("case_all_transactions", case_id=case_id).get("records") or []
+    except NotFound:
+        return 0, 0
+    return sum(1 for r in records if r.get("measure")), len(records)
+
+
+def ensure_measures_assigned(store, case_id: str, *, budget: MeasureBudget,
+                             assigner=None) -> dict:
+    """Idempotent, like `ensure_file_profiled` (R-59) — and for the same reason.
+
+    A planner has nothing to plan over until `measure` is populated:
+    `build_measure_inventory` skips every record without one, so an unlabelled
+    case yields an EMPTY inventory rather than an error, which is the worst of
+    both worlds. This is the step that fills it.
+
+    Returns a **status, never data**. The inventory itself reaches the model
+    through OBSERVE, assembled by code — a tool that returned it here would put
+    the same thing in front of the model twice and let the second copy go stale.
+
+    Its own budget, not `_MAX_TOOL_CALLS`: assignment is one model call per
+    batch of label patterns, so charging it to the recon budget would make the
+    work a task can do depend on whether somebody had already labelled the
+    case. Same argument as `ProfileBudget`, same shape.
+    """
+    labelled, total = measures_assigned(store, case_id)
+    if total == 0:
+        return {"status": "no_transactions", "assigned": False,
+                "note": "p2a2 has not run on this case, so there are no transactions to "
+                        "label and nothing to plan over"}
+    if labelled:
+        return {"status": "already_assigned", "assigned": True,
+                "labelled": labelled, "transactions": total}
+    if not budget.spend():
+        return {"status": "measure_budget_spent", "assigned": False,
+                "labelled": labelled, "transactions": total}
+
+    if assigner is None:
+        from pipeline.db_runner import run_measures_for_case  # noqa: PLC0415
+
+        assigner = run_measures_for_case
+    report = assigner(store, case_id=case_id)
+    labelled, total = measures_assigned(store, case_id)
+    return {"status": "assigned", "assigned": bool(labelled),
+            "labelled": labelled, "transactions": total,
+            "patterns": report.get("patterns"), "flagged": report.get("flagged")}
 
 
 def _files_in(definition: dict) -> list[str]:
@@ -375,6 +474,47 @@ def _plan_entry_for(store, case_id: str, recon_id: str) -> dict | None:
 # these — the same principle that keeps `declare_goal_achieved` out of the
 # orch's catalogue: a layer does not get to grade its own work. Code derives
 # them from the verdicts at the gate.
+def _derive_sides(spec: dict, mnemonics: dict) -> tuple[dict | None, dict | None]:
+    """`side_a`/`side_b` for a compiled spec, whatever kind it is.
+
+    The same four helpers `run_p3_for_case` uses, tried in the same order, so a
+    planner-authored row and a pack-seeded row are the same shape in the
+    database. Nothing about a recon should record which of the two made it.
+    """
+    from store.project import (  # noqa: PLC0415
+        _lag_sides, _per_tender_sides, _sides, _target_sides, _xtie_sides,
+    )
+
+    if spec.get("kind") == "cross_recon":
+        return _xtie_sides(spec)
+    for derive_fn in (_sides, _target_sides, _lag_sides, _per_tender_sides):
+        side_a, side_b = derive_fn(spec, mnemonics)
+        if side_a is not None:
+            return side_a, side_b
+    return None, None
+
+
+def _next_recon_id(store, case_id: str, *, cross: bool = False) -> str:
+    """The next free `recon-NNN` / `recon-xNN` on this case.
+
+    Derived from the ids that EXIST rather than from a count, for the reason
+    `draft_plan_entries` spells out: a case projected from a legacy tree can
+    carry gaps, and counting rows lands the next write on top of a live id.
+    """
+    existing = set(store.list_ids("recon_data_definition", case_id=case_id))
+    prefix, width = ("recon-x", 2) if cross else ("recon-", 3)
+    seq = 0
+    for rid in existing:
+        tail = rid[len(prefix):] if rid.startswith(prefix) else ""
+        if tail.isdigit() and (cross or not rid.startswith("recon-x")):
+            seq = max(seq, int(tail))
+    while True:
+        seq += 1
+        candidate = f"{prefix}{seq:0{width}d}"
+        if candidate not in existing:
+            return candidate
+
+
 _VERDICT_PHASES = frozenset({"tied", "tied_with_open_exception", "open_exception"})
 _DECIDABLE_PHASES = frozenset({"proposed", "confirmed", "waived", "missing_document"})
 
@@ -419,7 +559,8 @@ def advance_plan_phases(store, case_id: str, outcomes: dict) -> dict:
 # ================================================================== the gate
 
 def agent_recon_gate(requested: list[str], outcomes: dict, *, dispatch_errors=(),
-                     run_errors=(), awaiting_plan: str | None = None) -> dict:
+                     run_errors=(), awaiting_plan: str | None = None,
+                     produced: list[dict] | None = None) -> dict:
     """The **agent-recon-gate** (`reAct.md` §11.1, §13) — code, never a model.
 
     Mechanically: did every recon this task requested return a valid
@@ -446,6 +587,36 @@ def agent_recon_gate(requested: list[str], outcomes: dict, *, dispatch_errors=()
     checks: list[dict] = []
     errors: list[str] = []
     dispatch_errors = list(dispatch_errors)
+
+    if not requested:
+        # A PLANNING task: the orch had no recon to point at, so "did every
+        # requested recon return a verdict" is vacuously true and therefore
+        # worthless. What it was actually for is deciding what this case needs,
+        # so it is judged on what it produced — the same move the gate already
+        # makes for `awaiting_plan`, which judges the state rather than the ask.
+        created = [r for r in (produced or []) if r.get("ref_type") == "recon"]
+        if not created:
+            return {"passed": False,
+                    "errors": ["this task was dispatched with no recons and created none, "
+                               "so the gap it served is no closer to being answerable"],
+                    "checks": [{"check": "the task decided what this case needs",
+                                "result": "fail"}]}
+        made = ", ".join(r["ref_id"] for r in created)
+        if awaiting_plan:
+            return {"passed": True,
+                    "blocked_on": {"ref_type": "question", "ref_id": awaiting_plan},
+                    "errors": [],
+                    "checks": [{"check": "the task decided what this case needs",
+                                "result": "pass", "note": f"created {made}"},
+                               {"check": "the plan is with the user", "result": "blocked",
+                                "note": f"proposed as {awaiting_plan}; nothing dispatches "
+                                        f"until it is answered"}]}
+        return {"passed": False,
+                "errors": [f"created {made} but never put them to the user, so none of "
+                           f"them can dispatch"],
+                "checks": [{"check": "the task decided what this case needs",
+                            "result": "pass", "note": f"created {made}"},
+                           {"check": "the plan was put to the user", "result": "fail"}]}
 
     if awaiting_plan and not outcomes:
         return {"passed": True, "blocked_on": {"ref_type": "question", "ref_id": awaiting_plan},
@@ -532,7 +703,7 @@ def _observe(store, case_id: str, task, requested: list[str]) -> dict:
             "latest_verdict": (latest or {}).get("verdict"),
             "residuals": (latest or {}).get("residuals") or [],
         })
-    return {
+    dispatch = {
         "task_id": task.id,
         "gap_id": task.gap_id,
         "orch_guidance": task.dispatch,
@@ -542,6 +713,66 @@ def _observe(store, case_id: str, task, requested: list[str]) -> dict:
         # fetched: see `_case_directory`.
         "case_state": {"recons_on_case": len(directory), "directory": directory},
     }
+    # The PLANNING view, and only when planning is actually on the table: a
+    # task that named recons is here to run them, and an inventory it did not
+    # ask for would be a second case description competing with the directory.
+    if not requested or not directory:
+        dispatch["planning"] = _planning_view(store, case_id)
+    return dispatch
+
+
+# The inventory is a SHAPE, not data, but a case with many measures across many
+# files still has to fit in a prompt. Same reasoning as `_OBSERVE_DIRECTORY`:
+# degrade into "there is more than this" rather than into an unreadable wall.
+_OBSERVE_INVENTORY = 80
+
+
+def _planning_view(store, case_id: str) -> dict:
+    """What a planner needs to see, assembled by code (`R-44`: free, unmissable).
+
+    The measure inventory is the whole symbolic view of the case — which
+    canonical measures each file reports, at what grain, over what periods.
+    No values, no cells: this is the layer at which recons are decidable, and
+    it is the reason `measure` had to be assigned before a planner was
+    possible at all (`notes/glue-recon/notes.md` §6).
+
+    `roles` and `sheets` come with it because a recon names a role, and a
+    measure that appears on several sheets of one file has to be disambiguated
+    by name — the model cannot do either from measures alone.
+    """
+    from pipeline.measures import case_measure_inventory  # noqa: PLC0415
+
+    labelled, total = measures_assigned(store, case_id)
+    inventory = case_measure_inventory(store, case_id) if labelled else []
+
+    sheets = {}
+    for file_id in store.list_ids("file_profiles", case_id=case_id):
+        profile = store.read("file_profiles", case_id=case_id, id=file_id)
+        sheets[profile.get("filename") or file_id] = profile.get("sheets") or []
+
+    view = {
+        "measures_assigned": labelled,
+        "transactions": total,
+        "roles": _case_roles(store, case_id),
+        "sheets_by_file": sheets,
+        "measure_inventory": inventory[:_OBSERVE_INVENTORY],
+    }
+    if len(inventory) > _OBSERVE_INVENTORY:
+        view["measure_inventory_truncated"] = len(inventory) - _OBSERVE_INVENTORY
+    if not labelled and total:
+        view["note"] = ("no transaction on this case carries a measure yet, so there is "
+                        "nothing to plan over — call `ensure_measures_assigned` first")
+    return view
+
+
+def _case_roles(store, case_id: str) -> dict:
+    """`{role: filename}` for the documents this case actually has."""
+    from pipeline.db_runner import list_workbooks  # noqa: PLC0415
+    from recon_runtime import match_file_roles  # noqa: PLC0415
+
+    names = {fid: fetch_workbook(store, case_id=case_id, file_id=fid)[0]
+             for fid in list_workbooks(store, case_id=case_id)}
+    return {role: names[fid] for role, fid in match_file_roles(names).items()}
 
 
 # How many directory rows OBSERVE carries. A case has a handful of recons; the
@@ -620,7 +851,8 @@ def _same_plan(approved: dict | None, proposed: dict) -> bool:
 
 
 def _task_tools(store, case_id: str, task, *, session: str, worker, profiler,
-                budget: ProfileBudget, sub: Submission, notes: list, outcomes: dict) -> dict:
+                budget: ProfileBudget, sub: Submission, notes: list, outcomes: dict,
+                measure_budget: "MeasureBudget | None" = None) -> dict:
     """The tool IMPLEMENTATIONS (`reAct.md` §8.1's split).
 
     `agent_recon.py` owns the schemas and the loop and never imports
@@ -629,8 +861,40 @@ def _task_tools(store, case_id: str, task, *, session: str, worker, profiler,
     there is no implementation here that returns a cell, so no prompt can ask
     for one.
     """
+    measure_budget = measure_budget or MeasureBudget()
+
     def _defn(recon_id: str):
         return store.read("recon_data_definition", case_id=case_id, id=recon_id)
+
+    # Compiling a recon reads every workbook on the case, so the transactions,
+    # the role map and the CellStore are built ONCE per task and shared by
+    # every `propose_recon` call in it. A planner proposing eight recons would
+    # otherwise open the same four files eight times.
+    _planning_cache: dict = {}
+
+    def _planning_context() -> dict:
+        if not _planning_cache:
+            from pipeline import recon_compiler as RC  # noqa: PLC0415
+
+            roles = RC.role_filenames(store, case_id)
+            _planning_cache.update(
+                transactions=RC.case_transactions(store, case_id),
+                roles=roles,
+                cellstore=RC.open_cellstore(store, case_id, roles))
+        return dict(_planning_cache)
+
+    def _role_file_ids() -> dict:
+        """`{role: file_id}` — what `_derive_sides` needs, as against
+        `role_filenames`'s `{role: filename}` which the compiler needs."""
+        from pipeline.db_runner import list_workbooks  # noqa: PLC0415
+        from recon_runtime import match_file_roles  # noqa: PLC0415
+
+        names = {fid: fetch_workbook(store, case_id=case_id, file_id=fid)[0]
+                 for fid in list_workbooks(store, case_id=case_id)}
+        return match_file_roles(names)
+
+    def ensure_measures_assigned_tool() -> dict:
+        return ensure_measures_assigned(store, case_id, budget=measure_budget)
 
     def get_recon(recon_id: str, include_history: bool = False) -> dict:
         try:
@@ -687,6 +951,95 @@ def _task_tools(store, case_id: str, task, *, session: str, worker, profiler,
                         case_id=case_id, by_entity="agent-recon", id=entry["id"])
             applied.append({"recon_id": recon_id, "phase": phase})
         return {"applied": applied, "refused": refused}
+
+    def propose_recon(about: str, kind: str, lhs: dict = None, rhs: dict = None,
+                      relationship_type: str = "", grain: str = "day",
+                      tolerance_policy: str = "exact", tenders: list = None,
+                      members: list = None, composite_day_match_min=None) -> dict:
+        """Author one recon on this case — the planner's one write.
+
+        The arguments are SYMBOLIC and nothing here accepts a coordinate: a
+        side is a role plus the measures it reports (`{"role": "SS",
+        "measures": ["clearing.card.visa"]}`). `pipeline.recon_compiler` turns
+        that into the columns, rows and date column the executor needs, from
+        where p2a2 recorded those measures' cells. That split is `R-42` and
+        `reAct.md` § 2.2 together: the model reasons about what should tie,
+        code establishes where it lives, and neither does the other's job.
+
+        A recon that cannot be compiled is NOT written. The compiler's reason
+        comes back as the tool result so the model can pick different measures,
+        name a sheet, or drop the idea — the redirect-don't-abort posture of
+        `R-40`/`R-44`. Writing a spec-less row instead would leave a recon on
+        the case that looks plannable and fails at dispatch.
+        """
+        from pipeline import recon_compiler as RC  # noqa: PLC0415 — opens workbooks
+
+        ctx = _planning_context()
+        try:
+            spec = RC.compile_recon(
+                store, case_id, kind=kind, about=about, lhs=lhs, rhs=rhs,
+                relationship_type=relationship_type, grain=grain,
+                tolerance_policy=tolerance_policy,
+                composite_day_match_min=composite_day_match_min,
+                tenders=tenders, members=members, **ctx)
+        except RC.CompileError as e:
+            return {"error": str(e), "written": False}
+        except Exception as e:   # a malformed argument shape, not a crash
+            return {"error": f"could not compile that recon: {e}", "written": False}
+
+        cross = kind == "cross_recon"
+        mnemonics = _role_file_ids()
+        side_a, side_b = _derive_sides(spec, mnemonics)
+        if side_a is None:
+            return {"error": f"{kind!r} compiled but has no side shape this build can store",
+                    "written": False}
+
+        recon_id = _next_recon_id(store, case_id, cross=cross)
+        # `by_entity: system`, and the bucket model is right to insist on it.
+        # `recon_data` is Bucket 2 — what is TRUE about the case — and what is
+        # true here is what the compiler established from the extraction: these
+        # columns, these rows, this date column. The DECISION that the case
+        # wants this check is agent-recon's, and it is recorded one bucket up,
+        # on the `recon_plan` entry below (Bucket 3, agent-writable) and on the
+        # `plan_approval` question the user answers. Same division as
+        # `ensure_file_profiled` writing profiles as `profiler`: agent-recon
+        # caused the row, something else produced its contents (`R-42`).
+        store.write("recon_data_definition", {
+            "id": recon_id,
+            "recon_type": "cross-recon" if cross else "primary-recon",
+            "about": about,
+            "side_a": side_a,
+            "side_b": side_b,
+            "spec": spec,
+        }, case_id=case_id, by_entity="system", id=recon_id)
+        # So the recon is visible in the plan the moment it exists — the same
+        # invariant `draft_plan_entries` keeps at task start (nothing worked on
+        # without being in the plan), held for rows created mid-task.
+        draft_plan_entries(store, case_id)
+        entry = _plan_entry_for(store, case_id, recon_id)
+        if entry is not None:
+            # The plan entry is where authorship lives, so it says who and why
+            # rather than carrying `draft_plan_entries`' "seeded from the pack"
+            # default, which would be false for a recon nothing seeded.
+            #
+            # The FIELDS ARE NAMED, not spread from the row just read. `{**entry}`
+            # round-trips every column the read returned, including `exception` —
+            # whose domain requires `{days, question_id}` and rejects the empty
+            # value a fresh entry carries. Naming them also keeps this off the
+            # read-modify-write pattern `database.md` rules out for exactly this
+            # class of bug: writing back fields nobody meant to touch.
+            store.write("recon_plan", {
+                "id": entry["id"],
+                "recon_id": recon_id,
+                "about": about or recon_id,
+                "phase": entry.get("phase") or "proposed",
+                "rationale": f"proposed by agent-recon this session: {about}",
+            }, case_id=case_id, by_entity="agent-recon", id=entry["id"])
+        sub.produced.append({"ref_type": "recon", "ref_id": recon_id})
+        return {"written": True, "recon_id": recon_id, "kind": kind,
+                "sheets": spec.get("sheets", []),
+                "note": "created and added to the plan as `proposed`; it does not run "
+                        "until the user approves the plan"}
 
     def propose_recon_plan(summary: str, steps: list) -> dict:
         """Put the intended plan in front of the user, and answer whether THIS
@@ -795,6 +1148,8 @@ def _task_tools(store, case_id: str, task, *, session: str, worker, profiler,
     return {"get_recon": get_recon, "query_recons": query_recons,
             "get_recon_plan": get_recon_plan, "get_working_notes": get_working_notes,
             "get_file_profile": get_file_profile, "amend_plan": amend_plan,
+            "ensure_measures_assigned": ensure_measures_assigned_tool,
+            "propose_recon": propose_recon,
             "propose_recon_plan": propose_recon_plan,
             "ensure_file_profiled": ensure_file_profiled_tool,
             "subA_recon": subA_recon, "subA_crosstie": subA_crosstie}
@@ -988,7 +1343,8 @@ def run_task(store, case_id: str, task, *, session: str, worker,
         dispatch_errors=sub.gate_errors,
         run_errors=getattr(run_state, "errors", []),
         awaiting_plan=(None if getattr(run_state, "plan_approved", False)
-                       else getattr(run_state, "plan_question", None)))
+                       else getattr(run_state, "plan_question", None)),
+        produced=sub.produced)
     sub.gate = gate_result
     sub.gate_errors = list(gate_result["errors"])
     sub.verdict = "returned" if gate_result["passed"] else "failed"

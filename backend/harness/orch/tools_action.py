@@ -165,17 +165,31 @@ class ActionTools:
     @tool("assign_task",
           "Dispatch agent-recon for a scoped piece of work. Pass recon IDS, never a "
           "copy of a recon's definition — agent-recon fetches what is current, so a "
-          "re-dispatch never works from a stale copy.",
+          "re-dispatch never works from a stale copy. Pass an EMPTY list when you know "
+          "of no recon that serves this gap: that is not an error, it is the accurate "
+          "message, and agent-recon works out what the gap needs and proposes it.",
           {"gap_id": {"type": "string"},
-           "recon_ids": {"type": "array", "items": {"type": "string"}},
+           "recon_ids": {"type": "array", "items": {"type": "string"},
+                         "description": "the recons you already know serve this gap; "
+                                        "empty when you know of none"},
            "dispatch": {"type": "string",
                         "description": "your reasoning for this task — new guidance, "
                                        "not a copy of anything you read"}},
           ["gap_id", "recon_ids", "dispatch"])
     def assign_task(self, gap_id: str, recon_ids: list[str], dispatch: str) -> dict:
+        """`recon_ids` may be EMPTY, and that is a meaningful message rather than a
+        missing argument.
+
+        This tool is ROUTING: the ids are the recons the orch already knows serve
+        this gap. On a case nothing has planned yet there are none, and the honest
+        dispatch is "here is the gap, I know of nothing that serves it". Deciding
+        what a gap actually needs is agent-recon's job (`reAct.md` §14) — it sees
+        `case_state.directory` and the measure inventory in OBSERVE and proposes
+        recons from them. A guard here rejecting the empty list forced the orch to
+        reason about recon coverage before it was allowed to delegate, which is the
+        one thing this layer is not supposed to do.
+        """
         g = self.state.gap(gap_id)
-        if not recon_ids:
-            raise ToolError("assign_task needs at least one recon_id")
         tid = self.state.next_task_id()
         task = Task(
             tid, gap_id, self.state.budget.get("rounds_used", 0) + 1,

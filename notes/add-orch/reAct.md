@@ -1586,12 +1586,31 @@ module constant — which is where they belonged the moment recons became databa
 ⏳ Still to build: the migration that lifts all seven instances onto their rows, and the
 dispatcher reading the spec from the row rather than from the import.
 
-### 2.2 · What a planner would still need
+### 2.2 · What a planner would still need — ✅ BUILT
 
-Steps 1–2 of item 10 are in place (measures assigned; `build_measure_inventory` producing the
-shape a planner plans over). Step 3 is the flip. The unchanged missing piece: a plan naming
-`clearing.card.visa` in two files still has to compile down to
-`Selector(["AL","Z"], rows 9–36)` before anything can execute it. No model invents coordinates.
+Steps 1–2 of item 10 were in place (measures assigned; `build_measure_inventory` producing the
+shape a planner plans over). Step 3 is now done too.
+
+The missing piece was: a plan naming `clearing.card.visa` in two files still has to compile
+down to `Selector(["AL","Z"], rows 9–36)` before anything can execute it, and **no model
+invents coordinates.** `pipeline/recon_compiler.py` is that compilation, and it is code with no
+model in it. p2a2 already records `source_cell` on every value it extracts, so a measure's
+cells ARE its coordinates: filter the transactions by measure and file, parse the addresses,
+and the column set and row range fall out. Verified against `case-003`, which nobody
+hand-mapped — `clearing.card.visa` resolves to `SS!Sheet1` col `AL` and `SPA!Sheet1` col `P`,
+the same pairing the chua-a pack hand-writes, derived for a different month.
+
+The one coordinate `source_cell` cannot give is the **date column**, because a date is a
+dimension and no transaction is extracted from it. It is established rather than guessed: the
+transactions carry a `row -> period` answer key, and a candidate column wins only by agreeing
+with it on every row it can be checked against. That also settles the date-layout question
+from the data — SS and CIH store real datetimes, SPA stores `2/2/2026` as text, and the layout
+that agrees everywhere is the one that is used. Partial agreement is rejected.
+
+`lag` and `internal_consistency` are still not compilable, and the compiler says so with a
+reason rather than refusing silently: lag offsets are a hypothesis about settlement timing,
+not a fact about where cells sit, and internal-consistency needs formula structure that
+`p2a2_5_formula_edges` does not carry for these workbooks.
 
 ---
 
@@ -1634,9 +1653,33 @@ same person is a duplicate, not a round.
 
 ---
 
-## 4 · Consequence to keep in view
+## 4 · Consequence to keep in view — ✅ RESOLVED
 
-Until the planner exists, **coverage gaps are something agent-recon can report but not fix.**
-With the catalogue gone it cannot even name the vocabulary it is missing against — which is the
-honest state, and the argument for the skill in § 2 rather than for keeping a JSON file that no
-code reads.
+This section used to read: *"Until the planner exists, coverage gaps are something agent-recon
+can report but not fix."* The planner exists now, and it lives where § 2 argued it should —
+inside agent-recon, reasoning from the principle rather than from a catalogue of tie types.
+
+The shape it took:
+
+- **The orch does not decide that planning is needed.** `assign_task` accepts an EMPTY
+  `recon_ids`, which is the accurate message on a case nothing has planned yet: *"here is the
+  gap, I know of nothing that serves it."* Routing is the orch's job; deciding what a gap needs
+  is agent-recon's (§ 14). The guard that rejected the empty list forced the orch to reason
+  about recon coverage before it was allowed to delegate — two layers thinking about one thing.
+- **OBSERVE carries the measure inventory** when the case has no recons, assembled by code and
+  free of the `R-44` read budget, exactly as `case_state.directory` is.
+- **`propose_recon` takes measures and roles, never coordinates.** `R-42` holds unchanged: the
+  model reasons about what should tie, code establishes where it lives. A recon that will not
+  compile is not written, and the reason comes back so the model can revise.
+- **`ensure_measures_assigned`** mirrors `ensure_file_profiled` — idempotent, own budget, a
+  status and never data. Without it the inventory is empty and there is nothing to plan over.
+- **Authorship splits across two buckets**, and the bucket model was right to insist. The
+  `recon_data` row is Bucket 2 and system-written: what is true there is what the compiler
+  established. That agent-recon *wanted* the check is a decision, and it lives on the Bucket 3
+  `recon_plan` entry and on the `plan_approval` question the user answers.
+- **The gate judges a planning task on what it produced**, not on an empty request — which
+  passes vacuously and is therefore worthless as a check.
+
+What is still missing is coverage the compiler cannot yet derive (§ 2.2), and a fifth document
+role: `match_file_roles` recognises SS/SPA/CIH/CCR by keyword and a case with anything else has
+nowhere to put it.

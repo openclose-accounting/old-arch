@@ -1474,3 +1474,226 @@ def test_q_ordinal_orders_past_ninety_nine():
     need the distinction."""
     assert sorted(["q-10", "q-9", "q-100", "q-2"], key=A._q_ordinal) == [
         "q-2", "q-9", "q-10", "q-100"]
+
+
+# --- the planner: authoring recons that do not exist yet ---------------------
+
+def _planner_tools(store, monkeypatch, spec=None, *, fail=None):
+    """`_task_tools` with the COMPILER stubbed.
+
+    The compile path has its own tests (`pipeline/tests/test_recon_compiler.py`)
+    and needs real workbooks; what is under test here is the write path — what
+    lands in the store when a compile succeeds, and what comes back when it
+    does not.
+    """
+    from pipeline import recon_compiler as RC
+
+    def _compile(*a, **kw):
+        if fail:
+            raise RC.CompileError(fail)
+        return spec or {"kind": "ai_simple", "family": "cash <-> cash book",
+                        "sheets": ["SS!Sheet1", "CIH!CASH COLLECTION"],
+                        "tie": {"relationship_type": "cash<->cash_book",
+                                "tolerance_policy": "exact", "align_on": ["period"],
+                                "grain": "day", "composite_day_match_min": None,
+                                "lhs": {"file": "SS", "sheet": "Sheet1", "columns": ["T"],
+                                        "rows": {"start": 9, "end": 36}, "date_column": "B"},
+                                "rhs": {"file": "CIH", "sheet": "CASH COLLECTION",
+                                        "columns": ["E"], "rows": {"start": 8, "end": 35},
+                                        "date_column": "A"}}}
+
+    monkeypatch.setattr(RC, "compile_recon", _compile)
+    monkeypatch.setattr(RC, "role_filenames", lambda *a, **kw: {})
+    monkeypatch.setattr(RC, "case_transactions", lambda *a, **kw: [])
+    monkeypatch.setattr(RC, "open_cellstore", lambda *a, **kw: None)
+    sub = A.Submission(task_id="task-001")
+    tools = A._task_tools(store, CASE, _task(recon_ids=()), session="session-1",
+                          worker=_ok_worker(), profiler=None, budget=A.ProfileBudget(),
+                          sub=sub, notes=[], outcomes={})
+    return tools, sub
+
+
+def test_propose_recon_writes_a_row_and_puts_it_in_the_plan(store, monkeypatch):
+    """A recon the planner authors is indistinguishable from one the pack
+    seeded — same shape, same `spec`, same plan entry. Nothing downstream
+    should be able to tell which made it."""
+    tools, sub = _planner_tools(store, monkeypatch)
+    out = tools["propose_recon"](about="cash <-> cash book", kind="ai_simple",
+                                 lhs={"role": "SS", "measures": ["sales.cash"]},
+                                 rhs={"role": "CIH", "measures": ["sales.cash"]})
+
+    assert out["written"] is True
+    recon_id = out["recon_id"]
+    row = store.read("recon_data_definition", case_id=CASE, id=recon_id)
+    assert row["recon_type"] == "primary-recon"
+    assert row["about"] == "cash <-> cash book"
+    assert row["spec"]["kind"] == "ai_simple"
+    # side_a/side_b came off the same helpers `run_p3_for_case` uses, so the
+    # role mnemonic has been resolved to a real file_id.
+    assert row["side_a"]["columns"] == ["T"] and row["side_a"]["sheet"] == "Sheet1"
+    # Visible in the plan the moment it exists — `draft_plan_entries`' invariant
+    # held for rows created mid-task, not just at task start.
+    planned = {store.read("recon_plan", case_id=CASE, id=p).get("recon_id")
+               for p in store.list_ids("recon_plan", case_id=CASE)}
+    assert recon_id in planned
+    assert {"ref_type": "recon", "ref_id": recon_id} in sub.produced
+
+
+def test_the_recon_row_is_system_written_and_the_decision_is_not(store, monkeypatch):
+    """`recon_data` is Bucket 2 — what is TRUE about the case, which here is
+    what the compiler established from the extraction. That agent-recon WANTED
+    this check is a decision, and it lives one bucket up on the plan entry.
+    Collapsing the two would let an agent write a case fact."""
+    tools, _ = _planner_tools(store, monkeypatch)
+    recon_id = tools["propose_recon"](about="cash <-> cash book",
+                                      kind="ai_simple")["recon_id"]
+
+    entry = A._plan_entry_for(store, CASE, recon_id)
+    assert "agent-recon" in entry["rationale"]
+    assert "cash <-> cash book" in entry["rationale"]
+
+
+def test_a_recon_that_cannot_be_compiled_is_not_written(store, monkeypatch):
+    """The reason goes back so the model can revise. Writing a spec-less row
+    instead would leave a recon on the case that looks plannable and fails at
+    dispatch."""
+    before = set(store.list_ids("recon_data_definition", case_id=CASE))
+    tools, sub = _planner_tools(store, monkeypatch,
+                                fail="no transactions carry measure 'sales.cash' in SS")
+
+    out = tools["propose_recon"](about="x", kind="ai_simple",
+                                 lhs={"role": "SS", "measures": ["sales.cash"]},
+                                 rhs={"role": "CIH", "measures": ["sales.cash"]})
+
+    assert out["written"] is False
+    assert "no transactions carry measure" in out["error"]
+    assert set(store.list_ids("recon_data_definition", case_id=CASE)) == before
+    assert sub.produced == []
+
+
+def test_a_new_recon_never_reuses_a_live_id(store, monkeypatch):
+    """Ids come from the ids that EXIST, not from a count — a case projected
+    from a legacy tree carries gaps, and counting lands the next write on top
+    of one already in use."""
+    tools, _ = _planner_tools(store, monkeypatch)
+    existing = set(store.list_ids("recon_data_definition", case_id=CASE))
+    first = tools["propose_recon"](about="a", kind="ai_simple")["recon_id"]
+    second = tools["propose_recon"](about="b", kind="ai_simple")["recon_id"]
+    assert first not in existing and second not in existing and first != second
+
+
+# --- the gate on a planning task --------------------------------------------
+
+def test_a_planning_task_is_judged_on_what_it_produced():
+    """"Did every requested recon return a verdict" is vacuously true when
+    nothing was requested, so it is worthless as a gate. What the task was
+    actually for is deciding what the case needs."""
+    gate = A.agent_recon_gate([], {}, awaiting_plan="q-01",
+                              produced=[{"ref_type": "recon", "ref_id": "recon-009"}])
+    assert gate["passed"] is True
+    assert gate["blocked_on"] == {"ref_type": "question", "ref_id": "q-01"}
+    assert any("recon-009" in (c.get("note") or "") for c in gate["checks"])
+
+
+def test_a_planning_task_that_created_nothing_fails():
+    gate = A.agent_recon_gate([], {}, produced=[])
+    assert gate["passed"] is False
+    assert "created none" in gate["errors"][0]
+
+
+def test_recons_created_but_never_put_to_the_user_is_a_failure():
+    """Created and unproposed means none of them can ever dispatch, which is
+    not a task that did its job."""
+    gate = A.agent_recon_gate([], {}, produced=[{"ref_type": "recon",
+                                                 "ref_id": "recon-009"}])
+    assert gate["passed"] is False
+    assert "never put them to the user" in gate["errors"][0]
+
+
+# --- measures ----------------------------------------------------------------
+
+def test_ensure_measures_assigned_is_idempotent_and_returns_a_status(store):
+    """Same posture as `ensure_file_profiled`: a status, never data. The
+    inventory reaches the model through OBSERVE, assembled by code — returning
+    it here too would put the same thing in front of the model twice."""
+    calls = []
+
+    def _assigner(s, *, case_id):
+        records = s.read("case_all_transactions", case_id=case_id)["records"]
+        for r in records:
+            r["measure"] = "sales.cash"
+        s.write("case_all_transactions", {"records": records}, case_id=case_id,
+                by_entity="system")
+        calls.append(case_id)
+        return {"patterns": 3, "flagged": []}
+
+    store.write("case_all_transactions",
+                {"records": [{"measure": None, "source_cell": "T9"}]},
+                case_id=CASE, by_entity="system")
+
+    first = A.ensure_measures_assigned(store, CASE, budget=A.MeasureBudget(),
+                                       assigner=_assigner)
+    assert first["status"] == "assigned" and first["labelled"] == 1
+    assert "records" not in first, "a status, never the data"
+
+    second = A.ensure_measures_assigned(store, CASE, budget=A.MeasureBudget(),
+                                        assigner=_assigner)
+    assert second["status"] == "already_assigned"
+    assert calls == [CASE], "already-labelled must not pay for a second run"
+
+
+def test_the_measure_budget_reports_rather_than_aborting(store):
+    store.write("case_all_transactions", {"records": [{"measure": None}]},
+                case_id=CASE, by_entity="system")
+    budget = A.MeasureBudget()
+    budget.spend()
+    out = A.ensure_measures_assigned(store, CASE, budget=budget,
+                                     assigner=lambda *a, **k: {})
+    assert out["status"] == "measure_budget_spent" and out["assigned"] is False
+
+
+def test_the_stored_gate_matches_the_column_and_loses_nothing():
+    """`agent_recon_gate` returns `errors` beside `passed`/`checks`, and the
+    column is `{passed, checks, blocked_on?}` with `additionalProperties:
+    false` — so passing the result through verbatim was a CheckViolation on
+    every submission carrying a gate. Unnoticed because no agent-recon task had
+    ever reached a Postgres submission write."""
+    sub = A.Submission(task_id="task-001")
+    sub.gate = A.agent_recon_gate(["recon-004"], {})   # never dispatched -> fail
+    row = sub.as_row()["gate"]
+
+    assert set(row) <= {"passed", "checks", "blocked_on"}, "extra keys the column rejects"
+    assert row["passed"] is False
+    flat = [e for c in row["checks"] for e in (c.get("errors") or [])]
+    assert any("never dispatched" in e for e in flat), "the reason must survive"
+
+
+def test_a_blocked_gate_keeps_the_question_it_is_blocked_on():
+    """`blocked` is the state §11.1 designs — neither pass nor fail. Squashing
+    it would tell an auditor the check was passed over rather than that it is
+    waiting on a human."""
+    sub = A.Submission(task_id="task-001")
+    sub.gate = A.agent_recon_gate([], {}, awaiting_plan="q-01",
+                                  produced=[{"ref_type": "recon", "ref_id": "recon-009"}])
+    row = sub.as_row()["gate"]
+
+    assert row["passed"] is True
+    assert row["blocked_on"] == {"ref_type": "question", "ref_id": "q-01"}
+    assert any(c["result"] == "blocked" for c in row["checks"])
+
+
+def test_the_plan_entry_write_names_its_fields(store, monkeypatch):
+    """`{**entry}` round-tripped every column the read returned, including
+    `exception` — whose domain requires `{days, question_id}` and rejects the
+    empty value a fresh entry carries. JsonStore does not validate domains, so
+    this only ever failed against Postgres; asserting the SHAPE catches it here."""
+    tools, _ = _planner_tools(store, monkeypatch)
+    recon_id = tools["propose_recon"](about="cash <-> cash book",
+                                      kind="ai_simple")["recon_id"]
+
+    entry = A._plan_entry_for(store, CASE, recon_id)
+    # Exactly the field set `draft_plan_entries` writes — nothing carried over
+    # from the read that nobody meant to touch.
+    assert entry.get("exception") in (None, {}), "no exception value was invented"
+    assert entry["phase"] == "proposed"
+    assert entry["recon_id"] == recon_id

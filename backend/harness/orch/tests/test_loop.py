@@ -246,10 +246,28 @@ def test_malformed_action_is_rejected_not_coerced(env):
     assert "error" in actions.dispatch("update_gap", {"gap_id": "gap-01",
                                                       "status": "finished"})
     assert "error" in actions.dispatch("set_objectives", {"objectives": []})
-    assert "error" in actions.dispatch("assign_task", {"gap_id": "gap-01",
-                                                       "recon_ids": [],
+    # An UNKNOWN gap is still malformed; an empty `recon_ids` is not — see
+    # `test_a_task_may_be_assigned_with_no_recons`.
+    assert "error" in actions.dispatch("assign_task", {"gap_id": "gap-99",
+                                                       "recon_ids": ["recon-004"],
                                                        "dispatch": "go"})
     assert "error" in actions.dispatch("nonexistent_tool", {})
+
+
+def test_a_task_may_be_assigned_with_no_recons(env):
+    """An empty `recon_ids` is the accurate message on a case nothing has
+    planned yet, not a missing argument: the orch is saying it knows of no
+    recon that serves this gap, and deciding what the gap needs is
+    agent-recon's job (`reAct.md` §14). The guard that rejected this forced the
+    orch to reason about recon coverage before it was allowed to delegate."""
+    _, st, _, actions, _ = env
+    out = actions.dispatch("assign_task", {"gap_id": "gap-01", "recon_ids": [],
+                                           "dispatch": "nothing exists yet — work out "
+                                                       "what this case needs"})
+    assert out["ok"] and out["recons"] == []
+    task = st.tasks[-1]
+    assert task.recon_ids == []
+    assert st.gap("gap-01").status == "assigned"
 
 
 def test_resolved_gap_needs_evidence(env):

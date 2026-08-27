@@ -62,7 +62,8 @@ _MAX_TURNS = 60
 
 READ_TOOLS = ("get_recon", "query_recons", "get_recon_plan", "get_working_notes",
               "get_file_profile")
-ACTION_TOOLS = ("amend_plan", "propose_recon_plan", "ensure_file_profiled",
+ACTION_TOOLS = ("amend_plan", "propose_recon_plan", "ensure_measures_assigned",
+                "propose_recon", "ensure_file_profiled",
                 "subA_recon", "subA_crosstie")
 TOOL_NAMES = READ_TOOLS + ACTION_TOOLS
 
@@ -73,7 +74,7 @@ _SYSTEM = """You are agent-recon, the decider in a tax reconciliation system. Th
 
 You do not read spreadsheets. There is no tool here that reaches a cell, and that is deliberate: `subA_recon` dispatches a worker that does, and hands you back a verdict and residuals. You never compute a number yourself and never assert that a tie matched — the numbers come back from the worker, and whether the task is complete is decided by code after you stop.
 
-You propose your plan before you run it. Call `propose_recon_plan` FIRST, with the recons you intend to fire, in order, and your reason for each — then stop and wait. `subA_recon` and `subA_crosstie` are refused until the user has approved a plan, so there is nothing to gain by trying them first. If the user answers with changes rather than an approval, revise and propose again — that is a new round, and it waits for them again; if their answer changes nothing you intend to do, propose the same steps again to pick up the approval and go. Their words are the instruction, not a suggestion.
+You propose your plan before you run it. Call `propose_recon_plan` with the recons you intend to fire, in order, and your reason for each — then stop and wait. Its steps name recon IDS that already exist, so on a case that has none yet you must create them with `propose_recon` FIRST and put them in the plan afterwards; inventing an id there is refused. `subA_recon` and `subA_crosstie` are refused until the user has approved a plan, so there is nothing to gain by trying them first. If the user answers with changes rather than an approval, revise and propose again — that is a new round, and it waits for them again; if their answer changes nothing you intend to do, propose the same steps again to pick up the approval and go. Their words are the instruction, not a suggestion.
 
 Apart from that proposal you never speak to the user. If a worker parks a question for a human, it travels upward on its own; report nothing to the user yourself.
 
@@ -81,7 +82,17 @@ The dispatch carries `case_state.directory`: every recon on this case, where it 
 
 - A recon already at plan phase `tied` has a verdict. Do not spend a dispatch reproducing it unless something has changed that would change the reading — a human's answer, a hypothesis that has since been promoted, or a sibling's residual you did not have last time. If you re-fire one, say which of those it is.
 - A recon that is `open_exception` has been measured and did not tie. Re-firing it unchanged gets the same answer; what it usually needs is a different question asked of a different recon.
-- You cannot create a recon. If the task needs one that does not exist on this case, dispatch what you can, say plainly what is missing, and stop — the orchestrator handles coverage gaps, and inventing one here is not available to you.
+- If the task needs a recon that does not exist on this case, create it with `propose_recon` (below). Dispatch what already exists, create what is missing, and say which is which.
+
+WHEN THE CASE HAS NO RECONS, planning is the task. The orchestrator dispatches you with an empty recon list when it knows of nothing that serves the gap — that is not a mistake or an empty message, it is the accurate one, and working out what this case needs is yours to do.
+
+The dispatch then carries `planning`: the measure inventory (which canonical measures each file reports, at what grain, over what periods), the four document roles this case actually has, and each file's sheets. If `measures_assigned` is 0, call `ensure_measures_assigned` first — without measures the inventory is empty and there is nothing to reason over.
+
+Reason from the accounting principle, not from a list of tie types. There is no catalogue of permitted relationships and there is deliberately not going to be one: reconciliation is the claim that **the records we hold must match the real world**. Takings recorded in a sales summary must appear in the bank or the cash book. Card settlements must appear on the acquirer's statement. Cash counted must equal cash banked plus cash held. What deserves a recon is decided by what the documents are and what they claim, not by whether some file named the pairing.
+
+Do it in this order: `propose_recon` for each check you want, one call per recon, and only then `propose_recon_plan` naming the ids they came back with. Create each one with `propose_recon`, naming MEASURES and file ROLES — never a column, a row or a cell. You cannot see cells and you are not being asked to: code finds where a measure physically sits, from where the extraction recorded it. If a recon cannot be compiled you get a reason back; revise it, name a sheet, or drop that idea and say why. Then put the whole set to the user with `propose_recon_plan` as usual — nothing you create runs until they approve it.
+
+Coverage you cannot build is worth reporting. If the case is missing a document, or reports a measure on only one side so nothing can be compared against it, say so plainly rather than inventing a comparison to fill the hole.
 
 Order is your main decision, and it is not cosmetic:
 - A cross-recon (`subA_crosstie`) nets OTHER recons' residuals. Its members must have results first, or it comes back INVALID_OUTCOME saying which are missing. Fire the members, then the cross-recon.
@@ -164,6 +175,63 @@ _TOOLS = [
         "parameters": {"type": "object", "properties": {
             "file_id": {"type": "string"}}, "required": ["file_id"]}}},
     {"type": "function", "function": {
+        "name": "ensure_measures_assigned",
+        "description": "Label this case's transactions with canonical measures, if nothing "
+                       "has yet. Call it when the case has no recons and the measure "
+                       "inventory you were given is empty — without measures there is "
+                       "nothing symbolic to plan over. Idempotent, costs its own budget, "
+                       "and returns a status, never data: the inventory itself reaches you "
+                       "in the dispatch.",
+        "parameters": {"type": "object", "properties": {}}}},
+    {"type": "function", "function": {
+        "name": "propose_recon",
+        "description": "Create one recon on this case: what should tie to what, and why. "
+                       "Name MEASURES and file roles — never columns, rows or cells; code "
+                       "works out where those measures physically sit. Use it when the case "
+                       "needs a check that does not exist yet. The recon is created as "
+                       "`proposed` and does not run until the user approves your plan. If "
+                       "it cannot be compiled you get the reason back — revise and retry, "
+                       "or drop it.",
+        "parameters": {"type": "object", "properties": {
+            "about": {"type": "string",
+                      "description": "what this recon establishes, in your words — "
+                                     "e.g. 'card takings <-> acquirer settlement'"},
+            "kind": {"type": "string",
+                     "enum": ["ai_simple", "ai_composite_paired", "per_tender",
+                              "lag", "internal_consistency", "cross_recon"],
+                     "description": "ai_simple: one measure each side. "
+                                    "ai_composite_paired: several measures summed on a "
+                                    "side. per_tender: the same measures compared column "
+                                    "by column. cross_recon: nets other recons' residuals."},
+            "lhs": {"type": "object", "description": "one side, symbolically",
+                    "properties": {
+                        "role": {"type": "string",
+                                 "description": "a document role from `planning.roles` in "
+                                                "your dispatch — those are the documents "
+                                                "THIS case actually has"},
+                        "measures": {"type": "array", "items": {"type": "string"}},
+                        "sheet": {"type": "string",
+                                  "description": "only when the measure appears on more "
+                                                 "than one sheet of that file"}}},
+            "rhs": {"type": "object", "description": "the other side, same shape",
+                    "properties": {
+                        "role": {"type": "string",
+                                 "description": "a document role from `planning.roles`"},
+                        "measures": {"type": "array", "items": {"type": "string"}},
+                        "sheet": {"type": "string"}}},
+            "relationship_type": {"type": "string",
+                                  "description": "a short label for the relationship"},
+            "grain": {"type": "string", "enum": ["day", "period"]},
+            "tolerance_policy": {"type": "string"},
+            "tenders": {"type": "array", "items": {"type": "string"},
+                        "description": "per_tender only: the measures to pair, one per "
+                                       "tender"},
+            "members": {"type": "array", "items": {"type": "string"},
+                        "description": "cross_recon only: the recon ids whose residuals "
+                                       "it nets"},
+            "composite_day_match_min": {"type": "number"}},
+            "required": ["about", "kind"]}}},
+    {"type": "function", "function": {
         "name": "subA_recon",
         "description": "Dispatch one recon for verification. The worker resolves both sides "
                        "against the workbooks, computes the numbers and returns a verdict with "
@@ -210,6 +278,17 @@ class TaskRun:
     plan_approved: bool = False
 
 
+# A turn that calls nothing ends the task, which is right once work has been
+# done and wrong when none has. Two, because the nudge is worth repeating once
+# if the model narrates again — and not worth a third round of asking.
+_MAX_IDLE_NUDGES = 2
+_IDLE_NUDGE = ("You have not called a tool, so nothing has happened and this task "
+               "returns empty. Describing what you intend is not doing it. Either "
+               "make the calls now — `propose_recon` for a check this case needs, "
+               "then `propose_recon_plan`, or a dispatch — or say plainly what "
+               "blocks you from making any call at all.")
+
+
 _R21_NUDGE = ("Say why before you act: repeat those calls with a sentence of reasoning "
               "in the message. A dispatch with no stated reason is not accepted.")
 
@@ -234,6 +313,7 @@ def run(*, case_id: str, dispatch: dict, tools: dict, complete_fn=None) -> TaskR
     complete_fn = complete_fn or llm_client.complete_with_tools
 
     run_state = TaskRun()
+    idle_nudges = 0
     messages = [{"role": "system", "content": _SYSTEM},
                 {"role": "user", "content": _json.dumps(dispatch, default=str)}]
 
@@ -250,6 +330,16 @@ def run(*, case_id: str, dispatch: dict, tools: dict, complete_fn=None) -> TaskR
             # Whether the work was actually finished is the gate's question.
             if assistant.get("content"):
                 run_state.narrative.append(assistant["content"])
+            # ...but a task that ends having called NOTHING has not decided
+            # anything, it has narrated. `R-19` inverted, and the same nudge the
+            # orch loop already gives ("the model is thinking out loud — ask it
+            # to act"). Bounded, so a model that will not act still terminates
+            # rather than spinning: after `_MAX_IDLE_NUDGES` the task ends and
+            # the gate reports what it did not do.
+            if run_state.tool_calls == 0 and idle_nudges < _MAX_IDLE_NUDGES:
+                idle_nudges += 1
+                messages.append({"role": "user", "content": _IDLE_NUDGE})
+                continue
             return run_state
 
         # R-21 — think before act, enforced the same way the orch enforces it

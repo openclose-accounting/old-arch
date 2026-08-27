@@ -496,19 +496,30 @@ create domain questions_j_answer as jsonb check (jsonb_matches_schema($json${
 
 -- The agent-recon-gate. Shallower than the suba gate (no exit enum): this one only
 -- reports pass/fail over checks, because a task either came back whole or did not.
+-- `blocked` and `blocked_on` are here because `reAct.md` §11.1 designs a third
+-- state and the record has to be able to hold it: agent-recon proposes a plan and
+-- stops, and until the user answers, the task neither passed nor failed. Squashing
+-- that to `skipped` would tell an auditor the check was passed over, when what
+-- actually happened is that it is waiting on a human — a distinction an audit
+-- product does not get to lose.
 create domain recon_agent_submitTo_orch_j_gate as jsonb check (jsonb_matches_schema($json${
   "type": "object",
   "additionalProperties": false,
   "required": ["passed","checks"],
   "properties": {
     "passed": { "type": "boolean" },
+    "blocked_on": { "type": "object",
+                    "additionalProperties": false,
+                    "required": ["ref_type","ref_id"],
+                    "properties": { "ref_type": { "type": "string" },
+                                    "ref_id":   { "type": "string" } } },
     "checks": { "type": "array", "items": {
                   "type": "object",
                   "additionalProperties": false,
                   "required": ["check","result"],
                   "properties": {
                     "check":  { "type": "string" },
-                    "result": { "enum": ["pass","fail","skipped","not_applicable"] },
+                    "result": { "enum": ["pass","fail","skipped","not_applicable","blocked"] },
                     "note":   { "type": "string" },
                     "errors": { "type": "array", "items": { "type": "string" } } } } }
   }
@@ -581,7 +592,14 @@ create domain orch_state_j_tasks as jsonb check (jsonb_matches_schema($json${
                        "properties": { "ref_type": { "const": "recon" },
                                        "ref_id":   { "type": "string" } } } },
       "dispatch":  { "type": "string" },
-      "status":    { "enum": ["queued","dispatched","returned","failed"] }
+      "status":    { "enum": ["queued","dispatched","returned","failed"] },
+      -- `Task.gate_errors` — why the agent-recon-gate failed this task. It is a
+      -- field on the dataclass and `OrchState.as_dict` uses `asdict()`, so it has
+      -- ALWAYS been serialised; the domain simply never saw it, because no task
+      -- had ever existed on a Postgres case. `recon_data` was empty everywhere
+      -- until the planner could create one, so `assign_task` could never be
+      -- called and `tasks` was always `[]`.
+      "gate_errors": { "type": "array", "items": { "type": "string" } }
     }
   }
 }$json$, value));

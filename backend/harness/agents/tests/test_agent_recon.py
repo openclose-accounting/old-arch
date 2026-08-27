@@ -69,6 +69,11 @@ def _tools(**overrides):
                                   {"status": "approved", "question_id": "q-01",
                                    "their_answer": "looks right"}),
         "ensure_file_profiled": _mk("ensure_file_profiled", {"status": "already_fresh"}),
+        "ensure_measures_assigned": _mk("ensure_measures_assigned",
+                                        {"status": "already_assigned", "assigned": True}),
+        "propose_recon": _mk("propose_recon", lambda **kw: {"written": True,
+                                                            "recon_id": "recon-009",
+                                                            "kind": kw.get("kind")}),
         "subA_recon": _mk("subA_recon", lambda **kw: {"recon_id": kw.get("recon_id"),
                                                       "verdict": "MATCHED"}),
         "subA_crosstie": _mk("subA_crosstie", lambda **kw: {"recon_id": kw.get("recon_id"),
@@ -309,3 +314,29 @@ def test_the_r21_rejection_answers_every_tool_call_it_rejects():
                 assert c["id"] in answered, f"{c['id']} left unanswered"
     assert sent[-1]["role"] == "user" and "Say why before you act" in sent[-1]["content"]
     assert [name for name, _ in log] == ["propose_recon_plan", "subA_recon"]
+
+
+def test_a_task_that_calls_nothing_at_all_is_nudged_before_it_ends():
+    """A turn with no tool call ENDS the task, which is right once work has
+    been done and wrong when none has: the model has narrated a plan rather
+    than making one. The orch loop already nudges for exactly this ("thinking
+    out loud — ask it to act"); this layer did not, so a planning task could
+    return empty having described everything it intended to do."""
+    run, log, llm = _run([
+        _turn("I intend to reconcile the card family and the cash."),
+        _propose(),
+        _turn("firing it", [_call("subA_recon", {"recon_id": "recon-004", "guidance": "g"})]),
+        _turn("done"),
+    ], approved=False)
+    nudge = llm.seen[1][-1]
+    assert nudge["role"] == "user" and "not called a tool" in nudge["content"]
+    assert [n for n, _ in log] == ["propose_recon_plan", "subA_recon"], \
+        "the nudge must let the task go on to do real work"
+
+
+def test_the_idle_nudge_is_bounded_so_a_silent_model_still_terminates():
+    """Bounded, or a model that will not act spins until the turn cap. After
+    the limit the task ends and the gate reports what it did not do."""
+    run, log, _ = _run([_turn("still thinking") for _ in range(6)], approved=False)
+    assert run.tool_calls == 0
+    assert not run.budget_hit, "it must end by returning, not by exhausting turns"
