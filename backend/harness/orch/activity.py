@@ -40,11 +40,6 @@ _READ_DESC = {
         f"transactions for {a['period']}" if a.get("period") else "transactions"
     ),
     "query_transaction_groups": lambda a: "transaction groups",
-    "query_label_patterns": lambda a: (
-        f"label patterns matching {a['contains']}" if a.get("contains")
-        else f"label patterns in {a['source_file_name']}" if a.get("source_file_name")
-        else "the case's label patterns"
-    ),
     "get_file_profile": lambda a: a.get("file_id") or "a file",
     "query_files": lambda a: "the file list",
     "get_append_notes": lambda a: "notes",

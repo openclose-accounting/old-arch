@@ -330,7 +330,25 @@ class PgStore:
         for k, v in record.items():
             if k in info.generated:
                 continue  # e.g. llm_calls.seq — the database allocates it
-            out[k] = _jsonb(v) if (k in info.json and not isinstance(v, Jsonb)) else v
+            # `None` stays SQL NULL. Wrapping it produced `'null'::jsonb`, which is a
+            # PRESENT jsonb value, not an absent one — so the column's domain check ran
+            # against it and failed, because `null` is not an object.
+            #
+            # Every nullable jsonb column with a domain hit this. `questions.answer` is
+            # the one that mattered: an open question has no answer, `propose_recon_plan`
+            # correctly wrote `"answer": None`, and the write came back
+            # `value for domain questions_j_answer violates check constraint`. The tool
+            # reported the failure honestly, the model retried it nine times, and the
+            # user was never shown the approval card the whole plan flow waits on.
+            #
+            # A domain CHECK is skipped for SQL NULL by definition, which is exactly the
+            # "there is no value here" the caller meant.
+            if v is None:
+                out[k] = None
+            elif k in info.json and not isinstance(v, Jsonb):
+                out[k] = _jsonb(v)
+            else:
+                out[k] = v
         return out
 
     def write(self, artifact: str, record: dict, *, case_id: str | None = None,

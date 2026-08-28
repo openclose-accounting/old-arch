@@ -241,19 +241,22 @@ class ReadTools:
             out.append(g)
         return out
 
-    @tool("query_label_patterns",
-          "The LABEL STRUCTURE of the case's workbooks: one entry per repeated label "
-          "template (`{period}.ALIPAY`, `{period}.Net Sales`), with the days and outlet "
-          "it covers, how many leaves it folds and two sample labels. This is how a "
-          "workbook's shape is described without reading a cell — there is no tool that "
-          "reaches one. Filter by file, by a substring of the template, or by the "
-          "`pattern_id` a transaction row carries; asking for one pattern_id also "
-          "returns its member transaction ids so you can follow it to the rows.",
-          {"source_file_name": {"type": "string"},
-           "contains": {"type": "string",
-                        "description": "case-insensitive substring of the template, e.g. 'ALIPAY'"},
-           "pattern_id": {"type": "string", "description": "from a transaction row"},
-           "limit": {"type": "integer"}})
+    # NOT a `@tool`, deliberately. It was one, and the orch used it exactly as the
+    # description invited: given per-file, per-day, per-tender label templates,
+    # "which column anchors which measure" becomes answerable at THIS altitude, so
+    # the model answered it — four calls, one per file, reasoning about recon
+    # anchors. That is agent-recon's job (`reAct.md` §14), and agent-recon reaches
+    # the same ground through its own measure inventory (`recon_adapter`), so
+    # removing the door here leaves no hole below it.
+    #
+    # The system prompt already promised this: "You plan and delegate. You do not
+    # read spreadsheets." A label is not a cell, so the tool never broke the LETTER
+    # of that sentence — it broke what the sentence is FOR. A prompt rule cannot
+    # hold a line the tool surface leaves open; removing the tool can.
+    #
+    # The METHOD stays. It is a legitimate read over `p2a2_5_folded_shape` and
+    # `test_label_patterns_carry_no_cells` still guards Bucket 1 through it. It is
+    # simply no longer something the orchestrator's model can call.
     def query_label_patterns(self, source_file_name: str | None = None,
                              contains: str | None = None, pattern_id: str | None = None,
                              limit: int = 50) -> list[dict]:

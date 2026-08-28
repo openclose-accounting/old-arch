@@ -48,23 +48,86 @@ def set_audit_sink(fn) -> None:
     AUDIT_SINK = fn
 
 
-def _log_call(*, case_id: str, actor: str, request: dict,
-              response=None, error: str | None = None) -> None:
-    # `case_id` stays required but is not part of the row: the sink is wired per
-    # case by the orch, which scopes the append itself. It is kept in the
-    # signature so no call site can log anonymously (see the module docstring),
-    # and so that a process handling two cases has to confront the fact that
-    # AUDIT_SINK is one global bound to one of them.
-    row = {
-        "ts": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="milliseconds"),
-        "actor": actor, "request": request, "response": response, "error": error,
+# `actor` is the calling MODULE; `by_entity` is the domain-checked identity the
+# database accepts (`entity_ref`). They are not the same alphabet, and writing the
+# former into the latter is why every append below used to fail. Same translation
+# `store/project.py::_ENTITY_OF` already does for `produced_by` — kept as a second
+# table only because that one maps pipeline producers and this one maps LLM callers;
+# the overlapping entries must agree.
+_ENTITY_OF = {
+    "agent_recon": "agent-recon",
+    "suba_tie_ai": "subA-recon",
+    "suba_tie": "subA-recon",
+    "suba_crosstie": "subA-crosstie",
+    "critic": "critic",
+    "intent-classifier": "intent-classifier",
+    "orchestrator": "orchestrator",
+    # Not an agent — a utility call that names a session. `system` is what
+    # `run.py::_maybe_title_session` already writes the session row under, so the
+    # audit log agrees with the record it produced.
+    "title-generator": "system",
+}
+
+_SINK_BROKEN = False
+
+
+def _usage_of(resp) -> dict:
+    """`usage` is NOT NULL, and it is the column the whole rate-limit question is
+    answered from — without it, "where did the tokens go" needs the prompts
+    re-tokenised by hand. Absent on a failed call, `{}` rather than null."""
+    u = getattr(resp, "usage", None)
+    if u is None:
+        return {}
+    return {
+        "prompt_tokens": getattr(u, "prompt_tokens", None),
+        "completion_tokens": getattr(u, "completion_tokens", None),
+        "total_tokens": getattr(u, "total_tokens", None),
     }
+
+
+def _log_call(*, case_id: str, actor: str, request: dict, model: str,
+              latency_ms: int, usage: dict | None = None,
+              response=None, error: str | None = None) -> None:
+    """Build the row in the shape `llm_calls` actually has.
+
+    It used to be `{ts, actor, request, response, error}` — none of which are
+    columns except `request` and `response`. Every append raised
+    `StoreError: llm_calls: no such column(s) actor, error, ts`, and the
+    `except Exception: pass` below turned that into silence, so on Postgres this
+    log had never recorded a single call. Debugging a turn meant reconstructing
+    the model's tool calls from the activity feed and inference.
+
+    `case_id` stays required but is not part of the row: the sink is wired per case
+    by the orch, which scopes the append itself. It is kept in the signature so no
+    call site can log anonymously (see the module docstring), and so that a process
+    handling two cases has to confront the fact that AUDIT_SINK is one global bound
+    to one of them. `thread` is added by the sink for the same reason inverted —
+    only the orch knows which thread a call belongs to.
+    """
+    global _SINK_BROKEN
     if AUDIT_SINK is None:
         return  # unwired (a direct library call, not an orch run) — nothing to log to
+    row = {
+        "created_at": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="milliseconds"),
+        "by_entity": _ENTITY_OF.get(actor, actor),
+        "model": model,
+        "request": request,
+        # NOT NULL, so a failure is recorded AS the response rather than dropping the
+        # row. A call that raised is exactly the one worth having in the log.
+        "response": {"error": error} if error is not None else response,
+        "usage": usage or {},
+        "latency_ms": latency_ms,
+    }
     try:
         AUDIT_SINK(row)
-    except Exception:
-        pass  # logging must never break the actual call
+    except Exception as e:  # noqa: BLE001
+        # Logging must never break the actual call — but it must not be INVISIBLE
+        # either. Once per process: a broken sink is one bug, not one per call, and
+        # a message on every call would bury the run it is describing.
+        if not _SINK_BROKEN:
+            _SINK_BROKEN = True
+            print(f"[llm_client] audit sink is failing, LLM calls are NOT being "
+                  f"logged: {type(e).__name__}: {e}", flush=True)
 
 
 def _load_env() -> None:
@@ -142,14 +205,18 @@ def complete(system: str, user: str, *, case_id: str, actor: str, max_tokens: in
     request = {"model": model, "max_tokens": max_tokens,
               "messages": [{"role": "system", "content": system},
                            {"role": "user", "content": user}]}
+    t0 = time.monotonic()
     try:
         client = _openai_client()
         resp = _create_with_retry(client, request)
         text = resp.choices[0].message.content or ""
-        _log_call(case_id=case_id, actor=actor, request=request, response=text)
+        _log_call(case_id=case_id, actor=actor, request=request, model=model,
+                  latency_ms=int((time.monotonic() - t0) * 1000),
+                  usage=_usage_of(resp), response=text)
         return text
     except Exception as e:
-        _log_call(case_id=case_id, actor=actor, request=request, error=str(e))
+        _log_call(case_id=case_id, actor=actor, request=request, model=model,
+                  latency_ms=int((time.monotonic() - t0) * 1000), error=str(e))
         raise RuntimeError(f"openai call failed: {e}") from e
 
 
@@ -165,6 +232,7 @@ def complete_with_tools(messages: list[dict], tools: list[dict], *, case_id: str
     exactly like `complete`."""
     model = _model()
     request = {"model": model, "max_tokens": max_tokens, "messages": messages, "tools": tools}
+    t0 = time.monotonic()
     try:
         client = _openai_client()
         resp = _create_with_retry(client, request)
@@ -178,8 +246,11 @@ def complete_with_tools(messages: list[dict], tools: list[dict], *, case_id: str
                 for tc in (msg.tool_calls or [])
             ] or None,
         }
-        _log_call(case_id=case_id, actor=actor, request=request, response=turn)
+        _log_call(case_id=case_id, actor=actor, request=request, model=model,
+                  latency_ms=int((time.monotonic() - t0) * 1000),
+                  usage=_usage_of(resp), response=turn)
         return turn
     except Exception as e:
-        _log_call(case_id=case_id, actor=actor, request=request, error=str(e))
+        _log_call(case_id=case_id, actor=actor, request=request, model=model,
+                  latency_ms=int((time.monotonic() - t0) * 1000), error=str(e))
         raise RuntimeError(f"openai call failed: {e}") from e

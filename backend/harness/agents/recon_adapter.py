@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import re
 import sys
+from inspect import signature as _signature
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -1255,7 +1256,7 @@ def _run_one(store, case_id: str, recon_id: str, definition: dict, guidance: str
 
 # ==================================================== the deterministic decider
 
-def dispatch_as_listed(*, case_id: str, dispatch: dict, tools: dict):
+def dispatch_as_listed(*, case_id: str, dispatch: dict, tools: dict, reobserve=None):
     """A decider with no model in it: fire every requested recon once, in the
     order the orch listed them, with the orch's own guidance.
 
@@ -1288,9 +1289,9 @@ def agent_recon_decider(*, complete_fn=None):
     """
     import agent_recon  # noqa: PLC0415
 
-    def _decide(*, case_id: str, dispatch: dict, tools: dict):
+    def _decide(*, case_id: str, dispatch: dict, tools: dict, reobserve=None):
         return agent_recon.run(case_id=case_id, dispatch=dispatch, tools=tools,
-                               complete_fn=complete_fn)
+                               complete_fn=complete_fn, reobserve=reobserve)
 
     return _decide
 
@@ -1335,7 +1336,30 @@ def run_task(store, case_id: str, task, *, session: str, worker,
     tools = _task_tools(store, case_id, task, session=session, worker=worker,
                         profiler=profiler, budget=budget, sub=sub, notes=notes,
                         outcomes=outcomes)
-    run_state = (decider or dispatch_as_listed)(case_id=case_id, dispatch=dispatch, tools=tools)
+    # `reobserve` re-assembles phase 1 on demand. A decider that calls a tool which
+    # CHANGES the case — `ensure_measures_assigned` is the one that matters — has been
+    # reasoning against a `planning` block built before that call, and its own tool
+    # result cannot fix that: those tools return a status, never data, precisely so the
+    # inventory is not in context twice. This is how the one copy gets replaced instead.
+    #
+    # Same function OBSERVE used, so the refreshed view cannot drift from the original.
+    #
+    # OPTIONAL, and checked rather than assumed. `decider` is a documented seam that
+    # third parties and every test in this tree implement as
+    # `(*, case_id, dispatch, tools)`; passing a fourth keyword unconditionally makes
+    # each of those a `TypeError` at the call site — which is exactly the failure this
+    # session traced through `assign_task`, where a required argument a caller could
+    # not supply surfaced to the model as an unrelated error. A seam widens by
+    # invitation, not by decree.
+    _decide = decider or dispatch_as_listed
+    extra = {}
+    try:
+        params = _signature(_decide).parameters
+        if "reobserve" in params or any(p.kind is p.VAR_KEYWORD for p in params.values()):
+            extra["reobserve"] = lambda: _planning_view(store, case_id)
+    except (TypeError, ValueError):  # a callable with no introspectable signature
+        pass
+    run_state = _decide(case_id=case_id, dispatch=dispatch, tools=tools, **extra)
 
     # 4 — GATE. Code, never a model.
     gate_result = agent_recon_gate(

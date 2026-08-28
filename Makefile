@@ -38,8 +38,21 @@ test-acceptance:
 install:
 	@pip install -r backend/services/p1-sheet-extractor/requirements.txt
 
+# `--reload-dir` for each backend package this app actually imports, because the
+# orch runs INSIDE this process (`embedded_worker.py`), not beside it. uvicorn's
+# reloader watches the CWD, and the CWD here is `backend/services/client-api` — so
+# every edit under `harness/`, `store/`, `pipeline/` or `contracts/` was invisible
+# to it. The child process kept serving the modules it had imported at startup:
+# a tool removed from the orch's catalogue was still being called hours later, and
+# a fixed tool signature was still failing, with nothing in the logs to say why.
+# Restarting by hand is not a fix — remembering to is the thing that fails.
 client-api:
-	cd backend/services/client-api && uvicorn clientapi.api:app --reload --port 8000
+	cd backend/services/client-api && uvicorn clientapi.api:app --reload --port 8000 \
+	  --reload-dir . \
+	  --reload-dir ../../harness \
+	  --reload-dir ../../store \
+	  --reload-dir ../../pipeline \
+	  --reload-dir ../../contracts
 
 client-web:
 	cd frontend && npm run dev

@@ -270,6 +270,59 @@ def test_a_task_may_be_assigned_with_no_recons(env):
     assert st.gap("gap-01").status == "assigned"
 
 
+def test_plan_only_run_fails_its_queued_tasks(env):
+    """A dispatch nothing can execute must FAIL, not sit queued.
+
+    `worker.py::_build_worker` returns None whenever `live_worker` cannot build a
+    CellStore for the case — the normal state of a case still being uploaded — and
+    `--no-recon` does the same on purpose. Both used to print one line to stdout and
+    return, leaving the task `queued` forever. Its gap then came back unresolved,
+    which is indistinguishable from a task that RAN and found nothing.
+
+    That ambiguity is what sent the orch off-altitude: reading its own dispatch as
+    rejected, it went and planned recons itself. The failure has to be legible in
+    `gate_errors`, which is the channel the gate and close-out already read.
+    """
+    from orch import run as R
+
+    _, st, _, actions, _ = env
+    actions.dispatch("assign_task", {"gap_id": "gap-01", "recon_ids": [],
+                                     "dispatch": "work out what this case needs"})
+    assert st.tasks[-1].status == "queued"
+
+    R._run_dispatched_tasks(actions.store, st, actions, worker=None)
+
+    task = st.tasks[-1]
+    assert task.status == "failed"
+    assert any("plan-only" in e for e in task.gate_errors), task.gate_errors
+    # The dispatch itself was correct — the error must not read as "re-plan this".
+    assert any("dispatch was correct" in e for e in task.gate_errors), task.gate_errors
+
+
+def test_assign_task_survives_an_omitted_recon_ids(env):
+    """OMITTED must mean EMPTY, because that is the case the tool exists for.
+
+    `recon_ids` was `required` in the schema and positional in the signature, so on
+    a case nothing had planned yet — the exact situation the empty list is FOR — a
+    model with no ids to send sent none and got
+    `TypeError: ... missing 1 required positional argument: 'recon_ids'` back as a
+    tool RESULT. It read that as "you must create recons before you may delegate",
+    stopped dispatching, and started planning recons itself.
+
+    case-004 burned 8 rounds and produced no reconciliation this way: four
+    assign_task calls, every gap left `queued`, `tasks` empty, `state_hash`
+    unchanged round to round until the stall detector converged it.
+    """
+    _, st, _, actions, _ = env
+    out = actions.dispatch("assign_task", {"gap_id": "gap-01",
+                                           "dispatch": "nothing exists yet — work out "
+                                                       "what this case needs"})
+    assert "error" not in out, out
+    assert out["ok"] and out["recons"] == []
+    assert st.tasks[-1].recon_ids == []
+    assert st.gap("gap-01").status == "assigned"
+
+
 def test_resolved_gap_needs_evidence(env):
     _, _, _, actions, _ = env
     out = actions.dispatch("update_gap", {"gap_id": "gap-01", "status": "resolved"})
@@ -317,7 +370,7 @@ def test_tool_array_is_static_across_phases():
     a = L.all_tool_schemas()
     b = L.all_tool_schemas()
     assert a == b
-    assert len(a) == 32, "24 read + 8 action"
+    assert len(a) == 31, "23 read + 8 action"
     names = [s["function"]["name"] for s in a]
     assert len(names) == len(set(names))
 

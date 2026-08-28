@@ -100,7 +100,6 @@ table — a reference the orch is handed with no tool to follow it is a dead poi
 | --------------------------------------------------------------------------- | ------------------------------------ | ------ |
 | `query_recons` / `get_recon(id, include_history?)`                          | `recon_data`, `recon_data_report`    | 2      |
 | `query_transactions` / `get_transaction(id)`                                | `case_all_transactions`              | 2      |
-| `query_label_patterns(source_file_name?, contains?, pattern_id?)`           | `p2a2_5_folded_shape`                | 7      |
 | `get_transaction_group(id)` / `query_transaction_groups(measure?, period?)`  | `transaction_group`                  | 2      |
 | `query_files()` / `get_file_profile(file_id)`                               | `file_profiles/`                     | 2      |
 | `get_append_notes(ref)`                                                     | `append_note_accrued`                | 2      |
@@ -136,13 +135,21 @@ that `chat_compaction` has since dropped. Without a way to fetch it, the orch wo
 seq 9" and have no way to find seq 9. Filter by `ref` to get every reading of one record in order,
 which is what makes a disagreement inspectable (`reAct.md` R-31).
 
-✅ **`query_label_patterns` is Bucket 7's only door, and it opens onto LABELS.** Every other
-artifact in this table is Bucket 2/3/4. `p2a2_5_folded_shape` was written on every run and read by
-nothing, so the label structure the pipeline derives — which columns repeat per day, what a tender
-column is called in each file, which outlet a block belongs to — reached no entity above `subA`,
-and the orch inferred file shape from filenames instead. What it returns is a `template`, its
-`dims_coverage` and two sample labels; never a value, never a cell address. **The quarantine below
-is unaffected** — Bucket 1 is raw cells, and a label is not one.
+❌ **`query_label_patterns` was Bucket 7's door and is WITHDRAWN from this catalogue.** It shipped
+because `p2a2_5_folded_shape` was written on every run and read by nothing, leaving the orch to infer
+file shape from filenames. It never leaked Bucket 1 — a `template` and its `dims_coverage` are labels,
+not cells, and `test_label_patterns_carry_no_cells` still holds that line.
+
+The quarantine was never the problem; ALTITUDE was. Per-file, per-day, per-tender label templates are
+exactly what "which column anchors which measure" is answered from, so an orch holding this tool can
+plan recons — and on a case where a dispatch returned nothing, one did: four calls, one per file,
+reasoning about anchors. That is agent-recon's job (`reAct.md` §14), and it reaches the same ground
+through its own measure inventory, so nothing below lost a door.
+
+The prompt already forbade this in spirit — *"You plan and delegate. You do not read spreadsheets."*
+A label is not a spreadsheet, so the tool kept the letter of that sentence while defeating its point.
+A prompt cannot hold a line the tool surface leaves open. The method survives on `ReadTools` as a
+plain read path; it is simply no longer callable by the orchestrator's model.
 
 ✅ **Latest-by-default** (`reAct.md` R-30). `recon_data.results[]` is an append-only time series, so a
 read returns its **newest** entry; history is opt-in via `include_history`. No caller gets a stale

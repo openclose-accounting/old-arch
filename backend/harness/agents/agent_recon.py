@@ -293,7 +293,27 @@ _R21_NUDGE = ("Say why before you act: repeat those calls with a sentence of rea
               "in the message. A dispatch with no stated reason is not accepted.")
 
 
-def run(*, case_id: str, dispatch: dict, tools: dict, complete_fn=None) -> TaskRun:
+# Tools that CHANGE what OBSERVE would say. After one of these succeeds, the
+# `planning` block the model has been reasoning against is stale, and the model
+# has no way to know it: `ensure_measures_assigned` returns a status by design
+# (one copy of the inventory, not two), and the dispatch that carries the real
+# copy is built once, before this loop starts.
+#
+# On a case with no measures that combination is a trap. The planner is told to
+# call the tool, calls it, is told `assigned: true, labelled: 2408` — and its
+# planning view still reads `measures_assigned: 0, measure_inventory: []`. It
+# then narrates "now that measures are assigned I will review the inventory" for
+# the rest of its budget and never proposes anything, because there genuinely is
+# nothing in front of it to propose from.
+#
+# A status-only return is only honest if what it changed gets re-observed. That
+# is what `reobserve` is: not a second copy of the inventory, a REPLACEMENT for
+# the one that just went out of date.
+_RE_OBSERVE_AFTER = frozenset({"ensure_measures_assigned", "ensure_file_profiled"})
+
+
+def run(*, case_id: str, dispatch: dict, tools: dict, complete_fn=None,
+        reobserve=None) -> TaskRun:
     """The THINK/ACT loop (§8.1). One LLM call per turn; tool results come
     back as observations and decide the next turn.
 
@@ -372,6 +392,11 @@ def run(*, case_id: str, dispatch: dict, tools: dict, complete_fn=None) -> TaskR
             result = _invoke(name, args, tools=tools, run_state=run_state)
             messages.append({"role": "tool", "tool_call_id": call["id"],
                              "content": _json.dumps(result, default=str)})
+            if name in _RE_OBSERVE_AFTER and reobserve is not None:
+                refreshed = _refresh(dispatch, reobserve)
+                if refreshed is not None:
+                    messages.append({"role": "user",
+                                     "content": _json.dumps(refreshed, default=str)})
 
         # §11.1 — warned before enforced. A worker cut off mid-thought produces
         # an answer extracted from unfinished reasoning, which is worse than no
@@ -387,6 +412,29 @@ def run(*, case_id: str, dispatch: dict, tools: dict, complete_fn=None) -> TaskR
     run_state.budget_hit = True
     run_state.errors.append(f"turn cap ({_MAX_TURNS}) reached without the task ending")
     return run_state
+
+
+def _refresh(dispatch: dict, reobserve) -> dict | None:
+    """The dispatch again, with a freshly assembled `planning` block.
+
+    The WHOLE dispatch, not the planning block alone: `roles` and `sheets_by_file`
+    are what a `propose_recon` argument is written in terms of, and handing back a
+    bare inventory would leave the model matching measures against roles it has to
+    scroll for. It is the same document it was given, re-observed.
+
+    Returns None rather than raising if re-observation fails — a stale view is bad,
+    and losing the turn to an exception is worse. `reobserve` reads the store, and
+    a read that fails is news for the run, not a reason to end the task.
+    """
+    try:
+        planning = reobserve()
+    except Exception:  # noqa: BLE001
+        return None
+    if not planning or planning == dispatch.get("planning"):
+        return None  # nothing actually changed; another copy would only be noise
+    return {**dispatch, "planning": planning,
+            "note": "RE-OBSERVED: the planning view below replaces the one you were "
+                    "given — a tool you called changed it."}
 
 
 def _invoke(name: str, args: dict, *, tools: dict, run_state: TaskRun) -> dict:

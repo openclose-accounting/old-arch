@@ -72,6 +72,49 @@ def test_unknown_artifact_raises(store: PgStore):
         store.read("recon_data_defnition", case_id=CASE)
 
 
+def test_none_is_sql_null_not_json_null(store: PgStore):
+    """A nullable jsonb column written as `None` must come back as `None`.
+
+    It used to be wrapped into `Jsonb(None)`, which is `'null'::jsonb` — a PRESENT
+    value, not an absent one. Postgres skips a domain CHECK for SQL NULL and runs it
+    for JSON null, so every nullable jsonb column carrying a domain rejected its own
+    "there is nothing here" case.
+
+    `questions.answer` is the one that cost the most. An open question has no answer;
+    `propose_recon_plan` wrote `answer: None` exactly as it should; the write came back
+    `value for domain questions_j_answer violates check constraint`. agent-recon
+    reported the failure faithfully and retried, the approval card was never written,
+    and the user was never asked to approve a plan the whole flow then waited on.
+    """
+    store.write("questions", {
+        "id": "q-01", "kind": "plan_approval", "status": "open",
+        "question": "approve this plan?",
+        "proposal": {"summary": "tie the card family", "steps": []},
+        "session_id": None, "asked_at": None, "answer": None, "blocks": [],
+    }, case_id=CASE, by_entity="agent-recon", id="q-01")
+
+    got = store.read("questions", case_id=CASE, id="q-01")
+    assert got["answer"] is None, "json null came back instead of SQL NULL"
+    assert got["status"] == "open"
+
+
+def test_an_empty_object_is_not_an_absent_one(store: PgStore):
+    """The other half: `{}` must still be REJECTED.
+
+    The fix above must not become "nullable jsonb accepts anything falsy". An empty
+    object is a malformed answer — `questions_j_answer` requires text, answered_at and
+    by_entity — and it has to fail loudly, or an answered question with no text becomes
+    writable.
+    """
+    with pytest.raises(Exception) as e:
+        store.write("questions", {
+            "id": "q-02", "kind": "fact", "status": "open",
+            "question": "which outlet?",
+            "session_id": None, "asked_at": None, "answer": {}, "blocks": [],
+        }, case_id=CASE, by_entity="orchestrator", id="q-02")
+    assert "questions_j_answer" in str(e.value)
+
+
 def test_unknown_column_is_loud_not_silent(store: PgStore):
     """A typo'd field that silently vanishes is the invisible corruption the
     bucket guardrails exist to prevent."""

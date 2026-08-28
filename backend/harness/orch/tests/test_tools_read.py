@@ -234,7 +234,7 @@ def test_descriptions_carry_no_live_data():
 
 def test_tool_array_is_static_and_deduped():
     names = [s["function"]["name"] for s in read_tool_schemas()]
-    assert len(names) == len(set(names)) == len(READ_TOOL_NAMES) == 24
+    assert len(names) == len(set(names)) == len(READ_TOOL_NAMES) == 23
     assert read_tool_schemas() == read_tool_schemas()
 
 
@@ -245,7 +245,6 @@ def test_catalogue_matches_tools_md():
         "query_recons", "get_recon",
         "query_transactions", "get_transaction",
         "get_transaction_group", "query_transaction_groups",
-        "query_label_patterns",
         "query_files", "get_file_profile", "get_append_notes",
         "get_case_metadata", "get_client_metadata",
         "get_recon_plan", "get_working_notes",

@@ -845,7 +845,11 @@ def _project_questions(store: Store, src: Path, case_id: str,
             "blocks": [{"ref_type": "recon", "ref_id": _recon_id(origin)}] if origin else [],
             "session_id": None,
             "asked_at": None,
-            "answer": {},
+            # None, not `{}`: `questions_j_answer` requires text/answered_at/by_entity,
+            # so an empty object is a malformed answer rather than an absent one. Only
+            # SQL NULL says "unanswered" — and `questions_answer_status` is written
+            # against exactly that.
+            "answer": None,
             "_legacy_id": qid,
         }
         for f in ("session_id", "asked_at"):
