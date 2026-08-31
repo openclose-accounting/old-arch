@@ -49,13 +49,44 @@ def diagnose_simple_tie(*, tie_id: str, tie: Tie, cellstore, lhs_file: str, lhs_
                        sheet_name=rhs_sheet, date_column=rhs_date_col)
     result = verify_tie(tie, lhs, rhs, tie_id=tie_id)
 
-    verdict = force_verdict if (force_verdict and result.mismatched == 0 and result.one_sided == 0) \
-        else ("MATCHED" if result.mismatched == 0 and result.one_sided == 0 else "GENUINE_VARIANCE")
+    clean = result.mismatched == 0 and result.one_sided == 0
+    # Days a declared window absorbed: the same amount arriving N days later.
+    lagged = [i for i in result.instances if (i.explained_by or "").startswith("lag ")]
+
+    if force_verdict and clean:
+        verdict = force_verdict
+    elif not clean:
+        verdict = "GENUINE_VARIANCE"
+    elif lagged:
+        # Clean, but only because a window absorbed a settlement offset. Reporting
+        # MATCHED here would be true in substance and misleading about what
+        # happened — the books agreed six days apart, not on the day.
+        verdict = "MATCHED_WITH_EXPLANATIONS"
+    else:
+        verdict = "MATCHED"
+
+    # `reconciled_str`, not `match_str`: an accountant reading "26/28" means "did
+    # these agree", and a day explained by a known settlement cycle did. The
+    # strict same-day count stays available on the VerifyResult for anyone who
+    # needs it — it is simply not the headline.
+    head = result.reconciled_str()
+    detail = ""
+    if lagged:
+        offsets = sorted({i.explained_by for i in lagged})
+        detail = f", {len(lagged)} of them {' and '.join(offsets)}"
+
     return Outcome(
-        proposal_id=tie_id, attempt=1, verdict=verdict, match=result.match_str(),
+        proposal_id=tie_id, attempt=1, verdict=verdict, match=head,
         lhs_sum=result.lhs_sum, rhs_sum=result.rhs_sum,
-        residuals=[{"day": i.day, "diff": i.diff} for i in result.instances if i.status != "match"],
-        narrative=(f"{result.match_str()} exact day-level match, sums {result.lhs_sum}/{result.rhs_sum}."
+        # A lag-paired day reconciled, so it is not a residual. Everything else
+        # that is not an exact match still is — a cash-rounding difference is
+        # small, not absent, and dropping it here would hide it.
+        residuals=[{"day": i.day, "diff": i.diff} for i in result.instances
+                   if i.status != "match" and not (i.explained_by or "").startswith("lag ")],
+        explained=[{"day": i.day, "diff": i.diff, "explained_by": i.explained_by}
+                   for i in lagged],
+        narrative=(f"{head} reconciled at day level{detail}, "
+                   f"sums {result.lhs_sum}/{result.rhs_sum}."
                   + (f" {narrative_extra}" if narrative_extra else "")),
         cell_refs=result.cell_refs(), day_grid=_day_grid_rows(result),
     )
@@ -119,7 +150,8 @@ def diagnose_composite_tie(*, tie_id: str, tie: Tie, cellstore, lhs_file: str, l
             residuals.append({"day": i.day, "diff": i.diff})  # ambiguous — correctly refused, not guessed
 
     if not residuals and not explained:
-        return Outcome(proposal_id=tie_id, attempt=1, verdict="MATCHED", match=result.match_str(),
+        return Outcome(proposal_id=tie_id, attempt=1, verdict="MATCHED",
+                       match=result.reconciled_str(),
                        lhs_sum=result.lhs_sum, rhs_sum=result.rhs_sum,
                        cell_refs=result.cell_refs(), day_grid=_day_grid_rows(result))
 

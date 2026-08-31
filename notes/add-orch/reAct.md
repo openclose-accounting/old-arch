@@ -14,6 +14,63 @@ phase.
 
 > **Legend.** ✅ = decided · 🚩 = open, **each carries an ID** (`R-nn`) — full index at the end.
 
+---
+
+## 0 · The whole system, one picture
+
+Four layers, three boundaries, one direction of travel per boundary. Downstream carries an **id**;
+upstream writes a **record**, and that write is the trigger (§ 2.3).
+
+```mermaid
+flowchart TD
+    U([user])
+    U -->|"turn-042 · text never travels"| DB1[(turns)]
+    DB1 --> IC{{"intent-classifier<br/>answer, new query, or pleasantry?"}}
+    IC -->|new query / answer| ORCH
+
+    subgraph ORCHL ["ORCH — decomposes and routes. Never touches a number."]
+      ORCH["OBSERVE → THINK → COMMIT → GATE → CLOSE-OUT"]
+      OP["objectives → gaps → tasks"]
+      ORCH --- OP
+    end
+
+    ORCH -->|"assign_task: gap_id + recon_ids + dispatch"| AR
+
+    subgraph ARL ["AGENT-RECON — decides WHAT to compare and WHICH rows"]
+      AR["OBSERVE → THINK → ACT → GATE → SUBMIT"]
+      ARP["groups transaction ids into lhs / rhs"]
+      AR --- ARP
+    end
+
+    AR -->|"N in parallel · groups of txn ids"| RJ
+    RJ["<b>recon-job</b> — pure function, no model<br/>sums, compares, re-executes"]
+    RJ -->|"Outcome + recon-job-gate"| AR
+
+    AR -->|"recon_agent_submitTo_orch<br/>gate + produced[] · no prose"| ORCH
+    ORCH -->|"orch_submitTo_user + assistant turn"| DB2[(replies)]
+    DB2 --> U
+
+    CS[("case data — the one source of truth<br/>transactions · profiles · recons · notes")]
+    ORCH -.->|pull| CS
+    AR -.->|pull| CS
+    RJ -.->|"read + append results"| CS
+
+    style ORCH fill:#E5EBF4,stroke:#27508C,stroke-width:2px,color:#161C26
+    style AR fill:#E5EBF4,stroke:#27508C,stroke-width:2px,color:#161C26
+    style RJ fill:#E4EFE8,stroke:#1E6E4B,stroke-width:2px,color:#161C26
+    style IC fill:#FFFFFF,stroke:#5A6675,color:#161C26
+    style CS fill:#F6E7DF,stroke:#A8492A,color:#161C26
+    style OP fill:#FFFFFF,stroke:#5A6675,color:#161C26
+    style ARP fill:#FFFFFF,stroke:#5A6675,color:#161C26
+    style U fill:#FFFFFF,stroke:#5A6675,color:#161C26
+    style DB1 fill:#FFFFFF,stroke:#5A6675,color:#161C26
+    style DB2 fill:#FFFFFF,stroke:#5A6675,color:#161C26
+```
+
+**What each layer may decide** (§ 14 in full): the orch decomposes and routes but never judges a
+number; agent-recon decides which comparisons to make and which rows belong on each side, but never
+declares a match; recon-job decides nothing at all. **Only code produces a verdict**, at every level.
+
 Every phase section splits two ways:
 
 - **Hot** — always injected, no tool call. The model has it whether it asks or not.
@@ -112,13 +169,13 @@ instead of processing two copies of a message.
 after a crash, the orch finds existing state keyed to that same `answers_turn` and **resumes the
 thread** rather than starting duplicate work (`orch-memory.md` M-03). So the turn can be marked
 handled at close-out rather than at start, and a crash costs a resume, not a dropped query.
-✅ **Resolved — no status field.** Both wakes are pushes on database writes (§ 2.3), and the orch
+✅ **`R-71` · Resolved — no status field.** Both wakes are pushes on database writes (§ 2.3), and the orch
 holds nothing between them, so there is no claim to make and nothing a crash can orphan. A dead
 invocation leaves the work looking exactly like work that never started, and invocation N+1 loads the
 same `orch_state.json` and continues — N is irrelevant and may not exist. Recording *"N owns this"*
 **is** a claim, and it is claims, not crashes, that create orphans. Limits in `R-58`.
 
-✅ **Turn routing — is this message an answer, or a new ask?** A thread can span several turns: the
+✅ **`R-72` · Turn routing — is this message an answer, or a new ask?** A thread can span several turns: the
 orch blocks on a question, closes out, and resumes when the human replies at a later turn
 (`orch-memory.md` `M-02a` — `answers_turn` is the originating turn, `resumed_by[]` records the rest).
 Routing runs **turn → question → recon → thread**, and four cases need a stated rule:
@@ -201,13 +258,13 @@ gives real notification, which is what § 2.3 requires.
   "seq":    14 }
 ```
 
-✅ **What a chunk is, precisely.** CLOSE-OUT writes the reply prose in one LLM call, and the tokens
+✅ **`R-73` · What a chunk is, precisely.** CLOSE-OUT writes the reply prose in one LLM call, and the tokens
 arrive progressively. Rather than holding the whole reply until it is finished, each fragment is
 appended to `orch_submitTo_user.reply_chunks[]` so the frontend can render text as it appears. The
 `reply` field is then the **fold** of those chunks — append-only source, derived projection, the same
 shape as A2 → A1 and `orch_findings_log` over its sources. Nothing is mutated in place.
 
-✅ **Why the split matters — the orch would otherwise be woken 200 times by text.** The orch subscribes
+✅ **`R-74` · Why the split matters — the orch would otherwise be woken 200 times by text.** The orch subscribes
 to be woken by task completions. Undifferentiated, a single reply's chunk-writes drown that signal
 entirely. So consumers subscribe by type:
 
@@ -219,7 +276,7 @@ entirely. So consumers subscribe by type:
 
 Thread scope for the orch is the load-bearing one — otherwise an unrelated case's activity wakes it.
 
-✅ **A `chunk` event carries its text inline, and that is not a payload copy.** A `record` event says
+✅ **`R-75` · A `chunk` event carries its text inline, and that is not a payload copy.** A `record` event says
 *"recon-004 changed, go read it"*; the subscriber resolves it. A chunk **is** the record — a few tokens
 whose only home is that append — so delivering it inline is delivering the record, not duplicating one.
 Resolving per-chunk would be 200 round-trips to fetch what the event already is.
@@ -245,7 +302,7 @@ per boundary. Flags `R-53` `R-54` `R-55` moved with it and kept their ids.
 
 What stays here is only the loop-level consequence: **no phase of either loop passes a payload to
 another component.** OBSERVE injects ids and headline views; COMMIT writes records and hands back
-`result_ref`; SUBMIT returns *"a record plus an id"* (§ 12.1). A phase that needs a fact fetches it.
+`result_ref`; SUBMIT returns *"a record plus an id"* (§ 8.7). A phase that needs a fact fetches it.
 
 ---
 
@@ -264,7 +321,7 @@ that moves is never the payload.
 | who resolves | the receiver, if it can fetch (`assembler.md` `R-54`) | the reader, same rule |
 | separate signal? | no | **no — there is nothing to lose** |
 
-✅ **The write *is* the trigger.** No component sends a notification alongside a write. A change feed
+✅ **`R-76` · The write *is* the trigger.** No component sends a notification alongside a write. A change feed
 over the database is what wakes the next component, so there is no second step that can fail
 independently of the first. This is why `R-37` needs no claim, no lease and no poll — and it is why
 `R-48` is the **substrate**, not a frontend preference.
@@ -279,13 +336,13 @@ independently of the first. This is why `R-37` needs no claim, no lease and no p
 | 2' | agent-recon → orch | up | `recon_agent_submitTo_orch` (B4) — `gate` + `produced` | the write |
 | 3 | agent-recon → `subA_recon` | down | `tie_id` + `answer_ids`; the packet is assembled at launch | **none — a function call** |
 | 3' | `subA_recon` → agent-recon | up | an `Outcome` — a return value | **none — a function return** |
-| 4 | agent-recon → profiler | down | `file_id`, via `ensure_file_profiled` (§ 10.1.1) | **none — a function call** |
+| 4 | agent-recon → profiler | down | `file_id`, via `ensure_file_profiled` (§ 8.6) | **none — a function call** |
 | 4' | profiler → agent-recon | up | a status; the *records* land in Bucket 2 under `by_entity: profiler` | **none — a function return** |
 
-✅ **Boundary 3 is not a component boundary, and that is why it has no trigger.** `subA_recon` is a
+✅ **`R-77` · Boundary 3 is not a component boundary, and that is why it has no trigger.** `subA_recon` is a
 pure function called in-process (`R-20`), so its result returns rather than being published. The
 record it produces is written by agent-recon, one level up, as a `recon_data.results` entry with the
-`suba-recon-gate`'s verdict attached. Boundaries 1 and 2 are real component boundaries and therefore
+`recon-job-gate`'s verdict attached. Boundaries 1 and 2 are real component boundaries and therefore
 both write-and-wake.
 
 ✅ **Binding mode differs by direction at boundary 3, and `R-54` says why.** Downstream is **PUSH** —
@@ -354,7 +411,8 @@ every other gate here.
 🚩 **`R-58` — two limits of the no-claim design, recorded so they are not rediscovered.**
 (a) If the last two tasks of a round complete in the same instant, both wakes see "all returned" and
 both run the round. Impossible while a round dispatches one task; it arrives with orch-level
-concurrency (§ 10.3 level 1) and needs either an atomic check-and-claim or idempotent rounds.
+concurrency (§ 8.4 — N jobs in flight) and needs either an atomic check-and-claim or
+idempotent rounds.
 (b) If an invocation dies having written nothing, no wake re-fires and the work simply stalls — with a
 single process that is visible, in a distributed one it is silent. **That is the only case where a
 lease would earn its keep**, and it is the escape hatch, not the design.
@@ -398,7 +456,7 @@ Round N:
 So a round is **one code step + N LLM calls (N ≥ 1) + one code step**. Phases 2 and 3 are not two
 API calls; they are one loop that transitions.
 
-✅ **The phase boundary is the tool class, not a signal.** Read tools keep you in THINK; the first
+✅ **`R-78` · The phase boundary is the tool class, not a signal.** Read tools keep you in THINK; the first
 action tool moves you to COMMIT. Code can detect the transition with no extra machinery and no
 model-set flag — the same principle as the gate.
 
@@ -657,7 +715,7 @@ Phase 3: the only phase that changes anything.
 The state mutations and dispatches that follow from THINK. Schema-validated; malformed output is
 rejected and retried at the tool layer.
 
-✅ **The model never sees `orch_state.json`, and never rewrites it.** It emits typed patches and
+✅ **`R-79` · The model never sees `orch_state.json`, and never rewrites it.** It emits typed patches and
 reads back a *rendered plan* (§ OBSERVE, round N). The store exists for `goal_met(state)` — a code
 predicate needs structure — not for the model. This is the split that replaced the old
 "state JSON lives in the prompt" design; see `orch-memory.md § A`.
@@ -695,6 +753,31 @@ Requiring it is what makes the loop ReAct-shaped.
 
 ---
 
+### 5.3 · Audit — does the code match the tables above? (2026-08-27)
+
+The orch's documented catalogue is **not** revised by this pass; this records where the
+implementation and the tables have drifted, so the next edit is made from facts.
+
+| Documented | In code | State |
+| ---------- | ------- | ----- |
+| `orch_working_notes` as an action (§ 5.1) | **absent** — `tools_action.py` exposes 8 tools and this is not one | ❌ documented, never built |
+| — | `submit_to_critic`, `synthesize_and_reply` | ⚠️ built, not in the § 5.1 table — both are close-out (§ 7.1) |
+| `recon_data_report` (§ 4.1) | `query_recons` — its body *is* `build_recon_report` | ⚠️ same thing, two names |
+| — | `get_case_metadata`, `get_client_metadata`, `get_chat_compaction`, `get_findings_log`, `get_prior_session_reports`, `get_open_questions`, `get_question` | ⚠️ built, not in the § 4.1 table |
+| raw cells — no tool exists | no tool exists | ✅ holds |
+
+**Counts:** 23 read tools and 8 action tools in code. The action split matches the design — the
+orch routes and speaks, and nothing there judges a number. The read split has grown past its
+table rather than away from its intent.
+
+⚠️ **`R-80` · One asymmetry worth naming, since it is a design question and not drift.** The orch holds
+`query_transactions` and `get_transaction`; agent-recon does not. The layer that must not reason
+about numbers can read the rows, and the layer whose whole job is deciding which rows to compare
+cannot. § 8.6 gives agent-recon a scoped `query_transactions`; whether the orch keeps its own is
+open, and the case for removing it is that nothing in § 3–§ 7 needs a transaction.
+
+---
+
 ## 6 · Orch Gate
 
 Phase 4: code decides whether the round repeats or the run closes out.
@@ -711,7 +794,7 @@ GATE ───┤
 
 No `declare_goal_achieved` tool. The model *populates* state; code *reads* it.
 
-✅ **No silent exit — every terminating path emits an `orch_submitTo_user`.** An invariant, not a choice: the
+✅ **`R-81` · No silent exit — every terminating path emits an `orch_submitTo_user`.** An invariant, not a choice: the
 original bug was *answered too early*; the opposite failure is *worked and said nothing*.
 
 ✅ **`R-08` — two orthogonal axes; do not collapse them into one field.**
@@ -737,7 +820,7 @@ original bug was *answered too early*; the opposite failure is *worked and said 
 ("I couldn't reconcile this, it's yours"), distinct from `require_user_action` (blocked *pending* an
 answer).
 
-✅ **The manifest is therefore mechanically derivable from `gap.status` — no judgement, no overlap.**
+✅ **`R-82` · The manifest is therefore mechanically derivable from `gap.status` — no judgement, no overlap.**
 The two fields partition cleanly because a gap has exactly one status:
 
 | `gap.status`           | Manifest field                  | Why                                    |
@@ -758,14 +841,14 @@ Why the axes stay separate: **`converged` and `budget_hit` can also carry all th
 fields.** A converged run might hold 2 resolved, 1 blocked, 1 unresolved, plus a defect to report.
 One verdict column cannot express that — which is what produced the earlier duplicate `goal_met` row.
 
-✅ **`R-32` — gates are named by entity:** `orch-gate` · `agent-recon-gate` · `suba-recon-gate`.
+✅ **`R-32` — gates are named by entity:** `orch-gate` · `agent-recon-gate` · `recon-job-gate`.
 The run-level record is `orch_gate`, which removes the collision with `recon_data`'s
 recon-level `verdict` enum (`MATCHED`, `GENUINE_VARIANCE`, …) — two different things had one word.
 
-✅ **`tie-gate` was considered and rejected.** Naming the gate after the *artifact* it judges rather
+✅ **`R-83` · `tie-gate` was considered and rejected.** Naming the gate after the *artifact* it judges rather
 than the *entity* that owns it reads as a second tool sitting inside `subA_recon` — a call embedded in a
 call. `R-32`'s rule is right as written: **name it by the entity.** One entity, one gate,
-`suba-recon-gate`. It holds under the `subA_recon` rename too: the gate belongs to the subA layer,
+`recon-job-gate`. It holds under the `recon-job` rename too: the gate belongs to that layer,
 not to the tie it happens to be judging.
 
 ✅ **`R-33` — `gaps` renamed to `orch_plan`.** It is the orchestrator's **high-level** plan;
@@ -915,426 +998,1132 @@ Nothing in the dependency chain runs through this.
 
 ---
 
-## 8 · Recon Agent Arch
+## 8 · Agent-Recon
 
-Same five-phase shape as the orch, different owner and a much narrower remit. One scoped sub-goal per
-dispatch; a recursive mini-lead over a typed leaf.
+> Absorbs former §§ 9–12 (Recon Context / Action / Gate / Submit), which were one layer described
+> in four places. § 13–§ 16 keep their numbers so existing cross-references still resolve.
+
+The layer between routing and arithmetic. It receives a **gap** and returns **evidence**. Its whole
+job is to decide *what should be compared with what*, and *which rows carry it* — then to hand
+that decision to a function that cannot argue with it.
+
+**Three layers, one pipeline.** Flexibility belongs to the first, arithmetic to the second,
+judgement to the third, and the whole design rests on keeping those boundaries sharp.
+
+| Layer | Function | Decides | Never | Defined in |
+| ----- | -------- | ------- | ----- | ---------- |
+| **1 · batcher** | forms the groups | *which rows are compared with which* | reads a value to decide placement | § 8.2.2 |
+| ↓ | `matcher_job` — the only thing that crosses 1 → 2 | | | § 8.2.3 |
+| **2 · matcher** | compares them | nothing — it sums and subtracts | forms a group, or parses a key | § 8.2.4 |
+| **3 · gate** | judges the result | whether the work is trustworthy | re-does the work differently | § 8.2.5 |
+
+✅ **`R-84` · Every question about shape lands on layer 1.** A settlement lag, a coarse side against a
+fine one, composites, cross-ties — all of them are *which rows*, so all of them are the batcher's. Layer 2
+never grows a parameter, and that is the property that keeps this from re-accumulating a taxonomy
+(`R-70`, § 8.2.4).
+
+### 8.0 · Vocabulary — three things, one word
+
+"Check" has been doing three jobs. They sit at different levels and have different lifetimes, so
+each gets its own name and none of them is called a check.
+
+| Term | Is | Lives in | Lifetime |
+| ---- | -- | -------- | -------- |
+| **recon** | the claim that two sets of records must agree, and why | `recon_data` (definition) · `recon_plan` (the decision and its phase) | permanent, per case |
+| **group** | one comparison unit inside a dispatch — `{key, lhs, rhs}` | the `recon-job` request; recorded on the attempt | one attempt |
+| **gate check** | an assertion *code* makes about whether the work was done | `gate.checks[]` | one submission |
+
+A fourth term, the **recon job**, is the unit of work that carries the other three: one execution of
+the § 8.2 pipeline against one recon, producing many groups and gated by several gate checks. It is
+defined in full in § 8.3, once the pipeline it runs has been described.
+
+#### What a recon is
+
+**A recon is a claim that two sets of records must agree, named symbolically.** Not a query, not a
+procedure, and not a pair of cell ranges: *"Amex takings as reported by the sales summary must
+equal Amex settlements as reported by the acquirer statement, for February."* Two **measures**, two
+**document roles**, one **scope** (§ 8.2.2 — February here, but a store or a contract just as
+legitimately).
+
+That is the whole test of whether something deserves to be a recon. Reconciliation is the claim
+that **the records we hold must match the real world**; a recon is one instance of it. Takings
+recorded in a sales summary must appear in the bank or the cash book. Cash counted must equal cash
+banked plus cash held. What deserves a recon is decided by what the documents are and what they
+claim — never by a catalogue of permitted relationships, and there is deliberately not going to be
+one.
+
+A recon is **durable and user-approved**. It outlives the task that created it, accumulates
+attempts, and carries a phase (`recon_phase`):
 
 ```
-Task task-004:
-  1. OBSERVE   code assembles the dispatch — the recon definition and what is already known
-  2. THINK     read-only reasoning loop: which tie next, and why
-  3. ACT       subA_recon(...) — typed; N concurrent when independent
-  4. GATE      agent-recon-gate: did every requested tie return a verdict?
-  5. SUBMIT    append the working note, return the typed result to the orch
+proposed ──▶ confirmed ──▶ tied
+    │            │      └─▶ tied_with_open_exception
+    │            └────────▶ open_exception
+    └─▶ waived │ missing_document
 ```
 
-### 8.1 · What actually happens in a task ✅ `R-21`
+`proposed` and `confirmed` are decisions and may be set by agent-recon. **Every phase that reports
+an outcome is written by code from the verdicts** — the layer that wants the recon cannot also
+grade it.
 
-**This layer is true ReAct**, and unlike the orch it is ReAct in its *acting* phase too: tie selection
-is sequential — each verdict changes which tie is worth firing next.
+#### What a group is
 
-```
-  OBSERVE   code assembles the dispatch                    no LLM call
-  ┌─ THINK / ACT ───────────────────────────────────────────────────────┐
-  │  LLM call → thought + subA_recon call(s)                               │
-  │  ← verdict + residuals appended                                      │
-  │  repeat: each observation decides the next tie                        │
-  └──────────────────────────────────────────────────────────────────────┘
-  GATE      code                                           no LLM call
-  SUBMIT    working note + typed return
+**A group is one comparison the job actually performs**, and there are many per dispatch. A recon
+over February is one recon and roughly 28 groups.
+
+```jsonc
+{ "key": "2026-02-02", "lhs": ["c7c830a5"], "rhs": ["0236046f"] }
 ```
 
-✅ **`R-21` — think-before-act is enforced here too**, by the same mechanism as the orch (§ 5.2):
-reject an assistant message that carries `subA_recon` calls with no `content`. A numeric check fired
-without a stated reason is exactly the "forced into the recon frame" failure from
-`docs/p3-recon/p3-agent-recon.md` — the model reaching for the tool it has rather than the tie the
-data calls for.
+**The recon says what must agree; the groups say how it was tested.** That split is the load-bearing
+one in this design. The same recon can be tested with different groupings — by day or by month, with
+a settlement pulled forward or not — and every question the old selector vocabulary tried to answer
+(`align_on`, `grain`, `window`, `combine`) is answered by *which ids went into which group*.
 
-✅ **`R-42` — agent-recon cannot read raw cells either.** The quarantine sits at **subA**, not at
-agent-recon: the raw-file ban is enforced by construction (`agent_recon.py:1-18`) and only a subA
-crosses it. So this layer's justification is *not* "it has raw access" — it is:
+Because the grouping is a choice rather than a property of the recon, **it is recorded on the
+attempt, not on the definition.** Two attempts of one recon may group differently and both be
+right; what the report must never do is state a verdict without stating how it was reached
+(§ 8.5c).
 
-- **it absorbs the bulk** — `day_grid`s and cell dumps land in *its* transcript, never the orch's;
-- **it owns the subA budget** — dispatch caps live here, isolated per task;
-- **it makes sequential numeric decisions** — which tie next, given the last residual.
+#### What a gate check is
 
-Worth stating plainly because it is the actual answer to "why two layers": context quarantine and
-budget isolation, not capability. If a task ever needs none of those three, it belongs inline in the
-orch.
+**A gate check is an assertion about the work, not about the books.** *"recon-001 returned a valid
+Outcome"* — pass. It never says whether numbers agreed; that is a verdict, and it belongs to the
+recon. One submission carries several, and they are the orch's evidence that the task did what it
+was dispatched to do (§ 8.7).
 
 ---
 
-## 9 · Recon Context Eng & Read Tools
+### 8.2 · Batcher and Matcher
 
-Phases 1–2. Same hot/tools split as the orch.
+The whole compute path in one place: how the three layers are **reached** (§ 8.2.1), what the batcher
+*decides* and how it forms the groups (§ 8.2.2), the frozen contract it emits (§ 8.2.3), what the
+matcher does with it (§ 8.2.4), and how the gate is run over the result (§ 8.2.5).
 
-### 9.1 · Phase 1 — OBSERVE
+#### 8.2.1 · Accessing batcher, matcher, and gate
 
-| Group          | Artifacts                                                          | Defined in            |
-| -------------- | ------------------------------------------------------------------ | --------------------- |
-| **system**     | recon system prompt, the dispatch (`tasks[]` entry)                | `orch-memory.md` § A1 |
-| **tools**      | tool schemas                                                       | `tools.md`            |
-| **case**       | the recon definition — `side_a`, `side_b`, `recon_type`, `about`     | `database.md` B2      |
-| **case state** | this recon's `phase` and any open exception                         | `database.md` B3      |
-| **progress**   | which ties have fired this task, and their verdicts                | task-local            |
+**Two entry points, and there is no third.** Batcher and matcher are one pipeline — they are two
+functions only in the sense that a frozen contract sits between them (§ 8.2.3) — and the gate is a
+separate call that runs *over* what that pipeline produced rather than inside it.
 
-🚩 **`R-43`** *(tracked in `assembler.md` § 5.1)* **— the dispatch carries a `recon_id`, not a copy of
-the recon definition.** Same
-index-not-dump rule as `R-36`. agent-recon fetches the definition, so there is one home for it and a
-re-dispatched task reads the same row.
+One call reaches that pipeline, and it is named **`batcherMatcherJob`**. It is deliberately *not*
+called a recon job: a recon job is the larger unit of work defined in § 8.3 — one attempt at one
+recon, spec through gate record — and a `batcherMatcherJob` is the compute step inside it. One recon
+job issues one `batcherMatcherJob` and then one gate call; naming them the same thing would hide the
+fact that the second is independent of the first.
 
-### 9.2 · Phase 2 — THINK
+| # | Entry | Call | What you supply | What comes back |
+| - | ----- | ---- | --------------- | --------------- |
+| **1** | **batcher + matcher** | `batcherMatcherJob({ … })` | **either** a batch spec — two side selections, a scope, and one grouping instruction — `key_by` **or** `relation` — **or** a complete `matcher_job` you formed and edited | the frozen `matcher_job` **and** the outcome (§ 8.2.4) |
+| **2** | **gate** | `recon-job-gate` (§ 13) | the frozen `matcher_job` and the outcome it produced | `gate.checks[]` (§ 8.2.5) |
 
-Read-only, and interleaved with ACT rather than preceding it (§ 8.1).
+**The two input forms of entry 1 are not two pipelines.** A batch spec is the 95 % case: one call,
+and the model never types a transaction id. Handing in a `matcher_job` instead is for the shapes a
+relation should not be asked to express — a single entry keyed into the wrong month — where the
+model calls `batch` as a **read** (§ 8.6) to preview the groups, edits the two that are wrong, and
+submits the result. Both forms normalise to a frozen `matcher_job` before anything is summed, so the
+matcher cannot tell which one it came from; the edit is local and inspectable, it appends to
+`matcher_job_parameters.edits`, and the job stays replayable either way (§ 8.2.2.3).
 
-| Group          | Artifacts                                                     | Via              |
-| -------------- | ------------------------------------------------------------- | ---------------- |
-| **case**       | `recon_data` history, `file_profiles/`, `transaction_group`     | `tools.md` § 2   |
-| **case state** | `case_state_working_notes`, `recon_plan`                       | `tools.md` § 2   |
-| **quarantine** | raw cells — **no tool exists at this layer** (`R-42`)           | `database.md` B1 |
+**The gate is called separately because it re-executes.** It is handed the frozen job and the claim,
+re-sums *those exact ids*, and diffs against what was returned; folding it into the call that
+computed the numbers would make one process both the author and the auditor of the same result. It
+is also the reason the `matcher_job` is frozen on issue rather than rebuilt — there would be nothing
+independent to replay (§ 8.2.3).
 
-✅ **`R-44` — agent-recon gets its own read budget: a flat `_MAX_READS = 15` per task**
-(`R-40` is the orch's). A task scoped to one recon family should not be able to read the whole case.
-Same reasoning as `R-40` — constant, not scaled.
+**What is deliberately not an entry point.**
 
-**It is a sub-budget, not a new pool.** `agent_recon._MAX_TOOL_CALLS = 48` already caps *all* tool
-calls for an event — reads and dispatches together. `_MAX_READS` partitions that: reads are capped at
-15 so a task cannot spend its whole allowance orienting and leave nothing for the work it was
-dispatched to do. Exhausting reads does not end the task; it forces the next call to be an action,
-the same shape as `R-40`.
+- **No matcher on its own.** Supplying a `matcher_job` looks like calling the matcher directly, but
+  it is still a `batcherMatcherJob`: the job is validated and frozen on the way in, and the record it
+  leaves is indistinguishable from one the batcher formed. A route that reached the matcher without that would
+  produce a verdict with no replayable job behind it.
+- **No batcher on its own — into a verdict.** `batch` exists as a *read*: it reads no value and
+  returns no comparison, so a preview can never be mistaken for a result (`R-86`, § 8.2.2.1).
+- **No second argument.** Nothing accompanies the job into the matcher; every question about shape
+  was answered before entry (`R-70`, § 8.2.4).
+
+#### 8.2.2 · Batcher — forms the groups
+
+**Input:** two side selections, a scope, and one grouping instruction. **Output:** exactly one
+`matcher_job` (§ 8.2.3). Everything flexible in this design lives here.
+
+```jsonc
+batch({
+  "lhs": { "measure": "clearing.card.amex",         "role": "SS"  },
+  "rhs": { "measure": "bank.settlements.card.amex", "role": "CCR" },
+
+  // what is in play at all — zero or more typed constraints, ANDed
+  "scope": [
+    { "dim": "txn_date", "dim_type": "ordinal", "op": "between",
+      "value": ["2026-02-01", "2026-02-28"] }
+  ],
+
+  // exactly one of these two:
+  "key_by": [                             // DIMENSIONAL — file each row under its own dim value
+    { "dim": "txn_date", "dim_type": "ordinal", "level": "day" }
+  ],
+  "relation": "L[n] == R[n+6]"            // GEOMETRIC   — file rows by position in the series
+})
+→ matcher_job                             // § 8.2.3
+```
+
+**Nothing in the batch spec names a date, a period or a grain.** `txn_date` above is a *dimension
+the documents happen to carry*, supplied by the caller like any other; swap it for `store_id`,
+`terminal`, `invoice_no` or `sku` and the same call still means something. What the batcher is told
+is never *"this is time"* — it is **`dim_type`**, which says how far the values can be reasoned
+about, and that is the whole of its knowledge. This is the `{ref_type, ref_id}` construction of
+§ 2 applied one layer down: **the type tag carries the context for reporting and constrains only
+what may be *done* with the value; the value itself is opaque and unconstrained** (`R-108`).
+
+**Dimensional grouping** files a row under its own dimension value. `key_by` is an **array** of
+typed dimension refs and the group key is the tuple, so a composite key — day *and* store — is the
+ordinary form rather than a special case. `key_by: []` is legal and means one group for the whole
+selection. This is the 95 % case and it answers every question about **resolution**.
+
+**Geometric grouping** files a row under a key that is *not* its own dimension value, which is the
+one thing a dimensional rule can never do — and the reason lag and boundary cases exist at all.
+
+##### The typed dimension ref — `{dim, dim_type, level}`
+
+Three fields, and only the middle one is a closed vocabulary.
+
+| Field | Closed? | What it is |
+| ----- | ------- | ---------- |
+| `dim` | **no** | the dimension's name as the documents carry it — `txn_date`, `store_id`, `invoice_no`, `sku`, `terminal`. Free text, never interpreted, echoed verbatim into the report |
+| `dim_type` | **yes** | what may be *done* with the values, and nothing else about them (below) |
+| `level` | **yes, per `dim_type`** | how a value becomes a key — the coarsening, if the type admits one |
+
+✅ **`R-108` · Name the kind, never the thing.** The batcher is given a type, not a subject. It has no
+concept of *date*, *period*, *day* or *month*; it has `ordinal`, and a ladder of level names the
+**dimension** publishes. Everything time-flavoured in this design is a value the caller passed in.
+A `period` parameter, or a `key_at: day|week|month|quarter`, would have hard-coded one dimension's
+ladder into the one function that must stay shape-free — and every recon keyed on a store, a
+terminal or a contract number would then have had to lie about being a date.
+
+**`dim_type` — two values, and the split is *what may be inferred from a value*, nothing else.**
+
+| `dim_type` | The batcher may | Legal `level` | Legal scope `op` |
+| ---------- | --------------- | ------------- | ---------------- |
+| `nominal` | compare values for equality, and nothing more | `exact` \| `all` | `eq` \| `in` |
+| `ordinal` | additionally order them, and coarsen along a ladder of level names the dimension publishes | `exact` \| `all` \| any published level | `eq` \| `in` \| `between` |
+
+Two, because two is what the batcher's job actually distinguishes: whether values can be put in an
+order, and therefore whether a range and a roll-up mean anything. A third value would have to name
+something the batcher *does* differently, and there is nothing left for it to do.
+
+`level: "exact"` files a row under its own value. `level: "all"` collapses the dimension to one key,
+so `key_by: []` and a single ref at `all` mean the same thing. **A published level is a string the
+dimension declares, not an enum this document owns** — a date dimension publishes
+`day → week → month → quarter → year`, a store hierarchy publishes `store → region → country`, an
+invoice sequence publishes only `exact`. A level a dimension has not published is a refusal
+(`R-107`), which is what stops `level: "fortnight"` becoming a taxonomy in six months.
+
+**`scope` — what is in play, and the only place a bound is expressed.**
+
+```jsonc
+"scope": [
+  { "dim": "txn_date", "dim_type": "ordinal", "op": "between",
+    "value": ["2026-02-01", "2026-02-28"] },
+  { "dim": "currency",  "dim_type": "nominal", "op": "in", "value": ["GBP"] }
+]
+```
+
+An array of typed constraints, ANDed, applied identically to both sides. `op` is
+`eq | in | between`, and `between` is legal only where `dim_type` is `ordinal` — an unordered
+dimension has no *between*. **`scope: []` is legal and means the whole selection**, which is not a
+convenience: it is the unbounded-selector defect of appendix § 6 made visible on the record rather
+than left implicit in a null period, and `R-62` scopes the coverage population from exactly this
+array.
+
+Selecting is not placing. Scope decides which rows exist for this job; `key_by` and `relation`
+decide which rows are compared with which. `R-86` still holds across both — neither reads a value
+to decide placement.
+
+##### 8.2.2.1 · The relation language, in full
+
+```
+L[n]  R[n]        the nth item of a side, in its declared order
+R[n+k]            k rows later in the series — the only offset the grammar has
+R[n..n+k]         a RANGE — every row from n to n+k, summed
+R[*]              the whole side as one member
+R[first] R[last]  the endpoints — for opening/closing balances
+R.F[n]            a named component, when a side draws from several columns
+==  +  -          the only operators
+```
+
+That is the entire grammar. No multiplication, no conditionals, no functions.
+
+| Real shape | Relation |
+| ---------- | -------- |
+| six-day settlement cycle | `L[n] == R[n+6]` |
+| the demo's SINOPAY rule | `L[n] == R.F[n] + R.C[n+1]` |
+| a settlement covering three days | `L[n..n+2] == R[n]` |
+| 28 daily rows against one monthly figure | `L[*] == R[n]` |
+| roll-forward | `L[first] + L[*] == L[last]` |
+
+✅ **`R-85` · Offsets are positional only — there is no stepping by dimension value.** `R[n+k]` steps
+to the k-th next *row*, and that is the only offset the grammar has; there is no `R[d+k]` to step
+along a dimension. A second grammar for stepping by value bought nothing but a way for `[n+1]` and
+`[d+1]` to silently disagree across a gap in the series — a weekend, a closed store, a skipped
+invoice number — which is exactly where lags bite. Value stepping's only real use was giving a
+cross-boundary jump a name a person could recognize — *"this group is the last key of one side,
+matched forward into the next"* — and that naming is what `positional_type` records instead of a
+second grammar: one or more rationale tags saying why an offset was used at all, drawn from a
+**closed set of four** — `sequence_lag`, `boundary_crossing`, `component_split`, `coverage_span`.
+It is an array because one relation can carry more than one reason. The four are defined with their shapes in § 8.2.3, and recorded as
+`matcher_job_parameters.positional_type`; a value outside the set is a refusal (`R-107`).
+
+✅ **`R-86` · The batcher never reads a value to decide placement.** It places rows by position and dimension
+only. If it could look at amounts to choose a partner it would be doing the matcher's job with none
+of the matcher's gate, and a wrong pairing would arrive pre-justified.
+
+✅ **`R-87` · A relation is a rule; an edit is a fact.** *"This acquirer settles T+6"* is a relation, storable
+in an append-note and reusable next case (`R-64`). *"The Feb 11 entry was keyed into March"* is one
+group with one id moved — writing it as a relation would claim a pattern that does not exist.
+
+##### 8.2.2.2 · Resolution — mixed native levels, and the rollup that is not an operation
+
+There is no "sum the fine rows to make the coarse one" step, because a group already sums its side.
+Nor do the two sides have to sit at the same native level of a dimension; that is the ordinary case.
+`lhs` is a sales summary carrying 12 rows at `month`, `rhs` is a bank feed carrying 365 rows at
+`day`, the scope is the whole of 2026 — one call, no relation:
+
+```jsonc
+batch({ "lhs": { … },                     // 12 rows,  native level: month
+        "rhs": { … },                     // 365 rows, native level: day
+        "scope":  [ { "dim": "txn_date", "dim_type": "ordinal", "op": "between",
+                      "value": ["2026-01-01", "2026-12-31"] } ],
+        "key_by": [ { "dim": "txn_date", "dim_type": "ordinal", "level": "month" } ] })
+
+→ 12 groups
+  { "key": "2026-01", "lhs": ["<1 coarse id>"], "rhs": ["<31 fine ids>"] },
+  { "key": "2026-02", "lhs": ["<1 coarse id>"], "rhs": ["<28 fine ids>"] }, …
+```
+
+`level` is a **target applied to each side independently**, not an assertion that the sides agree.
+Each row is coarsened from its own native level to the target and filed there: the fine rows fold
+31-to-1, the coarse rows are identity. The rollup *is* the group, and it costs nothing — the matcher
+sums each side either way. The count asymmetry, `1` against `31`, is normal and carries no meaning.
+Written as a relation the same shape is `L[*] == R[n]`. Nothing above is specific to dates: the
+identical call against `{ "dim": "store_id", "level": "region" }` folds 40 store rows into 6 region
+groups by the same mechanism.
+
+⚠️ **`R-88` · The target level may not be finer than the coarsest side.** `level: "day"` here is a
+refusal, not a best effort: the coarse side has no honest `day` key, so the batcher names **month**
+as the coarsest common level and stops rather than inventing 31 keys from one row. Equally,
+`level: "all"` is legal but wasteful — it collapses the year to one group and one residual, when
+`month` localises the same discrepancy to four weeks. **Group at the coarsest common level and no
+coarser** — a floor, not a preference. Which level that is, code derives from the two native levels
+and the dimension's published ladder; the orch may *ask* for a level in its dispatch guidance, and
+if a side cannot honour it that is a reportable finding, not a negotiation. A `nominal` dimension
+has no ladder, so its only common levels are `exact` and `all` and the rule is trivially satisfied.
+
+⚠️ **`R-89` · Coarsening loses information, and the report must say so.**
+`matcher_job_parameters.native_level` records the level each side reports at, per key dimension, and
+`matcher_job_parameters.coarsened_to` what was actually used, so the report can say *"compared at
+`txn_date/month`, because the sales summary reports at month; a within-month misposting would not be
+visible"* rather than leaving a reader to infer why 365 rows produced 12 verdicts. The sentence
+writes itself from the record because `dim` and `level` are both in it — that is what the type tag
+is *for*. An unstated level choice is the difference between a reconciliation and a false comfort —
+it is the silent-coarsening failure, and the refusal above is what stops it happening by accident.
+
+✅ **`R-90` · The resolution ceiling is the documents', and it is not a defect.** A fine row filed
+under the adjacent coarse key nets to zero across the whole scope and shows as ±one amount on two
+neighbouring keys — the residual points at a boundary, not a row. A misplacement *within* one key is
+invisible at that level, because the coarse side holds no finer truth to contradict it. **Decided:
+this is natural and needs no mitigation.** If a file is given at `month`, no `day` truth exists to
+look into; a design that appeared to see through it would be inventing detail. The obligation is to
+*state* the level compared at, not to beat it. Where a boundary is genuinely suspected, the answer
+is a relation on the finer side (`L[n] == R[n+1]`, `positional_type: ["boundary_crossing"]`) —
+never a finer `level`.
+
+##### 8.2.2.3 · Callable from either side of the dispatch
+
+The same function serves both positions, which is what keeps the odd cases open:
+
+```
+agent-recon calls batch()  ──▶ matcher_job ──▶ [edits the two groups that are wrong] ──▶ match()
+agent-recon names the batch spec in the job  ──▶ recon-job runs batch() inline, feeds match()
+```
+
+Pass-through is one call and the model never types an id. When the shape is odd — a single entry
+miskeyed into the wrong month — the model **edits the groups it got back**, which is local and
+inspectable, rather than reaching for a new parameter. An edit rewrites `groups` **and appends to
+`matcher_job_parameters.edits`**: a hand-moved id that leaves no trace would make the job
+unreplayable. A
+hand-written `matcher_job` with `mode: "explicit"` and no relation is always valid input.
+
+##### 8.2.2.4 · Why groups still exist once relations do
+
+A relation does not replace the group; it **generates** it. The two are source and object code, and
+both are kept for the same reasons a compiler keeps both.
+
+| | relation | groups |
+| --- | -------- | ------ |
+| form | `L[n] == R.F[n] + R.C[n+1]` | 28 objects, ids enumerated, inside a `matcher_job` |
+| who reads it | a person, and the next case | the matcher, and the gate |
+| answers | *what is the rule* | *which rows did it actually resolve to* |
+| survives | in an append-note, reusable | on the attempt, as the audit record |
+
+- **It is what makes the matcher dumb.** If the matcher took the relation it would have to order the
+  series and resolve `n` to an id — every piece of batcher logic, moved one layer down, into the
+  layer § 8.2.4 exists to keep empty.
+- **It is what the gate re-executes.** Re-running a *relation* only proves the expander is
+  deterministic. Re-summing the *ids* proves the numbers. The second is the check worth having.
+- **It is how you see a relation is wrong.** `L[n] == R[n+6]` looks right until you read the groups
+  and find it paired the second-to-last row with one that is outside the scope entirely. The
+  expansion is where a bad rule becomes visible.
+
+#### 8.2.3 · Matcher job — the contract between layer 1 and layer 2
+
+Nothing crosses the boundary except this: no handles to re-query, no callbacks, no reference to the
+relation the matcher would have to interpret. **Once emitted it is frozen** — stored on the attempt,
+re-executed by the gate (§ 13), and read six months later to see how a verdict was reached.
+
+That immutability is the point of naming it. If the matcher could ask the batcher for more rows, or
+re-expand a relation, the two layers would be one layer with a function call in the middle.
+
+##### The schema, in full
+
+```jsonc
+{
+  "matcher_job": {
+    // ── identity ────────────────────────────────────────────────────────────
+    "job_id":     "job-004",              // this dispatch
+    "recon_id":   "recon-001",            // the durable claim being tested (§ 8.0)
+    "attempt":    2,                      // monotonic per recon_id
+    "issued_at":  "2026-02-28T11:04:02Z",
+    "issued_by":  "agent-recon",          // ENUM: agent-recon | orch | batch_passthrough
+
+    // ── the work ────────────────────────────────────────────────────────────
+    "groups": [
+      { "key": "2026-02-02",
+        "lhs": ["c7c830a5"],
+        "rhs": ["0236046f", "9ab41e02"] },
+      { "key": "2026-02-03", "lhs": ["1f0c…"], "rhs": ["77b2…"] }
+    ],
+
+    // ── how the numbers are compared (the ONLY knob, § 8.2.4) ───────────────
+    "tolerance": { "abs": 0.01 },         // KEYS: abs | pct | both; both ⇒ the looser wins
+
+    // ── where value(id) comes from ──────────────────────────────────────────
+    "value_source": {
+      "table":   "transactions",
+      "id_col":  "txn_id",
+      "value_col": "amount",
+      "unit":    "GBP",                   // one unit per job; mixed units are a refusal
+      "sign":    "as_stored"              // ENUM: as_stored — the only legal value;
+                                          //   "abs" is a refusal (§ 8.2.4, placement-as-sign)
+    },
+
+    // ── coverage denominator ────────────────────────────────────────────────
+    "population": {
+      "lhs": ["c7c830a5", "1f0c…", "…"],  // everything the lhs selection matched
+      "rhs": ["0236046f", "…"]            // everything the rhs selection matched
+    },
+    "unplaced": {
+      "lhs": [],
+      "rhs": ["8f2a3c11"],                // matched the selection, landed in no group
+      "reason": { "8f2a3c11": "no partner at [n+6] within scope" }
+    },
+
+    // ── matcher_job_parameters: how the groups came to exist (audit only; never executed) ─
+    "matcher_job_parameters": {
+      "mode":     "geometric",            // ENUM: dimensional | geometric | explicit
+      "key_by":   [],                     // typed dim refs; non-empty iff mode = dimensional
+                                          //   [{ dim, dim_type, level }] — dim is FREE TEXT,
+                                          //   dim_type ENUM: nominal | ordinal,
+                                          //   level from that dimension's published ladder
+      "relation": "L[n] == R.F[n] + R.C[n+1]",   // set iff mode = geometric
+      "positional_type": ["sequence_lag"],       // ENUM[], one or more:
+                                          //   sequence_lag     | boundary_crossing
+                                          //   | component_split | coverage_span
+                                          //   REQUIRED iff the relation uses [n±k]; else []
+      "order_by": "txn_date asc, txn_id asc",    // what "the nth item" meant
+      "lhs_sel":  { "measure": "clearing.card.amex",
+                    "role": "SS",  "doc_id": "doc-11" },   // role ENUM: SS | SPA | CIH | CCR
+      "rhs_sel":  { "measure": "bank.settlements.card.amex",
+                    "role": "CCR", "doc_id": "doc-12" },
+      "scope":    [ { "dim": "txn_date", "dim_type": "ordinal", "op": "between",
+                      "value": ["2026-02-01", "2026-02-28"] } ],
+                                          // op ENUM: eq | in | between; [] = whole selection
+      "native_level": { "lhs": { "txn_date": "month" },
+                        "rhs": { "txn_date": "day"   } },
+                                          // per side, per key dimension: the level each side
+                                          //   reports at, before coarsening
+      "coarsened_to": null,               // { dim: level } | null — null when nothing was
+                                          //   forced; otherwise the level the coarser side
+                                          //   compelled, rather than the one asked for (§ 8.2.2.2)
+      "edits": [
+        { "key": "2026-02-11",
+          "side": "rhs",                  // ENUM: lhs | rhs
+          "op":   "move_in",              // ENUM: move_in | move_out
+          "ids": ["3f2ab901"], "from_key": "2026-03-11",
+          "by": "agent-recon", "why": "entry keyed into the wrong month" }
+      ]
+    },
+
+    // ── traceability back to the documents ──────────────────────────────────
+    "cell_refs": { "c7c830a5": "SS!R10", "0236046f": "CCR!E677" }
+  }
+}
+```
+
+##### Field by field
+
+| Field | Type | Req | Written by | Why it is here |
+| ----- | ---- | --- | ---------- | -------------- |
+| `job_id` | string | ✔ | dispatch | joins the attempt, the gate record and the report |
+| `recon_id` | string | ✔ | dispatch | the durable claim; a job without one is orphan evidence |
+| `attempt` | int | ✔ | code | two attempts may group differently and both be right (§ 8.0) |
+| `issued_at` / `issued_by` | ts / enum | ✔ | code | distinguishes a `batch()` pass-through from hand-edited groups |
+| `groups[].key` | string | ✔ | batcher | **opaque to the matcher** — never parsed, never ordered |
+| `groups[].lhs` / `.rhs` | string[] | ✔ | batcher | always a list, even of one — a scalar union would be a special case in the one function that must not have any |
+| `tolerance` | object | ✔ | agent-recon | the single *how numbers compare* parameter |
+| `value_source` | object | ✔ | code | makes `value(id)` a lookup, not a decision |
+| `population.lhs/.rhs` | string[] | ✔ | batcher | the coverage denominator; empty is legal, absent is not (`R-63`) |
+| `unplaced` | object | ✔ | batcher | rows the grouping *could not* place — the honest half of coverage |
+| `matcher_job_parameters` | object | ✔ | batcher | closes `R-69`: the rule that generated the groups, recorded on the attempt |
+| `matcher_job_parameters.key_by` | array | ✔ | batcher | the typed dim refs that formed the keys; free-text `dim`, closed `dim_type` — the report's only source for *what was grouped on* |
+| `matcher_job_parameters.scope` | array | ✔ | batcher | the typed constraints that bounded the job; `[]` records an unbounded selection rather than hiding it |
+| `matcher_job_parameters.native_level` | map | ✔ | batcher | per side, per key dimension, the level it reports at; the two may differ and usually do |
+| `matcher_job_parameters.positional_type` | enum[] | ✔* | batcher | required whenever an offset appears; the rationale for it, from the closed set below (§ 8.2.2.1) |
+| `matcher_job_parameters.order_by` | string | ✔* | batcher | required for `mode: geometric` — `n` is meaningless without it |
+| `matcher_job_parameters.edits` | array | ✔ | agent-recon | every hand-move, with a reason; empty array when untouched |
+| `cell_refs` | map | ○ | batcher | id → source cell, for the report only |
+
+##### Enumerations — every closed vocabulary in the job
+
+**A value outside its list is a refusal, not a passthrough.** These are closed sets, and they are
+closed for the same reason the matcher takes no shape parameter (`R-70`): a free-text field here
+becomes a taxonomy in six months. The rule for extending one is at the end of this section.
+
+| Key | Values | Notes |
+| --- | ------ | ----- |
+| `issued_by` | `agent-recon` \| `orch` \| `batch_passthrough` | who emitted the job; distinguishes a pass-through from hand-edited groups |
+| `tolerance` *(keys)* | `abs` \| `pct` \| `both` | `both` ⇒ the looser of the two wins |
+| `value_source.sign` | `as_stored` | the only legal value — `abs` is a refusal (§ 8.2.4) |
+| `…parameters.mode` | `dimensional` \| `geometric` \| `explicit` | `explicit` = hand-written groups, no relation |
+| `…parameters.key_by[].dim_type` | `nominal` \| `ordinal` | what may be inferred from the values; the *only* thing the batcher knows about a dimension |
+| `…parameters.key_by[].dim` | **open — free text** | the dimension's own name; never parsed, echoed into the report verbatim |
+| `…parameters.key_by[].level` | **closed per dimension** — `exact` \| `all` \| a level the dimension publishes | non-empty `key_by` iff `mode: dimensional`; `key_by: []` = one group for the whole selection |
+| `…parameters.scope[].op` | `eq` \| `in` \| `between` | `between` legal only where `dim_type: ordinal` |
+| `…parameters.positional_type` | see the table below | one or more; required iff the relation uses `[n±k]` |
+| `…parameters.native_level.{lhs,rhs}` | `{ dim: level }` | what each side reports at, per key dimension; no `all` — a row always sits at some level |
+| `…parameters.coarsened_to` | `{ dim: level }` \| `null` | `null` when nothing was forced; otherwise the level the coarser side compelled (§ 8.2.2.2) |
+| `…parameters.lhs_sel.role` / `.rhs_sel.role` | `SS` \| `SPA` \| `CIH` \| `CCR` | the four document roles the CellStore is keyed by |
+| `…parameters.edits[].side` | `lhs` \| `rhs` | which side of the group was edited |
+| `…parameters.edits[].op` | `move_in` \| `move_out` | a move is always recorded on both groups it touches |
+
+##### `positional_type` — the four rationales
+
+Every offset in a relation exists for one of four reasons, and the tag says which. It is an
+**array** because one relation can carry more than one — the SINOPAY rule below is both a lag and a
+column split. It records *why*, never *what*: the offset itself is already in the relation, and the
+groups are already expanded.
+
+| Value | The shape it names | Example relation |
+| ----- | ------------------ | ---------------- |
+| `sequence_lag` | A settlement, clearing or processing lag — the partner row arrives k rows later in the series. § 8.5b. | `L[n] == R[n+6]` |
+| `boundary_crossing` | The pairing crosses a cut-off on the key dimension — the last row of one key landing under the next. The resolution issue of § 8.5c, and the named case value stepping used to serve: *"this group is one key, matched forward into the next."* | `L[n] == R[n+1]` at a key boundary |
+| `component_split` | One side draws from several columns that do not share an offset. § 8.2.2.1. | `L[n] == R.F[n] + R.C[n+1]` |
+| `coverage_span` | One row on one side covers several on the other — a settlement covering three days, or a rollup written geometrically. | `L[n..n+2] == R[n]` · `L[*] == R[n]` |
+
+Constructs with **no** offset need no tag and take `[]`: a plain `L[n] == R[n]`, and the endpoint
+forms `R[first]` / `R[last]` used for roll-forward balances.
+
+⚠️ **`R-107` · Extending a vocabulary is a design change, not a config change.** A new
+`positional_type` is added only when a real case shows an offset whose reason none of the four
+names — and it is added *here*, with its shape and an example, so the next reader learns the
+vocabulary from one place. The failure mode this prevents is the tag drifting into free text, where
+`"T+1 lag"`, `"lag"` and `"delayed"` are three spellings of one fact and no report can group by it.
+The same applies to `role`, `dim_type`, `op` and a dimension's published `level` ladder — but **never to `dim` itself**, which is free text by design (`R-108`): the vocabulary is closed over *kinds*, open over *things*.
+
+##### What the matcher refuses on receipt
+
+Structural refusals, all before any arithmetic — a bad job returns `INVALID_OUTCOME` rather than a
+number:
+
+| Condition | Why |
+| --------- | --- |
+| an id repeats within one side of one group | double-counting; the diff would be silently wrong |
+| an id appears in `groups` but not in `population` | the denominator does not describe the work |
+| a group has both sides empty | nothing to compare |
+| `groups` is empty | an empty verdict is not a verdict |
+| mixed `unit` across the referenced rows | adding GBP to EUR |
+| `mode: geometric` with no `order_by`, or an offset with no `positional_type` | the expansion is not reproducible, or its rationale is undocumented |
+| any enum key carrying a value outside its list | a closed vocabulary that accepts one unknown value is not closed (`R-107`) |
+| any field outside this schema | the matcher takes no shape parameter (`R-70`) |
+
+An id in **two different groups** is *not* a refusal — a row can legitimately participate in a
+day comparison and a month one — but it is reported in `integrity.reused_ids` so the gate can see it.
+
+##### What is deliberately absent
+
+| Not here | Because |
+| -------- | ------- |
+| `relation` as something to execute | it is in `matcher_job_parameters`, for reading; the expansion already happened |
+| any operator, sign or coefficient | placement is the sign (§ 8.2.4) |
+| `kind` / `strategy` / `align_on` / `grain` / `window` | the old selector vocabulary — all answered upstream by *which ids went into which group* (§ 8.0) |
+| filters, date ranges, queries | the batcher resolved them; the matcher never selects |
+| `one_sided` | an empty side is a residual, not a category (§ 8.2.4) |
+
+**The rule for growing it:** a field may be added when it records *how the groups were formed* — it
+goes in `matcher_job_parameters`, and the matcher ignores it. A field that would change what the
+matcher *does* is `R-70` (§ 8.2.4).
+
+#### 8.2.4 · Matcher — compares the groups
+
+Formerly `verify_tie`. **One operation, one parameter, and it stays that way.**
+
+**Input is a `matcher_job` and nothing else** (§ 8.2.3). It reads `groups`, `tolerance`,
+`value_source` and `population`; it ignores `matcher_job_parameters` entirely, which is the whole
+reason `matcher_job_parameters` is safe to grow.
+
+```jsonc
+match(matcher_job)                        // no second argument, ever
+→ {
+  "job_id":     "job-004",
+  "verdict":    "MATCHED",                // MATCHED | MATCHED_WITH_EXPLANATIONS | GENUINE_VARIANCE
+                                          // | INVALID_OUTCOME | BUDGET_EXHAUSTED
+  "reconciled": "26/28",                  // groups that agreed / groups compared
+  "groups":     [ { "key": "2026-02-02", "lhs_sum": 101.20, "rhs_sum": 101.20,
+                    "diff": 0.0, "matched": true } ],
+  "residuals":  [ { "key": "2026-02-05", "diff": -962.00 } ],     // SIGNED
+  "coverage":   { "grouped": 224, "population": 267, "unaccounted": ["8f2a…"] },
+  "integrity":  { "duplicate_ids": [], "reused_ids": [] },
+  "cell_refs":  { "lhs": ["R10"], "rhs": ["E677"] },
+  "gate":       { "exit": "accepted", "checks": [ … ] }
+}
+```
+
+The body is four lines and will never be more:
+
+```
+for each group:  refuse if an id repeats within a side
+                 lhs_sum = Σ value(id) for id in lhs
+                 rhs_sum = Σ value(id) for id in rhs
+                 matched = |lhs_sum − rhs_sum| ≤ tolerance
+```
+
+✅ **`R-91` · `key` is opaque.** A day, a month, a branch, an invoice, a batch — the matcher neither parses
+nor orders it. Every axis question was answered upstream, which is why none of them appears here.
+
+✅ **`R-92` · Subtraction needs no operator.** Any linear relation with ±1 coefficients rearranges so every
+term is additive: `a − b = c` is `a = c + b`, and placement *is* the sign. Your sales identity
+`gross − discounts + service + adj = net` becomes
+`lhs = gross + service + adj` against `rhs = net + discounts` — 1281.70 both sides on 2026-02-04.
+The only thing this cannot express is a **computed coefficient** (`fee = 0.02 × gross`), and in
+these statements a fee is a stored row, not a rate to apply. If one ever is, the answer is a derived
+transaction written by the pipeline — never a multiply inside the matcher.
+
+✅ **`R-93` · `one_sided` does not exist here.** A group with an empty side has `rhs_sum = 0` and a diff equal
+to the whole of `lhs`, and counts as a residual like anything else. It cannot vanish from a
+denominator, because every group is in the denominator by construction.
+
+✅ **`R-70` · Resolved — the extension rule.** Every future request will feel like it belongs in the
+matcher, because that is where comparison happens. It does not. Before adding anything, ask whether
+it changes *which rows are compared* or *how the numbers are compared*; only the second is the
+matcher's, and there is very little of it. The moment this takes a second shape parameter it is a
+taxonomy again.
+
+Nothing here was ever undecided — the rule is `R-84` seen from below, and it is enforced in code
+rather than remembered: the matcher takes a `matcher_job` and no second argument (§ 8.2.4), any field
+outside that schema is `INVALID_OUTCOME`, and every vocabulary in the job is closed (`R-107`). What
+remains is not an open question but a standing discipline, applied at each change.
+
+#### 8.2.5 · Gate — judges the result
+
+Unchanged. The numeric gate is the `recon-job-gate` of § 13: schema check, then re-execution —
+re-sum *those exact primary keys* and diff against the claim. A list of ids is replayable in a way a
+selector never was.
+
+What agent-recon then reports upward, and how a parked or failed task is distinguished from an empty
+one, is § 8.7.
 
 ---
 
-## 10 · Recon Action
+### 8.3 · What a recon job is
 
-### 10.1 · Phase 3 — ACT: typed numeric calls only
+§ 8.0 named three things and none of them moves. A **recon job** is the fourth term, and it is the
+one that does: **a recon job is one execution of the § 8.2 pipeline against one recon.** It is what
+an *attempt* is, seen as a unit of work rather than as a row in a history.
 
-| Tool                       | Effect                                                    | Writes                        |
-| -------------------------- | --------------------------------------------------------- | ----------------------------- |
-| `subA_recon(...)`          | one numeric check; input `Tie`, output `Outcome`           | `recon_data.results[]` append |
-| `subA_crosstie(...)`       | cross-family escalation                                   | `recon_data.results[]` append |
-| `ensure_file_profiled(id)` | run p1/p2 on a file if its profile is stale               | Bucket 2 (by the profiler)    |
+| | recon | recon job |
+| --- | ----- | --------- |
+| is | the claim that two sets of records must agree | one test of that claim |
+| lifetime | permanent, per case | one attempt |
+| lives in | `recon_data` · `recon_plan` | the job record — `job_id`, carrying `recon_id` and `attempt` |
+| authored by | the user, on a proposal | agent-recon, when it chooses a grouping |
+| answers | *what must agree* | *whether it did, and how that was tested* |
+| plural | one per claim | many per claim; a recon with three attempts has three jobs |
 
-### 10.1.1 · `ensure_file_profiled` — the p1/p2 pipeline as a tool ✅
+##### What one is made of
 
-Bucket 2 (`file_profiles/`, `case_all_transactions`, …) is produced by the p1/p2 pipeline, which today
-exists only as CLIs — `backend/services/p1-sheet-extractor`, `p2a-shape-board`, `p2a2-case-prep`, driven by the
-root `run.py`. Nothing an agent can call. So if a client re-sends a corrected workbook mid-session, no
-agent can process it and every downstream read is against stale derived data.
+Four parts, produced in order and stored together on the attempt. The job **is** the four together —
+an outcome without the `matcher_job` that produced it is a number nobody can replay, and a
+`matcher_job` without an outcome is a plan, not a job.
 
-✅ **One idempotent tool, owned by agent-recon.** `ensure_file_profiled(file_id)` checks freshness and
-runs the pipeline **only if stale**. Not two tools (check, then run): a single idempotent call cannot be
-issued in the wrong order and removes a decision the model would otherwise have to get right.
+| Part | Produced by | Defined in |
+| ---- | ----------- | ---------- |
+| the **spec** — a batch spec, or a hand-edited `matcher_job`, handed to one `batcherMatcherJob` | agent-recon | § 8.2.1 |
+| the **`matcher_job`** — frozen at issue, never re-derived | batcher | § 8.2.3 |
+| the **outcome** — verdict, per-group sums, signed residuals, coverage, integrity | matcher | § 8.2.4 |
+| the **gate record** — schema check, then re-execution of those ids | `recon-job-gate` | § 8.2.5 · § 13 |
 
-✅ **Freshness is a deterministic check, not a judgement.** `file_profiles/<file_id>.json` already
-carries `content_hash` — *"detects a re-upload of byte-identical content"* — plus
-`supersedes` / `superseded_by` for the version chain. Stale = the file's current hash does not match
-its profile's. Code decides; the model only asks.
+The job's identity fields are the first three lines of the `matcher_job`: `job_id` is this dispatch,
+`recon_id` is the durable claim it tests, and `attempt` is monotonic per `recon_id`. A job without a
+`recon_id` is orphan evidence and is refused — every number this system produces has to be traceable
+to a claim somebody approved.
 
-✅ **This does not breach the raw-data quarantine (`R-42`).** p1 reads Bucket 1, but the **tool returns
-a status, never cell data**. Exactly the `subA_recon` shape: agent-recon dispatches something that
-touches raw data and receives a typed result back. The quarantine is about what crosses *back*, not
-about what may be triggered.
-
-✅ **`by_entity` on everything it writes is `profiler`, not `agent-recon`.** The tool dispatches the
-profiler; agent-recon only triggers it. Same as a `subA_recon` result carrying `by_entity: subA-recon`.
-This is what keeps `get_open_questions()`'s rule meaningful — a profiler data-quality question is
-attributable to the profiler even though agent-recon caused the run.
-
-✅ **Synchronous, like `subA_recon`.** agent-recon needs the profile before it can proceed, so there is
-no useful work to overlap, and making it async would require agent-recon to be resumable mid-task,
-which it is not.
-
-✅ **`R-59` — profiling gets its own budget line.** p1 is **one LLM call per sheet**, so this tool
-costs orders of magnitude more than any other call agent-recon can make. Sharing
-`_MAX_TOOL_CALLS` with reads and dispatches would let a single profiling run consume a task's entire
-allowance — and worse, the allowance would be spent differently depending on whether a file happened
-to be stale, which makes the budget unpredictable rather than a fuse.
+##### Its lifecycle
 
 ```
-_MAX_TOOL_CALLS  = 48   # reads + subA dispatches + amend_plan
-_MAX_READS       = 15   # sub-budget of the above (R-44)
-_MAX_PROFILE_RUNS = 2   # SEPARATE pool — not drawn from _MAX_TOOL_CALLS
+agent-recon chooses a grouping        (THINK — the only model call, § 8.4)
+        │
+        ▼
+batcherMatcherJob issued              job_id minted · matcher_job FROZEN
+        │
+        ▼
+matcher runs                          pure function · no model · N jobs may be in flight
+        │
+        ▼
+gate re-executes                      re-sum those exact ids, diff against the claim
+        │
+        ▼
+written to the attempt                the phase advances; OBSERVE re-assembles (§ 8.4)
 ```
 
-Exhausting the profile budget does not end the task; it returns *"profiling budget spent — the
-remaining files are stale"* as the tool result, and agent-recon reports that upward so the **orch**
-decides whether the work is worth another task. Same shape as `R-40`'s read exhaustion: the fuse
-redirects, it does not abort.
+**A recon job is a dispatch, not a conversation.** Once issued it takes no further input: it cannot
+ask the batcher for more rows, cannot widen its scope, and cannot be nudged toward a better answer.
+If the grouping was wrong, the answer is a **second job** — a new attempt, with its own frozen
+`matcher_job` — and both attempts stay on the record. Two attempts of one recon may group
+differently and both be right (§ 8.0); what the report must never do is state a verdict without
+stating how it was reached.
 
-✅ **`subA_recon` stays a typed tool, not a sub-agent.** Rigidity is the feature — a *flexible* numeric
-verifier is a *hallucinating* one (`docs/p3-recon/p3-agent-recon.md`). It decides nothing; it is a
-pure function from a `Tie` to an `Outcome`.
+**Its verdict is not agent-recon's.** The model chose the input and reads the output; the verdict
+(`MATCHED` · `MATCHED_WITH_EXPLANATIONS` · `GENUINE_VARIANCE` · `INVALID_OUTCOME` ·
+`BUDGET_EXHAUSTED`) is computed by code and blessed by the gate. This is `R-42` in its narrowest
+form: the layer that wants the recon cannot also grade it.
 
-✅ **`R-49` — closed, rejected. `subA` stays.** The proposal was to rename `subA_*` to something
-tool-shaped (`check_tie()`) on the grounds that "subA" reads as *sub-Agent*. Rejected: the agenthood
-question is settled by the design itself — Principle 3, `R-20`, `R-25` — and settling it by renaming
-would leave the argument to be re-had every time someone reads the code without the docs. The name is
-not what makes it a pure function; the absence of a loop, a context window and a reasoning step is.
+##### What a recon job is not
 
-✅ **What did change is the *layer* name, for consistency: `subA_tie` → `subA_recon`.** The layer is
-named for what it is — the subA-level recon worker — matching `agent-recon` above it and
-`suba-recon-gate` beside it. `subA_crosstie` keeps its name: it is a different job (cross-family
-escalation), not the same worker under another label.
+| Not | Because |
+| --- | ------- |
+| a recon | the recon is the claim and survives the case; the job is one attempt at it |
+| a group | one job carries many groups — a February recon is one job and roughly 28 groups (§ 8.0) |
+| a task | one task from the orch may dispatch several jobs, across several recons (§ 9.1) |
+| a model call | the job is a pure function; the model is upstream of it and downstream of it, never inside |
+| a unit of judgement | it produces a verdict about numbers, never a `gate.passed` about the work (§ 8.7) |
 
-Ripple, pending: the `Entity` enum value `subA-tie` → `subA-recon` (`database.md § Data Struct`, done),
-every `by_entity` on a recon result, and the `suba_tie.py` → `suba_recon.py` filename (with
-`suba_tie_ai.py`; `suba_crosstie.py` unaffected). **Docs updated; code not yet.**
+##### The two dispatch forms
 
-🚩 **`R-20` — parallelism is a property of the dispatch, not the dispatchee.** To run N checks at
-once you need N concurrent *calls*, not N *agents*. An agent is a loop plus a context window plus a
-reasoning step; a tool call is a function invocation. Ten `subA_recon` calls can fire concurrently from
-one agent-recon with no agent loop, no context, no reasoning, and therefore no hallucination surface.
-Making them agents adds an LLM to the numeric path — the documented failure — and buys no parallelism
-that concurrent calls do not already give. (This is the substance of `R-25`, Principle 3.)
+| Tool | The groups come from |
+| ---- | -------------------- |
+| `recon_job` | a batch spec, or a hand-edited `matcher_job` — the two input forms `batcherMatcherJob` accepts, § 8.2.1 |
+| `recon_job_cross` | other recons' **signed** residuals; the members must already hold results (§ 8.5a) |
 
-✅ **So the only thing actually missing is the concurrency, and it is a dispatcher feature.** When
-THINK emits several independent `subA_recon` calls in one assistant message, the dispatcher runs them
-concurrently and appends all results before the next LLM call. Nothing about the tool changes; nothing
-becomes an agent. Independence is structural — two ties are independent when neither's `Tie` spec
-depends on the other's `Outcome`, which the model expresses simply by emitting them together.
-
-### 10.2 · Concurrent dispatch — the design
-
-**The LLM call is the reason to want this, not the reason it is hard.** A `subA_recon` of kind
-`ai_simple` runs a worker LLM inside `run_subA` (`harness.py:54`, `recon_runtime.py:653`), so ten ties
-cost ten serial model round-trips today. That is the whole prize. But nothing about the LLM blocks
-concurrency — `llm_client.complete_with_tools` is an ordinary blocking HTTP call
-(`llm_client.py:101-113`), and blocking I/O is the easiest thing there is to overlap.
-
-**What actually blocks it is shared mutable state, and all of it is ours.** Ten places, every one a
-read-modify-write with no lock anywhere in the backend:
-
-| # | Where | What breaks |
-| - | ------ | ----------- |
-| 1 | `agent_recon.py:276` — `for tc in tool_calls:` | dispatch is serial by construction; this is the loop to replace |
-| 2 | `orch_findings_log.py:28-32` — `seq = _last_seq() + 1`, then `open("a")` | two appends read the same tail ⇒ **duplicate `seq`** |
-| 3 | `recon_runtime.py:407-412` — `_plan()` / `_plan_write()` | whole-file RMW of `plan.json` ⇒ lost status updates |
-| 4 | `_write_tie_stage` → `work/tie/{id}.json` | same RMW over the rounds list |
-| 5 | `_session_state()` / `_commit_session()` | same RMW; `confirmed[]` entries vanish |
-| 6 | `recon_runtime.py:565` — `_next_attempt` reads existing rounds | two re-dispatches of one tie get the **same attempt number** and clobber each other |
-| 7 | `recon_runtime.py:604-608` — `_check_cross_family_escalation()` | reads the latest outcome of *every* cross-family tie: whether it fires depends on **which dispatches have landed** |
-| 8 | `recon_runtime.py:578` — `_ensure_swap_netting_hypothesis()` | check-then-act on the findings log ⇒ duplicate `hypothesis_proposed` rows |
-| 9 | `recon_runtime.py:398, 602, 618` — `_pending_origins` + `pop()` | completion order decides which tie a question is attributed to |
-| 10 | `agent_recon.py:284` — budget checked mid-loop | N workers all pass the cap check before any of them decrements it |
-
-Items 7 and 9 are the interesting ones, because they do not merely corrupt state — they make the run
-**nondeterministic**. And that is the constraint a naive `asyncio.gather` misses.
-
-✅ **`R-50` — parallel execute, ordered commit.** The dispatcher runs a batch in three phases, and only
-the middle one is concurrent:
-
-```
-  ADMIT    serial, code   validate every call in the batch; allocate `attempt` and
-                          findings `seq` UP FRONT in EMISSION order; reserve budget
-                          for the whole batch; compute write-sets and serialise
-                          any pair that collides
-  EXECUTE  CONCURRENT     pure compute + the worker LLM, against an immutable
-                          cellstore snapshot. Reads anything. Writes NOTHING.
-  COMMIT   serial, code   apply each result's writes in EMISSION order — never
-                          completion order
-  EPILOGUE once per batch cross-family escalation, hypothesis prework (§ R-52)
-                          — SKIPPED if any tie in the batch failed
-```
-
-**Allocating `seq` and `attempt` at ADMIT is the move that makes this work.** It is what lets the
-writes be deterministic even though the work is not: the same batch on the same inputs produces the
-same log in the same order, whichever worker happens to finish first. That matters here more than in
-a normal service — `M-15` proposes `A1 = fold(A2)`, and `R-11` stores a per-round verdict *because*
-state is overwritten. Both assume a replay reproduces the original run. Commit in completion order and
-a replay yields different `seq` numbers, so neither the fold nor the stored verdict can be checked
-against it. **Concurrency must not be observable in the record** — only in the wall clock.
-
-✅ **`R-51` — every shared store needs a single-writer commit path.** Items 2–6 are the same bug five
-times: load, mutate in memory, write the whole file back. Under concurrency each needs one of —
-(a) an append-only log with code-allocated sequence (findings, tie rounds), or (b) a serialised
-commit through one writer (plan, session state). Since COMMIT is already serial under `R-50`, (b) is
-nearly free: move the writes out of the dispatch functions and into the commit step. `_next_attempt`
-stops being a read-then-guess and becomes an ADMIT-time allocation.
-
-✅ **`R-52` — the batch-level checks move to an epilogue.** `_check_cross_family_escalation()` asks a
-question about *the whole family* but currently runs inside each dispatch (`recon_runtime.py:604`), so
-it fires once per card/wallet tie and sees a different world each time. It belongs after the batch
-commits, run once, over a settled state — which is both correct under concurrency and *more* correct
-today. `_ensure_swap_netting_hypothesis()` likewise hoists to batch prework, matching what
-`harness.py` already calls "deterministic hypothesis prework" at turn 0. `_pending_origins` then stops
-being a stack to pop and becomes what it should have been: an explicit `origin` on the result being
-committed.
-
-✅ **The epilogue is skipped when any tie in the batch failed.** Cross-family escalation nets residuals
-across a family; a tie that never returned contributes none, so the check sees a family that looks
-balanced when it is merely incomplete — and can fire a spurious *"these net to zero"*. A conclusion
-drawn from a partial family is worse than no conclusion. `R-45` already routes the failure up, so the
-orch re-plans and the escalation runs later against complete data.
-
-**Threads, not asyncio.** The entire stack is synchronous — `agent_recon.run_loop`, `run_subA`,
-`complete_with_tools`, the cellstore. The work is I/O-bound on the model call, so a bounded
-`ThreadPoolExecutor` sized to the subA budget gives real wall-clock parallelism with no change to any
-signature. Going async would mean colouring the whole call stack, for no gain on I/O-bound work.
-
-**Budget under concurrency is a reservation, not a countdown** (`R-44`). ADMIT reserves N slots for the
-batch or rejects the batch; a mid-flight decrement (`agent_recon.py:284`) cannot hold a cap that N
-workers race past.
-
-**Interaction with streaming (`R-41`).** Progress events stream in *completion* order — that is honest,
-the work really is concurrent, and the frontend already subscribes to writes. Committed records still
-land in *emission* order. Two different orders, deliberately: one is a liveness signal, the other is
-the record.
-
-### 10.3 · Scope of `R-50/51/52` — what is and is not covered ✅
-
-**Decided for one layer only: the `subA_recon` fan-out.** Three levels of parallelism exist in this
-architecture and only the third is in scope here.
-
-| Level | What would run at once | Status | Why |
-| ----- | ---------------------- | ------ | --- |
-| **1 · orch → agent-recon** | several tasks in one orch round | ❌ **not covered** | § 1 already says orch dispatch is not sequential, but the orch loop is unbuilt — `orchestrator.py` is a simulation. Needs its own spec |
-| **2 · agent-recon's ReAct loop** | batch → LLM → batch | ❌ **not covered, and never will be** | sequential *by design* (§ 8.1) — turn N+1 conditions on turn N. Not a gap |
-| **3 · `subA_recon` fan-out** | N ties inside one assistant message | ✅ **this spec** | ties independent at one decision point |
-
-Level 1 is likely the larger win, because it *multiplies* with level 3 — three tasks × three ties is
-nine concurrent workers, where this spec alone gives three. It is deferred because there is no orch to
-build it into, not because it was judged unnecessary.
-
-**Two things `R-50` needs that are easy to miss:**
-
-✅ **`R-50a` — the system prompt must be rewritten, or `R-50` delivers nothing.** `agent_recon.py:168` instructs the
-model to *"call subA_tie for every newly-confirmed entry … **one dispatch call after another**"* and to
-*"narrate progress with plain text **between dispatches**"*. Both push toward one tool call per
-assistant message — and `R-50` fans out whatever is in **one** message. A perfect dispatcher under this
-prompt yields a **1× speedup**. So `R-50` is two changes: the dispatcher, and a prompt that tells the
-model to emit independent ties together. The prompt is the cheaper half and the one that unlocks it.
-
-The replacement instruction: **emit every independent tie together in one message**, and stop to look
-only when the next choice genuinely depends on a result not yet in hand. The existing *"do not stop
-before the work is done"* rule stays — unrelated, and doing real work. Two ties are independent when
-neither's `Tie` depends on the other's `Outcome`, which the model expresses by emitting them together
-(§ 10.2).
-
-✅ **No wall-clock timeout.** `harness._EXIT_NAMES` reserves exit **6 · `wall_clock_timeout`** and
-`run_subA` never implements it. It stays unimplemented: the two budget fuses (`_MAX_TURNS`,
-`_MAX_TOOL_CALLS`) already bound a worker's work, and a clock would add a second, non-deterministic
-way for a run to end — an outcome that depends on how fast the provider replied is not something an
-audit trail should contain. A genuinely hung HTTP call is an infrastructure problem, handled by the
-HTTP client, not by the gate.
-
-**Realistic gain, stated honestly.** § 8.1 makes agent-recon's ACT *"true ReAct — tie selection is
-sequential"*, which is correct and stays. So parallelism only applies to ties independent at one
-decision point:
-
-| Phase | Gain |
-| ----- | ---- |
-| "accept the plan" — fire every confirmed tie | **large** — the case `_MAX_TOOL_CALLS = 48` was sized for (*"can fan out into ~10 dispatches"*) |
-| investigative — residual points at Feb 5, fire one, look, choose next | **none, by design** |
-
-Not a flat 10×.
+Both are the same execution. `recon_job_cross` is not a different kind of job — it is a normal one
+whose groups happen to be built from rows earlier jobs left unexplained, and the only thing it adds
+is an ordering obligation: members first, then the job that nets them.
 
 ---
 
-## 11 · Recon Gate
+### 8.4 · The loop
 
-### 11.1 · Phase 4 — GATE: `agent-recon-gate`
+```mermaid
+flowchart TD
+    IN([task from orch: a GAP, plus recon_ids that may be empty])
+    IN --> OB
 
-Code, not the model. Mechanically: **did every tie this task requested return a valid `Outcome`?**
+    OB["<b>1 · OBSERVE</b> — code, off-budget, every pass<br/>gap · recon directory with signed residuals · measure inventory<br/>document roles · approval state · <b>every append-note on the case</b>"]
+    OB --> TH{"<b>2 · THINK</b> — the only model call<br/>what does this gap still need?"}
 
-| Reads                                            | Writes                          |
-| ------------------------------------------------ | ------------------------------- |
-| requested ties vs `recon_data.results[]` entries | `recon_plan.phase` (`database.md` B3) |
+    TH -->|"no recon covers the gap"| C["propose_recon — measures + roles"]
+    TH -->|"recons exist, unapproved"| ASK["propose_recon_plan → park"]
+    TH -->|"a recon has no verdict"| G["<b>group transaction ids</b><br/>query_transactions · get_fidelity_snapshot"]
+    TH -->|"every recon has a verdict"| STOP([stop calling tools])
 
-Not *"do the numbers match"* — that is the `suba-recon-gate`, one level down, and a `GENUINE_VARIANCE`
-verdict is a perfectly good task completion. This gate only asks whether the work was **done**.
+    C --> W
+    G -->|"N in parallel"| RJ["<b>recon-job</b> × N<br/>pure function · no model"]
+    RJ --> W["<b>3 · WRITE</b> — code<br/>append result · advance plan phase"]
+    W --> OB
 
-✅ **`R-45` — the two failure verdicts are routed differently, because they are different failures.**
-The gate cannot pass on either, but treating them alike is wrong: budget exhaustion is circumstantial,
-an invalid outcome is a **contract violation**, and retrying a contract violation is superstition.
+    ASK --> PARK([task ENDS · orch mints the card · a later turn resumes it])
+    PARK -.->|"their answer arrives in OBSERVE"| OB
 
-| Verdict | Route | Why |
-| ------- | ----- | --- |
-| `BUDGET_EXHAUSTED` | **one** re-dispatch with a larger budget, carrying the prior attempt's `partial_call_log`. Exhaust twice → fail up | the work was not wrong, it was unfinished. `partial_call_log` is *where it got to*, so attempt 2 resumes rather than restarts |
-| `INVALID_OUTCOME` | **fail up immediately.** No local retry | the worker broke the `Outcome` contract. The same packet through the same worker reproduces it |
+    STOP --> GATE["<b>4 · GATE</b> — agent-recon-gate, code only"]
+    GATE --> SUB["<b>5 · SUBMIT</b> — promote notes,<br/>write recon_agent_submitTo_orch"]
+    SUB --> OUT([the write wakes the orch])
 
-**Failing up means the task returns to the orch as `failed` with `gate_errors` attached, and the orch
-re-plans** — the same principle as a critic rejection re-opening a gap (`R-13`) rather than spawning a
-local retry loop.
+    style OB fill:#E5EBF4,stroke:#27508C,stroke-width:2px,color:#161C26
+    style TH fill:#FFFFFF,stroke:#27508C,stroke-width:2px,color:#161C26
+    style G fill:#FFFFFF,stroke:#5A6675,color:#161C26
+    style C fill:#FFFFFF,stroke:#5A6675,color:#161C26
+    style W fill:#E5EBF4,stroke:#27508C,color:#161C26
+    style RJ fill:#E4EFE8,stroke:#1E6E4B,stroke-width:2px,color:#161C26
+    style GATE fill:#E4EFE8,stroke:#1E6E4B,color:#161C26
+    style SUB fill:#E4EFE8,stroke:#1E6E4B,color:#161C26
+    style ASK fill:#F6E7DF,stroke:#A8492A,color:#161C26
+    style PARK fill:#F6E7DF,stroke:#A8492A,color:#161C26
+    style IN fill:#FFFFFF,stroke:#5A6675,color:#161C26
+    style STOP fill:#FFFFFF,stroke:#5A6675,color:#161C26
+    style OUT fill:#FFFFFF,stroke:#5A6675,color:#161C26
+```
 
-✅ **A local retry and an orch re-dispatch are not the same thing, and only the first is banned.**
-agent-recon retrying by itself sends the same packet to the same worker with the same inputs. The orch
-re-dispatching after a re-plan sends *different* guidance, or a different decomposition, or asks the
-user first. That is new information, not a retry.
+✅ **`R-94` · OBSERVE is inside the loop.** It is code-assembled, costs no tool call and no read budget, and
+is re-assembled after every write. Seeing the state of the case must never compete with acting on
+it, and must never depend on the model remembering to look.
 
-✅ **Exhaustion is warned before it is enforced.** A hard cap with no warning forces the worker to be
-cut off mid-thought, and an answer extracted from unfinished reasoning is worse than no answer. So the
-loop injects a wrap-up notice — *"2 turns left"* — before the cap bites, letting the worker land
-deliberately and fill `recommendation` with what it would do next. `BUDGET_EXHAUSTED` then means
-*"I stopped on purpose, here is where I was"*, not *"I was guillotined"*.
-
-Real example — `work/tie/tie-007.json` round 1: `BUDGET_EXHAUSTED`,
-`partial_call_log: {turn: 6, tool_calls: 19}`, and the gate's schema check recorded `"skipped — worker
-exited before proposing an outcome"`. The design already refuses to bless a half-formed outcome; what
-it lacks is the warning that would have let the worker choose its own stopping point.
-
-✅ **One fuse, not two: tool calls only.** `tie-007` died at 19 tool calls on **turn 6 of 14** —
-`_MAX_TOOL_CALLS` did all the cutting while `_MAX_TURNS` never bound. The two measure the same thing
-(how much work a worker did), tool calls is the finer-grained one, and a second fuse that never fires
-is complexity with no coverage. **`_MAX_TURNS` is removed; `_MAX_TOOL_CALLS` rises to ~30** and we
-watch whether it binds. This also retires exit **5 · `turn_cap_budget_exhausted`** — everything routes
-through 4.
+✅ **`R-95` · THINK is the only model call**, and only one branch of it leaves the loop with a question. The
+model never declares completion — it stops calling tools, and code decides whether the stop was
+earned (§ 8.7).
 
 ---
 
-## 12 · Recon Submit
+### 8.5 · Recon problems, and how this design addresses them
 
-### 12.1 · Phase 5 — SUBMIT: back to the orch, never to the user
+The three shapes every real case is made of. **None of them needs a parameter** — each is a
+statement about which ids go in which group, so each is resolved in § 8.2.2. What is left here is
+only what the batcher's mechanics do not say: how agent-recon *arrives* at the right grouping.
 
-| Group          | Writes                                                       | Defined in       |
-| -------------- | ------------------------------------------------------------ | ---------------- |
-| **case**       | `recon_data.results[]` — already appended by `subA` in ACT     | `database.md` B2 |
-| **case state** | `case_state_working_notes` — the hypothesis and residual gap  | `database.md` B3 |
-| **output**     | `recon_agent_submitTo_orch` — the SUBMIT record               | `database.md` B4 |
+#### (a) Cross-ties — a comparison whose inputs are other comparisons
 
-✅ **agent-recon never speaks to the user.** Only the orch's CLOSE-OUT does (§ 7.1). This layer's
-output is a record plus an id.
+Two rails settle as one deposit; a residual on one family is explained by an equal and opposite
+residual on another. Neither is knowable before the members have results.
 
-✅ **That record is `recon_agent_submitTo_orch` (`database.md` B4)** — `produced[]` (a code-assembled
-`Reference` list of everything the task wrote) plus the `agent-recon-gate`'s verdict. **No prose**, by
-`R-22`; **no expanded payloads**, because the orch is a PULL consumer and resolves what it needs
-(`assembler.md` `R-54`). It mirrors `orch_submitTo_user` minus exactly the parts a fetching consumer does not
-need.
+**How it is handled.** Agent-recon reads the recon directory in OBSERVE — every recon on the case
+with its **signed residuals by day** — and forms the next grouping from it. The cross-tie is not a
+different *kind* of recon: it is a normal `recon-job` whose groups happen to be built from rows
+that earlier jobs left unexplained.
 
-✅ **The write is the upward trigger.** § 2.1's database-first rule applies in both directions: writing
-this record is what tells the orch the task is done. There is no separate signal to lose, and no poll.
+**Why the sign is load-bearing.** `+500` on one family against `−500` on another, same day, nets to
+zero: one entry booked in the wrong place, nothing missing. `+500` against `+500` sums to 1,000
+genuinely unaccounted for. Same magnitudes, opposite conclusions — which is why residuals travel
+signed and are never reported as magnitudes.
 
-✅ **`R-22` — thoughts do not cross layer boundaries.** ReAct thoughts are context-local. Orch
-thoughts flowing down cause the decision conflicts Cognition warns about; agent-recon thoughts flowing
-up would swamp the decider and break the context quarantine that justifies the layer (`R-42`). Each
-layer reasons in its own transcript; only typed results and ids cross.
+**Ordering is agent-recon's**, and it is the one sequencing decision this layer owns: members
+first, then the comparison that nets them. A job dispatched before its inputs exist has nothing to
+group.
 
-✅ **`R-46` — agent-recon gets `recon_working_notes`, and promotes from it at task end.** Its
-*run* narrative ("I fired these four ties because the residual pointed at Feb 5") previously had no
-home: the orch has `orch_working_notes`, agent-recon had nothing equivalent.
+#### (b) Timing — a transaction recorded late or early
 
-Two artifacts, written in sequence:
+Settlement lands six rows later. A tender registers four rows after the sale. A cut-off puts the
+last takings of one key under the next one.
 
-| | `recon_working_notes` | `case_state_working_notes` |
-| --- | --------------------- | -------------------------- |
-| **scope** | one task, run-scoped | the case (`database.md` B3) |
-| **holds** | run narrative — order, why this tie next, what a residual suggested | case knowledge — hypotheses, residual findings |
-| **written** | continuously, during the task | **once, at SUBMIT — a mandatory step** |
-| **lifetime** | discardable after promotion | permanent |
+**How it is handled.** The sale and its settlement go in the same group — a relation when it is a
+rule, an edit when it is a one-off (§ 8.2.2.1). No window, no offset, no lag type: an irregular lag, a
+per-column lag and a weekend-shifted lag are the same construction.
 
-**Promotion is a filter, not a copy.** `orch-memory.md` draws the line this must respect: case
-knowledge is shared and case-scoped; run narrative is not. So *"card-swap netting explains the Feb
-6/7/16 divergences"* promotes; *"I fired tie-004 before tie-005 because the residual pointed at Feb 5"*
-stays in `recon_working_notes` and is not promoted. Copying the whole narrative up would put per-run
-chatter into shared case state, which is exactly what the ownership rule exists to prevent.
+**How agent-recon finds the offset.** After a job returns, `residuals[]` carries `{key, diff}` — so
+an amount appearing on one key and its negative on another is visible *without any further fetch*.
+Where the residual list is not enough, `get_fidelity_snapshot` shows the sheet itself, and the
+answer is often structural rather than temporal: a statement carrying both a **transaction date**
+and a **settlement date** is not a lag to be tolerated, it is a second dimension to put in `key_by`.
 
-Making promotion **mandatory at SUBMIT** is what stops knowledge being stranded: a task cannot return
-without having decided what of its reasoning was case knowledge.
+🚩 **`R-64`** — a confirmed timing rule is case knowledge, not a run detail. It belongs in an
+append-note against the file **as a relation**, so the next case starts from `L[n] == R[n+6]`
+rather than rediscovering it. This is the only route by which *"this acquirer settles on six days"*
+survives a session, since OBSERVE is pushed and there is no later fetch.
 
-✅ **Promotion is a filter, confirmed.** Everything does *not* promote — the run narrative is
-deliberately discarded at task end. What survives is what a later session would need to know about the
-books; how this particular run got there is not case knowledge.
+#### (c) Resolution — a coarse side against a fine one
+
+Fully answered by `key_by` in § 8.2.2.2: the mechanics, the coarsest-common-level floor, the
+refusal to file a side finer than it reports, and the obligation to state the level compared at.
+
+The only point that belongs to this layer rather than to the batcher: **resolution is not a property
+of the recon.** It is the level agent-recon chose for one attempt, on one dimension, it is recorded
+on that attempt (§ 8.0), and a later attempt of the same recon may legitimately choose a different
+level — or a different dimension entirely.
+
+---
+
+### 8.6 · Tools
+
+Ten reads, eight writes. Read tools fetch what OBSERVE deliberately caps; write tools change the
+case or spend a worker.
+
+| Read | Returns |
+| ---- | ------- |
+| `get_recon` | One recon in full: definition plus latest result; `include_history` for every attempt |
+| `query_recons` | Every recon with its latest verdict and **signed** residuals |
+| `get_recon_data_report` | One row per recon folded with its latest attempt |
+| `get_recon_plan` | The coverage plan — one entry per recon, with the phase it has reached |
+| `get_working_notes` | Case knowledge — hypotheses and findings promoted by earlier runs |
+| `get_append_note_accrued` | Every note appended to anything on this case |
+| `get_file_profile` | A file's per-sheet header row, date axis, money columns, anomaly notes |
+| `get_fidelity_snapshot` | ~20 rows of a sheet, from the **data region**, header row always included, `from_row` to page |
+| `batch` | Form the groups without comparing them — returns a **`matcher_job`** (§ 8.2.3) for preview and edit. Reads no verdict, so it is a read |
+| `query_transactions` | The rows themselves — id, value, dims, measure, source cell — filterable by measure, file, and any `scope` constraint (§ 8.2.2) |
+
+| Write | Effect |
+| ----- | ------ |
+| `propose_recon` | Create a recon on this case, naming **measures and document roles** — never a column, row or cell |
+| `propose_recon_plan` | Put the intended recons to the user and stop; nothing dispatches until answered |
+| `amend_plan` | Record a planning decision — confirm, waive, mark a document missing, attach rationale |
+| `ensure_measures_assigned` | Label this case's transactions with canonical measures. Idempotent, own budget, returns a status |
+| `ensure_file_profiled` | Re-profile a stale file. Idempotent, own budget, returns a status |
+| `append_note` | Record a finding against a file, column, recon or transaction so it survives the run |
+| `recon_job` | Dispatch one comparison — batcher, matcher, gate (§ 8.2; the unit itself is § 8.3). Takes a batch spec *or* a hand-edited `matcher_job`. N may be in flight at once |
+| `recon_job_cross` | The same, where the groups were built from other recons' residuals |
+
+✅ **`R-42` restated.** Agent-recon sees values — grouping a sale with its settlement requires
+knowing they are the same amount. The invariant was never *"it does not see a number"*; it is
+**"it does not produce the verdict."** Only `recon-job` computes, only the gate blesses, and no
+tool here returns a match.
+
+✅ **`R-96` · `get_fidelity_snapshot` is bounded on both axes** — rows and columns — and reports *that* a
+cell carries a formula and its number format rather than the formula text. It exists so the model
+can understand a file's shape, not to become a second cell reader.
+
+✅ **The read budget** (`R-44`) partitions the tool-call budget rather than adding a pool: a task
+must not be able to spend its whole allowance orienting. OBSERVE is outside both, by design.
+
+---
+
+### 8.7 · Gate, and what reaches the orch
+
+Two questions, both code, no model:
+
+1. **Completeness** — does every recon this task was asked about now hold a verdict? *Not* whether
+   the numbers agreed. `GENUINE_VARIANCE` is a complete answer.
+2. **Scope** — was every dispatch inside what the user approved?
+
+✅ **`R-97` · The gate must pass on a recon reported open, with its reason.** If it did not, the gate would
+itself be the thing demanding another attempt — the layer would be marked down for reporting the
+truth, and grinding would become the correct strategy. This single line is what makes "it does not
+reconcile" a valid answer everywhere else in the design.
+
+**Three exits, and the middle one is not a failure:**
+
+| Exit | Condition | `gate.passed` |
+| ---- | --------- | ------------- |
+| **returned** | every requested recon has a verdict | `true` |
+| **blocked** | a plan is with the user; nothing was dispatched | `true`, plus `blocked_on` |
+| **failed** | a recon was requested and produced no valid Outcome | `false`, with `errors` |
+
+✅ **`R-98` · `blocked` is neither pass nor fail, and is reported as pass with a reference.** Agent-recon
+proposed its plan and stopped, which is the only thing it was permitted to do. Calling that a
+failure sends the orch off to re-plan work that is merely waiting on a human — and the orch must
+read `blocked_on` to distinguish a parked task from an empty one.
+
+**SUBMIT** writes `recon_agent_submitTo_orch` (§ 9.3 for the schema) and that write is the upward
+trigger — no second signal. Before it, promotion is mandatory: a task cannot return without deciding
+which of its reasoning was case knowledge (`case_state_working_notes`) and which was run narrative
+(discarded). **No prose crosses**; the orch is a PULL consumer and resolves `produced[]` itself.
+
+---
+
+## 9 · Orch ⇄ Agent-Recon — every contact point
+
+Four contact points, two of which route through the user. Each is listed as the **exact** payload
+each side reads or writes, so the two ends can be checked against each other and against the code.
+
+Ids used below: `task_ref`, `recon_ref`, `gap_ref`, `question_ref` are the domains in
+`database.md`; `ref_type` is the closed enum on `j_reference_list`.
+
+---
+
+### 9.1 · Dispatch — orch assigns a scoped task
+
+**Orch output** — `assign_task` tool call:
+
+```jsonc
+{
+  "gap_id":    "gap-01",          // required · gap_ref, must exist in orch_plan
+  "recon_ids": ["recon-001"],     // OPTIONAL, may be [] or omitted.
+                                  // Empty means "I know of no recon that serves this gap" —
+                                  // the normal state before anything is planned, not an error.
+  "dispatch":  "Four documents uploaded; nothing planned yet. Establish the card takings."
+                                  // required · the orch's reasoning, not a copy of a record
+}
+```
+
+Writes a `tasks[]` entry into `orch_state` (`orch-memory.md` A1):
+
+```jsonc
+{
+  "id":          "task-001",
+  "gap_id":      "gap-01",
+  "round":       1,
+  "entity":      "agent-recon-001",
+  "recon_ids":   [ { "ref_type": "recon", "ref_id": "recon-001" } ],   // References, R-43
+  "dispatch":    "…",
+  "status":      "queued",        // queued | dispatched | returned | failed
+  "gate_errors": []
+}
+```
+
+**Agent-recon input** — OBSERVE assembles this from the task; it is not a copy the orch made:
+
+```jsonc
+{
+  "task_id":   "task-001",
+  "gap_id":    "gap-01",
+  "orch_guidance": "…",                       // verbatim from dispatch
+  "requested_recons": ["recon-001"],          // resolved from recon_ids
+  "case_period": { "start": "2026-02-01", "end": "2026-02-28" },
+  "recons": [                                 // one per requested id, resolved NOW
+    { "recon_id": "recon-001", "about": "…", "recon_type": "primary-recon",
+      "side_a": {...}, "side_b": {...},
+      "plan_phase": "confirmed", "attempts": 0,
+      "latest_verdict": null, "residuals": [] } ],
+  "case_state": {
+    "recons_on_case": 3,
+    "directory": [                            // EVERY recon, not just the requested ones
+      { "id": "recon-002", "about": "…", "phase": "tied", "attempts": 1,
+        "latest_verdict": "GENUINE_VARIANCE",
+        "residuals": [ { "day": "2026-02-05", "diff": -962.00 } ],   // SIGNED
+        "in_this_task": false } ] },
+  "planning": {                               // present when the case needs checks composed
+    "measures_assigned": 2298, "transactions": 4203,
+    "roles": { "SS": "…xlsx", "SPA": "…xlsx", "CIH": "…xlsx", "CCR": "…xlsx" },
+    "sheets_by_file": { "…xlsx": ["Sheet1"] },
+    "measure_inventory": [
+      { "source_file_name": "…xlsx", "measure": "clearing.card.amex",
+        "description": "Amex card tender awaiting settlement",       // R-65
+        "dim_coverage": { "period_min": "2026-02-01", "period_max": "2026-02-28",
+                          "grains": ["day"], "n_instances": 28 },
+        "coverage_pct": 67 } ] },             // R-65
+  "approval": { "state": "none",              // none | awaiting | approved | amended
+                "question_id": null, "their_answer": null, "scope": null },
+  "append_notes": [ ... ]                     // MANDATORY, always present, [] when empty
+}
+```
+
+✅ **`R-43` — the task carries ids, not copies.** A re-dispatched task reads whatever the row says
+now, so there is one home for a definition and no stale duplicate.
+
+✅ **`R-65` — three fields OBSERVE must carry that it currently does not**: the measure
+`description` (without it the *"awaiting settlement"* signal that predicts a lag never arrives),
+per-file `coverage_pct` (an author told a file is 19% described plans differently from one shown a
+confident list), and `case_period` (nothing else bounds a selector).
+
+---
+
+### 9.2 · Approval — agent-recon parks, the orch asks
+
+Agent-recon never speaks to the user. It proposes and stops; the orch mints the card.
+
+**Agent-recon output** — `propose_recon_plan`, and the task ends:
+
+```jsonc
+{
+  "summary": "Establish that Amex takings agree across the sales summary, the payment analysis
+              and the acquirer statement for February.",
+  "steps": [ { "recon_id": "recon-001",       // must already exist — inventing an id is refused
+               "why": "…why this check, and why here in the order" } ]
+}
+```
+
+**Orch input** — the submission's gate carries the reference (§ 9.3), and the orch resolves it:
+
+```jsonc
+{ "passed": true,
+  "blocked_on": { "ref_type": "question", "ref_id": "q-01" },
+  "checks": [ { "check": "the plan is with the user", "result": "blocked",
+                "note": "proposed as q-01; nothing dispatches until it is answered" } ] }
+```
+
+**Orch output** — `ask_user`, which writes the `questions` row:
+
+```jsonc
+{
+  "id":         "q-01",
+  "kind":       "plan_approval",              // fact | decision | plan_approval
+  "status":     "open",                       // open | answered | withdrawn
+  "question":   "…the summary, in the orch's words",
+  "proposal":   { "summary": "…",             // REQUIRED on plan_approval, null on every other kind
+                  "steps": [ { "recon_id": "recon-001", "about": "…", "why": "…" } ] },
+  "blocks":     [ { "ref_type": "recon", "ref_id": "recon-001" } ],
+  "session_id": "session-4",
+  "asked_at":   "2026-08-27T22:44:42Z",
+  "answer":     null                          // null exactly while status = open
+}
+```
+
+Sets `gap.status = "blocked_on_user"` and `gap.blocked_on = {ref_type: "question", ref_id: "q-01"}`.
+
+**User answer** — a `turns` row carrying `answers_question`, which folds into the question:
+
+```jsonc
+{ "text": "Approved — run this plan.",
+  "verdict": "approved",                      // approved | amended · R-66, recorded not inferred
+  "answered_at": "2026-08-27T22:50:33Z",
+  "by_entity": "human", "by_user_id": "usr-001", "turn_id": "turn-004" }
+```
+
+**Agent-recon input on resume** — the answer arrives in OBSERVE's `approval` block (§ 9.1), never
+as a tool result the model has to go and ask for.
+
+✅ **`R-99` · An approval covers the plan it was given.** Plan identity is the ordered `recon_id` sequence
+and nothing else — `summary` and `why` are words *about* the plan, and sending a reworded rationale
+back for a second signature would teach the model to say less rather than plan better.
+
+🚩 **`R-66`** — the answer records its own verdict. Inferring approval from the presence of an
+answer cannot distinguish *"yes"* from *"no, use the other document"*.
+
+---
+
+### 9.3 · Return — agent-recon submits, the write wakes the orch
+
+**Agent-recon output** — one row in `recon_agent_submitTo_orch`, primary key
+`(case_id, session_id, task_id)`:
+
+```jsonc
+{
+  "case_id":    "chua-a-2026-02",
+  "session_id": "session-4",
+  "task_id":    "task-001",
+  "created_at": "2026-08-27T23:45:32Z",
+  "by_entity":  "agent-recon",
+  "produced":   [ { "ref_type": "recon", "ref_id": "recon-001" } ],   // j_reference_list
+  "gate": {
+    "passed": true,                            // required
+    "blocked_on": { "ref_type": "question", "ref_id": "q-01" },       // present only when parked
+    "checks": [                                // required
+      { "check":  "recon-001 returned a valid Outcome",
+        "result": "pass",                      // pass | fail | skipped | not_applicable | blocked
+        "note":   "MATCHED · recon-job gate: accepted",
+        "errors": [] } ] }
+}
+```
+
+**Orch input** — the orch reads exactly three things and pulls the rest:
+
+| Reads | Uses it for |
+| ----- | ----------- |
+| `gate.passed` | `task.status` → `returned` or `failed` |
+| `gate.blocked_on` | distinguishes a parked task from an empty one; unblocks nothing until the question is answered |
+| `produced[]` | the References it resolves through its own read tools |
+
+✅ **`R-100` · No prose column, and no `_assembler_details` counterpart.** The orch can PULL, so it fetches
+what it needs (`assembler.md` `R-54`). Thoughts do not cross a layer boundary (`R-22`).
+
+🚩 **`R-67`** — `gate.blocked_on` must be consumed. A parked task whose reference is dropped is
+indistinguishable from a task that ran and produced nothing, and the orch will correctly but
+uselessly conclude the data is broken.
+
+---
+
+### 9.4 · Failure — a task the orch must re-plan around
+
+**Agent-recon output** — the same submission shape, with:
+
+```jsonc
+{ "gate": { "passed": false,
+            "checks": [ { "check":  "recon-003 returned a valid Outcome",
+                          "result": "fail",
+                          "errors": ["recon-003: budget exhausted twice"] } ] } }
+```
+
+**Orch input** — `task.status = "failed"`, and `checks[].errors` are copied onto
+`task.gate_errors[]`, which is what the orch-gate reads. A gap may not be resolved while a task
+serving it has failed and no later task has superseded it (§ 6.1) — that is the composition the
+three-gate chain depends on.
+
+✅ **Fail up, do not retry locally** (`R-45`). The orch needs to know *why* before it re-plans, so
+the reason travels with the task rather than being absorbed one level down.
 
 ---
 
@@ -1342,14 +2131,14 @@ books; how this particular run got there is not case knowledge.
 
 | Level           | Gate                                                        | Decided by | Basis               |
 | --------------- | ----------------------------------------------------------- | ---------- | ------------------- |
-| **subA**        | **`suba-recon-gate`** — do the numbers reconcile?                   | code       | a real oracle       |
+| **recon-job**   | **`recon-job-gate`** — do the numbers reconcile?                    | code       | a real oracle       |
 | **agent-recon** | **`agent-recon-gate`** — did every requested recon return a verdict?  | code       | mechanical          |
 | **orch**        | **`orch-gate`** — every gap resolved-with-evidence or blocked? | code       | composes task gates |
 
 **Every one of them judges an output.** That is what makes them oracles, and it is also their limit:
 none of them can see whether the *input* was faithful. `R-56` is where that bites.
 
-🚩 **`R-56` — the `suba-recon-gate` runs, but only its weaker half.** To be exact about what exists, because
+🚩 **`R-56` — the `recon-job-gate` runs, but only its weaker half.** To be exact about what exists, because
 "there is no gate" would be wrong:
 
 | Dispatch kind | Who produces the numbers | `run_subA`? | schema check | re-execution |
@@ -1390,7 +2179,7 @@ confusion that sank `tie-gate` as a name (`R-32`).
 `reexecute_fn=None` (`harness.py:55`). A gate part you have to remember to inject is one that will
 eventually be `None` — and it is, at both call sites (`recon_runtime.py:654`, `:774`).
 
-✅ **The fix is to delete the default, not to add a module.** `reexecute_fn` becomes **required**, so
+✅ **`R-101` · The fix is to delete the default, not to add a module.** `reexecute_fn` becomes **required**, so
 every caller has to say what it wants — the two LLM paths pass the real check, and the deterministic
 kinds pass an explicit "not applicable" rather than falling into it silently. `_gate_not_run` already
 records that intent for the paths that skip the harness entirely; this makes the same thing explicit
@@ -1407,7 +2196,7 @@ not a file:
 
 | Gate | Judges | Home |
 | ---- | ------ | ---- |
-| `suba-recon-gate`  | one measurement | `recon_data.results[].gate` (`database.md` B2) |
+| `recon-job-gate`   | one measurement | `recon_data.results[].gate` (`database.md` B2) |
 | `agent-recon-gate` | one task        | `recon_agent_submitTo_orch[].gate` (`database.md` B4) |
 | `orch-gate`        | one round       | `orch_state_accrued.rounds[]` — **already works this way** (`R-11`) |
 
@@ -1473,10 +2262,12 @@ Always ≥2: one semantic, one fuse.
    full traces, not distilled summaries."* Our answer: the blackboard plus `result_ref` lets the orch
    **pull the full record** when it matters, so the summary is an **index, not a replacement**. Worth
    stating as a requirement rather than leaving implicit.
-3. 🚩 **`R-25` — CHALLENGED: "agent-recon's sub-agents handle the recon for parallelism."**
+3. ✅ **`R-25` — CLOSED (see appendix *"Reconciliation by transaction groups"* § 3). Was
+   CHALLENGED: "agent-recon's sub-agents handle the recon for parallelism."**
    Contradicts the existing finding that `subA_recon` is a typed tool whose rigidity is the feature.
-   Parallelism does not require agenthood (see `R-20`). Recommendation: keep them pure functions,
-   parallelise the *calls*. **Unresolved.**
+   Parallelism does not require agenthood (see `R-20`). The recommendation was to keep them pure
+   functions and parallelise the *calls* — `R-60` goes further and deletes the layer, which
+   settles the question by removing the thing it was about.
 4. ✅ **The recon-done gate is programmatic, not LLM.** Endorsed and generalised into the three-gate
    hierarchy above. The strongest idea in the design.
 
@@ -1484,14 +2275,30 @@ Always ≥2: one semantic, one fuse.
 
 ## 16 · Flag index — open items only
 
-Decisions already made are marked ✅ **inline** at the point they apply; they are not listed here.
-This table is the remaining work.
+Decisions already made are marked ✅ **inline** at the point they apply, each with its own id;
+they are indexed in § 16.1. This table is the remaining work.
 
 | ID     | Where       | Open question                                                             |
 | ------ | ----------- | ------------------------------------------------------------------------- |
 | `R-47` | § 7.1       | ⏸ **parked** — UI rendering only; content settled by `R-18`, nothing depends on it |
-| `R-25` | Principle 3 | **CHALLENGED** — closes on evidence once `R-50` lands, not by argument    |
 | `R-58` | § 2.3       | Two limits of no-claim: simultaneous last-task wakes; a silent dead invocation |
+| `R-62` | appendix § 5 | What scopes the coverage population — measure + period + file is the default |
+| `R-63` | § 8.2.3        | Same question at the job boundary: what `population` defaults to |
+| `R-64` | § 8.5b       | A confirmed timing rule is case knowledge — it belongs in an append-note |
+| `R-65` | § 9.1        | OBSERVE must carry measure `description`, per-file `coverage_pct`, `case_period` |
+| `R-66` | § 9.2        | The answer records its own verdict; approval must not be inferred |
+| `R-67` | § 9.3        | `gate.blocked_on` must be consumed — a parked task is not an empty one |
+| `R-68` | § 8.2.2        | Groups by value or by query-result handle — decide at the first case that needs it |
+| —      | appendix § 6 | Three defects, all independent of the migration: the `one_sided` denominator, the null case period, the closed measure vocabulary |
+
+`R-70` is **closed** — the rule is decided and enforced structurally (§ 8.2.4); what is left is
+discipline at each change, not a decision.
+
+`R-69` is **closed** — `matcher_job.matcher_job_parameters` (§ 8.2.3) carries the relation, the
+ordering and every hand-edit onto the attempt.
+
+`R-25` is **closed** — see appendix *"Reconciliation by transaction groups"* § 3. subA was never
+an agent, and deleting the layer settles the parallelism question by removing it.
 
 Tracked elsewhere: `R-05` → `orch-memory.md` M-08 (same question). `R-43` `R-53` `R-54` `R-55` →
 `assembler.md` (kept their ids).
@@ -1501,6 +2308,92 @@ Tracked elsewhere: `R-05` → `orch-memory.md` M-08 (same question). `R-43` `R-5
 
 
 
+
+### 16.1 · Decision index — settled items, by id
+
+Every ✅ / ⚠️ call in this document carries an id, so a decision can be cited rather than
+restated. These are **closed**; the open list is the table above.
+
+| ID | Where | Decision |
+| -- | ----- | -------- |
+| `R-02` | § 4.1 | three sources |
+| `R-03` | § 4.1 | the gate verdict is the outer loop's Observation |
+| `R-04` | § 4.1 | round 1 orients, rounds 2+ deliver deltas |
+| `R-05` | § 4.1 | the cursor is a per-source tuple, not a single `seq` |
+| `R-06` | § 4.2 | `assess_progress` is deleted outright, not demoted |
+| `R-07` | § 5.1 | separation of concerns: THINK is unvalidated prose, COMMIT is validated structure |
+| `R-08` | § 6.1 | two orthogonal axes; do not collapse them into one field |
+| `R-09` | § 6.1 | confirmed |
+| `R-10` | § 6.1 | naming |
+| `R-11` | § 6.1 | store the verdict per round in `orch_state_accrued.json`, until the fold exists |
+| `R-12` | § 7.1 | the close-out sequence |
+| `R-13` | § 7.1 | a critic rejection re-opens a gap; it does not spawn a revision loop |
+| `R-14` | § 7.1 | `synthesize_and_reply` is a terminal tool, the exact pattern behind the original bug |
+| `R-15` | § 7.1 | do not model flags as blocked gaps |
+| `R-16` | § 7.1 | implemented |
+| `R-17` | § 7.1 | `ask_user` is a state-setter; the run never suspends |
+| `R-18` | § 7.1 | the reply surfaces what is outstanding, and hides how the work was done |
+| `R-26` | § 4.1 | retired: there is no pre-fetch, and no case data is hot |
+| `R-27` | § 4.1 | the retrieval ledger must be injected, not just recorded |
+| `R-28` | § 0 | "cold" collapses into "tools" |
+| `R-29` | § 4.1 | a dispatched task's result is HOT, not cold |
+| `R-30` | § 4.1 | reads return the LATEST result by default |
+| `R-31` | § 4.1 | resolved by making the log immutable rather than by detecting supersession |
+| `R-32` | § 6.1 | gates are named by entity |
+| `R-33` | § 6.1 | `gaps` renamed to `orch_plan` |
+| `R-34` | § 6.1 | closed: `phase` is already scoped by its owner, same as the gates |
+| `R-35` | § 4.2 | the orch's own state is tool-gated too, not just the database |
+| `R-37` | § 2 | at-least-once delivery, made safe by `answers_turn` |
+| `R-39` | § 3.1 | THINK loops |
+| `R-40` | § 4.2 | THINK needs a read budget, and it is a flat constant: `_MAX_READS = 40` per round |
+| `R-41` | § 2.1 | streaming is wanted, and it does not need a second channel |
+| `R-42` | appendix § 5 | restated, not weakened |
+| `R-43` | § 9.1 | the task carries ids, not copies |
+| `R-48` | § 2.1 | a change feed, on a relational database |
+| `R-56` | § 13.2 | a gate result lives on the record of the thing it judged. No separate artifact |
+| `R-61` | appendix § 3 | re-execution gets stronger |
+| `R-65` | § 9.1 | three fields OBSERVE must carry that it currently does not |
+| `R-70` | § 8.2.4 | The extension rule — which rows vs how numbers; the matcher takes no shape parameter |
+| `R-71` | § 2 | Resolved — no status field |
+| `R-72` | § 2 | Turn routing — is this message an answer, or a new ask? |
+| `R-73` | § 2.1 | What a chunk is, precisely |
+| `R-74` | § 2.1 | Why the split matters — the orch would otherwise be woken 200 times by text |
+| `R-75` | § 2.1 | A `chunk` event carries its text inline, and that is not a payload copy |
+| `R-76` | § 2.3 | The write *is* the trigger |
+| `R-77` | § 2.3 | Boundary 3 is not a component boundary, and that is why it has no trigger |
+| `R-78` | § 3.1 | The phase boundary is the tool class, not a signal |
+| `R-79` | § 5.1 | The model never sees `orch_state.json`, and never rewrites it |
+| `R-80` | § 5.3 | One asymmetry worth naming, since it is a design question and not drift |
+| `R-81` | § 6.1 | No silent exit — every terminating path emits an `orch_submitTo_user` |
+| `R-82` | § 6.1 | The manifest is therefore mechanically derivable from `gap.status` — no judgement, no overlap |
+| `R-83` | § 6.1 | `tie-gate` was considered and rejected |
+| `R-84` | § 8 | Every question about shape lands on layer 1 |
+| `R-85` | § 8.2.2.1 | Offsets are positional only; `positional_type` records why, replacing calendar stepping |
+| `R-86` | § 8.2.2.1 | The batcher never reads a value to decide placement |
+| `R-87` | § 8.2.2.1 | A relation is a rule; an edit is a fact |
+| `R-88` | § 8.2.2.2 | The target may not be finer than the coarsest side |
+| `R-89` | § 8.2.2.2 | Coarsening loses information, and the report must say so |
+| `R-90` | § 8.2.2.2 | The resolution ceiling is the documents', and it is not a defect |
+| `R-91` | § 8.2.4 | `key` is opaque |
+| `R-92` | § 8.2.4 | Subtraction needs no operator |
+| `R-93` | § 8.2.4 | `one_sided` does not exist here |
+| `R-94` | § 8.4 | OBSERVE is inside the loop |
+| `R-95` | § 8.4 | THINK is the only model call |
+| `R-96` | § 8.6 | `get_fidelity_snapshot` is bounded on both axes |
+| `R-97` | § 8.7 | The gate must pass on a recon reported open, with its reason |
+| `R-98` | § 8.7 | `blocked` is neither pass nor fail, and is reported as pass with a reference |
+| `R-99` | § 9.2 | An approval covers the plan it was given |
+| `R-100` | § 9.3 | No prose column, and no `_assembler_details` counterpart |
+| `R-101` | § 13.2 | The fix is to delete the default, not to add a module |
+| `R-102` | appendix § 2 | Decision: delete the tie catalogue from the app entirely |
+| `R-103` | appendix § 2.1 | Answered: the coordinates move onto the recon rows |
+| `R-104` | appendix § 3 | Answered: the plan lands as a question card, via the orch |
+| `R-105` | appendix § 3 | Answered: an amendment is a new proposal, and approval is a round the model closes |
+| `R-106` | appendix § 7 | OBSERVE carries every append-note on the case, mandatory |
+| `R-107` | § 8.2.3 | Extending a vocabulary is a design change, not a config change |
+| `R-108` | § 8.2.2 | Name the kind, never the thing — closed `dim_type`, open `dim` |
+
+---
 
 # Appended information
 # Removing the tie catalogue; agent-recon proposes its plan
@@ -1558,7 +2451,7 @@ alongside the measure inventory — is inert, and the coordinate fixture that sh
 planner's *output* is the only thing driving the pipeline. Agent-recon sees neither; it is
 handed recons that already exist.
 
-✅ **Decision: delete the tie catalogue from the app entirely.** Archive it if useful, but it
+✅ **`R-102` · Decision: delete the tie catalogue from the app entirely.** Archive it if useful, but it
 leaves the live tree. The premise for keeping it does not hold — reconciliation is not an
 enumerable list of tie shapes. It is an accounting principle: *the records we hold must match
 the real world.* Tender information, sales, expenses and their receipts each demand
@@ -1580,7 +2473,7 @@ target pairs, `combine`, `pair`, `family_group` — exists nowhere but that modu
 Deleting it naively stops execution for every case, including the ones already in the dev
 database and the demo fixture the recon suite is built on.
 
-✅ **Answered: the coordinates move onto the recon rows.** They become per-recon data, not a
+✅ **`R-103` · Answered: the coordinates move onto the recon rows.** They become per-recon data, not a
 module constant — which is where they belonged the moment recons became database records.
 
 ⏳ Still to build: the migration that lifts all seven instances onto their rows, and the
@@ -1616,7 +2509,7 @@ not a fact about where cells sit, and internal-consistency needs formula structu
 
 ## 3 · Agent-recon proposes its plan before it starts
 
-✅ **Answered: the plan lands as a question card, via the orch.** Not a side channel — the
+✅ **`R-104` · Answered: the plan lands as a question card, via the orch.** Not a side channel — the
 existing `orch_submitTo_user` / `questions` path, so approval is a `questions` row with the
 same lifecycle (`open` → `answered`), and the plan is visible in the same place as every other
 thing the orch has asked.
@@ -1631,7 +2524,7 @@ Shape:
 - the answer folds back the way any answered question does, and only then does agent-recon
   dispatch.
 
-✅ **Answered: an amendment is a new proposal, and approval is a round the model closes.** The
+✅ **`R-105` · Answered: an amendment is a new proposal, and approval is a round the model closes.** The
 user's answer is handed back to agent-recon as `their_answer`; **the model** decides whether that
 settled the question, not a parser. Re-proposing the same steps reads the approval and dispatch
 opens; proposing different steps is a revision and goes back as a fresh card, which waits again.
@@ -1683,3 +2576,143 @@ The shape it took:
 What is still missing is coverage the compiler cannot yet derive (§ 2.2), and a fifth document
 role: `match_file_roles` recognises SS/SPA/CIH/CCR by keyword and a case with anything else has
 nowhere to put it.
+
+---
+
+# Reconciliation by transaction groups; subA collapses to a tool
+
+Status note, 2026-08-27. Supersedes the `Tie` / `SideSpec` selector vocabulary of §§ 9–12 and
+the sub-agent boundary of § 8. Written after running the design against real `case-004` ids —
+§ 4 is that result, not an argument.
+
+> **Legend.** ✅ = decided · 🚩 = open · ⏳ = decided, not yet built · ⏸ = parked.
+
+---
+
+## 1 · The vocabulary ceiling, and why widening it was the wrong move
+
+Two days of work went into naming what a check may say: `align_on`, `grain`,
+`tolerance_policy`, `window`, `combine`, `composite_day_match_min`, a six-value `kind` enum.
+Every new reconciliation shape needed a new field, and every field needed plumbing through
+`propose_recon` → `recon_data.spec` → `Tie` → `verify_tie`.
+
+That ceiling is real — `grain` is `day|period`, `align_on` is unreachable from the model, and a
+branch-keyed or lagged case cannot be stated *even if the model reasons perfectly*. But
+widening it is treating the symptom. **The parameters exist only because the executor does the
+selecting.**
+
+---
+
+## 2 · ✅ `R-60` — the agent supplies groups; code sums and compares
+
+One tool, one real parameter:
+
+```
+reconcile(groups: [{key, lhs: [txn_id], rhs: [txn_id]}], tolerance) -> per-group sums,
+         diffs, reconciled/total, residuals, coverage, integrity
+```
+
+Every parameter dissolves, because choosing the groups *is* the decision each one encoded:
+
+| Was | Becomes |
+| --- | ------- |
+| `align_on` | the agent grouped — branch, invoice, SKU, date, whatever it keyed on |
+| `grain` | the agent grouped — 30 ids one side, 1 the other |
+| `window` | the agent grouped — the sale and its settlement in one group |
+| `combine` | the agent grouped — both ids on one side |
+| `kind` | gone; there is one operation, not a taxonomy |
+| `tolerance_policy` | survives as a number — float comparison is genuinely code's |
+
+**Transaction ids, not cells.** A cell is a spreadsheet concept and a transaction is the domain
+concept, so keying on cells makes the scanned-PDF case unreachable by construction. Nothing is
+lost: every transaction carries `source_cell`, `source_file_name`, `source_tab`. On `case-004`
+**100 % of rows have an id** against 69 % with a cell — the id is the more reliable handle, and
+eight hex characters means a month across eight tenders is ~2 kB.
+
+---
+
+## 3 · ✅ `R-25` closes — subA was never an agent
+
+Principle 3 has been CHALLENGED since it was written: *parallelism does not require agenthood.*
+This settles it. What is deleted is subA **as a layer** — its own prompt, budget and transcript.
+What survives is the pure function that sums and compares, and the numeric gate that
+re-executes it, now called as a tool by agent-recon rather than dispatched to.
+
+Boundary 3 / 3′ (§ 2.3) therefore disappears rather than changing: it was already "not a
+component boundary, and that is why it has no trigger." The three-gate hierarchy (§ 13) is
+unchanged in substance — the `subA-recon-gate` becomes the tool's own re-execution check.
+
+✅ **`R-61` — re-execution gets stronger.** The gate re-sums *those exact primary keys* instead
+of re-resolving a selector that may have drifted. Evidence a recon cites becomes a list of ids.
+
+---
+
+## 4 · ✅ Verified — it reproduces the demo's hardest case exactly
+
+Three cases expressed as groups against real `case-004` ids. **None needed a parameter.**
+
+| Case | Result |
+| ---- | ------ |
+| Visa + Mastercard composite, SS vs SPA | 7/7, no residuals |
+| SINOPAY lag, `SS.TNG(d) == F(d) + C(d+1)` | 22/25 — residuals **Feb 5 −962.00, Feb 11 −829.00** |
+| 27 daily Amex vs the monthly figure | shape holds; surfaced the period defect below |
+
+The demo encodes the SINOPAY rule as a hand-written per-column table —
+`[{column: F, offset_days: 0}, {column: C, offset_days: 1}, {column: O, offset_days: 0}]`.
+`test_lag_residuals_are_feb_5_and_11` asserts its residuals are `[-962.0, -829.0]`.
+**The grouping reproduces both to the cent**, with no offset field and no
+`lag_components` — the "+1 day" is simply which id went in the group.
+
+⏳ **The `Window` on `Tie` built this session is superseded by this and should be reverted with
+the migration.** It works and is tested (`_pair_within_window`, asymmetric by construction), but
+it is the parameter approach and `R-60` removes the need for it.
+
+---
+
+## 5 · ✅ `R-62` — coverage is what makes agent selection safe
+
+A selector was at least mechanically complete. A hand-picked list can quietly omit three rows
+and still look clean, and **silent omission is the one real risk `R-60` introduces.**
+
+So every call reports it: *"grouped 224 of 267 transactions matching this measure, period and
+file — 43 unaccounted."* Only computable because the store knows the whole population, and it
+is the reason agent-side selection is safe rather than merely convenient. A duplicate id within
+a side is refused outright — impossible to test against "column P rows 9–36", trivial against a
+list.
+
+✅ **`R-42` restated, not weakened.** agent-recon must now see values — grouping a sale with its
+settlement requires knowing they are the same amount. The invariant was never *"it does not see
+a number"*; it is **"it does not produce the verdict."** Code sums, code gates, and the only
+source of a verdict is still one level down.
+
+---
+
+## 6 · 🚩 Defects this surfaced, all independent of the migration
+
+| Where | Defect |
+| ----- | ------ |
+| `verifier.py:176` | `checked = matched + within_tol + mismatched` — **`one_sided` is not counted.** A day with a value on one side and nothing on the other cannot lower the score. Live: `recon-001` reports `MATCHED 27/27` from a 61-row grid where **34 rows are one-sided** and the samples are January. |
+| `case_metadata` | `period_start` / `period_end` are null; day-grain transactions span `2026-01-01 .. 2026-03-03`. Nothing bounds the selector, which is *why* those 34 rows exist. The inventory does carry `dim_coverage.period_min/max`, so the period is visible — it is simply not enforced. |
+| measure vocabulary | 2 098 unlabelled rows, **every one carrying a `pattern_id` and flagged `ambiguous`**. The assigner was right to refuse: `WECHATPAY`, `ALIPAY`, `BEEPIT`, `AIRASIA`, `CXMPOINT` are not in the 30-measure list. A vocabulary gap, not a pipeline failure — and `measure_path` is a free dotted-path domain over a per-case array, so extending it is an append, not a migration. Most such rows are `value: 0.0000` and should be waived as zero-activity, exactly as the demo did. |
+
+---
+
+## 7 · ⏳ agent-recon's tool catalogue
+
+Reads go 5 → 9; the layer gains its first write.
+
+| Tool | Note |
+| ---- | ---- |
+| `get_append_note_accrued` | Same implementation the orch has. Counterpart to the write. |
+| `query_transactions` | The rows, with values — `R-60` cannot work without them. |
+| `get_recon_data_report` | Already exists as `query_recons`; a rename, not new code. |
+| `get_fidelity_snapshot` | **New.** ~20 rows of a sheet, defaulting to the **data region** (`data_row_start`), header row always included, `from_row` to page. Rows 1–20 would show preamble: MBB's data begins at row 675. |
+| `append_note` | **New, and the first writer this table has ever had.** `orch/findings.py` already reads `append_note_accrued` as one of three finding sources, so anything appended surfaces in the orch's next round with no new plumbing. Accrued-only; the inline half of the dual-storage rule stays unbuilt by decision, not oversight. |
+
+✅ **`R-106` · OBSERVE carries every append-note on the case, mandatory.** Present on every call, saying so
+explicitly when empty — an absent block and an empty block must never be confusable. This is the
+only route by which *"this acquirer settles on six days"* reaches the next case, since OBSERVE is
+pushed and there is no later fetch.
+
+🚩 **`R-62` · Open before migrating.** What scopes the coverage population — measure + period + file is
+the obvious default, and it is the single decision that makes `R-62` a useful guard or noise.

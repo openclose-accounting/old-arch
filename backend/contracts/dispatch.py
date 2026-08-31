@@ -50,6 +50,36 @@ class SideSpec:
 
 
 @dataclass
+class Window:
+    """How far apart in time the two sides may be and still be the same money.
+
+    A settlement lag is not a variance: a card sale on the 2nd that reaches the
+    acquirer on the 8th is one transaction recorded twice, six days apart. Without
+    this the day-by-day loop reports it as two failures — a positive residual on
+    the sale date and a negative one on the settlement date.
+
+    **Asymmetric on purpose.** `before` and `after` are separate because
+    settlement lands LATER, never earlier. A symmetric window would happily
+    explain a residual that arrived before the sale it belongs to, which is not a
+    lag — it is an error worth seeing.
+    """
+    before: int = 0
+    after: int = 0
+    unit: str = "day"
+    # Why this window is what it is. `assumed` = the author guessed from the
+    # measure definition; `stated` = the user said so; `learned` = it came from an
+    # append-note written by an earlier run. A count of "26/27 at +6 days" is only
+    # interpretable if you know whether 6 was a guess or a fact.
+    basis: str = "assumed"
+
+    def offsets(self) -> list[int]:
+        """Candidate shifts, nearest first, never including 0 (the base pass
+        already tried that)."""
+        raw = [o for o in range(-self.before, self.after + 1) if o != 0]
+        return sorted(raw, key=lambda o: (abs(o), -o))
+
+
+@dataclass
 class Tie:
     relationship_type: str
     lhs: SideSpec
@@ -58,6 +88,10 @@ class Tie:
     grain: str = "day"
     tolerance_policy: str = "exact"
     composite_day_match_min: Optional[float] = None  # 0.9 for composite sides (V1)
+    # None = compare strictly day-to-day, which is the behaviour every existing
+    # dispatch gets. Set it and `verify_tie` runs a second pass that pairs a
+    # residual against the same amount arriving inside the window.
+    window: Optional[Window] = None
 
 
 @dataclass
