@@ -1,18 +1,27 @@
 TITLE: Recon Crux - Covers the core reconciliation mechanism
 
-## Case:
+Issue: 
 
-1. timing - different date in. [solution: value by value matching addresses this]
-2. split/merge transactions - transactions come in diff n  [solution: phase 4]
-3. value variation - rounding  [solution: *phase 3 pairs it, phase 5 explains it*]
+1. how to make llm decision trustworthy
+2. Define - for space based consideration, the space is more flexible. lets define space based consideration. the whole point of the llm is that it can consider nuanced things. How can we enable the llm to do its best work but at the same time makig sure it doesnt go out of th context range for that transaction (eg a transaction from 2025's space would definitely not intersect with a 2026 transaction unless it is close to enf of year). how would u define space based consideration range?
+3. define a+b=c thing because it can also do different grain recon like day to month.
+4. arithmetic done and notes for future citation. Eg, rounding, sum, etc.
+5. Review output again. 
+6. Design pipeline
 
-## Edge case:
+## 1. Case:
 
-1. Multiple trans with same value [solution: step 1 — *phase 2*]
+1. timing - different date in.
+2. split/merge transactions - transactions come in diff n
+3. value variation - rounding
+
+## 2. Edge case:
+
+1. Multiple trans with same value
 2. **Zero and near-zero amounts.** A £0.00 row matches every other £0.00 row, and layer 2 treats *any* subset summing to zero as a merge. On real data this is a large, silent degenerate class. Needs explicit exclusion, not a tolerance.
 3. **Mixed signs.** If refunds are negative, `a − b = c` comes free from integer arithmetic — but the subset count explodes, because far more combinations hit any target. Mixed-sign pools need much tighter blocks than same-sign ones.
 
-## Solution:
+## 3. Solution:
 
 ### There is only 3 TYPEs of phases:
 
@@ -38,15 +47,20 @@ match-within-delta:
 match-by-name:    counterparty     cleaned, then alias table, then llm
     alias-table:  my-clients-v1
 show-only:        [narrative, ref] llm reads these. no rule uses them.
+
+space-nearest:      15           phase 3: nearest N by date distance. total, both sides.
+max-days-before:    5            outer bound, both directions
+max-days-after:     5
+space-value-band:   0.5x - 2x    wide, since fees and rounding move the value
 ```
 
 sum-and-compare is separate from match-within-delta because only it gets summed for merge/split. Date never does.
 
-Same params, three domains:
+**Same params, three domains:**
 
-1. classic transactions -> sum-and-compare amount (absolute 0.01), match-exactly [currency], date days 3, match-by-name counterparty
-2. stock movements -> sum-and-compare qty (absolute 0), match-exactly [sku, uom], date days 2, match-by-name supplier
-3. stock balances -> sum-and-compare qty (absolute 0), match-exactly [sku, location], no date, no name
+1. **classic transactions -> sum-and-compare amount (absolute 0.01), match-exactly [currency], date days 3, match-by-name counterparty**
+2. **stock movements -> sum-and-compare qty (absolute 0), match-exactly [sku, uom], date days 2, match-by-name supplier**
+3. **stock balances -> sum-and-compare qty (absolute 0), match-exactly [sku, location], no date, no name**
 
 With no date and no name every row sharing a sku is a candidate, so case 3 collapses into group-by-sku-and-sum on its own. No second pipeline needed.
 
@@ -54,7 +68,7 @@ How each phase uses the params:
 
 1. Phase 1: two rows on one side are duplicates when identical on match-exactly AND sum-and-compare. Money = amount only. Stock = sku + qty.
 2. Phase 2: this is the algo itself. A candidate has the same match-exactly values, sum-and-compare inside its delta, and every match-within-delta field inside its delta. Match when exactly one candidate survives.
-3. Phase 3: doesnt use.
+3. Phase 3: llm gets the rows, all fields, and what role each field plays. For a duplicates group it is also told sum-and-compare is uninformative there, since every row in the group shares it.
 
 Where the params come from: agent reads the column headers and ~20 sample rows from each side and proposes them. One call at setup, not per transaction.
 
@@ -65,9 +79,10 @@ Rules:
 
 ### Phase 1: Before processing individual transaction n:
 
-1. Identify all transactions that contain duplicates in either sheet. Eg: x2 $9.99 in sheet A.
-2. Group the transactions with the value. This is called a with-duplicates-group:
+1. Identify duplicates in either sheet: two rows on the same side identical on match-exactly AND sum-and-compare. Money = same amount. Stock = same sku and same qty.
+2. Group them. This is called a with-duplicates-group:
   1. Eg: Group a: all transactions with value $9.99 in lhs and rhs.
+  2. Eg: Group b: all transactions with sku ABC and qty 10 in lhs and rhs.
 3. Transactions without any duplicates within a file may proceed without grouping.
 
 ### Phase 2: Transactions without duplicates:
@@ -111,11 +126,170 @@ Solution:
 
 -> Note: unmatching transactions is available. 
 
-## Output:
+### Note: Space-based consideration range
 
-List of matches. List of schemas below: 
+The space is the candidates the llm sees for one unmatched row.
 
-## Edge cases I will not address now
+```
+space = nearest N rows by date distance, both directions
+        + same-name rows inside the day bound
+```
+
+N is a total, not per side.
+
+1. Matched rows are included. An unmatched row can claim a partner that is already matched. The llm breaks the old match and both rows are re-decided. This is why unmatch exists.
+2. match-exactly is a wall. Different currency or sku is excluded.
+3. Day bound looks both ways, meaning it is +- range, not just +. Kept as two params so a case with a known direction can be set asymmetrically.
+
+Window widens per strike. Both max-days-before and max-days-after scale together, unless the case set them apart:
+
+```
+strike 1:  nearest 15,  3 days each way
+strike 2:  nearest 30,  7 days each way
+strike 3:  nearest 50,  14 days each way
+strike 4:  retire
+```
+
+### Operation: operation-grouping
+
+More than one transaction from one side sits in the same match. The sum is automatic - grouping and summing are the same operation, there is no separate sum step.
+
+The set comes from either:
+
+1. A field, declared in Phase 0. 30 daily rows -> 1 monthly row grouped by month. 40 store rows -> 6 regions.
+
+```
+sum-grouped-by:  date/month    rows grouped by this and summed before matching
+```
+
+When set, grouping runs before Phase 1. A side already at month folds 1-to-1. Phases 1, 2 and 3 then run unchanged on the grouped rows. Grain recon needs no new phase.
+
+1. A search, in Phase 3. Which 2 receipts make this deposit. Members can be many on either side - 2 invoices settled by 3 payments is a legitimate match. Needs the uniqueness check: more than one combination that works means no match.
+
+Searching both sides at once squares the work. 30 rows a side at 3 members each is 4,060 combinations one way, 16 million if both sides search. So code only searches many-on-one-side against single rows on the other. The many-to-many ones are proposed by the llm in Phase 3 from names and dates, and code verifies the sums. Cap total members per match, not per side.
+
+Recorded on the match: the members, which are the transactions pointing at that match-id. Nothing else to store.
+
+### Operation: operation-arithmetic
+
+Rounding only. The permitted difference between the two sides after grouping.
+
+Uses delta-type and delta-range from Phase 0.
+
+Recorded on the match:
+
+```
+arithmetic-done:
+  lhs-total:  1247.83
+  rhs-total:  1247.85
+  delta:      0.02
+  note:       free text, for the report
+```
+
+Written by code, never the llm.
+
+A difference bigger than the delta is not a match. Why the difference exists at all - rounding, fee, fx - is the reason field on the match, not an operation.
+
+This is what makes a match citable six months later. Without it a match is a number nobody can reproduce.
+
+## 4. How gate works
+
+Code checks the work after phases 0-3. It judges whether the run is sound, not whether the two files agree. "23 unmatched" is a legitimate result that passes.
+
+Checks:
+
+1. Schema. Every match carries the required fields. Every enum value is in its list.
+2. Re-sum. Re-read the raw rows for every match and confirm the difference. Done from the source rows, not from the pipeline's own numbers.
+3. Reason signature. exact -> difference 0. rounding -> within cap. fee/fx -> difference runs the fee direction. merge_split -> picked rows sum exactly.
+4. Evidence. For every llm match, the field it named must actually differ between the candidates it separated.
+5. Conservation. Every row is in exactly one state: matched, unmatched, or retired. No row in two matches. No row missing.
+6. Totals. sum(lhs) - sum(rhs) = net of unmatched. If not, something was counted twice.
+7. Params. The params used are the ones the user approved, unchanged.
+
+Pass = the work is sound and reportable. Fail = the run is not reportable, however good the numbers look.
+
+The gate does not re-run the llm. Asking the same model again is not an independent check.
+
+### 5. How to guarantee LLM trustworthiness
+
+Four levels. Each catches a different kind of wrong.
+
+1. Cannot be wrong - structural:
+  1. Code does all arithmetic. The llm never computes a sum or a difference. It picks from options code built, and code re-checks the numbers. "Wrong number" becomes impossible. Only "wrong choice" is left.
+  2. Index-only. It returns positions in a list you gave it, never an id it typed. It cannot point at something that does not exist.
+  3. Closed vocabulary. Every field is an enum. A value outside the list rejects the whole response, never coerced.
+2. Wrong shows up - falsifiable claims. This is the one that matters most:
+  1. The reason must have an arithmetic signature. rounding -> difference within cap. fee -> difference runs the fee direction. merge_split -> picked rows sum exactly. Wrong label, rejected.
+  2. The evidence must survive a check. To say matched it names the field that discriminated and the two values it separated. Claims name, but the names are byte-identical -> rejected. A made-up reason does not survive an equality test.
+  3. Force the runner-up. It names the closest candidate it rejected and why it lost. A model that cannot name one did not consider one. A thin margin goes to a person.
+3. Wrong is countable - measured, not assumed:
+  1. Shuffle test. Re-run a sample with the candidates in a different order. If the answer changes, that is position bias, not reasoning. The flip rate is the error rate. This is the only real number you get.
+  2. Ask 3 times, accept only if all 3 agree. Disagreement between identical calls is a real confidence signal.
+  3. Human-check 2-5% of accepted matches. Catches drift when the data or the model changes.
+4. Wrong is reproducible - audit:
+  1. temp 0, candidates sorted by a declared key, so the prompt is byte-identical for the same input.
+  2. Cache on input hash. The same question is never asked twice with different answers.
+  3. Store input, output, round number, model version. Change the prompt, re-run the stored inputs, diff. Regression testing for the model.
+
+Do not rely on its self-reported confidence. Models are badly calibrated rating themselves and will say high on a coin flip. Use disagreement across the 3 runs, and the thinness of the runner-up margin. Both are measured, not claimed.
+
+## 5. Output:
+
+Every transaction has exactly one match-id, never null. A row with no partner is not a special state - it is a match with one member.
+
+```
+1 lhs + 1 rhs    ordinary pair
+2 lhs + 1 rhs    merge/split
+2 lhs + 3 rhs    merge/split, many on both sides
+30 lhs + 1 rhs   grain, day rolled to month
+1 lhs + 0 rhs    unmatched
+```
+
+One structure, four cases. No separate unmatched table.
+
+On the transaction, two columns:
+
+```
+match-id
+side:  lhs | rhs
+```
+
+Members need no list of their own. A match's members are the transactions pointing at it.
+
+On the match, the verdict and the arithmetic:
+
+```
+match-id
+status:           matched | unmatched | ambiguous | retired
+reason:           exact | rounding | fee | fx | sum | identical | none
+arithmetic-done:  { lhs-total, rhs-total, delta, note }
+evidence:         [name, date, ...]   which fields drove it
+confidence:       high | medium | low
+made-by:          phase-2-algo | phase-3-llm | human
+round:            which batch round created it
+created-by-run:   run id
+superseded-by:    match-id | null
+```
+
+What each phase writes:
+
+1. Start: every transaction gets its own solo match. The canvas starts fully painted, one member per match.
+2. Pre-aggregation (sum-grouped-by): merges same-side solos into one match, op sum.
+3. Phase 2: merges an lhs match and an rhs match into one. op direct or rounding, made-by phase-2-algo.
+4. Phase 3: same, with op sum for merge/split, plus the llm's reason, evidence, confidence.
+5. Never matched: the solo stays a solo. Nothing to write.
+
+Every operation is the same operation - merge two matches into one. Unmatch is the inverse: split back into solos and set superseded-by on the old match, which gives history for free.
+
+Three things this buys:
+
+1. Gate check 5 becomes free. Conservation is guaranteed by the schema, not verified by the gate.
+2. The report is queries over this table. Matched count, unmatched list, total delta, what needs a human.
+3. Human matches survive a re-run. made-by human is a flag the pipeline refuses to supersede. Without it people redo work every month.
+
+Matches are durable, not owned by a run. created-by-run records which run made them, so a re-run adds and supersedes rather than wiping. When March data resolves a February leftover, the match is created then and February's answer updates.
+
+## 6. Edge cases I will not address now
 
 1. Transaction count got 19 lhs and 20 lhs, and eveyrthing is identical, the value, date, name. Currently, it cannot tell which is missing match. However, it will flag that there is one that doesnt have a match. This edge case becomes material if finding the exact transaction that went unmatched is necessary. --- But also, even so, the user can go and find out with the bank or something. Then tell the agent to update it. And the agent can go unmatch them all and investigate together.
 
