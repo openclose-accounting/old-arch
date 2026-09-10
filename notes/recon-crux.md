@@ -6,7 +6,7 @@ Issue:
 2. Define - for space based consideration, the space is more flexible. lets define space based consideration. the whole point of the llm is that it can consider nuanced things. How can we enable the llm to do its best work but at the same time makig sure it doesnt go out of th context range for that transaction (eg a transaction from 2025's space would definitely not intersect with a 2026 transaction unless it is close to enf of year). how would u define space based consideration range?
 3. define a+b=c thing because it can also do different grain recon like day to month.
 4. arithmetic done and notes for future citation. Eg, rounding, sum, etc.
-5. Review output again. 
+5. Review output again.
 6. Design pipeline
 
 ## 1. Case:
@@ -51,7 +51,7 @@ show-only:        [narrative, ref] llm reads these. no rule uses them.
 space-nearest:      15           phase 3: nearest N by date distance. total, both sides.
 max-days-before:    5            outer bound, both directions
 max-days-after:     5
-space-value-band:   0.5x - 2x    wide, since fees and rounding move the value
+space-value-band:   0.5x - 2x    only when matching one row to one row. wide, since fees and rounding move the value
 ```
 
 sum-and-compare is separate from match-within-delta because only it gets summed for merge/split. Date never does.
@@ -115,12 +115,41 @@ Input available (none mandatory, just wtvs available):
 
 Solution: 
 
+Handled by agent-recon.
+
 1. Pre-prepare: possible a+b=c combinations.
-2. Take the first N transactions on the left and the first N on the right. One llm call.
-3. The llm returns the matches it can make. Those are removed.
-4. The ones it did not match are carried into the next batch, topped up with the next transactions until the batch is N again. Another call.
+2. Send agent-recon the first N unmatched rows on the left and the first N unmatched rows on the right.
+3. agent-recon matches what it can. It can also undo an earlier match to pair the rows differently, or leave it.
+4. What it did not match carries into the next batch, topped up with the next unmatched rows until the batch is N a side again.
 5. Repeat until a round produces no new matches.
 6. *Strike limit: retire a transaction after it has been offered k times without matching. Without it, stuck transactions are re-asked every round and the cost has no ceiling.*
+7. Every match agent-recon creates goes to the user for review. That includes the rows it unpaired, since they land in new matches made by agent-recon.
+
+agent-recon context:
+
+Hot - injected every batch:
+
+1. The batch rows. N left, N right. Declared columns only: amount, match-exactly fields, date, name (raw and resolved), show-only fields. Plus the strike count per row.
+2. The params. Which column is which, the deltas, the space bounds.
+3. The a+b=c combinations that involve batch rows. Only the ones touching this batch.
+4. Case notes. What earlier runs learned: "HLB settles T+2", "recurring 15 fee on Wise transfers", aliases the user confirmed.
+5. Period start and end. So a row near the edge can be read as a cut-off item, not missing.
+
+Cold - read tools, called when needed:
+
+1. plusminus-range(rows) - for each row given, everything within its current +- range, matched or not, with the match each one is in and its by_entity. Range comes from max-days-before, max-days-after and space-nearest, widened by that row's strikes. The agent picks which rows, code decides how far. Takes several rows per call.
+2. get-row(id) - every column, not just the declared ones.
+3. lookup-name(name) - alias table, for names that did not resolve.
+4. test-sum(ids, target) - check a combination before proposing it. Covers many-on-both-sides cases the pre-prepared list does not search.
+
+The space is cold because most rows find their partner inside the batch. Hot, it would be 15-50 rows per row, most never looked at.
+
+Write tools:
+
+1. make-match(lhs ids, rhs ids, reason, note) - code checks the totals against the delta before writing. Fails the check -> refused. Any row already in a live match -> refused, undo first.
+2. undo-match(match-id, reason) - each row goes back to a match by itself. Old match gets superseded-by.
+
+Every match it writes is by_entity: agent-recon.
 
 -> Note: Space-based consideration: Matching direction is not sequential, meaning the algorithm isnt that we start from first transaction to last transaction, ie not first come first serve. Example, lets say lhs-1 match to rhs-2, but later it is discovered transaction rhs-3 exist but no matching value on lhs for it. If this were a sequential based algorithm, then it would be concluded right then that there is no transactions left to match rhs-3. Therefore, we will use a space-based consideration, meaning if rhs-3 is found without match, we will investigate the space around rhs-3's date to find other possible matches. An LLM will be used to dispute which transaction it matches or none, final answer taken here. 
 
@@ -128,7 +157,7 @@ Solution:
 
 ### Note: Space-based consideration range
 
-The space is the candidates the llm sees for one unmatched row.
+The space is what plusminus-range returns for one row. It is the bound on how far agent-recon can look.
 
 ```
 space = nearest N rows by date distance, both directions
@@ -140,6 +169,7 @@ N is a total, not per side.
 1. Matched rows are included. An unmatched row can claim a partner that is already matched. The llm breaks the old match and both rows are re-decided. This is why unmatch exists.
 2. match-exactly is a wall. Different currency or sku is excluded.
 3. Day bound looks both ways, meaning it is +- range, not just +. Kept as two params so a case with a known direction can be set asymmetrically.
+4. space-value-band only applies when matching one row to one row. Rows that are part of an a+b=c combination come from the pre-prepared list instead and are not filtered by it, since each part is only a fraction of the total.
 
 Window widens per strike. Both max-days-before and max-days-after scale together, unless the case set them apart:
 
@@ -265,7 +295,7 @@ reason:           exact | rounding | fee | fx | sum | identical | none
 arithmetic-done:  { lhs-total, rhs-total, delta, note }
 evidence:         [name, date, ...]   which fields drove it
 confidence:       high | medium | low
-made-by:          phase-2-algo | phase-3-llm | human
+by_entity:        rule-based-matching-algo | agent-recon | human
 round:            which batch round created it
 created-by-run:   run id
 superseded-by:    match-id | null
@@ -273,19 +303,19 @@ superseded-by:    match-id | null
 
 What each phase writes:
 
-1. Start: every transaction gets its own solo match. The canvas starts fully painted, one member per match.
-2. Pre-aggregation (sum-grouped-by): merges same-side solos into one match, op sum.
-3. Phase 2: merges an lhs match and an rhs match into one. op direct or rounding, made-by phase-2-algo.
-4. Phase 3: same, with op sum for merge/split, plus the llm's reason, evidence, confidence.
-5. Never matched: the solo stays a solo. Nothing to write.
+1. Start: every transaction begins in a match containing only itself. The canvas starts fully painted, one row per match.
+2. Pre-aggregation (sum-grouped-by): merges rows from the same side into one match, op sum.
+3. Phase 2: merges an lhs match and an rhs match into one. by_entity rule-based-matching-algo.
+4. Phase 3: agent-recon makes and undoes matches through its tools. by_entity agent-recon, plus its reason, evidence, confidence.
+5. Never matched: the row stays in a match by itself. Nothing to write.
 
-Every operation is the same operation - merge two matches into one. Unmatch is the inverse: split back into solos and set superseded-by on the old match, which gives history for free.
+Every operation is the same operation - merge two matches into one. Unmatch is the inverse: put each row back in a match by itself and set superseded-by on the old match, which gives history for free.
 
 Three things this buys:
 
 1. Gate check 5 becomes free. Conservation is guaranteed by the schema, not verified by the gate.
-2. The report is queries over this table. Matched count, unmatched list, total delta, what needs a human.
-3. Human matches survive a re-run. made-by human is a flag the pipeline refuses to supersede. Without it people redo work every month.
+2. The report is queries over this table. Matched count, unmatched list, total delta, and everything by_entity agent-recon for the user to review.
+3. Human matches survive a re-run. by_entity human is a flag the pipeline refuses to supersede. Without it people redo work every month.
 
 Matches are durable, not owned by a run. created-by-run records which run made them, so a re-run adds and supersedes rather than wiping. When March data resolves a February leftover, the match is created then and February's answer updates.
 
