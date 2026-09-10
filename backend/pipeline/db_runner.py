@@ -258,32 +258,80 @@ def run_p2a2_for_case(store, *, case_id: str, case: dict | None = None) -> dict:
     }
 
 
+# ------------------------------------------------------------------ measures --
+
+def run_measures_for_case(store, *, case_id: str, complete_fn=None,
+                          batch_size: int = 40) -> dict:
+    """Assign `measure` to every label pattern p2a2 folded, then stamp the
+    transactions with it (`pipeline/measures.py`).
+
+    REAL LLM SPEND, and the only stage besides p1 that has any: one call per
+    `batch_size` patterns, over labels alone. It earns it — `measure` is null
+    on every transaction of every case today, which is what blocks
+    `transaction_group` (a group is transactions grouped BY measure) and what
+    leaves the recon planner with nothing symbolic to plan over.
+
+    Separated from `run_p2a2_for_case` rather than folded into it because p2a2
+    is deterministic and this is not: re-running p2a2 must keep producing the
+    same rows, and a stage that calls a model cannot promise that.
+    """
+    from pipeline.measures import assign_measures  # noqa: PLC0415 — needs no API key to import
+
+    report = assign_measures(store, case_id=case_id, complete_fn=complete_fn,
+                             batch_size=batch_size)
+    return {"case_id": case_id, **report}
+
+
 # ---------------------------------------------------------------------- p3 --
 
 def run_p3_for_case(store, *, case_id: str) -> dict:
-    """Seed `recon_data` from the tie catalogue, once this case's four
-    required workbooks (SS/SPA/CIH/CCR — see `recon_runtime.match_file_roles`)
-    are all present and each maps to exactly one role.
+    """Seed `recon_data` from this case's spec pack, once its four required
+    workbooks (SS/SPA/CIH/CCR — see `recon_runtime.match_file_roles`) are all
+    present and each maps to exactly one role.
 
     This is what an orch turn's `assign_task` needs to exist before it can
     dispatch anything to agent-recon: without it, `recon_data` stays empty
     for any case built through the live upload path (the only thing that
     ever wrote it before was `store.project`'s one-off legacy migration).
 
-    Best-effort and additive only. Not all fault: not every tie in the
-    catalogue has a live dispatch path yet (per_tender/lag/internal_
-    consistency kinds carry no `Tie`, same scope `recon_adapter.live_worker`
-    already has) — those are skipped, not written as unusable rows. A role
-    that cannot be matched unambiguously is a no-op, not a raise: it means
-    this case simply is not ready yet, which is a normal, expected state
-    while files are still being uploaded.
+    The pack is per-case input (`pipeline.recon_specs`), not a compiled-in
+    catalogue. A case with no pack seeds nothing and reports `no_specs` —
+    the honest shape of "nothing has planned this case yet". The old
+    `TIE_CATALOG` had no way to express that state: every case looked planned,
+    because every case got the same seven ties.
+
+    Each seeded row carries its own `spec`, so the recon is executable from the
+    row rather than from a lookup keyed by its id.
+
+    Best-effort and additive only. `internal_consistency`, `lag` and
+    `per_tender` all carry no `tie` — a targets check has no counterpart side,
+    a lag rule sums several columns at different day offsets, and a per-tender
+    check is eight independent day-level comparisons rather than one combined
+    sum — none of which a `Selector` + `Transform` can express as a single
+    two-sided comparison. All three DO dispatch, so their sides come from
+    `_target_sides` / `_lag_sides` / `_per_tender_sides`. A role that cannot be
+    matched unambiguously is a no-op, not a raise: it means this case simply is
+    not ready yet, which is a normal, expected state while files are still
+    being uploaded.
+
+    `cross_recon` specs seed in a SECOND pass, once their member recons are
+    written — a cross-recon compares recon-004/005/006's OUTCOMES, so its sides
+    (`_xtie_sides`) can only reference recon_ids that already exist. A member
+    being unseeded is the same "not ready yet" as a missing role, not an error.
     """
     import sys as _sys
 
     _REPO = Path(__file__).resolve().parents[2]
     _sys.path.insert(0, str(_REPO / "backend" / "harness" / "agents"))
-    from recon_runtime import TIE_CATALOG, match_file_roles  # noqa: PLC0415
-    from store.project import _recon_id, _sides  # noqa: PLC0415
+    from pipeline.recon_specs import load_specs  # noqa: PLC0415
+    from recon_runtime import match_file_roles  # noqa: PLC0415
+    from store.project import (  # noqa: PLC0415
+        _lag_sides, _per_tender_sides, _recon_id, _sides, _target_sides, _xtie_sides,
+    )
+
+    specs = load_specs(case_id)
+    if not specs:
+        return {"case_id": case_id, "status": "no_specs", "written": []}
 
     filenames = {
         file_id: fetch_workbook(store, case_id=case_id, file_id=file_id)[0]
@@ -296,19 +344,54 @@ def run_p3_for_case(store, *, case_id: str) -> dict:
 
     existing = set(store.list_ids("recon_data_definition", case_id=case_id))
     written = []
-    for legacy, cat in TIE_CATALOG.items():
+    cross = {k: v for k, v in specs.items() if v.get("kind") == "cross_recon"}
+    for legacy, cat in specs.items():
+        if legacy in cross:
+            continue  # second pass — its members have to be rows first
         side_a, side_b = _sides(cat, mnemonics)
         if side_a is None:
-            continue  # no live Tie for this kind — see docstring
+            # No two-sided `tie`, which is not the same as no dispatch path.
+            # `internal_consistency` describes itself with `targets` and `lag`
+            # with `lag`; both dispatch, so both get their sides derived rather
+            # than being skipped.
+            side_a, side_b = _target_sides(cat, mnemonics)
+        if side_a is None:
+            side_a, side_b = _lag_sides(cat, mnemonics)
+        if side_a is None:
+            side_a, side_b = _per_tender_sides(cat, mnemonics)
+        if side_a is None:
+            continue  # no live dispatch path for this kind — see docstring
         recon_id = _recon_id(legacy)
         if recon_id in existing:
             continue
         store.write("recon_data_definition", {
             "id": recon_id,
-            "recon_type": "cross-recon" if legacy.startswith("xtie-") else "primary-recon",
+            "recon_type": "primary-recon",
             "about": cat.get("family"),
             "side_a": side_a,
             "side_b": side_b,
+            "spec": cat,
+        }, case_id=case_id, by_entity="system", id=recon_id)
+        written.append(recon_id)
+
+    # Cross-recons compare OTHER RECONS' outcomes, not cells, so they seed in
+    # a second pass once their members exist — a member's own recon_id has to
+    # be a real row before `_xtie_sides` can reference it. `existing | written`
+    # covers both a resumed seeding run and a same-call seeding run.
+    seeded_ids = existing | set(written)
+    for legacy, cat in cross.items():
+        recon_id = _recon_id(legacy)
+        if recon_id in seeded_ids:
+            continue
+        member_ids = [_recon_id(m) for m in cat.get("members", [])]
+        if not all(mid in seeded_ids for mid in member_ids):
+            continue  # a member isn't seeded yet — same "not ready" as waiting_on_files
+        side_a, side_b = _xtie_sides(cat)
+        if side_a is None:
+            continue
+        store.write("recon_data_definition", {
+            "id": recon_id, "recon_type": "cross-recon", "about": cat.get("family"),
+            "side_a": side_a, "side_b": side_b, "spec": cat,
         }, case_id=case_id, by_entity="system", id=recon_id)
         written.append(recon_id)
 
@@ -426,8 +509,16 @@ def _link_case(store, *, case_id: str, ids: dict[str, str]) -> None:
 # ------------------------------------------------------------- the whole run --
 
 def run_case(store, *, case_id: str, case: dict, backend: str = "ai",
-             echo_log: bool = False) -> dict:
-    """Every workbook through p1, then p2a2 — database in, database out."""
+             echo_log: bool = False, measures: bool = True) -> dict:
+    """Every workbook through p1, then p2a2, then measure assignment —
+    database in, database out.
+
+    `measures=False` stops before the one non-deterministic stage, for a caller
+    that wants the derived rows without the model call that labels them. It
+    defaults ON because a case whose `measure` column is null everywhere is the
+    state that blocks `transaction_group` and leaves the planner nothing
+    symbolic to work with — the whole reason the stage exists.
+    """
     by_name = {store.read("case_workbooks", case_id=case_id, id=fid)["filename"]: fid
                for fid in list_workbooks(store, case_id=case_id)}
     p1_results = []
@@ -440,8 +531,11 @@ def run_case(store, *, case_id: str, case: dict, backend: str = "ai",
             )
         p1_results.append(run_p1_for_file(store, case_id=case_id, file_id=fid,
                                           backend=backend, echo_log=echo_log))
-    return {"p1": p1_results,
-            "p2a2": run_p2a2_for_case(store, case_id=case_id, case=case)}
+    out = {"p1": p1_results,
+           "p2a2": run_p2a2_for_case(store, case_id=case_id, case=case)}
+    if measures:
+        out["measures"] = run_measures_for_case(store, case_id=case_id)
+    return out
 
 
 def _now() -> Any:

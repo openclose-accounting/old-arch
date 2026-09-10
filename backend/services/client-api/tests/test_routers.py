@@ -433,11 +433,10 @@ def test_create_case_writes_the_row_and_mints_the_id(client, fake):
     assert artifact == "case_metadata"
     assert row["case_id"] == "case-007"
     assert row["name"] == "Chua A — Feb 2026"
-    # Read out of `contracts/registry` + `contracts/tie_catalogue` by the same loader
+    # Read out of `contracts/registry` by the same loader
     # `seed_dev.build_case_metadata` uses. Presence is the assertion; the values are
     # the shipped config's business, not this route's.
-    for col in ("registry_version", "measures", "catalogue_version",
-                "tolerance_policies", "tie_types"):
+    for col in ("registry_version", "measures"):
         assert row[col], col
 
 

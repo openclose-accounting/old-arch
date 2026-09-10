@@ -98,7 +98,7 @@ class JsonStore:
     def config_root(self) -> Path:
         """`sandbox/config/` — outside the buckets because it is not
         case-scoped. The only non-bucket path the store exposes; ② snapshots
-        the registry and tie catalogue into it by version."""
+        the registry into it by version."""
         return self.root / "config"
 
     def _case_root(self, case_id: str) -> Path:

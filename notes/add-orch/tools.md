@@ -135,6 +135,22 @@ that `chat_compaction` has since dropped. Without a way to fetch it, the orch wo
 seq 9" and have no way to find seq 9. Filter by `ref` to get every reading of one record in order,
 which is what makes a disagreement inspectable (`reAct.md` R-31).
 
+❌ **`query_label_patterns` was Bucket 7's door and is WITHDRAWN from this catalogue.** It shipped
+because `p2a2_5_folded_shape` was written on every run and read by nothing, leaving the orch to infer
+file shape from filenames. It never leaked Bucket 1 — a `template` and its `dims_coverage` are labels,
+not cells, and `test_label_patterns_carry_no_cells` still holds that line.
+
+The quarantine was never the problem; ALTITUDE was. Per-file, per-day, per-tender label templates are
+exactly what "which column anchors which measure" is answered from, so an orch holding this tool can
+plan recons — and on a case where a dispatch returned nothing, one did: four calls, one per file,
+reasoning about anchors. That is agent-recon's job (`reAct.md` §14), and it reaches the same ground
+through its own measure inventory, so nothing below lost a door.
+
+The prompt already forbade this in spirit — *"You plan and delegate. You do not read spreadsheets."*
+A label is not a spreadsheet, so the tool kept the letter of that sentence while defeating its point.
+A prompt cannot hold a line the tool surface leaves open. The method survives on `ReadTools` as a
+plain read path; it is simply no longer callable by the orchestrator's model.
+
 ✅ **Latest-by-default** (`reAct.md` R-30). `recon_data.results[]` is an append-only time series, so a
 read returns its **newest** entry; history is opt-in via `include_history`. No caller gets a stale
 result by accident.

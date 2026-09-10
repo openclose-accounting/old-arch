@@ -67,6 +67,8 @@ Verdicts you may submit:
 - GENUINE_VARIANCE — a real, unexplained gap after you've tried reverse_lookup on the divergent days
 - TAXONOMY_GAP — the residual needs a client/human answer you cannot supply; also call ask_recon_agent
 
+The packet's `context.findings` is what every OTHER recon on this case has already found — each with its verdict and its signed residuals — plus the case-level notes and hypotheses behind them. Read it before concluding: a residual that the sibling recon carries with the opposite sign on the same day is a family-level explanation, not a genuine variance of yours.
+
 Rules: for a two-sided tie, always call resolve_side for both "lhs" and "rhs" before verify_tie. For a divergent day, call reverse_lookup before concluding GENUINE_VARIANCE — do not guess. If something is genuinely ambiguous and only a human can resolve it (e.g. "is this formula intentional or a copy-paste bug"), call ask_recon_agent with a specific question instead of fabricating an answer — parking is a valid, often correct outcome. If the packet's `answers` already contains a human's answer to your question, use it (that's a re-dispatch) rather than asking again."""
 
 _TOOLS = [
@@ -279,8 +281,16 @@ def diagnose_tie_llm(packet, cellstore, active_hypotheses, *, case_id: str) -> O
         {"role": "system", "content": _SYSTEM},
         {"role": "user", "content": json.dumps({
             "task": _task_json(packet),
+            # `findings` is the wake step's inputs, assembled by code at launch
+            # (`recon_adapter._wake_context`): what every other recon on this
+            # case has found so far — verdicts and SIGNED residuals — plus the
+            # case knowledge behind them. Without it a worker diagnosing one
+            # day's variance had no way to know the sibling tie is off by the
+            # equal and opposite amount on the same day, and reported a genuine
+            # variance that the family as a whole explains.
             "context": {"active_hypotheses": active_hypotheses,
-                       "hints_in_scope": packet.context.get("hints_in_scope", [])},
+                       "hints_in_scope": packet.context.get("hints_in_scope", []),
+                       "findings": packet.context.get("findings", {})},
         }, default=str)},
     ]
 

@@ -18,7 +18,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Optional
 
-from contracts.dispatch import Tie
+from contracts.dispatch import Tie, Window
 
 _MIN_CHECKED = 3
 _DEFAULT_CONFIRM_SCORE = 0.8
@@ -122,9 +122,27 @@ class VerifyResult:
     instances: list[TieInstanceResult] = field(default_factory=list)
     lhs_sum: float = 0.0
     rhs_sum: float = 0.0
+    # How many of `within_tolerance` got there by shifting inside the window
+    # rather than by a rounding rule. Reported separately because "reconciled"
+    # and "reconciled six days later" are different facts about the books, and
+    # collapsing them is how a settlement cycle disappears into a tolerance.
+    lag_paired: int = 0
 
     def match_str(self) -> str:
+        """Exact same-key matches only — UNCHANGED, deliberately.
+
+        A lag-paired day lands in `within_tolerance`, exactly as a cash-rounding
+        day already does, so this counter keeps meaning one thing. Callers that
+        want "how many days reconciled at all" want `reconciled_str`; this stays
+        the strict number so nothing that reads it today shifts underneath.
+        """
         return f"{self.matched}/{self.checked}"
+
+    def reconciled_str(self) -> str:
+        """Days that agreed, by any accepted route. This is the number an
+        accountant means by "26 of 28" — an amount explained by a known
+        settlement lag did reconcile, it simply did not do so on the same day."""
+        return f"{self.matched + self.within_tolerance}/{self.checked}"
 
     def day_grid(self) -> list[dict]:
         return [{"day": i.day, "lhs": i.lhs_value, "rhs": i.rhs_value} for i in self.instances]
@@ -173,6 +191,22 @@ def verify_tie(tie: Tie, lhs: SideSeries, rhs: SideSeries, *, tie_id: str = "") 
                                            status=status, lhs_refs=lref, rhs_refs=rref,
                                            explained_by=explained))
 
+    # -- the window pass. Only runs when the check declared one, so a tie with
+    #    `window=None` takes exactly the path it took before this existed.
+    #    Counting is redone from the instances rather than adjusted in place:
+    #    a pairing changes two rows at once (one becomes a match, one is folded
+    #    away), and incrementing counters through that is how they drift.
+    if tie.window is not None and _pair_within_window(instances, tie):
+        instances[:] = [i for i in instances if i.status != "paired_into"]
+        matched = sum(1 for i in instances if i.status == "match")
+        within_tol = sum(1 for i in instances if i.status == "within_tolerance")
+        mismatched = sum(1 for i in instances if i.status == "mismatch")
+        one_sided = sum(1 for i in instances if i.status == "one_sided")
+        lhs_sum = round(sum(i.lhs_value for i in instances
+                            if i.lhs_value is not None and i.rhs_value is not None), 10)
+        rhs_sum = round(sum(i.rhs_value for i in instances
+                            if i.lhs_value is not None and i.rhs_value is not None), 10)
+
     checked = matched + within_tol + mismatched
     score = (matched + within_tol) / checked if checked else 0.0
     # A composite side (lhs.transform.combine set, e.g. VISA+MASTER) must
@@ -186,6 +220,8 @@ def verify_tie(tie: Tie, lhs: SideSeries, rhs: SideSeries, *, tie_id: str = "") 
         mismatched=mismatched, one_sided=one_sided, score=round(score, 4),
         composite_pass=composite_pass, instances=instances,
         lhs_sum=round(lhs_sum, 2), rhs_sum=round(rhs_sum, 2),
+        lag_paired=sum(1 for i in instances
+                       if (i.explained_by or "").startswith("lag ")),
     )
 
 
@@ -210,21 +246,79 @@ def _apply_tolerance(lhs_value: float, rhs_value: float, policy_name: str) -> tu
                      f"(Phase 3 will add lag_window/lag_and_fee typed verdicts)")
 
 
-def best_offset_key(day: str, rhs_series: SideSeries, *, max_offset: int = 3) -> Optional[str]:
-    """Ported from ties.py `_best_offset_key` — tries offsets 0..+-k on the
-    day and keeps the best match, ties broken toward the smallest |offset|.
-    Used by lag-diagnosis (Phase 3's Alipay-lag hypothesis), not the base
-    exact-tie loop."""
+def best_offset_key(day: str, candidates: dict, *, window: Window,
+                    target_value: Optional[float] = None,
+                    tolerance_policy: str = "exact") -> Optional[tuple[int, str]]:
+    """The nearest day inside `window` whose value could be the same money.
+
+    Reshaped from ties.py's `_best_offset_key`, which had no caller and matched
+    on **presence** alone — any populated day inside +-k won. That is too weak to
+    settle a lag: it would pair a 1,240 residual with whatever happened to sit
+    three days later. A settlement lag means *the same amount* turning up later,
+    so the amount is the test and the offset is only the tie-breaker.
+
+    `candidates` is `{day -> value}` of the days still unconsumed on the other
+    side; returns `(offset, day)` or None. Nearest offset wins, and a later day
+    beats an earlier one at equal distance — see `Window.offsets`.
+    """
     base = _dt.date.fromisoformat(day)
-    best_key, best_score = None, None
-    for offset in range(-max_offset, max_offset + 1):
+    for offset in window.offsets():
         candidate = (base + _dt.timedelta(days=offset)).isoformat()
-        if candidate not in rhs_series.by_date:
+        if candidate not in candidates:
             continue
-        score = abs(offset)
-        if best_score is None or score < best_score:
-            best_key, best_score = candidate, score
-    return best_key
+        if target_value is None:
+            return offset, candidate
+        status, _ = _apply_tolerance(target_value, candidates[candidate], tolerance_policy)
+        if status in ("match", "within_tolerance"):
+            return offset, candidate
+    return None
+
+
+def _pair_within_window(instances: list, tie: Tie) -> int:
+    """Second pass: a residual explained by the same amount arriving inside the
+    window. Mutates `instances`; returns how many pairs it made.
+
+    Runs only when `tie.window` is set, so every existing dispatch is untouched.
+
+    One-to-one by construction: a candidate day is removed from `available` the
+    moment it is consumed, so two lhs days cannot both claim the same settlement.
+    Without that a repeated amount would be explained twice and the count would
+    overstate what actually reconciled.
+
+    A consumed day is marked `paired_into` rather than deleted here — the caller
+    drops it once, after this returns, so the day grid shows one row per pairing
+    instead of a phantom one-sided day beside it.
+    """
+    window = tie.window
+    by_day = {i.day: i for i in instances}
+    available = {i.day: i.rhs_value for i in instances
+                 if i.rhs_value is not None and i.status in ("mismatch", "one_sided")}
+    paired = 0
+
+    for inst in instances:
+        if inst.status not in ("mismatch", "one_sided") or inst.lhs_value is None:
+            continue
+        available.pop(inst.day, None)   # a day never settles against itself
+        hit = best_offset_key(inst.day, available, window=window,
+                              target_value=inst.lhs_value,
+                              tolerance_policy=tie.tolerance_policy)
+        if hit is None:
+            continue
+        offset, cand_day = hit
+        partner = by_day[cand_day]
+        del available[cand_day]
+
+        inst.rhs_value = partner.rhs_value
+        inst.rhs_refs = list(partner.rhs_refs)
+        inst.diff = round(inst.lhs_value - inst.rhs_value, 6)
+        inst.status = "within_tolerance"
+        # Same shape `_apply_tolerance` uses for cash_rounding, so nothing
+        # downstream needs a new vocabulary to read a lag.
+        inst.explained_by = f"lag {offset:+d}{window.unit[0]}"
+        partner.status = "paired_into"
+        paired += 1
+
+    return paired
 
 
 def reexecute(tie: Tie, lhs: SideSeries, rhs: SideSeries, claimed: VerifyResult) -> list[str]:

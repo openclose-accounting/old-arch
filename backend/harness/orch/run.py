@@ -76,14 +76,32 @@ def _now() -> str:
 
 # ------------------------------------------------------------------- audit --
 
-def _wire_audit_sink(store, case_id: str, *, session: str = SESSION) -> None:
+def _wire_audit_sink(store, case_id: str, *, session: str = SESSION,
+                     thread: str, round_of=None) -> None:
     """Every LLM call lands in Bucket 5 of whichever Store is open — files under
     the sandbox root, or the `llm_calls` table on Postgres. Uses the one
     wrapper's sink hook, not a second client. This is now the ONLY destination:
     llm_client used to also append to the legacy `cases/` tree unconditionally,
     so wiring this was previously additive and is now load-bearing — an unwired
-    sink means the calls are not logged at all."""
+    sink means the calls are not logged at all.
+
+    `thread` is stamped HERE rather than in `llm_client`, because it is the one
+    field the caller cannot know: a sub-agent calling `complete_with_tools` has no
+    idea which orch thread it is serving. `llm_calls.thread` is the correlation key
+    the whole debugging job runs on (the column's own comment says so), and it is
+    NOT NULL, so a sink that omitted it wrote nothing at all.
+
+    `round_of` is an optional zero-argument callable returning the round now in
+    flight. A callable, not a number: the sink is wired once and outlives every
+    round, so a captured int would freeze at whatever it was when wiring happened.
+    """
     def sink(row):
+        row.setdefault("thread", thread)
+        if round_of is not None:
+            try:
+                row.setdefault("round", round_of())
+            except Exception:  # noqa: BLE001
+                pass  # a missing round is a nullable column, not a reason to lose the row
         store.append("llm_calls", row, case_id=case_id, by_entity="system",
                      session=session)
     llm_client.set_audit_sink(sink)
@@ -258,7 +276,11 @@ def trigger(store, case_id: str, turn_id: str, *, session: str = SESSION,
             worker=None, max_rounds: int = S.MAX_ROUNDS,
             debug_dir: Path | None = None) -> dict:
     """The whole database-first rule: triggered with an ID, never with text."""
-    _wire_audit_sink(store, case_id, session=session)
+    # Wired against the TURN first: intent classification runs before a thread is
+    # chosen, and those calls are still worth logging. `thread_for` names a new
+    # thread after its originating turn, so this is usually already the final
+    # answer; the re-wire below covers the resumed-thread case where it is not.
+    _wire_audit_sink(store, case_id, session=session, thread=turn_id)
 
     turn = next(t for t in store.read("turns", case_id=case_id, session=session)
                 if t["turn_id"] == turn_id)
@@ -291,7 +313,9 @@ def trigger(store, case_id: str, turn_id: str, *, session: str = SESSION,
         store.write("questions", {
             "id": qid, "question": f"Which question does this answer? — {text!r}",
             "status": "open", "kind": "decision", "session_id": session,
-            "asked_at": _now(), "answer": {}, "blocks": [],
+            # `answer: None` — see `project.py`. `{}` fails the domain, which is what
+            # made the disambiguation branch a CheckViolation every time it fired.
+            "asked_at": _now(), "answer": None, "blocks": [],
         }, case_id=case_id, by_entity="intent-classifier", id=qid)
         # No thread was opened — the turn was answered with a question, so it
         # claims itself. Threads are named after their originating turn, which
@@ -312,6 +336,10 @@ def trigger(store, case_id: str, turn_id: str, *, session: str = SESSION,
 
     thread = intent.thread_for(store, case_id, routing, turn_id, session=session)
     state = _load_or_create(store, case_id, thread, text, turn_id, session=session)
+    # Re-wired now that the thread is known: a RESUMED thread is named after the
+    # turn that opened it, not this one, and every call from here on belongs to it.
+    _wire_audit_sink(store, case_id, session=session, thread=thread,
+                     round_of=lambda: state.budget.get("rounds_used") or None)
 
     result = drive(store, state, user_query=_thread_query(store, case_id, state, text),
                    worker=worker, max_rounds=max_rounds, debug_dir=debug_dir)
@@ -437,15 +465,43 @@ def _run_dispatched_tasks(store, state, actions, *, worker) -> None:
     """Queued tasks are executed through the adapter, and the SUBMISSION WRITE
     is what marks them returned — the write is the trigger."""
     if worker is None:
+        # PLAN-ONLY, and it must be SAID. `worker.py::_build_worker` returns None
+        # when `live_worker` cannot build a CellStore for the case (no workbooks
+        # yet), and `--no-recon` does the same on purpose — both printed a line to
+        # stdout and told the orch nothing. A task then sat `queued` forever and
+        # its gap came back unresolved, which is INDISTINGUISHABLE from a task that
+        # ran and found nothing. The orch read that ambiguity exactly as written:
+        # it concluded its own dispatch had been rejected, and went off to plan
+        # recons itself — the altitude break this branch exists to prevent.
+        #
+        # Failing the task is not pessimism, it is the truth: nothing will ever
+        # run it. `gate_errors` is the channel the gate and close-out already
+        # read, so the reply says "recon worker unavailable" instead of silently
+        # reporting three gaps nobody attempted.
+        for task in state.tasks:
+            if task.status == "queued":
+                task.status = "failed"
+                task.gate_errors.append(
+                    "recon worker unavailable — this run is plan-only, so the task "
+                    "was never executed. Do not re-plan around this: the dispatch "
+                    "was correct and nothing below it ran.")
         return
     import recon_adapter
+
+    # The REAL decider, not `dispatch_as_listed`: on the live path a task is a
+    # scoped sub-goal for agent-recon to think about — which recon first, what
+    # each worker needs told, what the last verdict changes — not a list to
+    # execute in order (`reAct.md` §8.1). `run_task` defaults to the
+    # deterministic one, so this is the line that makes the layer real.
+    decider = recon_adapter.agent_recon_decider()
 
     for task in state.tasks:
         if task.status != "queued":
             continue
         task.status = "dispatched"
         sub = recon_adapter.run_task(store, state.case_id, task,
-                                     session=state.session, worker=worker)
+                                     session=state.session, worker=worker,
+                                     decider=decider)
         task.status = "returned" if sub.verdict == "returned" else "failed"
         task.gate_errors.extend(sub.gate_errors)
 

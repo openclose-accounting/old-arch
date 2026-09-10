@@ -55,8 +55,8 @@ def seeded(pool):
         c.execute(
             """
             insert into case_metadata
-              (case_id, name, mode, registry_version, measures, catalogue_version,
-               tolerance_policies, tie_types, period_start, period_end,
+              (case_id, name, mode, registry_version, measures,
+               period_start, period_end,
                created_at, by_entity)
             values (%s, 'Chua A — February 2026', 'accounting', 'acc-1.0', %s, '1.0', %s, %s,
                     '2026-02-01', '2026-02-28', %s, 'system')
@@ -222,7 +222,6 @@ def test_list_cases_joins_the_overview_view(seeded):
 def test_get_case_carries_the_versions_the_list_omits(seeded):
     detail = seeded.get_case(CASE)
     assert detail["registry_version"] == "acc-1.0"
-    assert detail["catalogue_version"] == "1.0"
     assert seeded.get_case("nope") is None
 
 
@@ -318,6 +317,11 @@ def test_get_recon_agrees_with_the_report_about_latest(seeded):
     assert detail["latest_verdict"] == report["latest_verdict"] == "MATCHED"
     assert detail["attempts"] == report["attempts"] == 2
     assert detail["residual_days"] == report["residual_days"]
+    # …and the signed amounts behind those days, which is what makes the
+    # directory row enough to net one recon's residual against another's
+    # without fetching either in full.
+    assert report["residuals"] == [{"day": "2026-02-02", "diff": 8}]
+    assert [r["day"] for r in report["residuals"]] == report["residual_days"]
     # …plus the bulky fields the directory leaves out
     assert detail["side_a"] == {"k": "a"}
     assert float(detail["lhs_sum"]) == 100.0

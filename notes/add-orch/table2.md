@@ -339,6 +339,33 @@ create domain case_all_transactions_j_dims as jsonb check (jsonb_matches_schema(
 -- database.md's example, and every real side also carries `date_column`. The doc's shape
 -- rejects all seven recon definitions in the corpus. The object form is also the better
 -- one — no range string to parse. See divergence #12.
+-- The EXECUTABLE spec for one recon — what a dispatcher needs in order to run
+-- it, on the row rather than in a module constant.
+--
+-- It lived in `recon_runtime.TIE_CATALOG`, a hand-mapped Python dict of one
+-- case's seven ties, and that made the catalogue both the plan and the only
+-- executable description of it: nothing could reconcile a recon the catalogue
+-- did not already name, and every case got the same seven. Moving it here is
+-- what lets a recon be created by anything — a planner, an agent, a person —
+-- and still be executable, because the row carries its own instructions.
+--
+-- `kind` is validated and the rest is not, deliberately. The kinds' parameters
+-- are genuinely different shapes (a two-sided tie, a per-tender pairing map, a
+-- lag rule with day offsets, a list of cell targets, a set of member recons),
+-- and pinning each one here would put a schema migration in the path of every
+-- new kind of check the system learns. The dispatcher validates what it needs
+-- and fails loudly with the recon id when a spec cannot be executed; a domain
+-- that rejects the row instead would lose the plan as well as the run.
+create domain recon_data_j_spec as jsonb check (jsonb_matches_schema($json${
+  "type": "object",
+  "required": ["kind"],
+  "properties": {
+    "kind": { "enum": ["ai_simple","ai_composite_paired","per_tender","lag",
+                       "internal_consistency","cross_recon"] }
+  }
+}$json$, value));
+
+
 create domain recon_data_j_side as jsonb check (jsonb_matches_schema($json${
   "oneOf": [
     { "type": "object",
@@ -749,6 +776,29 @@ create domain orch_state_j_synthesis as jsonb check (jsonb_matches_schema($json$
 }$json$, value));
 
 
+-- The live activity feed — ONE document per thread, the full feed so far, in
+-- order. Not an accrued log like `orch_state_accrued`: there is nothing to
+-- fold, `activity.py`'s `ActivityFeed` keeps the running list in memory and
+-- overwrites this whole array on every entry, same as `orch_state` itself
+-- being rewritten each round, just far more often (every tool call). `tool`
+-- is null for a `think` entry (reasoning with no call attached); `category`
+-- is the tool CLASS, matching `loop.py`'s own THINK/COMMIT test.
+create domain orch_activity_j_feed as jsonb check (jsonb_matches_schema($json${
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["round","category","tool","description"],
+    "properties": {
+      "round":       { "type": "integer", "minimum": 1 },
+      "category":    { "enum": ["retrieve","plan","dispatch","ask","reply","think"] },
+      "tool":        { "type": ["string","null"] },
+      "description": { "type": "string" }
+    }
+  }
+}$json$, value));
+
+
 -- The orch-gate's manifest (`M-10`), as `gate.py` actually builds it.
 --
 -- This domain was written from the spec's prose and named its keys `gap_id` /
@@ -1099,6 +1149,11 @@ create table recon_data (
   about      text,                          -- null on disk for recon-x01 (see divergences)
   side_a     recon_data_j_side not null,
   side_b     recon_data_j_side not null,
+  -- NULLABLE: a recon can be proposed before anything knows how to execute it,
+  -- and that state has to be expressible. A dispatch against a spec-less row
+  -- fails with "no executable spec", which is a visible gap; a `not null` here
+  -- would instead make the gap unrecordable.
+  spec       recon_data_j_spec,
   created_at timestamptz       not null,
   by_entity  entity_ref        not null,
   by_user_id user_ref          references users(user_id),
@@ -1165,14 +1220,21 @@ select
                           where r.case_id = rd.case_id and r.recon_id = rd.id),
       'latest_verdict', latest.verdict,
       'matched',        latest.matched,
-      'residual_days',  coalesce(latest.residual_days, '[]'::jsonb)
+      'residual_days',  coalesce(latest.residual_days, '[]'::jsonb),
+      -- The signed {day, diff} objects, not just the days. Netting a residual
+      -- across families needs the AMOUNT: two families off by +1736.00 and
+      -- -1736.00 on one day is a swap, and the same two days off by amounts
+      -- that do not net is not. With days alone the directory cannot tell
+      -- those apart, so every cross-family question forced a `get_recon` per
+      -- recon to re-assemble what this view already had in hand.
+      'residuals',      coalesce(latest.residuals, '[]'::jsonb)
     )
     order by rd.id
   ) as recons
 from recon_data rd
 -- LEFT JOIN: a recon with no results yet still belongs in the directory.
 left join lateral (
-  select r.verdict, r.matched,
+  select r.verdict, r.matched, r.residuals,
          (select jsonb_agg(d.value -> 'day')
             from jsonb_array_elements(coalesce(r.residuals, '[]'::jsonb)) d) as residual_days
     from recon_data_results r
@@ -2175,6 +2237,27 @@ create table orch_state_accrued (
   foreign key (case_id, session_id)
     references session_metadata(case_id, session_id) on delete cascade,
   constraint orch_state_accrued_round check (round >= 1)
+);
+
+-- The LIVE activity feed — ONE row per thread, holding the WHOLE feed so far as
+-- one jsonb array, overwritten on every tool call (`activity.py`'s `ActivityFeed`,
+-- called from `loop.py`'s THINK/COMMIT loop). Not an accrued log: there is one
+-- document per thread, not one row per entry, so the client's read is a single
+-- row lookup rather than an aggregate over N rows — the same singleton shape
+-- as `orch_state`, just rewritten far more often (every call, not once a round
+-- commits) and scoped to the same THREAD.
+create table orch_activity (
+  case_id    text                   not null,
+  session_id session_ref            not null,
+  thread     turn_ref               not null,
+  created_at timestamptz            not null,
+  updated_at timestamptz            not null,
+  feed       orch_activity_j_feed   not null,
+  primary key (case_id, session_id, thread),
+  foreign key (case_id, session_id)
+    references session_metadata(case_id, session_id) on delete cascade,
+  foreign key (case_id, session_id, thread)
+    references turns(case_id, session_id, turn_id)
 );
 ```
 

@@ -26,7 +26,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-import time
+import threading
 import traceback
 from pathlib import Path
 
@@ -146,6 +146,57 @@ def drain_case(store, read, case_id: str, *, verbose: bool = True,
     return handled
 
 
+def run_loop(router: Router, *, organizations: list[str] | None, case: str | None,
+             interval: float, no_recon: bool, once: bool = False,
+             stop_event: threading.Event | None = None, verbose: bool = True) -> None:
+    """The poll loop itself, factored out of `main()` so an embedded caller can
+    run the IDENTICAL loop in a background thread rather than a separate
+    process (`clientapi.api`'s lifespan is that caller — see its module for
+    why this needed to stop being CLI-only).
+
+    `organizations=None` means "every active organization, rediscovered each
+    pass" (`Router.list_active_organizations`) — the embedded case, where
+    nothing hands the loop a tenant the way a request's Clerk header does. An
+    explicit list is the CLI's case: one operator-named tenant, so a typo in
+    `--organization` cannot silently drain nothing while looking like it
+    started fine.
+
+    `stop_event`, when given, is what makes this interruptible: checked
+    before each pass and waited on instead of `time.sleep`, so a caller that
+    owns a thread (and needs its process to shut down promptly, not after a
+    stray `interval` seconds) can ask this to stop rather than killing the
+    thread outright.
+    """
+    stop_event = stop_event or threading.Event()
+    while not stop_event.is_set():
+        try:
+            # Re-listed each pass rather than once at startup: an organization
+            # or a case created while this loop is running should be served
+            # without a restart — the same reasoning `list_cases()` below
+            # already had, now one level up too.
+            org_ids = organizations if organizations is not None else router.list_active_organizations()
+            for org_id in org_ids:
+                store = router.store_for(org_id)
+                read = router.read_model_for(org_id)
+                cases = [case] if case else [c["case_id"] for c in read.list_cases()]
+                for case_id in cases:
+                    drain_case(store, read, case_id, verbose=verbose, no_recon=no_recon)
+        except Exception:  # noqa: BLE001
+            # `drain_case` already isolates one bad TURN so it cannot stop the queue
+            # (R-37's own reasoning). This is the same guarantee one level up: a
+            # transient DB hiccup here — a Neon idle-connection timeout, a dropped
+            # socket on `list_cases()` itself — must not kill the whole polling
+            # loop. The alternative is a worker that silently stops draining every
+            # case's turns until a human notices it died and restarts it by hand,
+            # which is worse than one noisy skipped poll.
+            if verbose:
+                print("[worker] poll failed, retrying next interval", flush=True)
+                traceback.print_exc()
+        if once:
+            return
+        stop_event.wait(interval)
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(
         prog="worker.py",
@@ -166,34 +217,14 @@ def main(argv=None) -> int:
 
     _load_env()
     router = Router(control_dsn())
-    store = router.store_for(args.organization)
-    read = router.read_model_for(args.organization)
 
     print(f"[worker] draining {args.organization}"
           f"{' case ' + args.case if args.case else ''}"
           f"{' once' if args.once else f' every {args.interval}s'}", flush=True)
 
-    while True:
-        try:
-            # Re-listed each pass rather than once at startup: a case created while the
-            # worker is running should be served without a restart, which is exactly
-            # what happens during a demo.
-            cases = [args.case] if args.case else [c["case_id"] for c in read.list_cases()]
-            for case_id in cases:
-                drain_case(store, read, case_id, no_recon=args.no_recon)
-        except Exception:  # noqa: BLE001
-            # `drain_case` already isolates one bad TURN so it cannot stop the queue
-            # (R-37's own reasoning). This is the same guarantee one level up: a
-            # transient DB hiccup here — a Neon idle-connection timeout, a dropped
-            # socket on `list_cases()` itself — must not kill the whole polling
-            # loop. The alternative is a worker that silently stops draining every
-            # case's turns until a human notices it died and restarts it by hand,
-            # which is worse than one noisy skipped poll.
-            print("[worker] poll failed, retrying next interval", flush=True)
-            traceback.print_exc()
-        if args.once:
-            return 0
-        time.sleep(args.interval)
+    run_loop(router, organizations=[args.organization], case=args.case,
+             interval=args.interval, no_recon=args.no_recon, once=args.once)
+    return 0
 
 
 if __name__ == "__main__":

@@ -70,7 +70,6 @@ export interface CaseDetail {
   period_start: string | null;
   period_end: string | null;
   registry_version: string;
-  catalogue_version: string;
   overview: CaseOverview;
 }
 
@@ -204,15 +203,24 @@ export interface WorkspaceResponse {
 
 export type QuestionStatus = "open" | "answered" | "withdrawn";
 
+/** The structured body of a `plan_approval` question: what agent-recon intends
+ *  to run, in order. Present on that kind and null on every other. */
+export interface ProposedPlan {
+  summary: string;
+  steps: { recon_id: string; about: string | null; why: string }[];
+}
+
 /** `questions`. Answering is a chat turn with `answers_question` set — never a
  *  mutation on this record. */
 export interface QuestionRow {
   id: string;
   question: string;
-  kind: "fact" | "decision";
+  kind: "fact" | "decision" | "plan_approval";
   status: QuestionStatus;
   asked_at: string | null;
   blocks: Reference[];
+  /** Non-null exactly when `kind === "plan_approval"`. */
+  proposal: ProposedPlan | null;
   answer: { text: string; answered_at: string; by_entity: EntityRef } | null;
 }
 

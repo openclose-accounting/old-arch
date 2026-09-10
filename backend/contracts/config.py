@@ -1,16 +1,20 @@
-"""config.py — the versioned measure registry and tie catalogue, and the one loader.
+"""config.py — the versioned measure registry, and the one loader.
 
-These two files ARE the shipped configuration: `case_metadata` snapshots five columns
-straight out of them (`registry_version`, `measures`, `catalogue_version`,
-`tolerance_policies`, `tie_types`), and p3 reconciles against the same measures. They live
-here, beside the dataclasses that describe the rest of the contract, because
-`backend/contracts/` is what the running services already import.
+The registry IS the shipped configuration: `case_metadata` snapshots two columns
+straight out of it (`registry_version`, `measures`), and p3 reconciles against the same
+measures. It lives here, beside the dataclasses that describe the rest of the contract,
+because `backend/contracts/` is what the running services already import.
 
-They used to live under `tests/fixtures/input/`, which is why `POST /cases` was a 501: a
+It used to live under `tests/fixtures/input/`, which is why `POST /cases` was a 501: a
 service cannot read a test fixture directory as its source of truth for what ships to a
-tenant. Moving them was the fix, and this module is the single reader — `seed_dev`,
+tenant. Moving it was the fix, and this module is the single reader — `seed_dev`,
 `store/project.py` and the case-creation route all come through here rather than each
 joining its own path onto a repo root it computed differently.
+
+A `tie_catalogue/` of abstract tie types sat beside the registry and was loaded the same
+way. It is gone (`archive/backend/tie-catalogue/`): it was snapshotted into
+`case_metadata` and read by nothing, and reconciliation is not a finite list of named tie
+types to enumerate.
 
 The version IS the filename. That keeps "which registry produced this case" answerable
 from the `registry_version` column alone, with no lookup table: `acct-1.0` is
@@ -27,12 +31,10 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REGISTRY_DIR = HERE / "registry"
-CATALOGUE_DIR = HERE / "tie_catalogue"
 
-# Every field `case_metadata` snapshots, split by which file owns it. Named here so the
-# creation path cannot quietly drift from `seed_dev.build_case_metadata`.
+# Every field `case_metadata` snapshots from config. Named here so the creation path
+# cannot quietly drift from `seed_dev.build_case_metadata`.
 REGISTRY_FIELDS = ("registry_version", "measures")
-CATALOGUE_FIELDS = ("catalogue_version", "tolerance_policies", "tie_types")
 
 
 class ConfigError(Exception):
@@ -71,33 +73,6 @@ def load_registry(version: str) -> dict:
     return reg
 
 
-@lru_cache(maxsize=None)
-def load_catalogue(version: str | None = None) -> dict:
-    """`tie_catalogue/<version>.json`; the highest version present when unpinned.
-
-    Unpinned by default because no case has ever carried a per-case catalogue version —
-    `resolve_tie_catalogue` takes the highest file for the same reason. The version that
-    was actually used still lands in `case_metadata.catalogue_version`, so a case stays
-    reproducible even though it did not pin one on the way in.
-    """
-    if version is None:
-        candidates = sorted(CATALOGUE_DIR.glob("*.json"))
-        if not candidates:
-            raise ConfigError(f"no tie catalogue in {CATALOGUE_DIR}")
-        version = candidates[-1].stem
-
-    cat = _read(CATALOGUE_DIR / f"{version}.json", what="tie catalogue", version=version)
-    if cat.get("catalogue_version") != version:
-        raise ConfigError(
-            f"tie catalogue {version!r} declares catalogue_version="
-            f"{cat.get('catalogue_version')!r} — filename and field must match"
-        )
-    missing = [f for f in CATALOGUE_FIELDS if f not in cat]
-    if missing:
-        raise ConfigError(f"tie catalogue {version!r} is missing {missing}")
-    return cat
-
-
 def registry_version_for_mode(mode: str) -> str:
     """The registry a new `accounting` / `tax` case gets when the caller names no version.
 
@@ -115,20 +90,15 @@ def registry_version_for_mode(mode: str) -> str:
     return matches[-1]
 
 
-def case_metadata_config(*, mode: str, registry_version: str | None = None,
-                         catalogue_version: str | None = None) -> dict:
-    """The five `case_metadata` columns that come from config, assembled once.
+def case_metadata_config(*, mode: str, registry_version: str | None = None) -> dict:
+    """The `case_metadata` columns that come from config, assembled once.
 
     Every writer of a case row wants exactly this dict, which is why it is here and not
     inlined at each call site — `seed_dev.build_case_metadata` and `POST /cases` producing
-    the same five fields by two code paths is how the shapes drift.
+    the same fields by two code paths is how the shapes drift.
     """
     registry = load_registry(registry_version or registry_version_for_mode(mode))
-    catalogue = load_catalogue(catalogue_version)
     return {
         "registry_version": registry["registry_version"],
         "measures": registry["measures"],
-        "catalogue_version": catalogue["catalogue_version"],
-        "tolerance_policies": catalogue["tolerance_policies"],
-        "tie_types": catalogue["tie_types"],
     }

@@ -255,19 +255,66 @@ def test_retrigger_is_idempotent(store, scripted):
 def test_llm_calls_land_in_bucket_5(store):
     """The sink itself, not a run: a stubbed complete_with_tools never reaches
     llm_client's logging, so asserting on a scripted run would only prove the
-    stub ran."""
-    R._wire_audit_sink(store, CASE)
-    R.llm_client._log_call(case_id=CASE, actor="orchestrator",
-                           request={"model": "gpt-4.1"}, response="ok")
+    stub ran.
+
+    Every key here is a real `llm_calls` COLUMN. The row used to be
+    `{ts, actor, request, response, error}`, of which only two were, so on Postgres
+    every append raised `no such column(s) actor, error, ts` and the sink swallowed
+    it — the table was empty on every case that had ever run. JsonStore accepted the
+    same row happily, which is why no test caught it: this one now asserts the shape
+    the relational store requires, so the two stores cannot disagree again.
+    """
+    R._wire_audit_sink(store, CASE, thread="turn-001")
+    R.llm_client._log_call(case_id=CASE, actor="orchestrator", model="gpt-4.1",
+                           request={"model": "gpt-4.1"}, response="ok",
+                           usage={"total_tokens": 12}, latency_ms=34)
     rows = store.read("llm_calls", case_id=CASE, session=R.SESSION)
-    assert [r["actor"] for r in rows] == ["orchestrator"]
+    assert [r["by_entity"] for r in rows] == ["orchestrator"]
+    assert rows[0]["thread"] == "turn-001"
+    assert rows[0]["model"] == "gpt-4.1"
+    assert rows[0]["usage"] == {"total_tokens": 12}
+    assert rows[0]["latency_ms"] == 34
     assert rows[0]["seq"] == 1
+    assert not {"ts", "actor", "error"} & set(rows[0]), "not columns on llm_calls"
+
+
+def test_llm_call_actor_becomes_a_valid_entity(store):
+    """`actor` is a module name, `by_entity` is an `entity_ref` — a domain with a
+    closed pattern. `suba_tie_ai` and `agent_recon` match nothing in it, so writing
+    the actor through unchanged was a CheckViolation for every sub-agent call."""
+    import re
+    entity_ref = re.compile(
+        r"^(intent-classifier|chat|orchestrator|critic|human|system|profiler"
+        r"|agent-recon(-[0-9]{3})?|subA-recon(-[0-9]{3})?|subA-crosstie(-[0-9]{3})?)$")
+    for actor, expected in (("suba_tie_ai", "subA-recon"),
+                            ("agent_recon", "agent-recon"),
+                            ("intent-classifier", "intent-classifier"),
+                            ("title-generator", "system")):
+        got = R.llm_client._ENTITY_OF[actor]
+        assert got == expected
+        assert entity_ref.match(got), f"{actor} -> {got} is not an entity_ref"
+
+
+def test_a_failed_call_is_still_logged(store):
+    """`response` is NOT NULL, so an error has to be recorded AS the response
+    rather than dropping the row — a call that raised is exactly the one worth
+    having in the log."""
+    R._wire_audit_sink(store, CASE, thread="turn-001")
+    before = len(store.read("llm_calls", case_id=CASE, session=R.SESSION))
+    R.llm_client._log_call(case_id=CASE, actor="orchestrator", model="gpt-4.1",
+                           request={"model": "gpt-4.1"}, error="rate limited",
+                           latency_ms=7)
+    rows = store.read("llm_calls", case_id=CASE, session=R.SESSION)
+    assert len(rows) == before + 1
+    assert rows[-1]["response"] == {"error": "rate limited"}
+    assert rows[-1]["usage"] == {}
 
 
 def test_audit_sink_never_breaks_a_call(store):
     """Logging must never break the actual call."""
     R.llm_client.set_audit_sink(lambda row: 1 / 0)
-    R.llm_client._log_call(case_id=CASE, actor="orchestrator", request={}, response="ok")
+    R.llm_client._log_call(case_id=CASE, actor="orchestrator", request={},
+                           model="gpt-4.1", latency_ms=1, response="ok")
     R.llm_client.set_audit_sink(None)
 
 

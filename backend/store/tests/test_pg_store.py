@@ -37,8 +37,8 @@ def store(pool) -> PgStore:
     # Nearly everything is FK'd to a case; make one so tests read as tests.
     s.write("case_metadata", {
         "case_id": CASE, "name": "Case One", "mode": "accounting", "registry_version": "v1",
-        "measures": [], "catalogue_version": "v1", "tolerance_policies": {},
-        "tie_types": [], "period_start": "2026-01-01", "period_end": "2026-01-31",
+        "measures": [],
+        "period_start": "2026-01-01", "period_end": "2026-01-31",
     }, case_id=CASE, by_entity="system")
     return s
 
@@ -70,6 +70,49 @@ def test_read_missing_raises_notfound(store: PgStore):
 def test_unknown_artifact_raises(store: PgStore):
     with pytest.raises(UnknownArtifact):
         store.read("recon_data_defnition", case_id=CASE)
+
+
+def test_none_is_sql_null_not_json_null(store: PgStore):
+    """A nullable jsonb column written as `None` must come back as `None`.
+
+    It used to be wrapped into `Jsonb(None)`, which is `'null'::jsonb` — a PRESENT
+    value, not an absent one. Postgres skips a domain CHECK for SQL NULL and runs it
+    for JSON null, so every nullable jsonb column carrying a domain rejected its own
+    "there is nothing here" case.
+
+    `questions.answer` is the one that cost the most. An open question has no answer;
+    `propose_recon_plan` wrote `answer: None` exactly as it should; the write came back
+    `value for domain questions_j_answer violates check constraint`. agent-recon
+    reported the failure faithfully and retried, the approval card was never written,
+    and the user was never asked to approve a plan the whole flow then waited on.
+    """
+    store.write("questions", {
+        "id": "q-01", "kind": "plan_approval", "status": "open",
+        "question": "approve this plan?",
+        "proposal": {"summary": "tie the card family", "steps": []},
+        "session_id": None, "asked_at": None, "answer": None, "blocks": [],
+    }, case_id=CASE, by_entity="agent-recon", id="q-01")
+
+    got = store.read("questions", case_id=CASE, id="q-01")
+    assert got["answer"] is None, "json null came back instead of SQL NULL"
+    assert got["status"] == "open"
+
+
+def test_an_empty_object_is_not_an_absent_one(store: PgStore):
+    """The other half: `{}` must still be REJECTED.
+
+    The fix above must not become "nullable jsonb accepts anything falsy". An empty
+    object is a malformed answer — `questions_j_answer` requires text, answered_at and
+    by_entity — and it has to fail loudly, or an answered question with no text becomes
+    writable.
+    """
+    with pytest.raises(Exception) as e:
+        store.write("questions", {
+            "id": "q-02", "kind": "fact", "status": "open",
+            "question": "which outlet?",
+            "session_id": None, "asked_at": None, "answer": {}, "blocks": [],
+        }, case_id=CASE, by_entity="orchestrator", id="q-02")
+    assert "questions_j_answer" in str(e.value)
 
 
 def test_unknown_column_is_loud_not_silent(store: PgStore):
@@ -304,8 +347,7 @@ def test_a_case_can_be_written_with_no_period(pool):
     store = PgStore(pool)
     store.write("case_metadata", {
         "case_id": "case-02", "name": "Case Two", "mode": "accounting", "registry_version": "v1",
-        "measures": [], "catalogue_version": "v1", "tolerance_policies": {},
-        "tie_types": [],
+        "measures": [],
     }, case_id="case-02", by_entity="system")
     got = store.read("case_metadata", case_id="case-02")
     assert got["period_start"] is None and got["period_end"] is None
@@ -315,7 +357,7 @@ def test_half_a_period_is_rejected(store: PgStore):
     """`case_metadata_period_pair`. Raw SQL because the point is the database's rule, not
     the Store's — and one bound would otherwise sit there bounding nothing."""
     insert = """insert into case_metadata (case_id, name, mode, registry_version, measures,
-                    catalogue_version, tolerance_policies, tie_types, created_at,
+                    created_at,
                     by_entity, period_start, period_end)
                 values (%s, 'n', 'accounting', 'v1', '[]', 'v1', '{}', '[]', now(),
                         'system', %s, %s)"""
@@ -332,7 +374,7 @@ def test_a_backwards_period_is_still_rejected(store: PgStore):
         with store._pool.connection() as c:
             c.execute(
                 """insert into case_metadata (case_id, name, mode, registry_version, measures,
-                       catalogue_version, tolerance_policies, tie_types, created_at,
+                       created_at,
                        by_entity, period_start, period_end)
                    values ('case-04', 'n', 'accounting', 'v1', '[]', 'v1', '{}', '[]', now(),
                            'system', '2026-01-31', '2026-01-01')"""

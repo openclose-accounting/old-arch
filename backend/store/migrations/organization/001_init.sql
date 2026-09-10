@@ -26,7 +26,12 @@ create type check_result as enum ('pass','fail','skipped','not_applicable');
 
 create type working_note_type as enum ('hypothesis','user_question');
 
-create type question_kind as enum ('fact','decision');
+-- `plan_approval` is not a third flavour of question: it is a question whose ANSWER
+-- gates work. agent-recon proposes the recons it intends to fire and stops; the user
+-- approves it or amends it in words, and only then does anything dispatch. It needs its
+-- own kind because the UI renders it differently (an approve control and an amend box,
+-- not a prose prompt) and because the dispatch gate keys off it.
+create type question_kind as enum ('fact','decision','plan_approval');
 
 create type question_status as enum ('open','answered','withdrawn');
 
@@ -194,42 +199,6 @@ create domain case_metadata_j_measures as jsonb check (jsonb_matches_schema($jso
 }$json$, value));
 
 
-create domain case_metadata_j_tolerance_policies as jsonb check (jsonb_matches_schema($json${
-  "type": "object",
-  "additionalProperties": { "type": "object" }
-}$json$, value));
-
-
--- Back-ported from a hand-edit made straight to 001_init.sql; it was never in this file,
--- so regenerating would have narrowed it back and rejected the real catalogue. A tie type
--- names its right-hand side as EITHER explicit measures OR prefixes, hence `anyOf`; the
--- four extra optional keys are on the real file and `additionalProperties: false` rejects
--- it without them.
-create domain case_metadata_j_tie_types as jsonb check (jsonb_matches_schema($json${
-  "type": "array",
-  "items": {
-    "type": "object",
-    "additionalProperties": false,
-    "required": ["tie_type","lhs_measure_prefixes","default_align_on","default_tolerance"],
-    "anyOf": [
-      { "required": ["rhs_measures"] },
-      { "required": ["rhs_measure_prefixes"] }
-    ],
-    "properties": {
-      "tie_type":              { "type": "string" },
-      "description":           { "type": "string" },
-      "lhs_measure_prefixes":  { "type": "array", "items": { "type": "string" } },
-      "lhs_agg":               { "type": "string" },
-      "rhs_measures":          { "type": "array", "items": { "type": "string" } },
-      "rhs_measure_prefixes":  { "type": "array", "items": { "type": "string" } },
-      "rhs_period_shift_days": { "type": "integer" },
-      "default_align_on":      { "type": "array", "items": { "type": "string" } },
-      "default_tolerance":     { "type": "string" }
-    }
-  }
-}$json$, value));
-
-
 create domain file_profiles_j_columns as jsonb check (jsonb_matches_schema($json${
   "type": "array",
   "items": {
@@ -274,6 +243,33 @@ create domain case_all_transactions_j_dims as jsonb check (jsonb_matches_schema(
 -- database.md's example, and every real side also carries `date_column`. The doc's shape
 -- rejects all seven recon definitions in the corpus. The object form is also the better
 -- one — no range string to parse. See divergence #12.
+-- The EXECUTABLE spec for one recon — what a dispatcher needs in order to run
+-- it, on the row rather than in a module constant.
+--
+-- It lived in `recon_runtime.TIE_CATALOG`, a hand-mapped Python dict of one
+-- case's seven ties, and that made the catalogue both the plan and the only
+-- executable description of it: nothing could reconcile a recon the catalogue
+-- did not already name, and every case got the same seven. Moving it here is
+-- what lets a recon be created by anything — a planner, an agent, a person —
+-- and still be executable, because the row carries its own instructions.
+--
+-- `kind` is validated and the rest is not, deliberately. The kinds' parameters
+-- are genuinely different shapes (a two-sided tie, a per-tender pairing map, a
+-- lag rule with day offsets, a list of cell targets, a set of member recons),
+-- and pinning each one here would put a schema migration in the path of every
+-- new kind of check the system learns. The dispatcher validates what it needs
+-- and fails loudly with the recon id when a spec cannot be executed; a domain
+-- that rejects the row instead would lose the plan as well as the run.
+create domain recon_data_j_spec as jsonb check (jsonb_matches_schema($json${
+  "type": "object",
+  "required": ["kind"],
+  "properties": {
+    "kind": { "enum": ["ai_simple","ai_composite_paired","per_tender","lag",
+                       "internal_consistency","cross_recon"] }
+  }
+}$json$, value));
+
+
 create domain recon_data_j_side as jsonb check (jsonb_matches_schema($json${
   "oneOf": [
     { "type": "object",
@@ -455,6 +451,33 @@ create domain case_state_working_notes_j_content as jsonb check (jsonb_matches_s
 -- `turn_id` is admitted because the answer came in on a turn and that is the only
 -- record of which one; `additionalProperties: false` was silently rejecting the
 -- provenance the answering path already tried to store.
+-- The structured payload of a `plan_approval` question: the recons agent-recon intends
+-- to fire, in the order it intends to fire them, each with its reason. Prose alone would
+-- not do — the UI has to render the plan as a list the user can act on, and the approval
+-- has to name the plan it approved rather than a paraphrase of it.
+create domain questions_j_proposal as jsonb check (jsonb_matches_schema($json${
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["summary","steps"],
+  "properties": {
+    "summary": { "type": "string" },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["recon_id","why"],
+        "properties": {
+          "recon_id": { "type": "string" },
+          "about":    { "type": ["string","null"] },
+          "why":      { "type": "string" }
+        }
+      }
+    }
+  }
+}$json$, value));
+
+
 create domain questions_j_answer as jsonb check (jsonb_matches_schema($json${
   "type": "object",
   "additionalProperties": false,
@@ -473,19 +496,30 @@ create domain questions_j_answer as jsonb check (jsonb_matches_schema($json${
 
 -- The agent-recon-gate. Shallower than the suba gate (no exit enum): this one only
 -- reports pass/fail over checks, because a task either came back whole or did not.
+-- `blocked` and `blocked_on` are here because `reAct.md` §11.1 designs a third
+-- state and the record has to be able to hold it: agent-recon proposes a plan and
+-- stops, and until the user answers, the task neither passed nor failed. Squashing
+-- that to `skipped` would tell an auditor the check was passed over, when what
+-- actually happened is that it is waiting on a human — a distinction an audit
+-- product does not get to lose.
 create domain recon_agent_submitTo_orch_j_gate as jsonb check (jsonb_matches_schema($json${
   "type": "object",
   "additionalProperties": false,
   "required": ["passed","checks"],
   "properties": {
     "passed": { "type": "boolean" },
+    "blocked_on": { "type": "object",
+                    "additionalProperties": false,
+                    "required": ["ref_type","ref_id"],
+                    "properties": { "ref_type": { "type": "string" },
+                                    "ref_id":   { "type": "string" } } },
     "checks": { "type": "array", "items": {
                   "type": "object",
                   "additionalProperties": false,
                   "required": ["check","result"],
                   "properties": {
                     "check":  { "type": "string" },
-                    "result": { "enum": ["pass","fail","skipped","not_applicable"] },
+                    "result": { "enum": ["pass","fail","skipped","not_applicable","blocked"] },
                     "note":   { "type": "string" },
                     "errors": { "type": "array", "items": { "type": "string" } } } } }
   }
@@ -558,7 +592,14 @@ create domain orch_state_j_tasks as jsonb check (jsonb_matches_schema($json${
                        "properties": { "ref_type": { "const": "recon" },
                                        "ref_id":   { "type": "string" } } } },
       "dispatch":  { "type": "string" },
-      "status":    { "enum": ["queued","dispatched","returned","failed"] }
+      "status":    { "enum": ["queued","dispatched","returned","failed"] },
+      -- `Task.gate_errors` — why the agent-recon-gate failed this task. It is a
+      -- field on the dataclass and `OrchState.as_dict` uses `asdict()`, so it has
+      -- ALWAYS been serialised; the domain simply never saw it, because no task
+      -- had ever existed on a Postgres case. `recon_data` was empty everywhere
+      -- until the planner could create one, so `assign_task` could never be
+      -- called and `tasks` was always `[]`.
+      "gate_errors": { "type": "array", "items": { "type": "string" } }
     }
   }
 }$json$, value));
@@ -860,9 +901,6 @@ create table case_metadata (
   client_notes       text[]                             not null default '{}',
   registry_version   text                               not null,
   measures           case_metadata_j_measures           not null,
-  catalogue_version  text                               not null,
-  tolerance_policies case_metadata_j_tolerance_policies not null,
-  tie_types          case_metadata_j_tie_types          not null,
   -- On the real file (and on the manifest), absent from database.md's example. No other
   -- artifact carries the case period, and deriving it by parsing `case_id` is fragile.
   --
@@ -1004,6 +1042,11 @@ create table recon_data (
   about      text,                          -- null on disk for recon-x01 (see divergences)
   side_a     recon_data_j_side not null,
   side_b     recon_data_j_side not null,
+  -- NULLABLE: a recon can be proposed before anything knows how to execute it,
+  -- and that state has to be expressible. A dispatch against a spec-less row
+  -- fails with "no executable spec", which is a visible gap; a `not null` here
+  -- would instead make the gap unrecordable.
+  spec       recon_data_j_spec,
   created_at timestamptz       not null,
   by_entity  entity_ref        not null,
   by_user_id user_ref          references users(user_id),
@@ -1070,14 +1113,21 @@ select
                           where r.case_id = rd.case_id and r.recon_id = rd.id),
       'latest_verdict', latest.verdict,
       'matched',        latest.matched,
-      'residual_days',  coalesce(latest.residual_days, '[]'::jsonb)
+      'residual_days',  coalesce(latest.residual_days, '[]'::jsonb),
+      -- The signed {day, diff} objects, not just the days. Netting a residual
+      -- across families needs the AMOUNT: two families off by +1736.00 and
+      -- -1736.00 on one day is a swap, and the same two days off by amounts
+      -- that do not net is not. With days alone the directory cannot tell
+      -- those apart, so every cross-family question forced a `get_recon` per
+      -- recon to re-assemble what this view already had in hand.
+      'residuals',      coalesce(latest.residuals, '[]'::jsonb)
     )
     order by rd.id
   ) as recons
 from recon_data rd
 -- LEFT JOIN: a recon with no results yet still belongs in the directory.
 left join lateral (
-  select r.verdict, r.matched,
+  select r.verdict, r.matched, r.residuals,
          (select jsonb_agg(d.value -> 'day')
             from jsonb_array_elements(coalesce(r.residuals, '[]'::jsonb)) d) as residual_days
     from recon_data_results r
@@ -1171,8 +1221,12 @@ create table questions (
   status     question_status  not null,
   asked_at   timestamptz,                 -- null while queued but not yet surfaced
   blocks     j_reference_list not null,
+  -- NULL on every kind but `plan_approval`, and required on that one — a plan the user
+  -- is asked to approve must say what it is approving.
+  proposal   questions_j_proposal,
   answer     questions_j_answer,
   primary key (case_id, id),
+  constraint questions_proposal_kind check ((kind = 'plan_approval') = (proposal is not null)),
   -- The status enum and the answer payload are one fact stored twice; this is what
   -- stops them drifting apart.
   constraint questions_answer_status check ((status = 'answered') = (answer is not null))

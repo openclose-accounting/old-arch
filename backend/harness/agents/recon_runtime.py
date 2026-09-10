@@ -1,20 +1,26 @@
-"""recon_runtime.py — the case's tie catalogue and cell access for the live
-recon path.
+"""recon_runtime.py — file-role matching and cell access for the live recon
+path.
 
 WHAT THIS IS NOW. Only four things in here are reachable, all of them imported by
 `recon_adapter.py` (the live worker `orch/run.py` dispatches to): `FILE_NAMES`,
-`TIE_CATALOG`, `_cellstore()` and `_gate_detail()`. There is no runtime loop left
-in this module despite the name — see "what was removed" below.
+`match_file_roles()`, `_cellstore()` and `_gate_detail()`. There is no runtime
+loop left in this module despite the name — see "what was removed" below.
 
-  - TIE_CATALOG is the one piece the design docs don't specify: a lookup from
-    tie_id to its real Tie/TargetSpec (the cell/sheet/column coordinates),
-    extracted verbatim from the old `_Battery` script so the acceptance numbers
-    don't change. It is what makes a *generic* `subA_tie(tie_id, ...)` dispatch
-    possible instead of a bespoke per-tie script.
+  - `FILE_NAMES` / `match_file_roles()` map a case's real uploaded filenames
+    onto the four roles (SS/SPA/CIH/CCR) the CellStore is keyed by.
   - `_cellstore()` builds a CellStore from `case_workbooks` through the Store
     port, so it runs identically against Postgres and a JsonStore root.
   - `_gate_detail()` expands harness.run_subA's terse exit_name into what the
     gate actually checked, derived from the HarnessResult transcript.
+
+`TIE_CATALOG` and `CROSS_TIE_CATALOG` used to live here too and are GONE. They
+were seven hand-mapped ties for one case, compiled into the application, which
+made the constant both the plan and the only executable description of it: a
+recon it did not name could not run, and every case got the same seven. The
+coordinates now ride on each recon's own `recon_data.spec`, seeded per case from
+a spec pack (`pipeline/recon_specs.py`) and read back through
+`contracts/recon_spec.py`. The deleted constants are preserved verbatim at
+`archive/backend/tie-catalogue/recon_runtime_tie_catalog.py`.
 
 WHAT WAS REMOVED, and why it is not a behaviour change. This module used to also
 hold the v2 event-driven runtime: `handle()`, `_ToolContext` (the eight tools
@@ -102,10 +108,21 @@ def match_file_roles(filenames: dict[str, str]) -> dict[str, str]:
 
 # ------------------------------------------------------------------ gate detail
 
-def _gate_detail(result) -> dict:
+def _gate_detail(result, *, reexecuted: bool = True) -> dict:
     """Expands harness.run_subA's terse exit_name into what the gate
     actually checked and why, derived from the HarnessResult transcript it
-    already produces."""
+    already produces.
+
+    `reexecuted` is what the caller passed as `run_subA`'s `reexecute_fn`:
+    True for a real `verifier.reexecute`, False for `NOT_APPLICABLE`. It has
+    to be told, because the transcript records only that the gate accepted —
+    not which of its checks ran. Reporting a skipped re-execution as "pass"
+    is exactly the kind of check-that-never-ran R-56 was raised to kill, so a
+    kind with no two-sided day grid to re-derive — `internal_consistency`
+    (single-file targets, no counterpart side), `lag` (a same-file sum at
+    day offsets, not a `Tie`), `cross_tie_resolve` (compares OTHER RECONS,
+    not cells) — reports `not_applicable` instead.
+    """
     proposed = next((t["proposed_outcome"] for t in result.transcript if "proposed_outcome" in t), None)
     detail = {"gate_function": "agents.harness.run_subA (design.md sec 7.4's mediated exit loop)",
               "exit": result.exit_name, "exit_code": result.exit_code, "checks": []}
@@ -130,7 +147,15 @@ def _gate_detail(result) -> dict:
 
     numeric_verdicts = ("MATCHED", "MATCHED_WITH_EXPLANATIONS", "LABEL_MISMATCH_RESOLVED",
                         "STRUCTURAL_MISPARSE_RESOLVED")
-    if not rejected and verdict in numeric_verdicts:
+    if not rejected and verdict in numeric_verdicts and not reexecuted:
+        detail["checks"].append({
+            "check": "reexecution",
+            "description": "re-run reported numbers against source cells (harness.py's reexecute_fn), "
+                            "numeric verdicts only",
+            "result": "not_applicable",
+            "note": "this dispatch had no two-sided day grid to re-derive (no executable `Tie`), "
+                    "so run_subA was passed NOT_APPLICABLE and the check did not run"})
+    elif not rejected and verdict in numeric_verdicts:
         detail["checks"].append({
             "check": "reexecution",
             "description": "re-run reported numbers against source cells (harness.py's reexecute_fn), "
@@ -187,62 +212,3 @@ def _cellstore(store, case_id: str = CASE_ID) -> CellStore:
     cs.index_range("CCR", "SINOPAY MERCHANT STATEMENT", "C675:T702")
     cs.index_range("CCR", "SUMMARY ", "A1:E22")
     return cs
-
-
-# ---------------------------------------------------------------- tie catalogue
-# The one piece the design docs don't specify: a lookup from tie_id to its
-# real Tie/TargetSpec, extracted verbatim from the old _Battery script so the
-# acceptance numbers don't change. This is what makes subA_tie generic.
-
-def _build_tie_catalog() -> dict:
-    tie1 = Tie(relationship_type="cash<->cash_book",
-               lhs=SideSpec(Anchor("h", "Sheet1", file_name="SS"),
-                           Selector(["T"], row_start=9, row_end=36, date_column="B")),
-               rhs=SideSpec(Anchor("h", "CASH COLLECTION", file_name="CIH"),
-                           Selector(["E"], row_start=8, row_end=35, date_column="A")))
-    tie3 = Tie(relationship_type="amex<->acquirer",
-               lhs=SideSpec(Anchor("h", "Sheet1", file_name="SS"),
-                           Selector(["R"], row_start=9, row_end=36, date_column="B")),
-               rhs=SideSpec(Anchor("h", "MBB MERCHANT STATEMENT", file_name="CCR"),
-                            Selector(["C"], row_start=675, row_end=702, date_column="A")))
-    tie4 = Tie(relationship_type="card-credit",
-               lhs=SideSpec(Anchor("h", "Sheet1", file_name="SS"),
-                           Selector(["AL", "Z"], row_start=9, row_end=36, date_column="B"),
-                           Transform(combine=["AL", "Z"])),
-               rhs=SideSpec(Anchor("h", "MBB MERCHANT STATEMENT", file_name="CCR"),
-                            Selector(["L"], row_start=675, row_end=702, date_column="A")),
-               composite_day_match_min=0.9)
-    tie5 = Tie(relationship_type="card-debit",
-               lhs=SideSpec(Anchor("h", "Sheet1", file_name="SS"),
-                           Selector(["AA"], row_start=9, row_end=36, date_column="B")),
-               rhs=SideSpec(Anchor("h", "MBB MERCHANT STATEMENT", file_name="CCR"),
-                            Selector(["F", "I"], row_start=675, row_end=702, date_column="A"),
-                            Transform(combine=["F", "I"])),
-               composite_day_match_min=0.9)
-    return {
-        "tie-001": {"kind": "ai_simple", "family": "cash <-> cash book", "tie": tie1,
-                    "sheets": ["SS!Sheet1", "CIH!CASH COLLECTION"]},
-        "tie-002": {"kind": "per_tender", "family": "SS <-> SPA cross-check",
-                    "sheets": ["SS!Sheet1", "SPA!Sheet1"]},
-        "tie-003": {"kind": "ai_simple", "family": "AMEX <-> acquirer", "tie": tie3,
-                    "sheets": ["SS!Sheet1", "CCR!MBB MERCHANT STATEMENT"],
-                    "guidance_hint": (" Note: MBB!C703 (dated 2026-03-01) holds Feb's total, "
-                                     "corroborated by SUMMARY!J16 + SPA!C38=20 — a label/date "
-                                     "shift, not a real mismatch, once you find it via "
-                                     "reverse_lookup or by noting the sums already agree.")},
-        "tie-004": {"kind": "ai_composite_paired", "family": "card-credit <-> acquirer", "tie": tie4,
-                    "pair": "tie-005", "sheets": ["SS!Sheet1", "CCR!MBB MERCHANT STATEMENT"],
-                    "family_group": "card_wallet"},
-        "tie-005": {"kind": "ai_composite_paired", "family": "card-debit <-> acquirer", "tie": tie5,
-                    "pair": "tie-004", "sheets": ["SS!Sheet1", "CCR!MBB MERCHANT STATEMENT"],
-                    "family_group": "card_wallet"},
-        "tie-006": {"kind": "lag", "family": "TNG / wallet (SS <-> SINOPAY)",
-                    "sheets": ["SS!Sheet1", "CCR!SINOPAY MERCHANT STATEMENT"],
-                    "family_group": "card_wallet"},
-        "tie-007": {"kind": "internal_consistency", "family": "SUMMARY internal consistency",
-                    "sheets": ["CCR!SUMMARY "],
-                    "targets": [("E22", "D5-D21", "SUMMARY "), ("E13", "D5-D12", "SUMMARY ")]},
-    }
-
-
-TIE_CATALOG = _build_tie_catalog()

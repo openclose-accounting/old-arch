@@ -165,17 +165,52 @@ class ActionTools:
     @tool("assign_task",
           "Dispatch agent-recon for a scoped piece of work. Pass recon IDS, never a "
           "copy of a recon's definition — agent-recon fetches what is current, so a "
-          "re-dispatch never works from a stale copy.",
+          "re-dispatch never works from a stale copy. `recon_ids` is OPTIONAL: omit it "
+          "(or pass an empty list) when you know of no recon that serves this gap. That "
+          "is the NORMAL case on a case nothing has planned yet, it is not an error, and "
+          "you do not need to create anything first — agent-recon works out what the gap "
+          "needs and proposes the recons itself.",
           {"gap_id": {"type": "string"},
-           "recon_ids": {"type": "array", "items": {"type": "string"}},
+           "recon_ids": {"type": "array", "items": {"type": "string"},
+                         "description": "OPTIONAL. The recons you already know serve "
+                                        "this gap. Omit when you know of none — that is "
+                                        "the expected state before anything is planned"},
            "dispatch": {"type": "string",
                         "description": "your reasoning for this task — new guidance, "
                                        "not a copy of anything you read"}},
-          ["gap_id", "recon_ids", "dispatch"])
-    def assign_task(self, gap_id: str, recon_ids: list[str], dispatch: str) -> dict:
+          ["gap_id", "dispatch"])
+    def assign_task(self, gap_id: str, recon_ids: list[str] | None = None,
+                    dispatch: str = "") -> dict:
+        """`recon_ids` may be EMPTY, and that is a meaningful message rather than a
+        missing argument — OMITTED counts as empty, which is the whole point.
+
+        It was `required` in the schema and positional here, and that is what broke
+        the one case the tool was written for. On a case nothing has planned yet the
+        model has no ids to send, so it sent none — models drop an empty array rather
+        than transmit it — and got back
+        `TypeError: assign_task() missing 1 required positional argument: 'recon_ids'`.
+        `dispatch()` returns that as a tool RESULT, so the model read it, concluded it
+        had to create recons before it was allowed to delegate, and went off to plan
+        them itself. The guard the docstring below says was removed had simply moved
+        into the signature.
+
+        Requiring an argument whose documented value in this situation is `[]` cannot
+        be satisfied by a model that has nothing to put in it. The default makes
+        "omitted" and "empty" the same fact, which is what they always were.
+
+        This tool is ROUTING: the ids are the recons the orch already knows serve
+        this gap. On a case nothing has planned yet there are none, and the honest
+        dispatch is "here is the gap, I know of nothing that serves it". Deciding
+        what a gap actually needs is agent-recon's job (`reAct.md` §14) — it sees
+        `case_state.directory` and the measure inventory in OBSERVE and proposes
+        recons from them. A guard here rejecting the empty list forced the orch to
+        reason about recon coverage before it was allowed to delegate, which is the
+        one thing this layer is not supposed to do.
+        """
+        # Normalised ONCE, here, so the task, the state and the tool result the model
+        # reads back all say the same thing about an omitted argument.
+        recon_ids = list(recon_ids or [])
         g = self.state.gap(gap_id)
-        if not recon_ids:
-            raise ToolError("assign_task needs at least one recon_id")
         tid = self.state.next_task_id()
         task = Task(
             tid, gap_id, self.state.budget.get("rounds_used", 0) + 1,

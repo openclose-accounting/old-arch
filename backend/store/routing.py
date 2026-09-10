@@ -337,6 +337,28 @@ class Router:
                             what=f"organization_id={organization_id!r}",
                             cache_key=f"organization:{organization_id}")
 
+    def list_active_organizations(self) -> list[str]:
+        """Every organization whose database is provisioned and ready to serve.
+
+        Nothing hands a background loop a tenant the way a request's Clerk
+        header does — `orch/worker.py`'s embedded drain loop needs to
+        enumerate its own work, and this is the one place that already knows
+        how to ask the control plane. Filters on both gates `_lookup` checks
+        per-request (`organizations.status = 'active'`, `organization_databases.
+        status = 'ready'`), for the same reason: a suspended or still-
+        provisioning organization is not something a background loop should
+        be opening connections against.
+        """
+        with self._control_pool.connection() as conn:
+            rows = conn.execute(
+                "SELECT o.organization_id"
+                "  FROM organizations o"
+                "  JOIN organization_databases d USING (organization_id)"
+                " WHERE o.status = 'active' AND d.status = 'ready'"
+                " ORDER BY o.organization_id"
+            ).fetchall()
+        return [r["organization_id"] for r in rows]
+
     def invalidate_organization(self, ref_or_id: Any = None) -> None:
         """Forget cached routes — for one organization, or all of them.
 

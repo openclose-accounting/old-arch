@@ -234,3 +234,52 @@ def test_gate_module_does_no_io():
     src = (ROOT / "backend" / "harness" / "orch" / "gate.py").read_text()
     for bad in ("open(", "Path(", "llm_client", "import store", "store.read"):
         assert bad not in src, f"gate.py must not contain {bad!r}"
+
+
+# --- the gate chain: orch-gate composes the task gates below it -------------
+
+
+def _task(tid, gap_id, status, errors=()):
+    return S.Task(tid, gap_id, 1, status=status, gate_errors=list(errors))
+
+
+def test_a_resolved_gap_whose_task_failed_the_agent_recon_gate_is_not_evidence():
+    """`reAct.md` §13's chain: three gates, all programmatic, each composing
+    the one below. Without this the chain broke at the last link — a gap could
+    be claimed resolved citing a recon that exists, while the task meant to
+    verify it came back `failed`, and the reference resolving was enough to
+    pass."""
+    g = _gap("gap-01", "resolved", resolved_by=[REC4])
+    st = _state(g, tasks=[_task("task-001", "gap-01", "failed",
+                                ["recon-004: budget exhausted twice"])])
+    res = gate(st, resolver=lambda ref: {"id": ref["ref_id"]})
+
+    assert res.verdict is None, "a failed task must not close the run"
+    assert res.manifest.evidence == ()
+    assert res.manifest.remaining_require_user_action == (
+        {"gap": "gap-01", "why": "its task failed the agent-recon-gate"},)
+    assert "budget exhausted twice" in res.errors[0]
+
+
+def test_a_later_returned_task_supersedes_the_failed_one():
+    """R-45's route working: fail up, orch re-plans, re-dispatch. A successful
+    retry staying blocked by the attempt it replaced would be perverse."""
+    g = _gap("gap-01", "resolved", resolved_by=[REC4])
+    st = _state(g, tasks=[_task("task-001", "gap-01", "failed", ["recon-004: invalid outcome"]),
+                          _task("task-002", "gap-01", "returned")])
+    res = gate(st, resolver=lambda ref: {"id": ref["ref_id"]})
+
+    assert res.manifest.evidence == (REC4,)
+    assert res.errors == []
+
+
+def test_a_failed_task_on_a_different_gap_does_not_block_this_one():
+    g1 = _gap("gap-01", "resolved", resolved_by=[REC4])
+    g2 = _gap("gap-02", "blocked_on_user",
+              blocked_on={"ref_type": "question", "ref_id": "q-01"})
+    st = _state(g1, g2, tasks=[_task("task-001", "gap-02", "failed", ["recon-005: bad"])])
+    res = gate(st, resolver=lambda ref: {"id": ref["ref_id"]})
+
+    assert res.manifest.evidence == (REC4,)
+    assert not any("gap-01" in e for e in res.errors)
+

@@ -27,6 +27,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from store.port import NotFound  # noqa: E402
+from store.recon_report import build_recon_report  # noqa: E402
 from store.refs import REF_TYPES, Reference, register_resolver  # noqa: E402
 
 _REGISTRY: dict[str, dict] = {}
@@ -150,8 +151,9 @@ class ReadTools:
     # =========================================================== 2 · database
 
     @tool("query_recons",
-          "List every recon on the case with its latest verdict and residual days. "
-          "Use to orient before fetching one in full.",
+          "List every recon on the case with its latest verdict and its residuals — "
+          "the days AND the signed amounts. Enough to net one recon's residual against "
+          "another's without fetching either in full. Use to orient before fetching one.",
           {"recon_type": {"type": "string",
                           "description": "optional filter: primary-recon | cross-recon"}})
     def query_recons(self, recon_type: str | None = None) -> list[dict]:
@@ -167,7 +169,12 @@ class ReadTools:
                 report = report[0] if report else {}
             rows = (report or {}).get("recons") or []
         except NotFound:
-            rows = []
+            # No view here: `recon_data_report` is `read_only` for every store,
+            # so the disk projection skips it and there is no document to read.
+            # Derive it — the same builder the projection uses, so a JSON-backed
+            # run sees the same directory a Postgres-backed one does instead of
+            # "this case has no recons".
+            rows = build_recon_report(self.store, self.case_id)
         if recon_type:
             rows = [r for r in rows if r.get("recon_type") == recon_type]
         return rows
@@ -232,6 +239,73 @@ class ReadTools:
             if period and g.get("period") != period:
                 continue
             out.append(g)
+        return out
+
+    # NOT a `@tool`, deliberately. It was one, and the orch used it exactly as the
+    # description invited: given per-file, per-day, per-tender label templates,
+    # "which column anchors which measure" becomes answerable at THIS altitude, so
+    # the model answered it — four calls, one per file, reasoning about recon
+    # anchors. That is agent-recon's job (`reAct.md` §14), and agent-recon reaches
+    # the same ground through its own measure inventory (`recon_adapter`), so
+    # removing the door here leaves no hole below it.
+    #
+    # The system prompt already promised this: "You plan and delegate. You do not
+    # read spreadsheets." A label is not a cell, so the tool never broke the LETTER
+    # of that sentence — it broke what the sentence is FOR. A prompt rule cannot
+    # hold a line the tool surface leaves open; removing the tool can.
+    #
+    # The METHOD stays. It is a legitimate read over `p2a2_5_folded_shape` and
+    # `test_label_patterns_carry_no_cells` still guards Bucket 1 through it. It is
+    # simply no longer something the orchestrator's model can call.
+    def query_label_patterns(self, source_file_name: str | None = None,
+                             contains: str | None = None, pattern_id: str | None = None,
+                             limit: int = 50) -> list[dict]:
+        """Bucket 7's first door.
+
+        `p2a2_5_folded_shape` has been written on every run since p2a2 existed
+        and read by nothing: none of the artifacts this catalogue reaches is a
+        `p2a2_*`. So the label structure the whole pipeline derives — which
+        columns repeat per day, which outlet they belong to, what a tender
+        column is actually called in each file — was reachable by no entity
+        above subA, and the orch was left inferring it from filenames.
+
+        Not a quarantine breach: a pattern is a LABEL and its coverage, never a
+        value and never a cell address (`5_folded_shape.json` carries
+        `template` / `samples` / `dims_coverage`, no `source_cell`). Bucket 1
+        stays unreachable.
+
+        `member_ids` is returned only for a single-`pattern_id` lookup. It is
+        28 transaction ids on a daily pattern, which is noise across a listing
+        and the point of the query when you are following one pattern down to
+        its rows.
+        """
+        try:
+            shape = self._r("p2a2_5_folded_shape")
+        except NotFound:
+            # A case projected from a legacy tree has no p2a2 rows at all.
+            # Empty, not an error: "this case has no label structure stored"
+            # is a true answer, and raising here would read to the model as a
+            # broken tool and stop it reasoning about the case at all.
+            return []
+        if isinstance(shape, list):
+            shape = shape[0] if shape else {}
+        patterns = ((shape or {}).get("payload") or {}).get("patterns") or []
+
+        if pattern_id:
+            patterns = [p for p in patterns if p.get("pattern_id") == pattern_id]
+        if source_file_name:
+            patterns = [p for p in patterns if p.get("source_file_name") == source_file_name]
+        if contains:
+            needle = contains.lower()
+            patterns = [p for p in patterns if needle in (p.get("template") or "").lower()]
+
+        out = []
+        for p in patterns[:limit]:
+            row = {k: p.get(k) for k in ("pattern_id", "source_file_name", "source_tab",
+                                         "template", "leaf_count", "dims_coverage", "samples")}
+            if pattern_id:
+                row["member_ids"] = p.get("member_ids") or []
+            out.append(row)
         return out
 
     @tool("query_files",

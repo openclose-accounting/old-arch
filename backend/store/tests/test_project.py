@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT / "backend"))
 
 from store import project  # noqa: E402
 from store.json_store import JsonStore  # noqa: E402
+from store.recon_report import build_recon_report  # noqa: E402
 
 CASE = "chua-a-2026-02"
 SRC = ROOT / "tests" / "fixtures" / "cases" / CASE
@@ -212,15 +213,28 @@ def test_p03_fields_are_routed_not_dropped(projected):
 
 
 def test_case_metadata_snapshots_the_config(projected):
-    """B2 specifies that a case snapshots the registry and catalogue at
-    creation — this is what lets a run read against the rules in force."""
+    """B2 specifies that a case snapshots the registry at creation — this is
+    what lets a run read against the rules in force."""
     store, _ = projected
     meta = store.read("case_metadata", case_id=CASE)
     assert meta["measures"], "registry measures not snapshotted"
-    assert meta["tolerance_policies"], "catalogue tolerance_policies not snapshotted"
-    assert meta["tie_types"]
-    assert meta["catalogue_version"] == "1.0"
+    assert meta["registry_version"] == "acct-1.0"
     assert (store.config_root / "registry" / "acct-1.0" / "acct-1.0.json").exists()
+
+
+def test_recon_definitions_carry_their_executable_spec(projected):
+    """The spec rides on the row, so a recon is executable from what the case
+    holds rather than from a table compiled into the application."""
+    store, _ = projected
+    kinds = {}
+    for rid in store.list_ids("recon_data_definition", case_id=CASE):
+        spec = store.read("recon_data_definition", case_id=CASE, id=rid).get("spec")
+        assert spec, f"{rid} has no spec"
+        kinds[rid] = spec["kind"]
+    assert kinds["recon-004"] == "ai_composite_paired"
+    assert kinds["recon-006"] == "lag"
+    assert kinds["recon-007"] == "internal_consistency"
+    assert kinds["recon-x01"] == "cross_recon"
 
 
 def test_transaction_group_is_present_but_empty(projected):
@@ -236,6 +250,29 @@ def test_measure_is_null_everywhere(projected):
     ever fails, a producer has appeared and the deferral should be revisited."""
     store, rep = projected
     assert rep.nulls["case_all_transactions.measure"] == 4993
+
+
+def test_report_carries_residual_amounts_not_just_days(projected):
+    """The directory has to be able to answer a cross-family question on its
+    own. `residual_days` says WHICH days are off; netting one family's residual
+    against another's is arithmetic on the signed diffs, so the amounts travel
+    with the days. Postgres derives the same two fields in the view
+    (`001_init.sql`) — a store that returned only days here would make the
+    orch's reasoning depend on which adapter it was running against."""
+    store, _ = projected
+    rows = {r["id"]: r for r in build_recon_report(store, CASE)}
+    assert rows, "no recons projected"
+
+    with_residuals = [r for r in rows.values() if r["residual_days"]]
+    assert with_residuals, "no recon has a residual day — nothing to net"
+    for row in with_residuals:
+        assert [r["day"] for r in row["residuals"]] == row["residual_days"], row["id"]
+        assert all(isinstance(r.get("diff"), (int, float)) for r in row["residuals"]), row["id"]
+
+    # A recon with no result yet, and one that matched cleanly, both carry an
+    # empty list rather than a missing key — `[]` is "nothing to net", and it
+    # must not read as "not fetched".
+    assert all(isinstance(r["residuals"], list) for r in rows.values())
 
 
 def test_run_narrative_does_not_promote(projected):

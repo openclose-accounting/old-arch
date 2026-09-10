@@ -317,7 +317,7 @@ def _refresh_case_transactions(t: Tenant, case_id: str) -> None:
 
 
 def _refresh_recon_plan(t: Tenant, case_id: str) -> None:
-    """Seed `recon_data` from the tie catalogue the moment this case's four
+    """Seed `recon_data` from this case's spec pack the moment its four
     required workbooks are all uploaded and prepped, so "do recon" has
     something real to assign instead of the orchestrator finding an empty
     coverage plan on every case built through the live upload path.
@@ -325,8 +325,8 @@ def _refresh_recon_plan(t: Tenant, case_id: str) -> None:
     Best-effort, same posture as `_refresh_case_transactions` right above:
     an already-successful extraction must not turn into an error response
     because plan-seeding hiccups, and it is safe to call on every file's
-    turn — `run_p3_for_case` is a no-op until every role is matched, and
-    additive-only once it is.
+    turn — `run_p3_for_case` is a no-op until every role is matched (and on a
+    case with no spec pack at all), and additive-only once it is.
     """
     from pipeline.db_runner import run_p3_for_case  # noqa: PLC0415
 

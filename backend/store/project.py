@@ -19,6 +19,7 @@ import argparse
 import datetime as _dt
 import hashlib
 import json
+import re
 import shutil
 import sys
 from collections import Counter
@@ -35,6 +36,7 @@ from contracts import config  # noqa: E402
 from store.json_store import JsonStore  # noqa: E402
 from store.layout import spec_for  # noqa: E402
 from store.port import Store, StoreError  # noqa: E402
+from store.recon_report import build_recon_report  # noqa: E402
 
 SYSTEM = "system"
 
@@ -241,22 +243,21 @@ def _fs_root(store: Store) -> Path | None:
 
 
 def _project_config(store: Store, manifest: dict, rep: ProjectionReport) -> None:
-    """Copy the registry and tie catalogue into sandbox/config/, snapshotted by
-    version. B2 already specifies that a case snapshots these at creation; this
-    is what lets a run read against the rules that were in force when it ran."""
+    """Copy the registry into sandbox/config/, snapshotted by version. B2
+    already specifies that a case snapshots it at creation; this is what lets a
+    run read against the rules that were in force when it ran."""
     config_root = getattr(store, "config_root", None)
     if config_root is None:
         # `routing.md` T-14 is the open question this sits on: whether the
-        # registry and tie catalogue are ever organization-scoped. Today they
-        # are global input files, so a database-backed store has nowhere to
-        # put them and the case reads them from `input/` as before.
-        rep.skipped("config/registry + config/tie_catalogue",
-                    "store has no config_root (T-14: these are still global files)")
+        # registry is ever organization-scoped. Today it is a global input
+        # file, so a database-backed store has nowhere to put it and the case
+        # reads it from `input/` as before.
+        rep.skipped("config/registry",
+                    "store has no config_root (T-14: this is still a global file)")
         return
     reg_version = manifest.get("registry_version", "acct-1.0")
     for kind, version, src in (
         ("registry", reg_version, config.REGISTRY_DIR / f"{reg_version}.json"),
-        ("tie_catalogue", "1.0", config.CATALOGUE_DIR / "1.0.json"),
     ):
         dest = config_root / kind / version / f"{version}.json"
         dest.parent.mkdir(parents=True, exist_ok=True)
@@ -298,7 +299,7 @@ def _project_file_profiles(store: Store, src: Path, manifest: dict, case_id: str
     Returns (file_name -> file_id, mnemonic -> file_id).
     """
     prof_dir = src / "p3" / "case-memory" / "profiles"
-    money = _money_columns_by_mnemonic()
+    money = _money_columns_by_mnemonic(case_id)
     file_ids: dict[str, str] = {}
     mnemonics: dict[str, str] = {}
 
@@ -387,20 +388,19 @@ def _project_file_profiles(store: Store, src: Path, manifest: dict, case_id: str
     return file_ids, mnemonics
 
 
-def _money_columns_by_mnemonic() -> dict[str, list[str]]:
+def _money_columns_by_mnemonic(case_id: str) -> dict[str, list[str]]:
     """`money_columns` is the one field neither source names. Derive it from
-    the tie catalogue's column references — those columns are money by
-    construction, since a tie is what makes them comparable."""
-    from recon_runtime import TIE_CATALOG  # noqa: PLC0415 — path set up at import
+    the case's recon specs — the columns they reference are money by
+    construction, since a tie is what makes two columns comparable.
 
-    out: dict[str, set[str]] = {}
-    for entry in TIE_CATALOG.values():
-        tie = entry.get("tie")
-        if tie is None:
-            continue
-        for side in (tie.lhs, tie.rhs):
-            out.setdefault(side.anchor.file_name, set()).update(side.selector.columns)
-    return {k: sorted(v) for k, v in out.items()}
+    A case with no spec pack yields `{}`, and every profile is written with no
+    money columns. That is right: nothing has said which columns are money
+    yet.
+    """
+    from contracts.recon_spec import money_columns  # noqa: PLC0415
+    from pipeline.recon_specs import load_specs  # noqa: PLC0415
+
+    return money_columns(load_specs(case_id))
 
 
 def _project_metadata(store: Store, manifest: dict, case_id: str,
@@ -409,10 +409,25 @@ def _project_metadata(store: Store, manifest: dict, case_id: str,
     snapshot folded into case_metadata (P-03's routing decision)."""
     reg_version = manifest.get("registry_version", "acct-1.0")
     registry = config.load_registry(reg_version)
-    catalogue = config.load_catalogue("1.0")
 
+    # ONE write, not two. `client_metadata` is a DEPRECATED_ALIAS of
+    # `case_metadata` (`layout.py`: the identity table was merged, then
+    # un-merged back onto the case row), so the second write below used to land
+    # on this same document — and on a JsonStore, which stores a singleton as a
+    # whole document, it REPLACED it. Every field on this dict survived exactly
+    # until the client fields were written a few lines later: `period`,
+    # `measures`, all of it, gone on the disk adapter and present
+    # on Postgres, where an upsert only touches the columns it names. Merged
+    # here so both adapters end up with the one row the schema describes.
+    client = {
+        "client_id": manifest.get("client_id"),
+        "entity_type": manifest.get("entity_type"),
+        "country": manifest.get("country"),
+        "client_notes": manifest.get("client_notes", []),
+    }
     store.write("case_metadata", rep.stamp({
         "case_id": case_id,
+        **client,
         # `case_metadata.name` is `not null`. Legacy disk manifests predate the column
         # and have no name — for them the id WAS the label, so falling back to `case_id`
         # restates a fact rather than inventing one. A manifest that carries a name wins.
@@ -422,22 +437,15 @@ def _project_metadata(store: Store, manifest: dict, case_id: str,
         # extends the spec's shape rather than being dropped for lack of a home.
         "period": manifest.get("period"),
         "registry_version": registry.get("registry_version"),
-        "catalogue_version": catalogue.get("catalogue_version"),
         "measures": registry.get("measures"),
-        "tolerance_policies": catalogue.get("tolerance_policies"),
-        "tie_types": catalogue.get("tie_types"),
         "files": [{"file_id": fid, "file_name": n} for n, fid in file_ids.items()],
     }), case_id=case_id, by_entity=SYSTEM)
     rep.wrote("case_metadata")
 
-    # P-04: client_metadata earns its keep here — entity_type and country are
-    # facts about the entity, which is what the artifact is for.
-    store.write("client_metadata", rep.stamp({
-        "client_id": manifest.get("client_id"),
-        "entity_type": manifest.get("entity_type"),
-        "country": manifest.get("country"),
-        "client_notes": manifest.get("client_notes", []),
-    }), case_id=case_id, by_entity=SYSTEM)
+    # P-04: the client fields — entity_type, country, client_notes — are facts
+    # about the entity and are folded into the write above, on the row the
+    # alias points at. Still reported under their own name, because
+    # `get_client_metadata` is still how they are read.
     rep.wrote("client_metadata")
 
 
@@ -457,13 +465,19 @@ def _project_transactions(store: Store, src: Path, case_id: str,
 
 def _project_recons(store: Store, src: Path, work_session: Path, case_id: str,
                     mnemonics: dict[str, str], rep: ProjectionReport) -> None:
-    """TIE_CATALOG + work/tie/*.json -> recon_data/<id>/{definition,results}.
+    """The case's recon specs + work/tie/*.json -> recon_data/<id>/{definition,results}.
 
     The split is `database.md`'s own distinction made physical: definition
     immutable, results an append-only time series.
-    """
-    from recon_runtime import TIE_CATALOG  # noqa: PLC0415
 
+    A legacy session on a case with no spec pack still migrates: the ROUNDS are
+    the history and they are all in `work/tie/*.json`. What such a row loses is
+    its sides and its `spec` — it is a record of a recon that ran, not one that
+    can be re-run — and `rep.null` counts exactly that.
+    """
+    from pipeline.recon_specs import load_specs  # noqa: PLC0415
+
+    specs = load_specs(case_id)
     session_id = work_session.name
     # findings.jsonl is the only place a tie outcome carries a timestamp — the
     # round records themselves have no `ts`, so created_at comes from here.
@@ -476,10 +490,25 @@ def _project_recons(store: Store, src: Path, work_session: Path, case_id: str,
     for tf in tie_files:
         legacy = tf.stem
         recon_id = _recon_id(legacy)
-        cat = TIE_CATALOG.get(legacy, {})
+        cat = specs.get(legacy, {})
         rounds = _read_json(tf)
 
+        # One shape per kind, tried in the same fallback order the live
+        # seeder (`db_runner.run_p3_for_case`) uses — a two-sided `Tie`, a
+        # single-file `targets` check, a two-file `lag` rule, an eight-way
+        # `per_tender` check, then an N-way cross-recon. Historical rows used
+        # to stop at `_sides`, so recon-002 / 006 / 007 / x01 carried null
+        # sides here even after the live path started populating them — this
+        # closes that gap for the migration too, not just for a fresh upload.
         side_a, side_b = _sides(cat, mnemonics)
+        if side_a is None:
+            side_a, side_b = _target_sides(cat, mnemonics)
+        if side_a is None:
+            side_a, side_b = _lag_sides(cat, mnemonics)
+        if side_a is None:
+            side_a, side_b = _per_tender_sides(cat, mnemonics)
+        if side_a is None:
+            side_a, side_b = _xtie_sides(cat)
         if side_a is None:
             rep.null(f"recon_data.side_a[{recon_id}]")
         store.write("recon_data_definition", rep.stamp({
@@ -490,6 +519,7 @@ def _project_recons(store: Store, src: Path, work_session: Path, case_id: str,
             "sheets": cat.get("sheets", []),
             "side_a": side_a,
             "side_b": side_b,
+            "spec": cat or None,
             "_legacy_id": legacy,
         }), case_id=case_id, by_entity=SYSTEM, id=recon_id)
         rep.wrote("recon_data_definition")
@@ -541,10 +571,16 @@ def _project_recons(store: Store, src: Path, work_session: Path, case_id: str,
 
 
 def _sides(cat: dict, mnemonics: dict[str, str]) -> tuple[dict | None, dict | None]:
-    """Parse the catalogue's Tie into side_a / side_b. `file` becomes a
-    file_id, not the SS mnemonic."""
+    """Parse a spec's two-sided `tie` into side_a / side_b. `file` becomes a
+    file_id, not the SS mnemonic.
+
+    Reads the spec's JSON shape rather than a built `Tie`: the spec is what the
+    recon row carries, and rebuilding dataclasses only to read five fields back
+    off them would put `contracts.dispatch` in the path of a projection that
+    executes nothing.
+    """
     tie = cat.get("tie")
-    if tie is None:
+    if not tie:
         return None, None
 
     def one(side):
@@ -553,14 +589,203 @@ def _sides(cat: dict, mnemonics: dict[str, str]) -> tuple[dict | None, dict | No
         # a plausible-looking wrong value here is what makes a broken reference
         # survive all the way to the gate.
         return {
-            "file": mnemonics.get(side.anchor.file_name),
-            "sheet": side.anchor.sheet_name,
-            "columns": list(side.selector.columns),
-            "rows": {"start": side.selector.row_start, "end": side.selector.row_end},
-            "date_column": side.selector.date_column,
+            "file": mnemonics.get(side["file"]),
+            "sheet": side["sheet"],
+            "columns": list(side["columns"]),
+            "rows": {"start": side["rows"]["start"], "end": side["rows"]["end"]},
+            "date_column": side.get("date_column", ""),
         }
 
-    return one(tie.lhs), one(tie.rhs)
+    return one(tie["lhs"]), one(tie["rhs"])
+
+
+_CELL_RE = re.compile(r"^([A-Z]+)([0-9]+)$")
+
+
+def _cell_ref(ref: str) -> tuple[str, int] | None:
+    """`"E22"` -> `("E", 22)`; anything else -> None."""
+    m = _CELL_RE.match(str(ref).strip().upper())
+    return (m.group(1), int(m.group(2))) if m else None
+
+
+def _target_sides(cat: dict, mnemonics: dict[str, str]) -> tuple[dict | None, dict | None]:
+    """The `internal_consistency` counterpart to `_sides`: parse a catalogue
+    entry's `targets` into side_a / side_b.
+
+    An internal-consistency check has no counterpart *file* — it asks whether
+    a hardcoded cell agrees with the range it claims to summarise, inside one
+    sheet. So the two sides are the target cells (side_a) and their declared
+    sources (side_b), both in the same file:
+
+        targets [("E22", "D5-D21", "SUMMARY "), ("E13", "D5-D12", "SUMMARY ")]
+          -> side_a  E13:E22   side_b  D5:D21
+
+    This is a bounding box, deliberately: the exact per-cell pairing lives in
+    the spec's own `targets`, and the dispatcher reads it from there. What the row has to carry is (a) a shape `recon_data_j_side`
+    accepts and (b) the `file` that `recon_adapter._files_in` profiles — not a
+    second, drifting copy of the target list.
+
+    Returns `(None, None)` — meaning "not an internal-consistency entry, or
+    not parseable" — rather than a half-built side, for the same reason
+    `match_file_roles` drops an ambiguous role: a plausible-looking wrong
+    range here would survive all the way to the gate.
+    """
+    targets = cat.get("targets")
+    sheets = cat.get("sheets") or []
+    if not targets or not sheets:
+        return None, None
+
+    file_mnemonic, _, default_sheet = sheets[0].partition("!")
+    file_id = mnemonics.get(file_mnemonic)
+    if file_id is None:
+        return None, None
+
+    a_cols: set[str] = set()
+    b_cols: set[str] = set()
+    a_rows: list[int] = []
+    b_rows: list[int] = []
+    sheet = default_sheet
+
+    for target in targets:
+        cell, expected_source, sheet_name = (list(target) + [None, None, None])[:3]
+        parsed = _cell_ref(cell)
+        if parsed is None:
+            return None, None
+        a_cols.add(parsed[0])
+        a_rows.append(parsed[1])
+        # "D5-D21" is a range; a bare "D5" is a single cell. Both parse the
+        # same way once split.
+        for end in str(expected_source).split("-"):
+            parsed_end = _cell_ref(end)
+            if parsed_end is None:
+                return None, None
+            b_cols.add(parsed_end[0])
+            b_rows.append(parsed_end[1])
+        if sheet_name:
+            sheet = sheet_name
+
+    def side(columns: set[str], rows: list[int]) -> dict:
+        return {
+            "file": file_id,
+            "sheet": sheet,
+            "columns": sorted(columns),
+            "rows": {"start": min(rows), "end": max(rows)},
+            "date_column": None,
+        }
+
+    return side(a_cols, a_rows), side(b_cols, b_rows)
+
+
+def _per_tender_sides(cat: dict, mnemonics: dict[str, str]) -> tuple[dict | None, dict | None]:
+    """The `per_tender` counterpart to `_sides` / `_lag_sides`.
+
+    Genuinely two files, like `lag`, and for the same reason lacks a `Tie`:
+    eight independent day-level comparisons, one per tender column, never a
+    single combined sum (`Transform(combine=[...])` would net an AMEX
+    overstatement against a CASH understatement and hide both). The row
+    records the full column set on each side; the per-tender pairing itself
+    stays in the catalogue, where `recon_adapter._dispatch_per_tender` reads
+    it directly — same division of labour as `_lag_sides`.
+    """
+    spec = cat.get("per_tender")
+    if not spec:
+        return None, None
+    lhs, rhs, tenders = spec.get("lhs") or {}, spec.get("rhs") or {}, spec.get("tenders") or {}
+    if not lhs or not rhs or not tenders:
+        return None, None
+
+    lhs_file = mnemonics.get(lhs.get("file"))
+    rhs_file = mnemonics.get(rhs.get("file"))
+    if lhs_file is None or rhs_file is None:
+        return None, None
+
+    lhs_cols = sorted({pair[0] for pair in tenders.values()})
+    rhs_cols = sorted({pair[1] for pair in tenders.values()})
+    return (
+        {"file": lhs_file, "sheet": lhs["sheet"], "columns": lhs_cols,
+         "rows": {"start": lhs["row_start"], "end": lhs["row_end"]},
+         "date_column": lhs.get("date_column")},
+        {"file": rhs_file, "sheet": rhs["sheet"], "columns": rhs_cols,
+         "rows": {"start": rhs["row_start"], "end": rhs["row_end"]},
+         "date_column": rhs.get("date_column")},
+    )
+
+
+def _lag_sides(cat: dict, mnemonics: dict[str, str]) -> tuple[dict | None, dict | None]:
+    """The `lag` counterpart to `_sides` / `_target_sides`.
+
+    A lag tie has two real files, so unlike `internal_consistency` the sides
+    are genuinely a pair — what it lacks is a `Tie`, because its RHS is a sum
+    over several columns at DIFFERENT day offsets and a `Selector` has nowhere
+    to record an offset. The offsets stay in `cat["lag"]["components"]`, which
+    is what `recon_adapter._dispatch_lag` executes; what lands in the row is
+    the addressable extent, so `_files_in` can profile both workbooks and the
+    orch can see which columns are in play.
+    """
+    lag = cat.get("lag")
+    if not lag:
+        return None, None
+    lhs, rhs = lag.get("lhs") or {}, lag.get("rhs") or {}
+    components = lag.get("components") or []
+    if not lhs or not rhs or not components:
+        return None, None
+
+    lhs_file = mnemonics.get(lhs.get("file"))
+    rhs_file = mnemonics.get(rhs.get("file"))
+    if lhs_file is None or rhs_file is None:
+        return None, None
+
+    side_a = {
+        "file": lhs_file, "sheet": lhs["sheet"], "columns": [lhs["column"]],
+        "rows": {"start": lhs["row_start"], "end": lhs["row_end"]},
+        "date_column": lhs.get("date_column"),
+    }
+    side_b = {
+        "file": rhs_file, "sheet": rhs["sheet"],
+        "columns": sorted({c["column"] for c in components}),
+        # The lookahead the largest offset needs is part of the extent this
+        # side actually reads — recording the nominal window would understate
+        # it by exactly the rows the rule depends on.
+        "rows": {"start": rhs["row_start"],
+                 "end": rhs["row_end"] + max(c["offset_days"] for c in components)},
+        "date_column": None,
+    }
+    return side_a, side_b
+
+
+def _xtie_sides(cat: dict) -> tuple[dict | None, dict | None]:
+    """The `cross-recon` counterpart to `_sides` / `_target_sides` / `_lag_sides`.
+
+    Needs no `mnemonics` — a cross-recon's sides reference other RECONS, not
+    files, so the only translation is legacy tie id -> `recon-NNN`, which
+    `_recon_id` already does.
+
+    `database.md`'s own schema for this shape is `{recon_ids[], measure,
+    days[]}`, illustrated there with a strictly TWO-SIDED example (swap-
+    netting: side_a = ["recon-004"], side_b = ["recon-005"]). `xtie-001` is
+    not two-sided — it is an N-way correlation across three families
+    (`net_residuals`' whole point is finding a pattern no single pair would
+    show), so there is no non-arbitrary way to split its members into a
+    side_a/side_b pair. table2.md's own "Still open" section flags this
+    exact gap (recon-x01's sides "simply never populated") as a real decision,
+    not a bug.
+
+    The decision made here: both sides carry the FULL member list. That keeps
+    the row schema-valid (`recon_data_j_side` requires both sides non-null)
+    without inventing a split the data does not support. `days` stays empty —
+    it is not known until the members actually run and their residuals net;
+    populating it here would put a result inside an immutable definition.
+    """
+    members = cat.get("members")
+    if not members:
+        return None, None
+    recon_ids = [_recon_id(m) for m in members]
+    # Two SEPARATE dicts, each with its OWN list — a shallow `dict(side)`
+    # copy would still share the `recon_ids` list object between sides, so a
+    # caller mutating one (or a store that mutates in place before
+    # serializing) would silently corrupt the other.
+    return ({"recon_ids": list(recon_ids), "measure": "residual", "days": []},
+            {"recon_ids": list(recon_ids), "measure": "residual", "days": []})
 
 
 def _project_plan(store: Store, src: Path, work_session: Path, case_id: str,
@@ -620,7 +845,11 @@ def _project_questions(store: Store, src: Path, case_id: str,
             "blocks": [{"ref_type": "recon", "ref_id": _recon_id(origin)}] if origin else [],
             "session_id": None,
             "asked_at": None,
-            "answer": {},
+            # None, not `{}`: `questions_j_answer` requires text/answered_at/by_entity,
+            # so an empty object is a malformed answer rather than an absent one. Only
+            # SQL NULL says "unanswered" — and `questions_answer_status` is written
+            # against exactly that.
+            "answer": None,
             "_legacy_id": qid,
         }
         for f in ("session_id", "asked_at"):
@@ -726,8 +955,11 @@ def _project_append_notes(store: Store, src: Path, manifest: dict, case_id: str,
 
 def _project_transaction_groups(store: Store, case_id: str, rep: ProjectionReport) -> None:
     """Empty but PRESENT, so case_overview() returns a real zero rather than
-    failing. Blocked on `measure`, which is null on every transaction row and
-    which no stage assigns — out of scope for v1."""
+    failing. Blocked on `measure`, which the projection does not assign — this
+    reshapes a legacy tree, and the legacy tree has no measures in it.
+    `pipeline/measures.py` is what assigns them on a case that runs the
+    pipeline; grouping transactions BY measure is the step after that, and
+    still out of scope here."""
     root = _fs_root(store)
     if root is None:
         # A relational store needs no empty directory to return zero: the
@@ -745,22 +977,13 @@ def _project_recon_report(store: Store, case_id: str, rep: ProjectionReport) -> 
         # In Postgres it IS the projection: `table2.md` B2 made it a view over
         # recon_data + recon_data_results rather than a stored second copy, so
         # writing it here would be writing a derived relation.
-        rep.skipped("recon_data_report", "derived as a view by this store")
+        # `read_only` is a property of the ARTIFACT, not of this store, so this
+        # branch is taken on disk too — which is why `query_recons` derives the
+        # rows through `recon_report.build_recon_report` instead of reading a
+        # file nothing writes.
+        rep.skipped("recon_data_report", "derived as a view, never projected")
         return
-    rows = []
-    for rid in store.list_ids("recon_data_definition", case_id=case_id):
-        defn = store.read("recon_data_definition", case_id=case_id, id=rid)
-        results = store.read("recon_data_results", case_id=case_id, id=rid)
-        latest = results[-1] if results else None
-        rows.append({
-            "id": rid,
-            "about": defn.get("about"),
-            "recon_type": defn.get("recon_type"),
-            "attempts": len(results),
-            "latest_verdict": latest.get("verdict") if latest else None,
-            "matched": latest.get("matched") if latest else None,
-            "residual_days": [r.get("day") for r in (latest or {}).get("residuals", [])],
-        })
+    rows = build_recon_report(store, case_id)
     store.write("recon_data_report", rep.stamp({"case_id": case_id, "recons": rows}),
                 case_id=case_id, by_entity=SYSTEM)
     rep.wrote("recon_data_report")

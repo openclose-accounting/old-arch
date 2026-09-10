@@ -317,7 +317,6 @@ class PgReadModel:
                    cm.period_start,
                    cm.period_end,
                    cm.registry_version,
-                   cm.catalogue_version,
                    coalesce(co.overview, '{}'::jsonb) as overview
               from case_metadata cm
               left join case_overview co on co.case_id = cm.case_id
@@ -718,7 +717,7 @@ class PgReadModel:
         which it wants — the workspace shows open, the audit sheet shows both."""
         sql = """
             select id, question, kind::text as kind, status::text as status,
-                   asked_at, blocks, answer, created_at, by_entity
+                   asked_at, blocks, proposal, answer, created_at, by_entity
               from questions
              where case_id = %s
         """

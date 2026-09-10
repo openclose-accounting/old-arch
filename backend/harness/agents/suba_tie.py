@@ -22,7 +22,7 @@ from contracts.outcome import DayGridRow, Outcome
 from harness import BudgetExhausted, ParkRequested
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "services" / "p3-reconciliation"))
-from verifier import resolve_side, verify_tie  # noqa: E402
+from verifier import normalize_date, resolve_side, verify_tie  # noqa: E402
 
 _ZERO_EPSILON = 0.01
 
@@ -49,13 +49,44 @@ def diagnose_simple_tie(*, tie_id: str, tie: Tie, cellstore, lhs_file: str, lhs_
                        sheet_name=rhs_sheet, date_column=rhs_date_col)
     result = verify_tie(tie, lhs, rhs, tie_id=tie_id)
 
-    verdict = force_verdict if (force_verdict and result.mismatched == 0 and result.one_sided == 0) \
-        else ("MATCHED" if result.mismatched == 0 and result.one_sided == 0 else "GENUINE_VARIANCE")
+    clean = result.mismatched == 0 and result.one_sided == 0
+    # Days a declared window absorbed: the same amount arriving N days later.
+    lagged = [i for i in result.instances if (i.explained_by or "").startswith("lag ")]
+
+    if force_verdict and clean:
+        verdict = force_verdict
+    elif not clean:
+        verdict = "GENUINE_VARIANCE"
+    elif lagged:
+        # Clean, but only because a window absorbed a settlement offset. Reporting
+        # MATCHED here would be true in substance and misleading about what
+        # happened — the books agreed six days apart, not on the day.
+        verdict = "MATCHED_WITH_EXPLANATIONS"
+    else:
+        verdict = "MATCHED"
+
+    # `reconciled_str`, not `match_str`: an accountant reading "26/28" means "did
+    # these agree", and a day explained by a known settlement cycle did. The
+    # strict same-day count stays available on the VerifyResult for anyone who
+    # needs it — it is simply not the headline.
+    head = result.reconciled_str()
+    detail = ""
+    if lagged:
+        offsets = sorted({i.explained_by for i in lagged})
+        detail = f", {len(lagged)} of them {' and '.join(offsets)}"
+
     return Outcome(
-        proposal_id=tie_id, attempt=1, verdict=verdict, match=result.match_str(),
+        proposal_id=tie_id, attempt=1, verdict=verdict, match=head,
         lhs_sum=result.lhs_sum, rhs_sum=result.rhs_sum,
-        residuals=[{"day": i.day, "diff": i.diff} for i in result.instances if i.status != "match"],
-        narrative=(f"{result.match_str()} exact day-level match, sums {result.lhs_sum}/{result.rhs_sum}."
+        # A lag-paired day reconciled, so it is not a residual. Everything else
+        # that is not an exact match still is — a cash-rounding difference is
+        # small, not absent, and dropping it here would hide it.
+        residuals=[{"day": i.day, "diff": i.diff} for i in result.instances
+                   if i.status != "match" and not (i.explained_by or "").startswith("lag ")],
+        explained=[{"day": i.day, "diff": i.diff, "explained_by": i.explained_by}
+                   for i in lagged],
+        narrative=(f"{head} reconciled at day level{detail}, "
+                   f"sums {result.lhs_sum}/{result.rhs_sum}."
                   + (f" {narrative_extra}" if narrative_extra else "")),
         cell_refs=result.cell_refs(), day_grid=_day_grid_rows(result),
     )
@@ -119,7 +150,8 @@ def diagnose_composite_tie(*, tie_id: str, tie: Tie, cellstore, lhs_file: str, l
             residuals.append({"day": i.day, "diff": i.diff})  # ambiguous — correctly refused, not guessed
 
     if not residuals and not explained:
-        return Outcome(proposal_id=tie_id, attempt=1, verdict="MATCHED", match=result.match_str(),
+        return Outcome(proposal_id=tie_id, attempt=1, verdict="MATCHED",
+                       match=result.reconciled_str(),
                        lhs_sum=result.lhs_sum, rhs_sum=result.rhs_sum,
                        cell_refs=result.cell_refs(), day_grid=_day_grid_rows(result))
 
@@ -175,8 +207,27 @@ def diagnose_lag_tie(*, tie_id: str, cellstore, lhs_file: str, lhs_sheet: str, l
     numbering (SS's day-9-through-36 vs. CCR's SINOPAY tab, whose Feb block
     starts far into a multi-year sheet) — the two row ranges are NOT the
     same numbers and must be tracked separately. Returns
-    (naive_vs_lag_match_stats, hypothesis_proposal_dict)."""
+    (naive_vs_lag_match_stats, hypothesis_proposal_dict).
+
+    `date_col` is READ now. It was in this signature from the start and the
+    body never touched it, so every row came back identified only by its
+    sheet row number — which the one historical caller then turned into a
+    day with `f"2026-02-{row - 8:02d}"`, a literal month, year and offset
+    that is wrong for any other period. Resolving the real date here also
+    makes these residuals nettable against another family's: cross-family
+    correlation aligns on `day`, and a row number from a different sheet does
+    not align with anything.
+
+    Every classified day lands in exactly one of three buckets:
+
+      matched    the naive comparison (lhs vs the first component alone)
+                 already agreed — no lag needed to explain it
+      explained  naive disagreed but the lag rule agrees — this IS the
+                 hypothesis firing, and the day carries `explained_by`
+      residual   the lag rule does not close it either — a real gap
+    """
     lhs_col_cells = cellstore.read_column(lhs_file, lhs_sheet, lhs_col, lhs_row_start, lhs_row_end)
+    date_cells = cellstore.read_column(lhs_file, lhs_sheet, date_col, lhs_row_start, lhs_row_end)
     n = lhs_row_end - lhs_row_start + 1
 
     # Read every component column across the RHS window plus enough
@@ -189,11 +240,15 @@ def diagnose_lag_tie(*, tie_id: str, cellstore, lhs_file: str, lhs_sheet: str, l
 
     naive_matched = 0
     lag_matched = 0
-    residuals = []
+    residuals: list[dict] = []
+    explained: list[dict] = []
+    lhs_sum = 0.0
+    rhs_sum = 0.0
     for i in range(n):
         lhs_v = lhs_col_cells[i]["value"] or 0
         naive_v = comp_cols[lag_components[0]["column"]][i]["value"] or 0
-        if abs(round(lhs_v - naive_v, 2)) <= _ZERO_EPSILON:
+        naive_ok = abs(round(lhs_v - naive_v, 2)) <= _ZERO_EPSILON
+        if naive_ok:
             naive_matched += 1
 
         rhs_v = 0.0
@@ -203,10 +258,21 @@ def diagnose_lag_tie(*, tie_id: str, cellstore, lhs_file: str, lhs_sheet: str, l
             rhs_v += (cell["value"] or 0) if cell else 0
         diff = round(lhs_v - rhs_v, 2)
         day_row = lhs_row_start + i
+        # None when the row carries no parseable date. Kept as None rather
+        # than guessed: a residual with a wrong day would net against the
+        # wrong family's residual downstream.
+        day = normalize_date(date_cells[i]["value"]) if i < len(date_cells) else None
+        lhs_sum += lhs_v
+        rhs_sum += rhs_v
+
         if abs(diff) <= _ZERO_EPSILON:
             lag_matched += 1
+            if not naive_ok:
+                explained.append({"day": day, "row": day_row,
+                                  "diff": round(lhs_v - naive_v, 2),
+                                  "explained_by": "hyp-alipay-lag"})
         else:
-            residuals.append({"row": day_row, "diff": diff})
+            residuals.append({"day": day, "row": day_row, "diff": diff})
 
     hyp = {
         "id": "hyp-alipay-lag",
@@ -216,9 +282,11 @@ def diagnose_lag_tie(*, tie_id: str, cellstore, lhs_file: str, lhs_sheet: str, l
         "test_spec": f"lhs(d) == sum(rhs[col](d+offset) for col,offset in {lag_components})",
         "proposed_by": tie_id,
         "support": f"{lag_matched}/{n}",
+        "days": [e["day"] for e in explained if e["day"]],
     }
     outcome_stats = {"naive_matched": naive_matched, "lag_matched": lag_matched, "n": n,
-                     "residuals": residuals}
+                     "residuals": residuals, "explained": explained,
+                     "lhs_sum": round(lhs_sum, 2), "rhs_sum": round(rhs_sum, 2)}
     return outcome_stats, hyp
 
 

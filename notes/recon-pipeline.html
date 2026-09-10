@@ -1,0 +1,1348 @@
+<title>Recon Task Pipeline</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@500;600&display=swap">
+
+<style>
+  :root {
+    --ground:  #F3F5F3;
+    --surface: #FFFFFF;
+    --ink:     #17211C;
+    --muted:   #5C6B63;
+    --rule:    #D6DED8;
+    --accent:  #1E6E4B;
+    --accent-soft: #E4EFE8;
+    --warn:    #A8492A;
+    --warn-soft:   #F6E7DF;
+    --plate:   #F4F6F4;
+    --plate-rule: #CFD8D1;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground:  #0F1512;
+      --surface: #161E1A;
+      --ink:     #E3EAE5;
+      --muted:   #8FA098;
+      --rule:    #28342E;
+      --accent:  #4FBF8B;
+      --accent-soft: #142C21;
+      --warn:    #E0805A;
+      --warn-soft:   #331F16;
+      --plate:   #E9EDEA;
+      --plate-rule: #B9C4BC;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ground:  #0F1512;
+    --surface: #161E1A;
+    --ink:     #E3EAE5;
+    --muted:   #8FA098;
+    --rule:    #28342E;
+    --accent:  #4FBF8B;
+    --accent-soft: #142C21;
+    --warn:    #E0805A;
+    --warn-soft:   #331F16;
+    --plate:   #E9EDEA;
+    --plate-rule: #B9C4BC;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    font-family: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.62;
+    margin: 0;
+    padding: 0 20px 96px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { max-width: 1000px; margin: 0 auto; }
+  .col  { max-width: 660px; }
+
+  /* ---------- masthead ---------- */
+
+  header.masthead {
+    padding: 72px 0 34px;
+    border-bottom: 1px solid var(--rule);
+    margin-bottom: 44px;
+  }
+  .eyebrow {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 0 18px;
+  }
+  h1 {
+    font-family: "IBM Plex Serif", Georgia, serif;
+    font-weight: 600;
+    font-size: clamp(2rem, 5vw, 2.9rem);
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+    margin: 0 0 18px;
+  }
+  .standfirst {
+    font-size: 1.075rem;
+    color: var(--muted);
+    max-width: 62ch;
+    margin: 0;
+  }
+
+  /* ---------- verdict block ---------- */
+
+  .verdict {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--accent);
+    padding: 24px 26px;
+    margin: 0 0 56px;
+    max-width: 720px;
+  }
+  .verdict p { margin: 0 0 12px; }
+  .verdict p:last-child { margin-bottom: 0; }
+  .verdict .q {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 11px;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+
+  /* ---------- sections ---------- */
+
+  section { margin: 0 0 64px; }
+
+  h2 {
+    font-family: "IBM Plex Serif", Georgia, serif;
+    font-weight: 600;
+    font-size: 1.5rem;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+    margin: 0 0 6px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+  }
+  h2 .num {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 0.72em;
+    font-weight: 500;
+    color: var(--accent);
+    margin-right: 12px;
+  }
+  .sectionnote {
+    color: var(--muted);
+    font-size: 0.94rem;
+    margin: 0 0 28px;
+    max-width: 64ch;
+  }
+
+  h3 {
+    font-family: "IBM Plex Sans", sans-serif;
+    font-weight: 600;
+    font-size: 1rem;
+    margin: 34px 0 10px;
+  }
+
+  p { margin: 0 0 16px; max-width: 68ch; }
+
+  code, .mono {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 0.87em;
+  }
+  code {
+    background: var(--accent-soft);
+    color: var(--ink);
+    padding: 0.1em 0.36em;
+    border-radius: 2px;
+  }
+
+  a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+  a:focus-visible, button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* ---------- numbered steps ---------- */
+
+  ol.steps {
+    list-style: none;
+    counter-reset: step;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    max-width: 720px;
+  }
+  ol.steps > li {
+    counter-increment: step;
+    display: grid;
+    grid-template-columns: 34px 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+  ol.steps > li::before {
+    content: counter(step, decimal-leading-zero);
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    padding-top: 5px;
+    font-variant-numeric: tabular-nums;
+  }
+  ol.steps > li > div > p { margin: 0 0 8px; }
+  ol.steps > li > div > p:last-child { margin-bottom: 0; }
+  .who {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    display: block;
+    margin-bottom: 3px;
+  }
+  .who.sys { color: var(--muted); }
+
+  /* ---------- figure plates ---------- */
+
+  figure {
+    margin: 0 0 12px;
+    background: var(--plate);
+    border: 1px solid var(--plate-rule);
+    padding: 22px 20px 16px;
+    overflow-x: auto;
+  }
+  figure.svgplate {
+    background: var(--surface);
+    border-color: var(--rule);
+  }
+  figcaption {
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--plate-rule);
+    max-width: 78ch;
+  }
+  figure.svgplate figcaption { border-top-color: var(--rule); }
+  figure svg { max-width: 100%; height: auto; display: block; }
+  .mermaid { display: flex; justify-content: center; min-width: 620px; }
+  .mermaid svg { max-width: 100%; height: auto; }
+
+  /* ---------- table ---------- */
+
+  .tablewrap { overflow-x: auto; margin: 0 0 12px; }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    min-width: 720px;
+    font-size: 0.9rem;
+  }
+  thead th {
+    text-align: left;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 0 14px 10px 0;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: bottom;
+  }
+  tbody td {
+    padding: 14px 14px 14px 0;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: top;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  td.bnd {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 0.82rem;
+    color: var(--muted);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .site { color: var(--warn); font-weight: 500; }
+
+  /* ---------- compare cards ---------- */
+
+  .compare {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 18px;
+    margin: 0 0 12px;
+    max-width: 860px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    padding: 20px 22px;
+  }
+  .card.good { border-top: 2px solid var(--accent); }
+  .card.bad  { border-top: 2px solid var(--warn); }
+  .card h4 {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin: 0 0 12px;
+  }
+  .card.good h4 { color: var(--accent); }
+  .card.bad  h4 { color: var(--warn); }
+  .card p { margin: 0 0 10px; font-size: 0.94rem; }
+  .card p:last-child { margin-bottom: 0; }
+
+  /* ---------- callout ---------- */
+
+  .rule-box {
+    background: var(--accent-soft);
+    border: 1px solid var(--accent);
+    padding: 24px 26px;
+    max-width: 720px;
+  }
+  .rule-box p { margin: 0; }
+  .rule-box strong { font-weight: 600; }
+
+  .open-box {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--warn);
+    padding: 20px 24px;
+    max-width: 720px;
+    margin-top: 22px;
+  }
+  .open-box p:last-child { margin-bottom: 0; }
+
+  ul.tight { max-width: 68ch; padding-left: 1.15em; margin: 0 0 16px; }
+  ul.tight li { margin-bottom: 8px; }
+
+  footer {
+    border-top: 1px solid var(--rule);
+    padding-top: 22px;
+    color: var(--muted);
+    font-size: 0.86rem;
+    max-width: 68ch;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+
+<div class="wrap">
+
+  <header class="masthead">
+    <p class="eyebrow">reAct.md · §2.3 · §12.1 · appendix §3</p>
+    <h1>Recon Task Pipeline</h1>
+    <p class="standfirst">
+      One reconciliation request, from the user's turn to the reply — the four layers it
+      crosses, the two loops inside it, and what a user approval can honestly mean when
+      the plan is necessarily incomplete when they sign it.
+    </p>
+  </header>
+
+  <div class="verdict">
+    <p class="q">Your question: does agent-recon ask the user, or does the orch?</p>
+    <p>
+      <strong>The orch. Always.</strong> reAct.md §12.1 states it without qualification:
+      <em>"agent-recon never speaks to the user. Only the orch's CLOSE-OUT does."</em>
+      The appendix is just as explicit about the plan card specifically — it lands
+      <em>"as a question card, via the orch. Not a side channel."</em>
+    </p>
+    <p>
+      Your instinct is right and it is already the written design. The code does the
+      opposite: <code>propose_recon_plan</code> writes the <code>questions</code> row
+      itself, and the string <code>proposal</code> does not appear anywhere in the
+      <code>orch/</code> package. The orch has never heard of a plan proposal.
+    </p>
+  </div>
+
+  <section>
+    <h2><span class="num">01</span>The pipeline</h2>
+    <p class="sectionnote">
+      One rule explains the whole shape: <strong>downstream carries an id, upstream
+      writes a record</strong>, and in both directions the write <em>is</em> the trigger.
+      Nothing sends a notification alongside a write, so there is no second step that can
+      fail on its own.
+    </p>
+
+    <figure>
+      <pre class="mermaid">
+%%{init: {"theme":"base","themeVariables":{"background":"#F4F6F4","primaryColor":"#FFFFFF","primaryTextColor":"#17211C","primaryBorderColor":"#5C6B63","lineColor":"#5C6B63","textColor":"#17211C","fontFamily":"IBM Plex Sans, sans-serif","fontSize":"13px","actorBkg":"#FFFFFF","actorBorder":"#17211C","actorTextColor":"#17211C","actorLineColor":"#8A968F","signalColor":"#17211C","signalTextColor":"#17211C","labelBoxBkgColor":"#E4EFE8","labelBoxBorderColor":"#1E6E4B","labelTextColor":"#17211C","noteBkgColor":"#E4EFE8","noteBorderColor":"#1E6E4B","noteTextColor":"#17211C","sequenceNumberColor":"#FFFFFF"}}}%%
+sequenceDiagram
+    autonumber
+    actor U as User
+    participant DB as Database
+    participant O as orch
+    participant AR as agent-recon
+    participant SA as subA
+
+    rect rgb(232, 238, 245)
+    Note over U,AR: DOWNSTREAM — the ask travels as an id
+    U->>DB: turn-042 "do recon"
+    DB-->>O: wake
+    Note over O: OBSERVE · THINK<br/>decompose into objectives + gaps
+    O->>DB: assign_task(gap-01, recon_ids: [])
+    DB-->>AR: wake
+    end
+
+    rect rgb(235, 240, 236)
+    Note over AR: no recons exist —<br/>planning IS the task
+    AR->>DB: ensure_measures_assigned
+    AR->>DB: propose_recon × N (measures + roles, never cells)
+    AR->>AR: propose_recon_plan — ordered recon_ids, then STOP
+    end
+
+    rect rgb(240, 234, 230)
+    Note over AR,U: THE APPROVAL — a round, repeated until the model<br/>proposes what was last approved
+    loop revision round
+        AR->>DB: submitTo_orch { gate.passed, blocked_on: proposal }
+        DB-->>O: wake
+        Note over O: gap-01 → blocked_on_user
+        O->>DB: ask_user — mints the question card
+        O->>DB: orch_submitTo_user + assistant turn
+        DB-->>U: the card renders
+        alt approved
+            U->>DB: turn "Approved" (answers_question: q-01)
+        else amended
+            U->>DB: turn "use SS not SPA, drop the voucher line"
+        end
+        DB-->>O: wake — SAME thread, plan and evidence intact
+        O->>DB: assign_task — re-dispatch
+        DB-->>AR: wake
+        Note over AR: the MODEL reads their_answer, not a parser:<br/>SAME ordered ids → approval is read, dispatch opens<br/>DIFFERENT ids → a revision, so a fresh card and it waits again
+    end
+    end
+
+    rect rgb(235, 240, 236)
+    Note over AR,SA: THE WORK — a loop, not a list
+    Note over AR: their_answer — the MODEL reads its own approval
+    loop until agent-recon stops calling dispatch tools
+        Note over AR: THINK — which recon next, and why<br/>(R-21: no dispatch without a stated reason)
+        AR->>SA: ACT — subA_recon / subA_crosstie (recon-NNN, guidance)
+        SA-->>AR: Outcome — a function return
+        AR->>DB: append recon_data_results · advance recon_plan phase
+        DB-->>AR: OBSERVE — refreshed directory: which recons now<br/>have results, whose residuals coincide on which days
+        opt the refreshed view shows a check that does not exist yet
+            AR->>DB: propose_recon — written into recon_plan as `proposed`,<br/>permitted INSIDE the approved scope
+        end
+    end
+    end
+
+    rect rgb(232, 238, 245)
+    Note over AR,U: UPSTREAM — write first, the write wakes
+    AR->>DB: promote working notes → case knowledge
+    AR->>DB: submitTo_orch { gate, produced[] }
+    DB-->>O: wake — only if every task this round returned
+    O->>DB: resolve produced refs (PULL)
+    Note over O: orch-gate (code) → manifest → verdict
+    O->>DB: orch_submitTo_user + assistant turn
+    DB-->>U: the answer
+    end
+      </pre>
+      <figcaption>
+        The canonical flow for a reconciliation task on a case with no recons yet. Every
+        <span class="mono">wake</span> is a change feed reacting to a write — there is no
+        separate signal anywhere in the diagram, and the only arrows that reach the user
+        leave from the orch. Note the two loops: approval repeats until the model proposes
+        what was last approved, and the work repeats until it stops calling dispatch tools.
+      </figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2><span class="num">02</span>The walkthrough</h2>
+    <p class="sectionnote">
+      Same flow in prose, with the boundary each step crosses. Boundary numbers are
+      reAct.md §2.3's own — primes mark the upstream direction.
+    </p>
+
+    <h3>Down: the ask becomes a scoped task</h3>
+    <ol class="steps">
+      <li><div>
+        <span class="who sys">boundary 1 · user → orch</span>
+        <p>The user types. <code>POST /turns</code> writes a <code>turns</code> row and
+        returns 202 — the reply does not exist yet. What travels is <code>turn-042</code>,
+        never the query text.</p>
+      </div></li>
+      <li><div>
+        <span class="who sys">intent-classifier</span>
+        <p>A router that sits <em>above</em> the orch, not inside it. One question: is
+        this an answer to an open question, or a new ask? Code decides first — an explicit
+        question id binds with no model call at all.</p>
+      </div></li>
+      <li><div>
+        <span class="who">orch · observe → think</span>
+        <p>The orch wakes holding nothing; <code>orch_state</code> is external, so any
+        invocation can continue any thread. It decomposes the request into objectives and
+        <strong>gaps</strong> — a gap being a thing that must be established before the
+        question can be answered honestly.</p>
+      </div></li>
+      <li><div>
+        <span class="who">orch · commit — boundary 2</span>
+        <p><code>assign_task</code> carries the gap and a <code>recon_ids</code> list that
+        <strong>may be empty</strong>. Empty is the accurate message on a fresh case:
+        <em>here is the gap, I know of nothing that serves it.</em> Routing is the orch's
+        job; deciding what a gap needs is not.</p>
+      </div></li>
+    </ol>
+
+    <h3>Across: agent-recon plans, then stops</h3>
+    <ol class="steps">
+      <li><div>
+        <span class="who">agent-recon · observe</span>
+        <p>Code assembles the dispatch — the recon directory, the measure inventory, the
+        document roles, each file's sheets. No model call. If measures are unassigned the
+        inventory is empty, so <code>ensure_measures_assigned</code> comes first.</p>
+      </div></li>
+      <li><div>
+        <span class="who">agent-recon · think</span>
+        <p>It reasons from the accounting principle, not a catalogue: <em>the records we
+        hold must match the real world.</em> Each check it wants becomes one
+        <code>propose_recon</code> call naming <strong>measures and file roles, never
+        columns or cells</strong> — the model decides what should tie, code establishes
+        where it physically lives.</p>
+      </div></li>
+      <li><div>
+        <span class="who">agent-recon · propose</span>
+        <p><code>propose_recon_plan</code> records the ordered <code>recon_id</code>
+        sequence and a reason for each, <strong>and the task ends.</strong> Nothing
+        dispatches. This is not a pause primitive — there is no suspended process
+        anywhere in this system.</p>
+      </div></li>
+      <li><div>
+        <span class="who">agent-recon · submit — boundary 2′</span>
+        <p><strong>This is the step your question is about.</strong> The submission goes
+        <em>up</em>, carrying the gate's verdict and a <code>blocked_on</code> reference
+        pointing at the proposal. No prose crosses the boundary — thoughts are
+        context-local, and only typed results and ids move between layers.</p>
+      </div></li>
+    </ol>
+
+    <h3>Out and back: the approval turn</h3>
+    <ol class="steps">
+      <li><div>
+        <span class="who">orch · gate → close-out — boundary 1′</span>
+        <p>The orch reads <code>blocked_on</code>, marks the gap
+        <code>blocked_on_user</code>, and mints the question with its own
+        <code>ask_user</code>. The card is surfaced in the reply under
+        <strong>"I need from you"</strong>. This is the <em>only</em> phase in the system
+        that speaks.</p>
+      </div></li>
+      <li><div>
+        <span class="who sys">user</span>
+        <p>Approve, or amend in free text. The answer enters by exactly the same path as
+        the original query — write a turn, trigger with an id. One mechanism, not two.
+        Because the card knows its own question id, the classifier is bypassed entirely.</p>
+      </div></li>
+      <li><div>
+        <span class="who">orch · resume</span>
+        <p>Not a fresh run. <code>answers_turn</code> still points at the original query,
+        so the thread resumes with its plan and evidence intact. The blocked gap unblocks
+        and the task is re-dispatched.</p>
+      </div></li>
+      <li><div>
+        <span class="who">agent-recon · read the answer</span>
+        <p>The user's words come back as <code>their_answer</code> and
+        <strong>the model</strong> decides whether they settled it — not a regex. Proposing
+        the <em>same</em> ordered sequence reads the approval and opens dispatch; proposing
+        a <em>different</em> one is a revision that goes back as a fresh card and waits
+        again. An approval covers the plan it was given, never the next one.</p>
+      </div></li>
+      <li><div>
+        <span class="who">the revision round</span>
+        <p>An amendment is <strong>not</strong> an edit applied in place — it is a new
+        proposal, and it re-enters at step 08. <em>"Use SS rather than SPA, and drop the
+        voucher line"</em> produces a different ordered sequence, so a fresh card goes out
+        and waits. The previous approval does not carry over to it, because the record the
+        gate later checks the dispatch against has to be one the user actually signed.</p>
+        <p>The loop exits the moment the model proposes what was last approved. An
+        unanswered proposal is never re-asked — a second card putting the same question to
+        the same person is a duplicate, not a round.</p>
+      </div></li>
+    </ol>
+
+    <h3>Where an amendment re-enters</h3>
+    <p>
+      Back to <strong>05 → 06 → 07</strong>, as you'd expect — but through the orch, and
+      that hop is not a formality. The answer lands at boundary 1, and routing is the
+      orch's job, not agent-recon's. So the orch reads the answer and picks one of two
+      re-entry points.
+    </p>
+
+    <figure class="svgplate">
+      <svg viewBox="0 0 900 250" role="img" aria-label="The pipeline stages three through ten in a row, with two return arrows from the user's answer: one back to stage five when the amendment changes the plan, and one back to stage three when it changes the gap or objective.">
+        <defs>
+          <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#1E6E4B"/>
+          </marker>
+          <marker id="an" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/>
+          </marker>
+          <marker id="aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#A8492A"/>
+          </marker>
+        </defs>
+
+        <g stroke="currentColor" fill="none" stroke-width="1.2">
+          <rect x="20"  y="44" width="96" height="50" rx="2"/>
+          <rect x="127" y="44" width="96" height="50" rx="2"/>
+          <rect x="234" y="44" width="96" height="50" rx="2"/>
+          <rect x="341" y="44" width="96" height="50" rx="2"/>
+          <rect x="448" y="44" width="96" height="50" rx="2"/>
+          <rect x="555" y="44" width="96" height="50" rx="2"/>
+          <rect x="662" y="44" width="96" height="50" rx="2"/>
+          <rect x="769" y="44" width="96" height="50" rx="2"/>
+        </g>
+        <g font-family="IBM Plex Mono, monospace" font-size="9.5" fill="currentColor" opacity="0.5" text-anchor="middle">
+          <text x="68"  y="34">03</text>
+          <text x="175" y="34">04</text>
+          <text x="282" y="34">05</text>
+          <text x="389" y="34">06</text>
+          <text x="496" y="34">07</text>
+          <text x="603" y="34">08</text>
+          <text x="710" y="34">09</text>
+          <text x="817" y="34">10</text>
+        </g>
+        <g font-family="IBM Plex Sans, sans-serif" font-size="11" fill="currentColor" text-anchor="middle">
+          <text x="68"  y="66">orch</text>  <text x="68"  y="82" font-size="10" opacity="0.6">think</text>
+          <text x="175" y="66">orch</text>  <text x="175" y="82" font-size="10" opacity="0.6">assign_task</text>
+          <text x="282" y="66">agent-recon</text><text x="282" y="82" font-size="10" opacity="0.6">observe</text>
+          <text x="389" y="66">agent-recon</text><text x="389" y="82" font-size="10" opacity="0.6">propose_recon</text>
+          <text x="496" y="66">agent-recon</text><text x="496" y="82" font-size="10" opacity="0.6">propose_plan</text>
+          <text x="603" y="66">submit</text> <text x="603" y="82" font-size="10" opacity="0.6">blocked_on</text>
+          <text x="710" y="66">orch</text>   <text x="710" y="82" font-size="10" opacity="0.6">mints card</text>
+          <text x="817" y="66">user</text>   <text x="817" y="82" font-size="10" opacity="0.6">answers</text>
+        </g>
+
+        <g stroke="currentColor" stroke-width="1.2" fill="none" opacity="0.75">
+          <line x1="116" y1="69" x2="121" y2="69" marker-end="url(#an)"/>
+          <line x1="223" y1="69" x2="228" y2="69" marker-end="url(#an)"/>
+          <line x1="330" y1="69" x2="335" y2="69" marker-end="url(#an)"/>
+          <line x1="437" y1="69" x2="442" y2="69" marker-end="url(#an)"/>
+          <line x1="544" y1="69" x2="549" y2="69" marker-end="url(#an)"/>
+          <line x1="651" y1="69" x2="656" y2="69" marker-end="url(#an)"/>
+          <line x1="758" y1="69" x2="763" y2="69" marker-end="url(#an)"/>
+        </g>
+
+        <path d="M 805 94 L 805 138 L 282 138 L 282 100" stroke="#1E6E4B" stroke-width="1.5" fill="none" marker-end="url(#ag)"/>
+        <text x="543" y="132" font-family="IBM Plex Sans, sans-serif" font-size="11.5" fill="#1E6E4B" text-anchor="middle">amends the PLAN — orch re-dispatches the task</text>
+
+        <path d="M 829 94 L 829 196 L 68 196 L 68 100" stroke="#A8492A" stroke-width="1.5" fill="none" marker-end="url(#aa)"/>
+        <text x="448" y="190" font-family="IBM Plex Sans, sans-serif" font-size="11.5" fill="#A8492A" text-anchor="middle">amends the GAP or objective — orch re-plans, and this is not a plan amendment at all</text>
+
+        <text x="20" y="230" font-family="IBM Plex Sans, sans-serif" font-size="11" fill="currentColor" opacity="0.6">Which arrow to take is the orch's call. Deciding it is routing, and routing is the only thing the orch does that agent-recon cannot.</text>
+      </svg>
+      <figcaption>
+        <em>"Use SS rather than SPA"</em> is a plan amendment — same gap, different steps,
+        so the task is re-dispatched and agent-recon re-enters at OBSERVE.
+        <em>"Forget cards, reconcile the cash"</em> is not an amendment to anything
+        agent-recon owns; it changes what we are trying to establish, and the orch re-plans.
+        Nothing in the code today tells these apart.
+      </figcaption>
+    </figure>
+
+    <p>
+      Two things have to be true for the green arrow to work, and neither is true today.
+    </p>
+    <p>
+      <strong>The re-dispatch must carry the amendment.</strong> Each round is a fresh
+      agent-recon with a fresh transcript — thoughts are context-local, so nothing survives
+      except what OBSERVE assembles. And OBSERVE assembles no approval history at all: not
+      the prior proposal, not the user's words. The model therefore has to propose
+      <em>blind</em> and only discovers what the human said in the tool result that comes
+      back. It is reasoning about an amendment it cannot see.
+    </p>
+    <p>
+      <strong>An amendment must not be readable as an approval.</strong> Today it is.
+      <code>propose_recon_plan</code> returns <code>status: "approved"</code> on two
+      conditions — an answer exists, and the ordered ids match — and it
+      <em>never examines what the answer said</em>. So a model that re-proposes the same
+      plan (very likely, since the case state has not changed and it cannot see the
+      amendment) turns <em>"no, use SS instead"</em> into an approval, and
+      <span class="site">agent_recon.py:482</span> opens the dispatch latch before the
+      model has read a word of it.
+    </p>
+    <p>
+      Neither needs a parser. The card already knows which button was pressed, so the
+      answer can record its own verdict; the model still decides what an amendment
+      <em>means</em> for the plan, and code merely refuses to read "no" as "yes".
+    </p>
+    <p>
+      One loose end the re-entry also leaves: the recons created for a plan that was then
+      amended stay on the case as <code>proposed</code>, forever. That is visible in
+      session-4 right now — <code>recon-002</code> and <code>recon-003</code> are still
+      sitting there. On a revision, superseded recons should be waived with the reason.
+      <code>amend_plan</code> already has the phase; nothing calls it.
+    </p>
+
+    <h3>Down again: the numbers — and this is a loop</h3>
+    <ol class="steps">
+      <li><div>
+        <span class="who">agent-recon · act — boundary 3</span>
+        <p><code>subA_recon</code> / <code>subA_crosstie</code> is a pure function called
+        in-process. No trigger, because it is not a component boundary. The packet is
+        assembled at launch and pushed — subA has no tools and cannot fetch anything.</p>
+      </div></li>
+      <li><div>
+        <span class="who sys">subA — boundary 3′</span>
+        <p>Decides nothing, computes everything. Returns an <code>Outcome</code> as a
+        function return. The <strong>suba-recon-gate</strong> judges the numbers — in code,
+        against a real oracle.</p>
+      </div></li>
+      <li><div>
+        <span class="who">agent-recon · write it into the plan</span>
+        <p>The verdict is appended to <code>recon_data_results</code> with its gate
+        attached, <strong>and the plan entry advances</strong> — to <code>tied</code>, or to
+        <code>open_exception</code> where a residual survived. Phases that report an outcome
+        are written by code from the verdicts; the model cannot set them, which is what
+        stops it marking its own homework.</p>
+      </div></li>
+      <li><div>
+        <span class="who">agent-recon · observe again — back to 14</span>
+        <p><strong>This is the beat that closes the loop, and the one the current build is
+        missing.</strong> The refreshed view is not the tool's return value — it is the case
+        directory rebuilt: which recons now hold results, their signed residuals, and which
+        days coincide across families. Only from that can the next question be asked.</p>
+        <p>Three things can come out of it:</p>
+        <ul class="tight">
+          <li><strong>Fire the next planned recon</strong> — the ordinary case.</li>
+          <li><strong>Create a check that does not exist yet.</strong> An equal-and-opposite
+            residual on the same day across two families is a family-level explanation, and
+            confirming it takes a cross-recon that nets them — one that could not have been
+            written down before those two returned. It is created with
+            <code>propose_recon</code>, lands in <code>recon_plan</code> as
+            <code>proposed</code>, and dispatches if it is inside the approved scope.</li>
+          <li><strong>Stop.</strong> What remains needs the orchestrator, or a human.</li>
+        </ul>
+        <p>Then back to THINK, and around again. The loop runs until the model stops calling
+        dispatch tools. <strong>It never declares itself done</strong> — there is no such
+        tool, and claiming done is not this layer's to make.</p>
+      </div></li>
+    </ol>
+
+    <h3>Up: how the result travels home</h3>
+    <ol class="steps">
+      <li><div>
+        <span class="who">agent-recon · gate</span>
+        <p>The <strong>agent-recon-gate</strong>, code and never a model. The model stopping
+        is its signal; whether that stop was <em>earned</em> is this gate's question, and
+        with a growing recon set it is now two questions:</p>
+        <ul class="tight">
+          <li><strong>Completeness</strong> — did every recon the task requested return a
+            valid Outcome? <em>Not</em> whether the numbers matched: a
+            <code>GENUINE_VARIANCE</code> is a perfectly good task completion.</li>
+          <li><strong>Scope</strong> — was every recon it <em>dispatched</em> inside what the
+            user approved? Without this, the approval bounds nothing.
+            <span class="site">This check does not exist today.</span></li>
+        </ul>
+      </div></li>
+      <li><div>
+        <span class="who">agent-recon · promote</span>
+        <p>Mandatory before returning. Run narrative stays local
+        (<em>"I fired recon-004 first because the residual pointed at Feb 5"</em>); case
+        knowledge is promoted (<em>"card-swap netting explains the Feb 6/7/16
+        divergences"</em>). A filter, not a copy — a task cannot return without deciding
+        which was which.</p>
+      </div></li>
+      <li><div>
+        <span class="who">agent-recon · submit — boundary 2′</span>
+        <p><code>recon_agent_submitTo_orch</code>: the gate's verdict plus
+        <code>produced[]</code>, a code-assembled list of references to everything the task
+        wrote. No prose, no expanded payloads. <strong>The write is the upward
+        trigger.</strong></p>
+      </div></li>
+      <li><div>
+        <span class="who">orch · wake guard</span>
+        <p>A counting barrier, no clock and no TTL: if any task this round has not
+        returned, the orch exits the round — another wake is already coming.</p>
+      </div></li>
+      <li><div>
+        <span class="who">orch · observe</span>
+        <p>It <em>pulls</em>. The submission is an index, not a replacement — the orch
+        resolves the produced references through its own read tools and fetches the full
+        record when it matters.</p>
+      </div></li>
+      <li><div>
+        <span class="who">orch · gate</span>
+        <p>A pure function, exhaustively testable, and the oracle the whole design rests
+        on. Every non-abandoned gap is resolved-with-resolving-evidence, blocked on the
+        user, or still remaining. The verdict is a <em>projection of that manifest</em> —
+        <code>goal_met</code>, <code>goal_met_with_exceptions</code>,
+        <code>converged</code>, <code>budget_hit</code>. It is a router, not an exit:
+        every terminating path emits a reply.</p>
+      </div></li>
+      <li><div>
+        <span class="who">orch · close-out — boundary 1′</span>
+        <p>The answer first, then up to three sections drawn straight from the manifest:
+        <strong>I need from you</strong> · <strong>Left unresolved</strong> ·
+        <strong>Worth flagging</strong>. Rounds used, tools called, which gate fired — none
+        of that reaches the user. It lives in the audit log.</p>
+      </div></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2><span class="num">03</span>Is agent-recon really ReAct?</h2>
+    <p class="sectionnote">
+      Half of one. It reasons before it acts and each result changes the next call — but
+      the phase that would let it notice a cross-tie became possible sits outside the loop.
+      You are right that you cannot see it, because it only runs once.
+    </p>
+
+    <figure class="svgplate">
+      <svg viewBox="0 0 900 320" role="img" aria-label="Side by side loop shapes. The orch cycles through observe, think, commit and gate, returning to observe each round. Agent-recon runs observe once before its loop and then cycles only between think and act, with the return edge to observe missing.">
+        <defs>
+          <marker id="an3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/>
+          </marker>
+          <marker id="ag3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#1E6E4B"/>
+          </marker>
+        </defs>
+
+        <text x="20" y="28" font-family="IBM Plex Mono, monospace" font-size="11" letter-spacing="1.1" fill="currentColor" opacity="0.55">ORCH · EVERY ROUND</text>
+        <g stroke="currentColor" fill="none" stroke-width="1.25">
+          <rect x="128" y="48"  width="164" height="36" rx="2"/>
+          <rect x="128" y="104" width="164" height="36" rx="2"/>
+          <rect x="128" y="160" width="164" height="36" rx="2"/>
+          <rect x="128" y="216" width="164" height="36" rx="2"/>
+        </g>
+        <g font-family="IBM Plex Sans, sans-serif" font-size="12" fill="currentColor" text-anchor="middle">
+          <text x="210" y="71">OBSERVE</text>
+          <text x="210" y="127">THINK</text>
+          <text x="210" y="183">COMMIT</text>
+          <text x="210" y="239">GATE</text>
+        </g>
+        <g stroke="currentColor" stroke-width="1.2" fill="none" opacity="0.8">
+          <line x1="210" y1="84"  x2="210" y2="99"  marker-end="url(#an3)"/>
+          <line x1="210" y1="140" x2="210" y2="155" marker-end="url(#an3)"/>
+          <line x1="210" y1="196" x2="210" y2="211" marker-end="url(#an3)"/>
+        </g>
+        <path d="M 128 234 L 84 234 L 84 66 L 123 66" stroke="currentColor" stroke-width="1.3" fill="none" marker-end="url(#an3)" opacity="0.8"/>
+        <text x="20" y="286" font-family="IBM Plex Sans, sans-serif" font-size="11.5" fill="currentColor" opacity="0.65">OBSERVE is a phase OF the loop —</text>
+        <text x="20" y="302" font-family="IBM Plex Sans, sans-serif" font-size="11.5" fill="currentColor" opacity="0.65">a fresh delta every round.</text>
+
+        <line x1="450" y1="20" x2="450" y2="300" stroke="currentColor" stroke-width="1" opacity="0.16"/>
+
+        <text x="482" y="28" font-family="IBM Plex Mono, monospace" font-size="11" letter-spacing="1.1" fill="currentColor" opacity="0.55">AGENT-RECON · TODAY</text>
+        <g stroke="currentColor" fill="none" stroke-width="1.25" stroke-dasharray="4 3" opacity="0.5">
+          <rect x="590" y="48" width="164" height="36" rx="2"/>
+        </g>
+        <text x="672" y="71" font-family="IBM Plex Sans, sans-serif" font-size="12" fill="currentColor" text-anchor="middle" opacity="0.5">OBSERVE</text>
+        <text x="768" y="60" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="currentColor" opacity="0.5">runs once,</text>
+        <text x="768" y="74" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="currentColor" opacity="0.5">before the loop</text>
+
+        <g stroke="currentColor" fill="none" stroke-width="1.25">
+          <rect x="590" y="140" width="164" height="36" rx="2"/>
+          <rect x="590" y="208" width="164" height="36" rx="2"/>
+        </g>
+        <g font-family="IBM Plex Sans, sans-serif" font-size="12" fill="currentColor" text-anchor="middle">
+          <text x="672" y="163">THINK</text>
+          <text x="672" y="231">ACT — subA</text>
+        </g>
+        <line x1="672" y1="176" x2="672" y2="203" stroke="currentColor" stroke-width="1.2" fill="none" marker-end="url(#an3)"/>
+        <path d="M 590 226 L 552 226 L 552 158 L 585 158" stroke="currentColor" stroke-width="1.3" fill="none" marker-end="url(#an3)"/>
+        <text x="486" y="196" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="currentColor" opacity="0.55">only the</text>
+        <text x="486" y="209" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="currentColor" opacity="0.55">tool result</text>
+
+        <path d="M 754 226 L 820 226 L 820 66 L 759 66" stroke="#1E6E4B" stroke-width="1.6" fill="none" stroke-dasharray="6 4" marker-end="url(#ag3)"/>
+        <text x="836" y="140" font-family="IBM Plex Mono, monospace" font-size="10" fill="#1E6E4B">the</text>
+        <text x="836" y="154" font-family="IBM Plex Mono, monospace" font-size="10" fill="#1E6E4B">missing</text>
+        <text x="836" y="168" font-family="IBM Plex Mono, monospace" font-size="10" fill="#1E6E4B">edge</text>
+
+        <text x="482" y="286" font-family="IBM Plex Sans, sans-serif" font-size="11.5" fill="currentColor" opacity="0.65">The loop never returns to OBSERVE, so the case</text>
+        <text x="482" y="302" font-family="IBM Plex Sans, sans-serif" font-size="11.5" fill="currentColor" opacity="0.65">directory it plans from predates every result in it.</text>
+      </svg>
+      <figcaption>
+        The orch re-observes each round and is handed an explicit delta — <span class="mono">##
+        New findings (N)</span>. agent-recon observes once, at task start, and thereafter sees
+        only the return value of the tool it just called. The dashed edge is what makes
+        "think whether another tie is now possible" a thing the model can actually do.
+      </figcaption>
+    </figure>
+
+    <h3>What it has, and what it is missing</h3>
+    <p>
+      It <em>is</em> ReAct in the part that matters most: reasoning is enforced before
+      acting — an assistant message carrying dispatch calls with no <code>content</code> is
+      rejected and re-asked — and the next call genuinely depends on the last verdict.
+      That is not a for-loop.
+    </p>
+    <p>
+      What is missing is the observation half. Three findings, and they are the same
+      finding three times:
+    </p>
+    <ul class="tight">
+      <li><strong>A dispatch never triggers a re-observe.</strong>
+        <code>_RE_OBSERVE_AFTER</code> holds exactly two names —
+        <code>ensure_measures_assigned</code> and <code>ensure_file_profiled</code>. The
+        numeric tools are not in it.</li>
+      <li><strong>The one refresh that exists refreshes the wrong thing.</strong>
+        <code>reobserve</code> returns the <em>measure inventory</em>, not the recon
+        directory. Cross-tie planning needs residuals by day across recons; that is a
+        different artifact and it is never rebuilt.</li>
+      <li><strong>The plan goes stale while the model works.</strong>
+        <code>advance_plan_phases</code> is called once, <em>after</em> the decider loop
+        returns — so <code>get_recon_plan</code> mid-loop reports phases from before any
+        of this task's work landed.</li>
+    </ul>
+    <p>
+      The consequence is precise, and it is exactly the behaviour you were looking for and
+      could not find: <strong>to decide whether a cross-tie is now worth making, the model
+      needs the signed residuals of the recons it just fired, side by side, by day.</strong>
+      That is <code>case_state.directory</code> — assembled at task start, when it is empty
+      of results, and never rebuilt. So the model plans cross-ties from a picture that
+      predates the numbers the cross-tie would net.
+    </p>
+    <p>
+      It can recover by calling <code>query_recons</code> — but that spends from the read
+      budget (15, itself a sub-budget of the 48 tool calls), so <em>observing competes with
+      working</em>, and nothing tells the model to do it. The orch never has to spend a
+      tool call to see its own delta; agent-recon does.
+    </p>
+  </section>
+
+  <section>
+    <h2><span class="num">04</span>What the user is actually approving</h2>
+    <p class="sectionnote">
+      The loop above breaks the approval model as written, and it is worth being exact
+      about why: this is a domain constraint, not an implementation choice.
+    </p>
+
+    <p>
+      <strong>A cross-recon nets other recons' residuals, so its members must have results
+      first.</strong> Which means the cross-ties worth running are <em>unknowable</em> at
+      approval time. Any design that requires the full recon set enumerated before the
+      first dispatch is wrong for this domain — not inconvenient, wrong. The plan is
+      necessarily incomplete when the user signs it.
+    </p>
+    <p>
+      That forces the question your point lands on: if agent-recon may add recons
+      mid-task, what did the approval mean? Three answers, and only one survives.
+    </p>
+
+    <div class="compare">
+      <div class="card bad">
+        <h4>Approve every step</h4>
+        <p>Each new recon gets a card. This is session-4: five cards for three recons, and
+          it asks a human to sign off on arithmetic over work they already approved.</p>
+      </div>
+      <div class="card bad">
+        <h4>Approve once, then free</h4>
+        <p>What the code accidentally does today. <code>plan_approved</code> is one bool
+          for the whole task, so the first approval opens dispatch against <em>any</em>
+          document on the case. The approval bounds nothing.</p>
+      </div>
+      <div class="card good">
+        <h4>Approve a scope</h4>
+        <p>The plan defines a scope — the measures and document roles it touches. Inside
+          it agent-recon loops freely. Crossing it does <strong>not</strong> raise a second
+          card: that line of work stops and becomes a line in the report. Checkable in code,
+          not a model judgement.</p>
+      </div>
+    </div>
+
+    <figure class="svgplate">
+      <svg viewBox="0 0 900 300" role="img" aria-label="An approved scope drawn as a boundary containing three approved recons and a cross-recon created mid-task, all of which dispatch freely; outside the boundary sits a recon reaching a new document role, which is not attempted and is reported instead.">
+        <defs>
+          <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#1E6E4B"/>
+          </marker>
+          <marker id="arw2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#A8492A"/>
+          </marker>
+        </defs>
+
+        <rect x="16" y="44" width="556" height="208" rx="4" fill="none" stroke="#1E6E4B" stroke-width="1.5" stroke-dasharray="7 4"/>
+        <text x="32" y="34" font-family="IBM Plex Mono, monospace" font-size="11" letter-spacing="1.1" fill="#1E6E4B">APPROVED SCOPE</text>
+        <text x="32" y="70" font-family="IBM Plex Sans, sans-serif" font-size="12" fill="currentColor" opacity="0.7">card takings  ×  {CCR, SPA, SS}  ×  Feb 2026</text>
+
+        <g stroke="currentColor" fill="none" stroke-width="1.25">
+          <rect x="36"  y="94" width="150" height="44" rx="2"/>
+          <rect x="212" y="94" width="150" height="44" rx="2"/>
+          <rect x="388" y="94" width="150" height="44" rx="2"/>
+        </g>
+        <g font-family="IBM Plex Sans, sans-serif" font-size="12" fill="currentColor" text-anchor="middle">
+          <text x="111" y="114">recon-001</text>
+          <text x="287" y="114">recon-002</text>
+          <text x="463" y="114">recon-003</text>
+        </g>
+        <g font-family="IBM Plex Mono, monospace" font-size="9.5" fill="currentColor" opacity="0.55" text-anchor="middle">
+          <text x="111" y="129">CCR ↔ SPA</text>
+          <text x="287" y="129">CCR ↔ SS</text>
+          <text x="463" y="129">SPA ↔ SS</text>
+        </g>
+
+        <g stroke="#1E6E4B" stroke-width="1.4" fill="none">
+          <path d="M 111 138 L 111 168 L 270 168" marker-end="url(#ar2)"/>
+          <path d="M 287 138 L 287 180 L 270 180" marker-end="url(#ar2)"/>
+        </g>
+
+        <rect x="196" y="176" width="182" height="46" rx="2" fill="none" stroke="#1E6E4B" stroke-width="1.4" stroke-dasharray="4 3"/>
+        <text x="287" y="196" font-family="IBM Plex Sans, sans-serif" font-size="12" fill="#1E6E4B" text-anchor="middle">recon-x01</text>
+        <text x="287" y="211" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#1E6E4B" text-anchor="middle">cross-tie · created mid-task</text>
+
+        <text x="398" y="200" font-family="IBM Plex Sans, sans-serif" font-size="11.5" fill="#1E6E4B">runs free —</text>
+        <text x="398" y="216" font-family="IBM Plex Sans, sans-serif" font-size="11.5" fill="#1E6E4B">no new card</text>
+
+        <line x1="600" y1="44" x2="600" y2="252" stroke="currentColor" stroke-width="1" opacity="0.16"/>
+
+        <rect x="632" y="94" width="150" height="44" rx="2" fill="none" stroke="#A8492A" stroke-width="1.4"/>
+        <text x="707" y="114" font-family="IBM Plex Sans, sans-serif" font-size="12" fill="#A8492A" text-anchor="middle">recon-004</text>
+        <text x="707" y="129" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#A8492A" text-anchor="middle">CIH ↔ bank</text>
+        <text x="632" y="76" font-family="IBM Plex Mono, monospace" font-size="10" fill="#A8492A">NEW DOCUMENT ROLE</text>
+
+        <path d="M 707 138 L 707 190" stroke="#A8492A" stroke-width="1.5" fill="none" marker-end="url(#arw2)"/>
+        <rect x="632" y="192" width="150" height="42" rx="2" fill="none" stroke="#A8492A" stroke-width="1.4"/>
+        <text x="707" y="212" font-family="IBM Plex Sans, sans-serif" font-size="12" fill="#A8492A" text-anchor="middle">not attempted —</text>
+        <text x="707" y="228" font-family="IBM Plex Sans, sans-serif" font-size="12" fill="#A8492A" text-anchor="middle">reported instead</text>
+      </svg>
+      <figcaption>
+        A cross-recon over members that are already approved is not a new decision — it is
+        arithmetic on results the user authorised, so it dispatches. A check reaching a
+        document role or measure the plan never named is a genuinely new ask — so it is not
+        attempted, and it is reported rather than raised as a second card mid-flight. Both
+        tests are set membership, which is why code can make them.
+      </figcaption>
+    </figure>
+
+    <p>
+      This also fixes what the card <em>says</em>. Today it promises a step list it cannot
+      keep. It should promise the shape — <em>"reconciling card takings across CCR, SPA and
+      SS for February; here are the three checks I'll open with, and I may add cross-checks
+      between them as results come back"</em> — with the steps as illustration rather than
+      contract. That is honest about the loop, and it is still one card.
+    </p>
+    <p>
+      An <strong>amendment redefines the scope</strong>, which is the second reason a
+      revision cannot be applied in place: it is not a reworded rationale, it is a
+      different boundary.
+    </p>
+    <p>
+      One thing the scope rule does <em>not</em> change: satisfaction is still never the
+      model's to declare. It stops calling tools; code asks whether it earned the stop.
+      A residual it could not explain is not a failure — it lands as an
+      <code>open_exception</code> on the plan entry and travels up as case knowledge, which
+      is exactly the reporting path that already exists.
+    </p>
+  </section>
+
+  <section>
+    <h2><span class="num">05</span>Where the code leaves the design</h2>
+    <p class="sectionnote">
+      All four defects behind session-4's fifteen questions trace to one shortcut at
+      boundary 2′. It is a small edit with a large blast radius.
+    </p>
+
+    <figure class="svgplate">
+      <svg viewBox="0 0 900 360" role="img" aria-label="Two lanes comparing the designed path, where agent-recon returns a blocked-on reference to the orch which then mints the question card, against today's code path, where agent-recon writes the questions row itself and bypasses the orch entirely.">
+        <defs>
+          <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/>
+          </marker>
+          <marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#A8492A"/>
+          </marker>
+        </defs>
+
+        <g font-family="IBM Plex Mono, monospace" font-size="11" letter-spacing="1.2" fill="currentColor" opacity="0.55">
+          <text x="14" y="34">DESIGN</text>
+          <text x="14" y="238">TODAY</text>
+        </g>
+
+        <!-- ============ DESIGN LANE ============ -->
+        <g stroke="currentColor" fill="none" stroke-width="1.25">
+          <rect x="14"  y="54" width="146" height="54" rx="2"/>
+          <rect x="272" y="54" width="122" height="54" rx="2"/>
+          <rect x="506" y="54" width="140" height="54" rx="2"/>
+          <rect x="758" y="54" width="128" height="54" rx="2"/>
+        </g>
+        <g font-family="IBM Plex Sans, sans-serif" font-size="12.5" fill="currentColor" text-anchor="middle">
+          <text x="87"  y="86">agent-recon</text>
+          <text x="333" y="86">orch</text>
+          <text x="576" y="80">questions</text>
+          <text x="576" y="96" font-size="10.5" opacity="0.6">one writer</text>
+          <text x="822" y="86">plan card</text>
+        </g>
+
+        <g stroke="#1E6E4B" stroke-width="1.5" fill="none" color="#1E6E4B">
+          <line x1="160" y1="81" x2="266" y2="81" marker-end="url(#ar)"/>
+          <line x1="394" y1="81" x2="500" y2="81" marker-end="url(#ar)"/>
+          <line x1="646" y1="81" x2="752" y2="81" marker-end="url(#ar)"/>
+        </g>
+        <g font-family="IBM Plex Mono, monospace" font-size="10" fill="#1E6E4B" text-anchor="middle">
+          <text x="213" y="70">blocked_on</text>
+          <text x="213" y="102">submission</text>
+          <text x="447" y="70">ask_user</text>
+          <text x="447" y="102">mints it</text>
+          <text x="699" y="70">renders</text>
+        </g>
+
+        <g font-family="IBM Plex Sans, sans-serif" font-size="11.5" fill="currentColor" opacity="0.62">
+          <text x="14" y="140">The orch learns a question exists, so the gap becomes blocked_on_user</text>
+          <text x="14" y="158">and the card is surfaced in the reply. One writer to questions.</text>
+        </g>
+
+        <line x1="14" y1="184" x2="886" y2="184" stroke="currentColor" stroke-width="1" opacity="0.18"/>
+
+        <!-- ============ TODAY LANE ============ -->
+        <g stroke="currentColor" fill="none" stroke-width="1.25">
+          <rect x="14"  y="258" width="146" height="54" rx="2"/>
+          <rect x="506" y="258" width="140" height="54" rx="2"/>
+          <rect x="758" y="258" width="128" height="54" rx="2"/>
+        </g>
+        <g stroke="#A8492A" fill="none" stroke-width="1.25" stroke-dasharray="4 4">
+          <rect x="272" y="258" width="122" height="54" rx="2"/>
+        </g>
+        <g font-family="IBM Plex Sans, sans-serif" font-size="12.5" fill="currentColor" text-anchor="middle">
+          <text x="87"  y="290">agent-recon</text>
+          <text x="576" y="284">questions</text>
+          <text x="576" y="300" font-size="10.5" opacity="0.6">three writers</text>
+          <text x="822" y="290">plan card</text>
+        </g>
+        <text x="333" y="286" font-family="IBM Plex Sans, sans-serif" font-size="12.5" fill="#A8492A" text-anchor="middle">orch</text>
+        <text x="333" y="302" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#A8492A" text-anchor="middle">never told</text>
+
+        <!-- bypass arc -->
+        <path d="M 160 296 C 200 344, 470 344, 500 300" stroke="#A8492A" stroke-width="1.6" fill="none" marker-end="url(#arw)"/>
+        <text x="333" y="356" font-family="IBM Plex Mono, monospace" font-size="10" fill="#A8492A" text-anchor="middle">propose_recon_plan writes the row itself</text>
+
+        <g stroke="#A8492A" stroke-width="1.5" fill="none" color="#A8492A">
+          <line x1="646" y1="285" x2="752" y2="285" marker-end="url(#arw)"/>
+        </g>
+
+        <!-- dropped blocked_on -->
+        <line x1="160" y1="266" x2="230" y2="266" stroke="#A8492A" stroke-width="1.5" stroke-dasharray="3 3"/>
+        <g stroke="#A8492A" stroke-width="1.8">
+          <line x1="238" y1="259" x2="252" y2="273"/>
+          <line x1="252" y1="259" x2="238" y2="273"/>
+        </g>
+        <text x="262" y="270" font-family="IBM Plex Mono, monospace" font-size="10" fill="#A8492A">blocked_on dropped — run.py:505</text>
+      </svg>
+      <figcaption>
+        The single divergence. In the design the submission's <span class="mono">blocked_on</span>
+        reference is what tells the orch a human is needed; in the code that field is
+        discarded three lines after the gate computes it, and agent-recon reaches around
+        the orch to write the card directly.
+      </figcaption>
+    </figure>
+
+    <div class="compare">
+      <div class="card good">
+        <h4>What the orch should see</h4>
+        <p>A task that returned <em>blocked</em>, naming the question it is waiting on — so
+          the gap goes to <code>blocked_on_user</code>, the gate counts it as
+          <em>not-open</em>, and close-out reports it under "I need from you".</p>
+      </div>
+      <div class="card bad">
+        <h4>What the orch actually sees</h4>
+        <p>A task that <em>returned</em>, with no gate errors and nothing produced. There is
+          exactly one reading available to the model: <em>I dispatched, it came back, nothing
+          happened.</em> So it asks you whether the data is broken.</p>
+      </div>
+    </div>
+
+    <h3>The four defects, by boundary</h3>
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Bnd</th>
+            <th>Design says</th>
+            <th>Code does</th>
+            <th>What you saw in session-4</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="bnd">2′</td>
+            <td>The plan lands as a question card <em>via the orch</em> — not a side channel.</td>
+            <td><span class="site">recon_adapter.py:1103</span> writes the <code>questions</code> row as <code>by_entity: agent-recon</code>. <code>proposal</code> appears nowhere in <code>orch/</code>.</td>
+            <td>The orch never knows a card was raised, so it cannot report or resolve it.</td>
+          </tr>
+          <tr>
+            <td class="bnd">2′</td>
+            <td>The submission's <code>blocked_on</code> is what the orch acts on.</td>
+            <td><span class="site">run.py:505</span> maps verdict → status and drops <code>blocked_on</code> entirely.</td>
+            <td>Five <em>"no processing occurred"</em> questions — one per parked task, four of them blocked on the same q-11.</td>
+          </tr>
+          <tr>
+            <td class="bnd">1</td>
+            <td>An answer carries its question id; ambiguity never arises.</td>
+            <td>The API stores <code>turns.answers_question</code>; <span class="site">trigger() never reads it back</span>. Only the CLI passes it.</td>
+            <td>Five <em>"Which question does this answer?"</em> — the classifier fed five open questions and the same canned string every time.</td>
+          </tr>
+          <tr>
+            <td class="bnd">—</td>
+            <td>An approval covers the plan it was given. Identity is the ordered id sequence.</td>
+            <td><span class="site">recon_adapter.py:1083</span> consults only the <em>latest</em> approval, so history is a stack of one.</td>
+            <td>Five approval cards for three recons. <code>recon-001</code> was signed off twice, then asked a third time.</td>
+          </tr>
+          <tr>
+            <td class="bnd">—</td>
+            <td>A thread's questions belong to the thread that raised them.</td>
+            <td><code>questions</code> is read case-wide with no session filter, in both the adapter and the classifier.</td>
+            <td>q-01 was asked by session-6 and answered inside session-4.</td>
+          </tr>
+          <tr>
+            <td class="bnd">3′</td>
+            <td>Each observation decides the next recon — so each result must be observable.</td>
+            <td>Dispatch tools are absent from <code>_RE_OBSERVE_AFTER</code> (<span class="site">agent_recon.py:312</span>), so a subA return never refreshes the view.</td>
+            <td>The model plans cross-ties from a directory assembled before any result existed.</td>
+          </tr>
+          <tr>
+            <td class="bnd">3′</td>
+            <td>The refreshed view is what the next decision needs.</td>
+            <td><code>reobserve</code> returns <code>_planning_view</code> — the measure inventory (<span class="site">recon_adapter.py:1359</span>), not the recon directory with residuals.</td>
+            <td>Even when a refresh fires, it rebuilds the wrong artifact.</td>
+          </tr>
+          <tr>
+            <td class="bnd">3′</td>
+            <td>The plan reflects the work as it lands.</td>
+            <td><code>advance_plan_phases</code> runs once after the decider returns (<span class="site">recon_adapter.py:1375</span>).</td>
+            <td><code>get_recon_plan</code> mid-loop reports phases from before this task ran.</td>
+          </tr>
+          <tr>
+            <td class="bnd">2</td>
+            <td>An amendment re-enters at OBSERVE carrying what the user said.</td>
+            <td><code>_observe</code> (<span class="site">recon_adapter.py:675</span>) assembles no approval history — no prior proposal, no answer text. The model proposes blind and learns of the amendment only afterwards.</td>
+            <td>Latent — you have only ever pressed Approve, so no amendment has been exercised.</td>
+          </tr>
+          <tr>
+            <td class="bnd">—</td>
+            <td>"The model decides whether that settled the question, not a parser."</td>
+            <td><span class="site">recon_adapter.py:1092</span> returns <code>approved</code> whenever an answer exists and the ids match — <strong>the answer's content is never examined</strong>, and <span class="site">agent_recon.py:482</span> opens the latch from that status.</td>
+            <td>An amendment the model re-proposes identically is silently converted into an approval.</td>
+          </tr>
+          <tr>
+            <td class="bnd">—</td>
+            <td>A superseded plan's recons are waived with a reason.</td>
+            <td>Nothing calls <code>amend_plan</code> with <code>waived</code> on a revision.</td>
+            <td><code>recon-002</code> and <code>recon-003</code> still sit at <code>proposed</code> on case-004.</td>
+          </tr>
+          <tr>
+            <td class="bnd">3</td>
+            <td>Approval bounds what may dispatch.</td>
+            <td><span class="site">agent_recon.py:456</span> guards on <code>run_state.plan_approved</code> — one bool for the whole task. Once open, every dispatch is permitted against any document.</td>
+            <td>Latent. The loop works, but nothing constrains it — the approval is decorative once granted.</td>
+          </tr>
+          <tr>
+            <td class="bnd">2′</td>
+            <td>"The plan the gate later checks the dispatch against has to be a record the user actually signed."</td>
+            <td>No such check exists. The gate compares against <code>task.recon_ids</code> (<span class="site">recon_adapter.py:1325</span>), fixed at task start.</td>
+            <td>A recon created mid-task gets no completeness check, and out-of-scope dispatches are only noticed if they errored.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:0.86rem;color:var(--muted);max-width:70ch;">
+      Net result on that case: fifteen questions, one recon result.
+      <code>recon-002</code> and <code>recon-003</code> are still <code>proposed</code> —
+      they never ran.
+    </p>
+  </section>
+
+  <section>
+    <h2><span class="num">06</span>The invariants to enforce</h2>
+    <p class="sectionnote">
+      Not a new abstraction — a constraint that makes the spaghetti version fail loudly
+      instead of quietly.
+    </p>
+
+    <div class="rule-box">
+      <p>
+        <strong>Only the orch layer writes to <code>questions</code>.</strong> Every other
+        layer requests a question by returning a reference upward and lets the orch decide
+        whether to ask it. If agent-recon cannot reach <code>questions</code>, then
+        <code>blocked_on</code> is the <em>only</em> way a plan can reach a human — and the
+        field stops being droppable, because dropping it visibly breaks the feature.
+      </p>
+    </div>
+
+    <div class="rule-box" style="margin-top:18px;">
+      <p>
+        <strong>Observation is a phase of agent-recon's loop, not a preamble to it.</strong>
+        A dispatch landing rebuilds the case directory the same way a round landing rebuilds
+        the orch's — free of the read budget, assembled by code, handed over as a delta.
+        Seeing the state of the case must not compete with acting on it, and it must not
+        depend on the model remembering to look.
+      </p>
+    </div>
+
+    <div class="rule-box" style="margin-top:18px;">
+      <p>
+        <strong>An approval grants a scope, and the dispatch guard checks membership in
+        it.</strong> Replace the <code>plan_approved</code> bool with the approved scope
+        itself. Then the loop is safe by construction: a cross-tie over approved members
+        passes the check and runs, a reach into a new document fails it and comes back as a
+        card — and the gate has something real to audit the dispatch against, which is what
+        the appendix promised and never got.
+      </p>
+    </div>
+
+    <div class="rule-box" style="margin-top:18px;">
+      <p>
+        <strong>An answer carries its own verdict, and OBSERVE carries the round it
+        answers.</strong> The card knows which button was pressed, so
+        <code>approved</code> and <code>amended</code> are recorded, never inferred — and
+        the prior proposal plus the user's words go into the dispatch alongside
+        <code>case_state.directory</code>. Both halves are needed: the verdict stops code
+        reading "no" as "yes", and the history stops the model proposing blind into a
+        conversation it cannot see. Neither is a parser, and neither takes the judgement
+        away from the model.
+      </p>
+    </div>
+
+    <p style="margin-top:26px;">
+      That single constraint closes four of the five rows above. It removes the side
+      channel, it forces <code>run.py:505</code> to read <code>blocked_on</code>, it puts
+      approval state where the gate can see it, and it gives questions a thread to belong
+      to — because the orch mints them from inside a thread and agent-recon has no thread
+      to mint them from.
+    </p>
+
+    <div class="open-box">
+      <p><strong>One real design decision is still open.</strong></p>
+      <p>
+        The orch's <code>ask_user(gap_id, text, kind)</code> has nowhere to put a structured
+        plan — steps, ids, per-step rationale. So routing the card through the orch needs
+        one of two things:
+      </p>
+      <ul class="tight">
+        <li><strong>Widen <code>ask_user</code></strong> with an optional proposal payload.
+          Fewer moving parts, but it pushes agent-recon's content through the orch's
+          prose-free boundary — which is what R-22 exists to prevent.</li>
+        <li><strong>Make the proposal a first-class record</strong> that agent-recon writes
+          to its own bucket, and have <code>blocked_on</code> reference it by id. The orch
+          resolves the ref through the read tools it already has and attaches it to the
+          card.</li>
+      </ul>
+      <p>
+        The second is the one consistent with everything else in §2.3 — upstream writes a
+        record, downstream carries an id, and the consumer pulls what it needs. It is also
+        the only one of the two where the orch never has to understand what a recon plan
+        <em>is</em>.
+      </p>
+    </div>
+  </section>
+
+  <footer>
+    Sources: <span class="mono">notes/add-orch/reAct.md</span> §2.3 (boundaries), §7.1
+    (speaking to the user), §12.1 (recon submit), §13 (three gates), §14 (who decides
+    what), and appendix §3 (agent-recon proposes its plan). Session evidence read from
+    <span class="mono">case-004</span> in <span class="mono">organization-my-organization</span>.
+  </footer>
+
+</div>

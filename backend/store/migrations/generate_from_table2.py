@@ -23,7 +23,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parents[2]
-SOURCE = REPO_ROOT / "notes" / "table2.md"
+SOURCE = REPO_ROOT / "notes" / "add-orch" / "table2.md"
 OUT_DIR = HERE / "organization"
 
 HEADER = ("-- GENERATED from notes/table2.md by "
