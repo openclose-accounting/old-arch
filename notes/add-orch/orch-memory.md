@@ -196,11 +196,11 @@ Current working state. Rewritten each round — **current snapshot only, no hist
     "gap_id": "gap-01",                    // what it addresses
     "round": 1,                            // one orch loop turn; within = parallel, across = series
     "entity": "agent-recon-001",           // Entity enum + instance number
-    // ✅ R-43 — WHICH recons this task is about. A list: one task can cover a family.
-    //    References only — never a copy of side_a/side_b/recon_type/about. agent-recon
+    // ✅ R-43 — WHICH relationships this task is about. A list: one task can cover several.
+    //    References only — never a copy of lhs/rhs/params/about. agent-recon
     //    fetches the definition itself, so a re-dispatch reads whatever is current.
-    "recon_ids": [ { "ref_type": "recon", "ref_id": "recon-004" },
-                   { "ref_type": "recon", "ref_id": "recon-005" } ],
+    "relationship_ids": [ { "ref_type": "file-relationship", "ref_id": "relationship-001" },
+                          { "ref_type": "file-relationship", "ref_id": "relationship-002" } ],
     "dispatch": "guidance text",           // NEW reasoning by the orch, not a copy — stays prose
     "status": "queued"                     // queued|dispatched|returned|failed
     // ✅ No `result_ref`. `recon_agent_submitTo_orch` (database.md B4) is keyed BY task_id,
@@ -293,7 +293,7 @@ in-memory struct built for one round; that is the answer to "is this an artifact
 
 | Artifact                       | Form      | Persisted?                      | Derived from                                      |
 | ------------------------------ | --------- | ------------------------------- | ------------------------------------------------- |
-| ✅ `M-08` `orch_findings_log`       | view      | **no** — a query, ordered by `created_at` | B2 `recon_data.results` + B3 `case_state_working_notes` + B2 `append_note_accrued` |
+| ✅ `M-08` `orch_findings_log`       | view      | **no** — a query, ordered by `created_at` | B2 `file_relationship.runs` + B3 `case_state_working_notes` + B2 `append_note_accrued` |
 | ✅ `M-10` `orch_gate`       | struct    | **no** — computed at gate time, persisted onto the A2 round record | code, over A1 gap statuses |
 
 ✅ **Deleted after audit:** `orientation_totals` (duplicated B2 `transaction_group`, which is
@@ -335,12 +335,11 @@ that, and would require code to make a correctness judgement it has no basis for
       "seq": 15,                             // monotonic within the thread; ordering is explicit,
                                              //   so it survives chat compaction
       "created_at": "2026-07-30T10:02:00Z",
-      "by_entity": "subA-recon",
-      "source": "recon_data.results",        // recon_data.results | case_state_working_notes
+      "by_entity": "system",
+      "source": "file_relationship.runs",     // file_relationship.runs | case_state_working_notes
                                              //   | append_note_accrued
-      "ref": { "ref_type": "recon", "ref_id": "recon-004" },
-      "headline": { "verdict": "MATCHED_WITH_EXPLANATIONS", "matched": "25/28",
-                    "lhs_sum": 27993.8, "rhs_sum": 29678.2 },
+      "ref": { "ref_type": "file-relationship", "ref_id": "relationship-001" },
+      "headline": { "run": 2, "exit": "accepted", "batches": 11 },
       "restates": 9                          // earlier seq about the SAME ref, or null.
                                              //   Factual only — no correctness claim.
     },
@@ -355,7 +354,7 @@ that, and would require code to make a correctness judgement it has no basis for
 }
 ```
 
-- **Headline only.** Bulky fields (`day_grid`, `cell_refs`) stay behind `get_recon` (`tools.md` § 2).
+- **Headline only.** Bulky fields (`day_grid`, `cell_refs`) stay behind `get_relationship` (`tools.md` § 2).
 - **`seq` is explicit, not positional.** Transcript position would be lost the moment
   `chat_compaction` drops a round; a sequence number survives it.
 - **Maintained by code, at OBSERVE** (`M-22`). Nobody writes to it — it is recomputed from the three
@@ -376,7 +375,7 @@ the verdict is a projection of it.
 ✅ **Not a standalone artifact.** It is computed at gate time and **persisted onto the round record in
 `orch_state_accrued.rounds[]`** — the `verdict` and `manifest` fields there *are* this struct. That is
 the same rule the other two gates follow (`reAct.md` `R-56`): a gate result lives on the record of the
-thing it judged, and the orch-gate judges a **round**. `suba-recon-gate` → `recon_data.results[].gate`;
+thing it judged, and the orch-gate judges a **round**. the recon-job-gate → `file_relationship.runs[].gate`;
 `agent-recon-gate` → `recon_agent_submitTo_orch[].gate`; `orch-gate` → here.
 
 ```jsonc
@@ -493,7 +492,7 @@ Defined in `database.md`, **read-only** to the orch. Names only, so each has one
 | Bucket | Objects                                                                                                                          | Orch access |
 | ------ | -------------------------------------------------------------------------------------------------------------------------------- | ----------- |
 | 1      | the 4 workbooks                                                                                                                  | **none**    |
-| 2      | `case_metadata` · `client_metadata` · `file_profiles/` · `case_all_transactions` · `recon_data` · `recon_data_report` · `transaction_group` · `append_note_accrued` | read |
+| 2      | `case_metadata` · `client_metadata` · `file_profiles/` · `case_all_transactions` · `file_relationship` · `recon_data` · `file_relationship_report` · `append_note_accrued` | read |
 | 3      | `recon_plan` · `case_state_working_notes`                                                                                         | read        |
 | 4      | `turns` · `session_metadata` *(+ A1, A2 above)*                                                                                   | read        |
 | 5      | `llm_calls` · `software_improvements`                                                                                             | written *about* it |
@@ -502,7 +501,7 @@ Defined in `database.md`, **read-only** to the orch. Names only, so each has one
 ---
 
 ✅ **`M-06` closed — navigation is a tool, not an artifact.** `case_navigation.md` was deleted and
-the `recon_data_report` extension reverted, so nothing indexes files, questions or append-notes as
+the `file_relationship_report` extension reverted, so nothing indexes files, questions or append-notes as
 stored rows. That is deliberate: **`case_overview()` (`tools.md` § 1) is the navigation layer** — counts,
 computed on call, never stored and never injected. Tool schemas say what *kinds* of thing exist;
 `case_overview()` says what *is* there. See `reAct.md` R-26 and R-38.
