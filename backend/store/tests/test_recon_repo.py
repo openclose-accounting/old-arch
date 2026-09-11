@@ -161,6 +161,34 @@ def test_open_run_and_set_and_close(repo, rel_id):
     assert run2 == 2
 
 
+def test_run_rows_round_trip_dup_and_sum_group(repo, rel_id):
+    run = repo.open_run(CASE, rel_id, session_id="session-1", by_entity="system")
+    repo.upsert_run_rows(CASE, rel_id, run, [
+        {"transaction_id": "aaaaaaaa", "strike": 0, "retired": False,
+         "dup_group": "dup-001", "sum_group": None},
+        {"transaction_id": "bbbbbbbb", "strike": 0, "retired": False,
+         "dup_group": None, "sum_group": "grp-001"},
+    ])
+
+    rows = {r["transaction_id"]: r for r in repo.get_run_rows(CASE, rel_id, run)}
+    assert rows["aaaaaaaa"]["dup_group"] == "dup-001"
+    assert rows["aaaaaaaa"]["sum_group"] is None
+    assert rows["bbbbbbbb"]["sum_group"] == "grp-001"
+
+    # A later upsert that omits dup_group/sum_group must not be read back —
+    # `batches.py` is the caller expected to carry them forward itself.
+    repo.upsert_run_rows(CASE, rel_id, run, [
+        {"transaction_id": "aaaaaaaa", "strike": 1, "retired": False},
+    ])
+    rows = {r["transaction_id"]: r for r in repo.get_run_rows(CASE, rel_id, run)}
+    assert rows["aaaaaaaa"]["dup_group"] is None
+    assert rows["aaaaaaaa"]["strike"] == 1
+
+    # Rows from a different run never leak in.
+    run2 = repo.open_run(CASE, rel_id, session_id="session-1", by_entity="system")
+    assert repo.get_run_rows(CASE, rel_id, run2) == []
+
+
 # ----------------------------------------------------------------- make --
 
 def test_make_ids_are_sequential(repo, rel_id):

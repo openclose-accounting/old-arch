@@ -91,6 +91,8 @@ class ReconRepo(Protocol):
     def upsert_run_rows(self, case_id: str, rel_id: str, run: int,
                         rows: list[dict]) -> None: ...
 
+    def get_run_rows(self, case_id: str, rel_id: str, run: int) -> list[dict]: ...
+
     def add_combinations(self, case_id: str, rel_id: str, run: int,
                          combos: list[dict]) -> None: ...
 
@@ -280,6 +282,15 @@ class PgReconRepo:
                         (case_id, rel_id, run, r["transaction_id"], r.get("strike", 0),
                          r.get("retired", False), r.get("dup_group"), r.get("sum_group")),
                     )
+
+    def get_run_rows(self, case_id: str, rel_id: str, run: int) -> list[dict]:
+        with self._pool.connection() as conn:
+            return conn.cursor(row_factory=dict_row).execute(
+                "select transaction_id, strike, retired, dup_group, sum_group "
+                "from file_relationship_run_rows "
+                "where case_id = %s and file_relationship_id = %s and run = %s",
+                (case_id, rel_id, run),
+            ).fetchall()
 
     def add_combinations(self, case_id: str, rel_id: str, run: int,
                          combos: list[dict]) -> None:
@@ -632,6 +643,10 @@ class JsonReconRepo:
                 }
             doc["run_rows"] = list(by_key.values())
             self._write_doc(path, doc)
+
+    def get_run_rows(self, case_id: str, rel_id: str, run: int) -> list[dict]:
+        doc = self._read_doc(self._doc_path(case_id, rel_id))
+        return [dict(r) for r in doc["run_rows"] if r["run"] == run]
 
     def add_combinations(self, case_id: str, rel_id: str, run: int,
                          combos: list[dict]) -> None:
