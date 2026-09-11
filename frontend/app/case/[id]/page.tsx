@@ -161,6 +161,7 @@ export default async function CasePage({
           />
         ) : (
           <div className="flex flex-1 flex-col overflow-hidden">
+            {/* Portals its toggles into the app header — see `content-toolbar.tsx`. */}
             <ContentToolbar params={sp} />
             <div className={cn("grid flex-1 overflow-hidden", columns)}>
               {filesOpen && (

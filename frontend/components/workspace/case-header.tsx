@@ -1,19 +1,23 @@
 import { Menu } from "lucide-react";
 
+import { HeaderPortal } from "@/components/shell/header-portal";
 import { ParamLink } from "@/components/workspace/param-link";
 import type { CaseDetail } from "@/lib/types";
 import { hrefTogglingNav, type QueryParams } from "@/lib/url";
 
-// The strip above everything — nav toggle and period only. What used to also
-// live here (the counts, the session switcher, the file/chat pane toggles)
-// moved to `ContentToolbar`. Case id, mode, and Case Settings moved to
-// `NavSheet` (case name in its own header, Case Settings as its bottom
-// `CaseMenu` row). The "← cases" link back to the dashboard was dropped
-// outright, not moved — nothing on this page links to "/" any more.
+// No header of its own — portals the nav toggle and period into the app
+// header's `header-case-left` slot (`app/layout.tsx`), right after "Tax
+// audit", so the case view and the app shell share one nav bar instead of
+// stacking two. What used to also live here (the counts, the session
+// switcher, the file/chat pane toggles) moved to `ContentToolbar`. Case id,
+// mode, and Case Settings moved to `NavSheet` (case name in its own header,
+// Case Settings as its bottom `CaseMenu` row). The "← cases" link back to the
+// dashboard was dropped outright, not moved — nothing on this page links to
+// "/" any more.
 
 export function CaseHeader({ detail, params }: { detail: CaseDetail; params: QueryParams }) {
   return (
-    <header className="flex items-center gap-3 border-b border-border px-4 py-2">
+    <HeaderPortal target="header-case-left">
       <ParamLink
         href={hrefTogglingNav(params)}
         aria-label="Open menu"
@@ -28,6 +32,6 @@ export function CaseHeader({ detail, params }: { detail: CaseDetail; params: Que
           {detail.period_start} → {detail.period_end}
         </span>
       )}
-    </header>
+    </HeaderPortal>
   );
 }

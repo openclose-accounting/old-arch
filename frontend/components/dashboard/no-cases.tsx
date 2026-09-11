@@ -1,6 +1,4 @@
-import Link from "next/link";
-
-import { Button } from "@/components/ui/button";
+import { NewCaseDialog } from "@/components/case-new/new-case-dialog";
 
 // Load-bearing, not decoration: onboarding ends on the dashboard, and a freshly
 // provisioned organization has zero cases. Without a route out of this screen the
@@ -15,13 +13,7 @@ export function NoCases() {
           reconcile what they contain.
         </p>
       </div>
-      {/* nativeButton={false} because `render` makes this an <a>, not a <button>.
-          Base UI assumes a native button by default and warns otherwise: the
-          element it renders decides the semantics, and a navigation belongs in an
-          anchor so middle-click and "open in new tab" keep working. */}
-      <Button size="lg" nativeButton={false} render={<Link href="/case/new" />}>
-        Create your first case
-      </Button>
+      <NewCaseDialog size="lg">Create your first case</NewCaseDialog>
     </div>
   );
 }

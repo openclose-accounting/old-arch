@@ -3,7 +3,9 @@ import Link from "next/link";
 import "./globals.css";
 import { Geist } from "next/font/google";
 import { cn } from "@/lib/utils";
-import { ClerkProvider, OrganizationSwitcher, Show, UserButton } from "@clerk/nextjs";
+import { ClerkProvider, Show } from "@clerk/nextjs";
+
+import { AppMenu } from "@/components/shell/app-menu";
 
 const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
@@ -39,24 +41,25 @@ export default function RootLayout({
               "Sign in" above a sign-in form was a second, redundant copy. */}
           <Show when="signed-in">
             <header className="flex h-(--app-header-h) shrink-0 items-center justify-between gap-3 border-b px-4">
-              <Link href="/" className="text-sm font-semibold">
-                Tax audit
-              </Link>
-              <div className="flex items-center gap-3">
-                {/* the org switcher IS the tenant switcher — routing.md's
-                    `organization`. hidePersonal: this app has no
-                    personal-account experience — every gate
-                    (`lib/auth/require-organization.ts`) redirects a user with
-                    no active org straight to `/select-organization`.
-                    afterCreateOrganizationUrl: Clerk's "Create organization"
-                    provisions nothing by itself — `/organizations` is where
-                    the new org waits out provisioning. */}
-                <OrganizationSwitcher
-                  hidePersonal
-                  afterCreateOrganizationUrl="/organizations"
-                  afterSelectOrganizationUrl="/"
-                />
-                <UserButton />
+              <div className="flex items-center gap-2">
+                <Link href="/" className="text-sm font-semibold">
+                  Tax audit
+                </Link>
+                {/* Case-page controls (nav toggle, period) portal in here from
+                    `CaseHeader` — see `header-portal.tsx`. Empty and hidden on
+                    every other page. */}
+                <div id="header-case-left" className="flex items-center gap-2 empty:hidden" />
+              </div>
+              <div className="flex items-center gap-2">
+                {/* Case-page pane toggles (file/chat icons) portal in here from
+                    `ContentToolbar`. Empty and hidden outside the chat view. */}
+                <div id="header-case-right" className="flex items-center gap-2 empty:hidden" />
+                {/* One control, not two. Clerk's `<OrganizationSwitcher>`
+                    and `<UserButton>` both lived here and both opened settings
+                    surfaces of their own that competed with `/settings`; the
+                    organization you are in is now the first line of this menu.
+                    See `app-menu.tsx`. */}
+                <AppMenu />
               </div>
             </header>
           </Show>
