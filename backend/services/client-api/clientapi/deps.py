@@ -30,10 +30,20 @@ organization":
 
 There is no default organization and no fallback connection anywhere in this
 module. A missing header is a refusal, never a guess.
+
+Why any of these headers can be believed
+----------------------------------------
+Every `X-Clerk-*` header is set by the Next server from a verified Clerk
+session, and FastAPI takes them on trust. That is only sound if nothing BUT the
+Next server can reach this service — so `require_internal_caller` makes it
+true rather than hoping the network does: every route requires
+`X-Internal-Token` to equal `CLIENT_API_SECRET`, a secret only the two servers
+hold. A caller without it cannot forge an organization, a user, or `org:admin`.
 """
 
 from __future__ import annotations
 
+import hmac
 import os
 import sys
 import threading
@@ -144,6 +154,40 @@ def reset_router() -> None:
 
 
 # ---------------------------------------------------------------------------
+# who may call at all
+# ---------------------------------------------------------------------------
+
+
+def require_internal_caller(
+    x_internal_token: str | None = Header(
+        default=None,
+        alias="X-Internal-Token",
+        description="Shared secret proving the caller is the Next server "
+                    "(`CLIENT_API_SECRET`). Never sent to a browser.",
+    ),
+) -> None:
+    """401 unless the request carries the shared secret. Installed app-wide in
+    `api.py`, so no route can be added without it.
+
+    Fails closed when the secret is unset — a 500 naming the variable, the same
+    posture as `CONTROL_PLANE_DATABASE_URL` — rather than quietly accepting
+    everyone, which is exactly the hole this closes.
+    """
+    expected = os.environ.get("CLIENT_API_SECRET")
+    if not expected:
+        raise HTTPException(
+            status_code=500,
+            detail="CLIENT_API_SECRET is not set; the API refuses every request "
+                   "rather than trust unauthenticated identity headers",
+        )
+    if not x_internal_token or not hmac.compare_digest(x_internal_token, expected):
+        raise HTTPException(status_code=401, detail="not an internal caller")
+
+
+InternalCallerDep = Depends(require_internal_caller)
+
+
+# ---------------------------------------------------------------------------
 # the dependency
 # ---------------------------------------------------------------------------
 
@@ -174,10 +218,8 @@ def tenant(
 
     TRUST BOUNDARY, stated plainly: this header is believed. The frontend reads
     `orgId` from a verified Clerk session and attaches it in `scopedFetch`, so the
-    verification happens there — same posture `onboarding.py` already documents
-    for its two Clerk ids. That holds only while this service is unreachable from
-    outside the frontend; the day it is exposed directly, this is where the Clerk
-    JWT must be checked instead of trusted.
+    verification happens there. What makes that safe is `require_internal_caller`:
+    only the Next server holds the secret every request must carry.
     """
     if not x_clerk_organization_id:
         raise HTTPException(
@@ -360,8 +402,8 @@ def require_admin(
     verified Clerk session before ever attaching it. Clerk itself is the
     source of the role — nothing in this database stores or derives it — so
     there is no independent check to run here beyond trusting the one place
-    that already checked. That holds only while this service is unreachable
-    from outside the frontend; see the module docstring's `tenant()` note.
+    that already checked. `require_internal_caller` is what guarantees that
+    place is the only caller; see the module docstring.
 
     Gate routes with this, not a manual `if` in the route body: a check that
     is easy to forget on the next admin-only route is a check that will be.

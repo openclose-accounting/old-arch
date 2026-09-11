@@ -131,7 +131,7 @@ export default async function CasePage({
       : "grid-cols-[minmax(0,1fr)]";
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden">
+    <div className="flex h-[calc(100dvh-var(--app-header-h))] flex-col overflow-hidden">
       <CaseHeader detail={detail} params={sp} />
 
       {/* The nav sheet is a flex sibling of the view below it, not an overlay —

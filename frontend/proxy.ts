@@ -1,11 +1,29 @@
-import { clerkMiddleware } from "@clerk/nextjs/server";
+import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 
-// No `auth.protect()` here, deliberately: `agent-task.md`'s v1 hard constraint
-// is "no auth". This makes Clerk available (`auth()`, `useUser()`) without
-// gating any route yet. Add `async (auth) => { await auth.protect() }` once
-// routing.md's organization/case scoping is actually wired to the API — flipping it on
-// before that locks out the case list with nothing built to let anyone back in.
-export default clerkMiddleware();
+// Everything is signed-in only except these. `/` is public because signed out
+// it IS the landing page (`app/page.tsx` branches on the session). The webhook
+// is public because Clerk, not a browser, calls it — it verifies Clerk's
+// signature itself.
+//
+// Defence in depth, not the only check: every page still runs
+// `requireReadyOrganization`, and every backend call goes through
+// `scopedFetch`, which fails closed with no organization. This makes a page
+// that forgets its gate redirect to sign-in rather than render.
+const isPublicRoute = createRouteMatcher([
+  "/",
+  "/sign-in(.*)",
+  "/sign-up(.*)",
+  "/api/webhooks(.*)",
+]);
+
+export default clerkMiddleware(
+  async (auth, req) => {
+    if (!isPublicRoute(req)) await auth.protect();
+  },
+  // Same pair as `ClerkProvider` in `app/layout.tsx`: `auth.protect()` would
+  // otherwise redirect to Clerk's hosted Account Portal.
+  { signInUrl: "/sign-in", signUpUrl: "/sign-up" },
+);
 
 export const config = {
   matcher: [

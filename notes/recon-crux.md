@@ -40,6 +40,10 @@ The algo needs to know which column does what. Agent proposes the params, user a
 rule-based-matching-algo params:
 
 ```
+columns:          which column is each field, per file. headers differ between files.
+    amount:       { file-003: [Credit, -Debit], file-005: Total }
+    date:         { file-003: Date, file-005: Invoice Date }
+    counterparty: { file-003: Description, file-005: Customer }
 sum-and-compare:  amount           the number being reconciled. summed for a+b=c.
     delta-type:   absolute | percent
     delta-range:  0.01
@@ -54,7 +58,11 @@ space-nearest:      15 | 30 | 50   phase 3, per strike. nearest N by date distan
 max-days-before:    3 | 7 | 14     per strike. the last value is the outer bound.
 max-days-after:     3 | 7 | 14
 space-value-band:   0.5x - 2x      only when matching one row to one row.
+
+batch-size:         20             phase 3. rows per side in one batch.
 ```
+
+A field maps to one column in each file, or to a list of columns that code adds, where a leading minus subtracts. A bank statement with separate Credit and Debit columns maps amount to [Credit, -Debit].
 
 sum-and-compare is separate from match-within-delta because only it gets summed for merge/split. Date never does.
 
@@ -76,7 +84,7 @@ Where the params come from: agent reads the column headers and ~20 sample rows f
 
 Rules:
 
-1. Every named field must exist on both sides. sku on the left and missing on the right is a setup error, not a matching failure.
+1. Every field must be mapped to a column in every file on both sides. sku on the left and missing on the right is a setup error, not a matching failure.
 2. Approved before use, never auto-applied. Wrong column mapped to sum-and-compare = every number downstream is wrong and nothing downstream can detect it.
 
 ### Phase 1: Before processing individual transaction n:
@@ -121,13 +129,12 @@ Solution:
 
 Handled by agent-recon.
 
-1. Pre-prepare: possible a+b=c combinations.
-2. Send agent-recon the first N unmatched rows on the left and the first N unmatched rows on the right.
+1. Pre-prepare possible a+b=c combinations. For each unmatched row, every set of rows on the other side, from inside that row's strike-3 space, whose total is within delta-range. Every set that works is kept.
+2. Send agent-recon the first batch-size unmatched rows on the left and the first batch-size unmatched rows on the right, sorted by date, then transaction id. Without a date field, by transaction id.
 3. agent-recon matches what it can. It can also undo an earlier match to pair the rows differently, or leave it.
-4. What it did not match carries into the next batch, topped up with the next unmatched rows until the batch is N a side again.
-5. A round is one full pass over every unmatched row, in batches. Repeat rounds until a full round makes no new matches, or every remaining row is retired.
-6. *Strike limit: retire a transaction after it has been offered k times without matching. Without it, stuck transactions are re-asked every round and the cost has no ceiling.*
-7. Every match agent-recon creates goes to the user for review. That includes the rows it unpaired, since they land in new matches made by agent-recon.
+4. What it did not match carries into the next batch, topped up with the next unmatched rows until the batch is batch-size a side again.
+5. Strikes: a row's strike is the offer it is on. Its first offer is strike 1. A row still unmatched after its strike-3 offer is retired. The run ends when every row is matched or retired. Every row is offered at most three times, and an undone pair cannot be matched again in the same run, so the run always ends.
+6. Every match agent-recon creates goes to the user for review. That includes the rows it unpaired, since they land in new matches made by agent-recon.
 
 agent-recon context:
 
@@ -142,7 +149,7 @@ Hot - injected every batch:
 Cold - read tools, called when needed:
 
 1. plusminus-range(rows) - for each row given, everything within its current +- range, matched or not, with the match each one is in and its by_entity. Range comes from max-days-before, max-days-after and space-nearest, widened by that row's strikes. The agent picks which rows, code decides how far. Takes several rows per call.
-2. get-row(id) - every column, not just the declared ones.
+2. get-row(id) - every column of a row shown in this batch, not just the declared ones.
 3. lookup-name(name) - alias table, for names that did not resolve.
 4. test-sum(ids, target) - check a combination before proposing it. Covers many-on-both-sides cases the pre-prepared list does not search.
 
@@ -152,14 +159,15 @@ Write tools:
 
 1. make-match(lhs ids, rhs ids, reason, evidence, confidence, runner-up, note) - code checks before writing. Refused when:
   1. the totals differ by more than delta-range. A fee is a row in the group, so every reason gets the same check.
-  2. any id was not shown to agent-recon this run, in its batch or by plusminus-range.
+  2. any id was not shown to agent-recon in this batch: in the batch rows, the combinations, or by plusminus-range.
   3. any row is already in a live match. Undo first.
   4. the dates in the match are further apart than the current +- range.
   5. evidence names a field that is the same on the chosen rows and the runner-up.
-2. undo-match(match-id, reason) - each row goes back to a match by itself, by_entity agent-recon. Old match gets superseded-by. Refused on by_entity human. A pair that was undone cannot be made again in the same run.
-3. flag-ambiguous(row ids, note) - the rows stay in their own matches with status ambiguous, for the user.
+  6. the pair is on the rejected-pairs list.
+2. undo-match(match-id, reason) - sets the match to status undone. Its rows are unmatched again. Refused on by_entity human, and on a match the user accepted. A pair that was undone cannot be made again in the same run.
+3. flag-ambiguous(row ids, note) - writes an ambiguous flag for the user. The rows stay unmatched.
 
-Every match it writes is by_entity: agent-recon.
+Every match it writes carries the by_entity of its instance, e.g. agent-recon-001.
 
 -> Note: Space-based consideration: Matching direction is not sequential, meaning the algorithm isnt that we start from first transaction to last transaction, ie not first come first serve. Example, lets say lhs-1 match to rhs-2, but later it is discovered transaction rhs-3 exist but no matching value on lhs for it. If this were a sequential based algorithm, then it would be concluded right then that there is no transactions left to match rhs-3. Therefore, we will use a space-based consideration, meaning if rhs-3 is found without match, we will investigate the space around rhs-3's date to find other possible matches. An LLM will be used to dispute which transaction it matches or none, final answer taken here. 
 
@@ -187,7 +195,7 @@ Window widens per strike, using the per-strike values in Phase 0:
 strike 1:  nearest 15,  3 days each way
 strike 2:  nearest 30,  7 days each way
 strike 3:  nearest 50,  14 days each way
-strike 4:  retire
+still unmatched after strike 3:  retire
 ```
 
 ### Operation: operation-grouping
@@ -204,13 +212,15 @@ sum-grouped-by:  date/month    rows grouped by this and summed before matching
 
 When set, grouping runs before Phase 1. A side already at month folds 1-to-1. Phases 1, 2 and 3 then run unchanged on the grouped rows. Grain recon needs no new phase.
 
+A grouped row has its own id for the run (grp-NNN). It is shown and matched as one row, and its match records every transaction in it. A group that does not match is not stored; its transactions are unmatched.
+
 When the grouping field is date, dates compare at that level: 2026-02 matches 2026-02. Day ranges apply to rows that are not grouped.
 
 2. A search, in Phase 3. Which 2 receipts make this deposit, or a payment plus its fee row: 500 = 485 + 15. Members can be many on either side - 2 invoices settled by 3 payments is a legitimate match. The pre-prepared list keeps every combination that works. When more than one works, agent-recon chooses using name, date and case notes, and the match goes to the user like every agent-recon match.
 
-Searching both sides at once squares the work. 30 rows a side at 3 members each is 4,060 combinations one way, 16 million if both sides search. So code only searches many-on-one-side against single rows on the other. The many-to-many ones are proposed by the llm in Phase 3 from names and dates, and code verifies the sums. Cap total members per match, not per side.
+Searching both sides at once squares the work. 30 rows a side at 3 members each is 4,060 combinations one way, 16 million if both sides search. So code only searches many-on-one-side against single rows on the other. The many-to-many ones are proposed by the llm in Phase 3 from names and dates, and code verifies the sums.
 
-Recorded on the match: the members, which are the transactions pointing at that match-id. Nothing else to store.
+Recorded on the match: its members, each a transaction id and its side. Nothing else to store.
 
 ### Operation: operation-arithmetic
 
@@ -244,8 +254,8 @@ Checks:
 2. Re-sum. Re-read the raw rows for every match and confirm the difference. Done from the source rows, not from the pipeline's own numbers.
 3. Reason signature. exact -> delta 0. Every other reason -> delta within delta-range.
 4. Evidence. For every agent-recon match, the field it named must differ between the chosen rows and its runner-up.
-5. One live match per row. Follow superseded-by: every row resolves to exactly one match that is not superseded.
-6. Totals. sum(lhs) - sum(rhs) = sum of delta over every live match, one-row matches included. If not, a row is counted twice or missing.
+5. One live match per row. No transaction is in two live matches of the same relationship.
+6. Totals. sum(lhs) - sum(rhs) = sum of delta over every live match + sum of unmatched lhs - sum of unmatched rhs. If not, a row is counted twice or missing.
 7. Params. The params used are the ones the user approved, unchanged.
 
 Pass = the work is sound and reportable. Fail = the run is not reportable, however good the numbers look.
@@ -258,7 +268,7 @@ Four levels. Each catches a different kind of wrong.
 
 1. Cannot be wrong - structural:
   1. Code does all arithmetic. agent-recon never computes a sum. test-sum and make-match do, and make-match re-checks before writing. "Wrong number" is impossible. Only "wrong choice" is left.
-  2. Shown ids only. make-match refuses any id agent-recon was not shown this run, in its batch or by plusminus-range. It cannot point at something that does not exist.
+  2. Shown ids only. make-match refuses any id agent-recon was not shown in this batch: in the batch rows, the combinations, or by plusminus-range. It cannot point at something that does not exist.
   3. Closed vocabulary. reason, evidence, confidence and status are enums. A value outside the list refuses the call, never coerced.
 2. Wrong shows up - falsifiable claims. This is the one that matters most:
   1. The totals must hold. exact -> delta 0. Every other reason -> delta within delta-range. A fee is a row in the group, so it gets the same check.
@@ -269,68 +279,63 @@ Four levels. Each catches a different kind of wrong.
   2. Every agent-recon match goes to the user, so its errors are seen, not sampled.
   3. Human-check 2-5% of Phase 2 matches (by_entity system). Catches drift when the data changes.
 4. Wrong is reproducible - audit:
-  1. temp 0, batch rows sorted by a declared key, so every batch starts from the same prompt.
-  2. Store every tool call with its arguments and result, the round, and the model version. Change the prompt, replay stored batches as dry runs, diff. Regression testing for the model.
+  1. temp 0, batch rows sorted by date then transaction id, so every batch starts from the same prompt.
+  2. Store every tool call with its arguments and result, the run, the batch, and the model version. Change the prompt, replay stored batches as dry runs, diff. Regression testing for the model.
 
 Do not rely on its self-reported confidence. Models are badly calibrated rating themselves and will say high on a coin flip. Use the replay flip rate and the runner-up margin. Both are measured, not claimed.
 
 ## 6. Output:
 
-Every transaction has exactly one match-id, never null. A row with no partner is not a special state - it is a match with one member.
+A match is one entry in recon_data. A row with no partner has no entry. Unmatched is a query: the transactions in the relationship's files, minus those in its live matches.
 
 ```
 1 lhs + 1 rhs    ordinary pair
 2 lhs + 1 rhs    merge/split
 2 lhs + 3 rhs    merge/split, many on both sides
 30 lhs + 1 rhs   grain, day rolled to month
-1 lhs + 0 rhs    unmatched
 ```
 
-One structure, four cases. No separate unmatched table.
-
-On the transaction, two columns:
+On the match:
 
 ```
-match-id
-side:  lhs | rhs
-```
-
-Members need no list of their own. A match's members are the transactions pointing at it.
-
-On the match, the verdict and the arithmetic:
-
-```
-match-id
-status:           matched | unmatched | ambiguous | retired
-reason:           exact | rounding | merge-split | fee | identical | none
-arithmetic-done:  { lhs-total, rhs-total, delta, note }   delta = lhs-total - rhs-total, signed
-evidence:         [amount | date | name | show-only]       fields that separated it from the runner-up
-confidence:       high | medium | low
-runner-up:        { ids, why }                             closest candidate it rejected
-by_entity:        system | agent-recon | human             entity_ref in the database
-by_user_id:       set when by_entity is human
-round:            which batch round created it
-created-by-run:   run id
-superseded-by:    match-id | null
+id:                   recon-NNN
+file-relationship-id: the relationship it belongs to
+status:               live | undone
+members:              [ { transaction-id, side: lhs | rhs } ]
+reason:               exact | rounding | merge-split | fee | identical
+arithmetic-done:      { lhs-total, rhs-total, delta, note }   delta = lhs-total - rhs-total, signed
+evidence:             [amount | date | name | show-only]       fields that separated it from the runner-up
+confidence:           high | medium | low
+runner-up:            { ids, why }                             closest candidate it rejected
+review:               pending | accepted                      agent-recon matches only
+run:                  the run that made it
+by_entity:            system | agent-recon-NNN | human         entity_ref in the database
+by_user_id:           set when by_entity is human
+reviewed_by_user_id:  set when a user accepted an agent-recon match
 ```
 
 What each phase writes:
 
-1. Start: every transaction begins in a match containing only itself, by_entity system. The canvas starts fully painted, one row per match.
-2. Pre-aggregation (sum-grouped-by): merges rows from the same side into one match, by_entity system.
-3. Phase 2: merges an lhs match and an rhs match into one. by_entity system.
-4. Phase 3: agent-recon makes and undoes matches through its tools. by_entity agent-recon, plus its reason, evidence, confidence.
-5. Never matched: the row stays in a match by itself. Nothing to write.
+1. Phase 2: one live match per pair, by_entity system. A grouped row's match records every transaction in the group.
+2. Phase 3: agent-recon makes and undoes matches through its tools, by_entity its instance, plus its reason, evidence, confidence and runner-up.
+3. Never matched: nothing is written.
 
-Every operation is the same operation - merge two matches into one. Unmatch is the inverse: put each row back in a match by itself and set superseded-by on the old match, which gives history for free.
+Undo: the match is set to status undone. Its rows are unmatched again. Undone matches are the history.
+
+Reject: when the user rejects an agent-recon match, one transaction does two things. No separate cleanup job.
+
+1. Delete the match. Its rows are unmatched again.
+2. Add the pair to the rejected-pairs list (lhs ids, rhs ids, by_user_id). make-match refuses any pair on it, so agent-recon does not propose it again.
+
+Accept: review becomes accepted and reviewed_by_user_id is set.
 
 Three things this buys:
 
-1. Conservation comes from the schema: every row has one match-id. Gate check 5 only follows superseded-by to confirm each row lands on one live match.
-2. The report is queries over this table. Matched count, unmatched list, total delta, and everything by_entity agent-recon for the user to review.
-3. Human matches survive a re-run. by_entity human is a flag the pipeline refuses to supersede. Without it people redo work every month.
+1. Conservation: a transaction is in at most one live match per relationship. The database enforces it with a unique key on the members, and gate check 5 confirms it.
+2. The report is queries over this table. Matched count, unmatched list, total delta, and every match waiting on review.
+3. Human work survives a re-run. undo-match refuses by_entity human and matches the user accepted.
 
-Matches are durable, not owned by a run. created-by-run records which run made them, so a re-run adds and supersedes rather than wiping. When March data resolves a February leftover, the match is created then and February's answer updates.
+Matches are durable, not owned by a run. run records which run made them. A later run starts from the live matches and works only the unmatched rows.
 
 ## 7. Edge cases I will not address now
 

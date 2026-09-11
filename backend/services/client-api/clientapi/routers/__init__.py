@@ -10,10 +10,10 @@ Every router here is case-scoped and therefore tenant-scoped: each takes
 The disk-backed routes that predate step D still live in `api.py`.
 """
 
-from . import cases, chat, files, records, settings, webhooks, workspace
+from . import cases, chat, files, members, records, settings, webhooks, workspace
 
 ALL = (cases.router, files.router, workspace.router, records.router,
-       chat.router, settings.router, webhooks.router)
+       chat.router, settings.router, members.router, webhooks.router)
 
-__all__ = ["ALL", "cases", "chat", "files", "records", "settings", "webhooks",
-           "workspace"]
+__all__ = ["ALL", "cases", "chat", "files", "members", "records", "settings",
+           "webhooks", "workspace"]

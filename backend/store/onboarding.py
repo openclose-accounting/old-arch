@@ -7,8 +7,9 @@ needs that the CLI never did:
 1. **An early marker.** `create_organization` writes nothing to the control plane
    until step 4, which is ~40s in — a poller watching for the organization would
    see "absent" for most of the run and could not tell "still working" from
-   "never started". `start_onboarding()` therefore writes the `organizations` row
-   and an `onboarding_started` event FIRST, and the long work follows.
+   "never started". `claim_provisioning()` therefore writes the `organizations`
+   row and an `onboarding_started` event FIRST, and the long work follows. It is
+   also the only door to a retry, so a Neon project is never minted twice.
    `organization_databases` cannot be pre-written for this: `neon_project_id` is
    `not null unique` and does not exist yet.
 
@@ -46,9 +47,18 @@ from .routing import Router
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 EVENT_STARTED = "onboarding_started"
+EVENT_RETRY = "onboarding_retry"
 EVENT_SEEDED = "onboarding_seeded"
 EVENT_COMPLETE = "onboarding_complete"
 EVENT_FAILED = "onboarding_failed"
+
+# A run that has logged nothing for this long is dead, not slow. `run_onboarding`
+# runs as a FastAPI background task, so it dies with its process — and
+# `make client-api` reloads on every edit under `store/`, `harness/`, … — which
+# leaves the log ending on a progress event that nothing will ever follow. Every
+# step reports progress, and the slowest (neonctl creating a project) takes well
+# under a minute, so ten minutes of silence is unambiguous.
+STALE_AFTER_SECONDS = 600
 
 # The first user of a new organization. `user_ref` is `usr-` + exactly 3 digits
 # (`table2.md` id domains), so this is the format every later user follows.
@@ -137,34 +147,92 @@ def router() -> Router:
 # ---------------------------------------------------------------------------
 
 
-def start_onboarding(*, clerk_organization_id: str, organization_name: str) -> str:
-    """Register the organization and return its id. Returns in milliseconds.
+def claim_provisioning(*, clerk_organization_id: str, organization_name: str) -> str | None:
+    """Take the right to run `run_onboarding` for this organization, or refuse.
 
-    Idempotent on `clerk_organization_id`: a double-submit (or a retry after a
-    failed provisioning run) resumes the same organization rather than minting a
-    second one and stranding the first.
+    Returns the organization id when the caller now owns a run, `None` when
+    one is already underway or finished. Milliseconds either way.
+
+    This is a CLAIM, not a lookup, because `run_onboarding` is not safe to
+    schedule twice: every run mints a Neon project. Two callers can legitimately
+    race here — Clerk's `organization.created` webhook and the waiting room's
+    "try again" — so the decision and its record happen in one transaction:
+
+      * never seen      -> insert the organization + `onboarding_started`.
+                           A concurrent insert loses on the UNIQUE
+                           `clerk_organization_id` and gets `None`.
+      * last run failed  -> `onboarding_retry`, under `FOR UPDATE` on the
+        or went stale      organization row, so a second retry blocks until
+                           this one has committed and then sees a live run.
+      * anything else   -> `None`.
     """
     with psycopg.connect(control_dsn(), row_factory=dict_row) as conn:
         row = conn.execute(
-            "SELECT organization_id FROM organizations WHERE clerk_organization_id = %s",
+            "SELECT organization_id FROM organizations WHERE clerk_organization_id = %s "
+            "FOR UPDATE",
             (clerk_organization_id,),
         ).fetchone()
-        if row:
-            return row["organization_id"]
 
-        organization_id = _unique_organization_id(conn, slug_organization_id(organization_name))
-        conn.execute(
-            "INSERT INTO organizations (organization_id, name, clerk_organization_id) "
-            "VALUES (%s, %s, %s)",
-            (organization_id, organization_name, clerk_organization_id),
-        )
+        if row is None:
+            organization_id = _unique_organization_id(conn, slug_organization_id(organization_name))
+            try:
+                conn.execute(
+                    "INSERT INTO organizations (organization_id, name, clerk_organization_id) "
+                    "VALUES (%s, %s, %s)",
+                    (organization_id, organization_name, clerk_organization_id),
+                )
+            except psycopg.errors.UniqueViolation:
+                conn.rollback()
+                claimed = conn.execute(
+                    "SELECT 1 FROM organizations WHERE clerk_organization_id = %s",
+                    (clerk_organization_id,),
+                ).fetchone()
+                if claimed:
+                    return None     # the other caller won; its run is the run
+                raise               # a slug collision, not a race — ours to see
+            conn.execute(
+                "INSERT INTO provisioning_events (organization_id, event, detail) VALUES (%s,%s,%s)",
+                (organization_id, EVENT_STARTED, psycopg.types.json.Jsonb(
+                    {"clerk_organization_id": clerk_organization_id})),
+            )
+            conn.commit()
+            return organization_id
+
+        organization_id = row["organization_id"]
+        status = _status_row(conn, clerk_organization_id)
+        if status["status"] != "failed" or not status.get("retryable"):
+            conn.rollback()
+            return None
+
+        # A failed run that got as far as creating a Neon project, but not as
+        # far as `ready`, leaves that project behind: the retry creates another
+        # (`run_onboarding` only skips creation once the database is ready).
+        # Recorded on the event so it can be found and deleted rather than
+        # billed forever.
+        orphan = None if status["_db_status"] == "ready" else conn.execute(
+            "SELECT detail->>'neon_project_id' AS id FROM provisioning_events "
+            "WHERE organization_id = %s AND event = 'project_created' "
+            "ORDER BY seq DESC LIMIT 1",
+            (organization_id,),
+        ).fetchone()
         conn.execute(
             "INSERT INTO provisioning_events (organization_id, event, detail) VALUES (%s,%s,%s)",
-            (organization_id, EVENT_STARTED, psycopg.types.json.Jsonb(
-                {"clerk_organization_id": clerk_organization_id})),
+            (organization_id, EVENT_RETRY, psycopg.types.json.Jsonb({
+                "previous_error": status.get("detail"),
+                "previous_neon_project_id": orphan["id"] if orphan else None,
+            })),
         )
         conn.commit()
         return organization_id
+
+
+def _database_ready(organization_id: str) -> bool:
+    with psycopg.connect(control_dsn()) as conn:
+        row = conn.execute(
+            "SELECT status FROM organization_databases WHERE organization_id = %s",
+            (organization_id,),
+        ).fetchone()
+    return bool(row and row[0] == "ready")
 
 
 def _event(organization_id: str, event: str, detail: dict[str, Any]) -> None:
@@ -201,21 +269,35 @@ def run_onboarding(
     half-built organization.
     """
     try:
-        result = create_organization(
-            organization_id=organization_id,
-            name=organization_name,
-            clerk_organization_id=clerk_organization_id,
-            on_progress=lambda step, msg: _event(
-                organization_id, "provisioning_progress", {"step": step, "message": msg}
-            ),
-        )
-
-        if not result["ready"]:
-            raise ProvisioningError(
-                "migrations did not run — organization left 'pending' and unroutable"
+        # A retry whose earlier run already reached `ready` failed after the
+        # expensive part — in seeding, most likely. Creating the project again
+        # would orphan a working database and mint a new password for nothing;
+        # only the seed needs redoing.
+        if _database_ready(organization_id):
+            _event(organization_id, "provisioning_progress",
+                   {"step": 5, "message": "database already provisioned — seeding"})
+            done: dict[str, Any] = {"resumed": True}
+        else:
+            result = create_organization(
+                organization_id=organization_id,
+                name=organization_name,
+                clerk_organization_id=clerk_organization_id,
+                on_progress=lambda step, msg: _event(
+                    organization_id, "provisioning_progress", {"step": step, "message": msg}
+                ),
             )
 
-        write_secret(result["credential_ref"], result["password"])
+            if not result["ready"]:
+                raise ProvisioningError(
+                    "migrations did not run — organization left 'pending' and unroutable"
+                )
+
+            write_secret(result["credential_ref"], result["password"])
+            done = {
+                "neon_project_id": result["neon_project_id"],
+                "schema_version": result["schema_version"],
+            }
+
         _seed(
             organization_id=organization_id,
             clerk_user_id=clerk_user_id,
@@ -223,10 +305,7 @@ def run_onboarding(
             first_name=first_name,
             last_name=last_name,
         )
-        _event(organization_id, EVENT_COMPLETE, {
-            "neon_project_id": result["neon_project_id"],
-            "schema_version": result["schema_version"],
-        })
+        _event(organization_id, EVENT_COMPLETE, done)
     except Exception as exc:
         # str(exc), not the traceback: a DSN or a psycopg error can carry the
         # password, and provisioning_events is a plain table anyone with control
@@ -254,6 +333,15 @@ def _seed(
     case doesn't exist yet at onboarding time for those to attach to.
     """
     store = router().store_for(organization_id)
+    read = router().read_model_for(organization_id)
+
+    # Keyed on Clerk's id, not hard-coded to `FIRST_USER_ID`: on a retry the
+    # database can already hold users — this same person from the failed run,
+    # or a member whose row the frontend's `ensureMember` wrote in the meantime.
+    # Writing `usr-001` blind would re-point that member's row at this person.
+    # On a fresh database the allocator yields `FIRST_USER_ID` anyway.
+    existing = read.user_by_clerk_id(clerk_user_id)
+    user_id = existing["user_id"] if existing else f"usr-{read.next_user_number():03d}"
 
     # `users` is Bucket 1 — a projection of Clerk, and no entity may "write" it.
     # `ingest_raw` is the seam table2.md names for exactly this arrival.
@@ -262,9 +350,9 @@ def _seed(
         "email": email,
         "first_name": first_name,
         "last_name": last_name,
-    }, id=FIRST_USER_ID)
+    }, id=user_id)
 
-    _event(organization_id, EVENT_SEEDED, {"user_id": FIRST_USER_ID})
+    _event(organization_id, EVENT_SEEDED, {"user_id": user_id})
 
 
 # ---------------------------------------------------------------------------
@@ -280,8 +368,19 @@ _STATUS_SQL = """
 """
 
 _LAST_EVENT_SQL = """
-    SELECT event, detail FROM provisioning_events
+    SELECT event, detail,
+           now() - created_at > make_interval(secs => %s) AS stale
+      FROM provisioning_events
      WHERE organization_id = %s ORDER BY seq DESC LIMIT 1
+"""
+
+# The progress bar's step comes from the latest PROGRESS event, not the latest
+# event: `marked_ready` / `onboarding_seeded` carry no step, and reading one of
+# those as "step 0" sent the bar back to empty just before it finished.
+_LAST_PROGRESS_SQL = """
+    SELECT detail FROM provisioning_events
+     WHERE organization_id = %s AND event = 'provisioning_progress'
+     ORDER BY seq DESC LIMIT 1
 """
 
 
@@ -290,22 +389,47 @@ def onboarding_status(clerk_organization_id: str) -> dict[str, Any]:
 
     `absent` is a real answer, not an error: it is what a user who has signed up
     but not finished the wizard looks like, and the frontend routes on it.
+
+    `failed` carries `retryable`: whether `claim_provisioning` would accept a
+    retry. The waiting room offers "try again" only when it would work.
     """
     with psycopg.connect(control_dsn(), row_factory=dict_row) as conn:
-        row = conn.execute(_STATUS_SQL, (clerk_organization_id,)).fetchone()
-        if row is None:
-            return {"status": "absent", "organization_id": None}
-        last = conn.execute(_LAST_EVENT_SQL, (row["organization_id"],)).fetchone()
+        status = _status_row(conn, clerk_organization_id)
+    status.pop("_db_status", None)
+    return status
+
+
+def _status_row(conn, clerk_organization_id: str) -> dict[str, Any]:
+    """The status, read on the caller's connection — so `claim_provisioning`
+    decides on exactly what it has locked, not on a second read that could
+    have moved. Carries `_db_status` for the claim; the public shape drops it."""
+    row = conn.execute(_STATUS_SQL, (clerk_organization_id,)).fetchone()
+    if row is None:
+        return {"status": "absent", "organization_id": None, "_db_status": None}
+    last = conn.execute(
+        _LAST_EVENT_SQL, (STALE_AFTER_SECONDS, row["organization_id"])
+    ).fetchone()
+
+    base = {
+        "organization_id": row["organization_id"],
+        "name": row["name"],
+        "_db_status": row["db_status"],
+    }
 
     if last and last["event"] == EVENT_FAILED:
-        return {
-            "status": "failed",
-            "organization_id": row["organization_id"],
-            "name": row["name"],
-            "detail": (last["detail"] or {}).get("message"),
-        }
+        return {**base, "status": "failed", "retryable": True,
+                "detail": (last["detail"] or {}).get("message")}
 
     ready = row["organization_status"] == "active" and row["db_status"] == "ready"
+
+    # Not ready, not finished, and silent for longer than any step takes: the
+    # run died with its process (see `STALE_AFTER_SECONDS`). Nothing will ever
+    # log `onboarding_failed` for it, so without this the waiting room polls
+    # "provisioning" forever.
+    if (not ready and last and last["stale"]
+            and last["event"] not in (EVENT_COMPLETE, EVENT_FAILED)):
+        return {**base, "status": "failed", "retryable": True,
+                "detail": "Setup was interrupted before it finished."}
 
     # `onboarding_complete` logged, yet not ready: `run_onboarding` doesn't
     # reach that event without `_seed()` having already resolved a ready
@@ -314,11 +438,14 @@ def onboarding_status(clerk_organization_id: str) -> dict[str, Any]:
     # something removed it after the fact, outside anything onboarding does.
     # Reporting "provisioning" here would poll forever for a run that already
     # finished; this is `failed` in every way that matters to a poller.
+    #
+    # Not retryable: a retry would provision a fresh, empty database and quietly
+    # stand it in for whatever this organization had. That is a human decision.
     if not ready and last and last["event"] == EVENT_COMPLETE:
         return {
+            **base,
             "status": "failed",
-            "organization_id": row["organization_id"],
-            "name": row["name"],
+            "retryable": False,
             "detail": (
                 "Provisioning completed, but the organization's database is no "
                 "longer registered. This isn't a step that can retry itself — "
@@ -326,11 +453,15 @@ def onboarding_status(clerk_organization_id: str) -> dict[str, Any]:
                 "fact."
             ),
         }
+
+    progress = None if ready else conn.execute(
+        _LAST_PROGRESS_SQL, (row["organization_id"],)
+    ).fetchone()
+    detail = (progress or {}).get("detail") or {}
     return {
+        **base,
         "status": "ready" if ready else "provisioning",
-        "organization_id": row["organization_id"],
-        "name": row["name"],
         "schema_version": row["schema_version"],
-        "step": (last or {}).get("detail", {}).get("step") if last else None,
-        "message": (last or {}).get("detail", {}).get("message") if last else None,
+        "step": detail.get("step"),
+        "message": detail.get("message"),
     }

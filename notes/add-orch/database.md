@@ -30,7 +30,7 @@ the next phase (orch + agents) so artifacts don't land in the wrong bucket.
 | Bucket                     | Files                                                                                                                                                               | Belongs here when… (placement test)                                                                                         |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | **1 — Case data: raw**     | the 4 workbooks (`input/`)                                                                                                                                          | it's an original source file; the system never writes it                                                                    |
-| **2 — Case data: derived** | `case_metadata` · `client_metadata` · `file_profiles/` · `case_all_transactions` · `recon_data` · `recon_data_report` · `transaction_group` · `append_note_accrued` | it's a **fact computed from raw**, immutable / append-only, recomputable; never edited in place                             |
+| **2 — Case data: derived** | `case_metadata` · `client_metadata` · `file_profiles/` · `case_all_transactions` · `file_relationship` · `file_relationship_report` · `file_relationship_run_rows` · `file_relationship_run_combinations` · `recon_data` · `rejected_pairs` · `ambiguous_flags` · `append_note_accrued` | it's a **fact computed from raw**, immutable / append-only, recomputable; never edited in place                             |
 | **3 — Case state**         | `recon_plan` · `case_state_working_notes` · `questions`                                                                                                             | it's **evolving reasoning or status** that changes as the analysis proceeds (a projection, or an append-only reasoning log) |
 | **4 — Session memory**     | `turns` · `session_metadata` · `chat_compaction` · `recon_agent_submitTo_orch` · `orch_state` · `orch_state_accrued`                                                | it's scoped to **this conversation** and irrelevant outside it                                                              |
 | **5 — Audit trail**        | `llm_calls` · `software_improvements`                                                                                                                               | a **raw trace / meta-log not reconstructable** from the other buckets                                                       |
@@ -52,8 +52,8 @@ the next phase (orch + agents) so artifacts don't land in the wrong bucket.
 
 - **Data vs State** — immutable & recomputable ⇒ data (B2); mutates with the analysis ⇒ state
 (B3). An append-only *measurement* log is data; a *status / phase* projection is state.
-- **Source vs projection** — append-only sources are truth (`recon_data`,
-`case_state_working_notes`); anything regenerated (`recon_data_report`, deliverables, the
+- **Source vs projection** — append-only sources are truth (`file_relationship.runs`,
+`case_state_working_notes`); anything regenerated (`file_relationship_report`, deliverables, the
 audit trail) is a projection — never hand-edit a projection.
 - **Canonical vs append-note** — canonical data never mutates; things *learned about* it append
 as `append_note` References, keyed to what they point at.
@@ -85,7 +85,7 @@ model that used to live in `input/registry` + `input/tie_catalogue`:
   *source*; `case_metadata` snapshots them.
 - ✅ **client_metadata.json** — client identity **metadata only**. `hints` / `confirmed_ties`
 are dropped here — that knowledge is managed in Buckets 2/3 (hypotheses in
-`case_state_working_notes`, confirmed relationships in `recon_data` / `recon_plan`).
+`case_state_working_notes`, confirmed relationships in `file_relationship` / `recon_plan`).
   ```jsonc
   { "client_id": "chua-a", "updated_at": "…" }
   ```
@@ -94,9 +94,9 @@ are dropped here — that knowledge is managed in Buckets 2/3 (hypotheses in
 🚩 **Files are artifacts and carry a stable `file_id`.** Until now a file was identified by
 its mnemonic key (`SS`, `SPA`, `CIH`, `CCR`), which is a *label*, not an identity. That breaks in
 one specific and important way: if a client re-sends a corrected workbook, the new file inherits
-the same key — and **every historical `recon_data` result silently starts referring to a different
-file.** `recon_data.side_a` is `{ file, sheet, columns, rows }`, so without a stable id there is no
-way to say which version of the workbook a reconciliation actually ran against. That is an audit
+the same key — and **every historical `file_relationship` result silently starts referring to a different
+file.** Without a stable id there is no way to say which version of the workbook a reconciliation
+actually ran against, which is why `file_relationship.lhs` / `rhs` hold `file_id`, never the key. That is an audit
 hole, not a naming preference.
   ```jsonc
   // file_profiles/<file_id>.json          container: RECORD, one file per file_id
@@ -170,31 +170,37 @@ file / date / transaction / payment method) is an append-note too — see the
 `appended_to` mapping (by `ref_type`) in Data Struct.
   - ✅ transactions carry a stable `transaction_id` (e.g. `3f66dd6b`) and already have
   `note` + `edit_log` fields — the inline anchor exists. (Open decision #4 resolved.)
-  - ✅ `**case_all_transactions.measure` is assigned from the row's SOURCE COLUMN**, via
-  `file_profiles.columns[]` above — a measure is a property of the column, not of the row, so this
-  is a lookup rather than a per-row decision. Set at projection; recomputable, which is what keeps
-  the artifact B2. A column outside the catalogue leaves `measure: null`, and that null set is
-  reported (not silent) — see `recon_data_report`. This is the step `transaction_group` is blocked
-  behind: a group is transactions grouped *by measure*, so building the group producer without it
-  would not help. `number_format` has **no downstream consumer** — populate it at extraction if it
-  is free, otherwise leave it null and do not build for it.
-- ✅ **recon_data.json** (Previously ties.json) — case data. **One entry per reconciliation,
-primary or cross, in the SAME file**, discriminated by `recon_type`. Definition immutable;
-`results` is an append-only time series ("time is the independent variable for the result").
-Replaces `ties.jsonl` + `work/tie/*.json`; `cycles.jsonl` (round log) stays.
+  - ✅ **A transaction is one source row** — one data row of one sheet, with every column in it.
+  Matching needs the whole row: the amount, the date and the name sit in different columns of the
+  same row. Keys: `transaction_id`, `file_id`, `sheet`, `source_row` (the row number in the sheet),
+  `columns` (`{ "<header>": value }`, every cell of the row as read — number, date or text),
+  `note`, `edit_log`, `created_at`, `updated_at`. A blank header is keyed by its column letter; a
+  repeated header by `"<header> (<column letter>)"`. Which column is the amount, the date or the name
+  is not stored here — the relationship's params map it (`recon-crux.md` Phase 0, `columns`).
+  Indexed on `(case_id, file_id)` for the unmatched query.
+- ✅ **file_relationship.json** — case data. **One entry per relationship: which files are reconciled
+against which.** The definition is immutable once written; `runs` is an append-only log, one
+entry per run. Its phase lives in `recon_plan` (Bucket 3). **Written at approval**, by code, from the
+`recon_plan` proposal — nothing exists here before the user approves. Replaces the definition half of the old
+`recon_data`. Cross-recon is dropped — a relationship's sides are always files.
 Keys:
-  - `id` — `recon-001` (primary) / `recon-x01` (cross)
-  - `recon_type` — `primary-recon` (sides point to **sheets**) | `cross-recon` (sides point to
-  **other recon_ids**)
-  - `about` — human string: what this recon checks
-  - `side_a`, `side_b` — the two compared sides; **shape depends on `recon_type`**:
-    - primary-recon side → sheet locator: `{ file, sheet, columns[], rows }`
-    - cross-recon side → recon ref: `{ recon_ids[], measure, days[] }`
-  - `results[]` — append-only measurements; each carries `created_at`, `session_id`,
-  `by_entity` (Entity enum), `attempt` (int), `verdict` (enum), `gate` (below), plus type-specific fields:
-    - primary-recon result → `matched`, `lhs_sum`, `rhs_sum`, `residuals[]`
-    (`cell_refs` / `day_grid` optional, bulky)
-    - cross-recon result → `net` (`{day: amount}`), `nets_to_zero`
+  - `id` — `relationship-001`
+  - `relationship_type` — `value`: which pipeline reconciles it (`recon-crux.md`). The order pipeline is
+  archived (`archive/batcherMatcherOrder.md`)
+  - The human description (`about`) lives on `recon_plan`, which exists before and after approval.
+  - `lhs`, `rhs` — lists of `{ file_id, sheets[] }`. A list, so one side can be many files (a bank
+  statement against many receipts). Always `file_id`, never the mnemonic key.
+  - `params` — the Phase 0 block from `recon-crux.md`, as approved, including `columns` (which column
+  is each field, per file) and `batch-size`.
+  - `created_at`, `by_entity`, `by_user_id`
+  - `runs[]` — append-only, one per run: `run` (int), `created_at`, `session_id`, `by_entity`,
+  `batches` (0 until Phase 3 starts), `gate` (below, null while the run is going),
+  `partial_call_log` (only when a budget cap was hit). It records what happened to
+  the run — a run that hits a budget cap can write zero matches, and this is the only record of it.
+  - The period in play is the case's period. A relationship has no scope of its own.
+  - ✅ **`verdict` is computed, not stored.** From the latest run's `gate.exit` and the relationship's
+  live `recon_data` entries (`reAct.md` § 9.7). Stored, it would be a second copy of the matches, and
+  stale the moment a user accepts a pending review.
   - `**exit` / `exit_code` enum** — how the worker left the harness. Defined here because it is a
   **stored field**; `harness._EXIT_NAMES` implements it.
 
@@ -203,7 +209,7 @@ Keys:
     | 1    | `accepted`                  | gate passed — the outcome stands                                                                                       |
     | 2    | `forced_invalid_outcome`    | the outcome broke the `Outcome` contract → `INVALID_OUTCOME`; fails up to the orch, no local retry (`reAct.md` `R-45`) |
     | 3    | `parked`                    | needs a human before it can continue → becomes a `questions.json` entry                                                |
-    | 4    | `forced_budget_exhausted`   | hit the tool-call cap → `BUDGET_EXHAUSTED`; one re-dispatch with a larger budget, carrying `partial_call_log`          |
+    | 4    | `forced_budget_exhausted`   | hit the tool-call cap; fails up to the orch (`reAct.md` `R-45`), carrying `partial_call_log`                            |
     | 5    | `turn_cap_budget_exhausted` | hit the turn cap — same route as 4                                                                                     |
     | —    | `not_gated`                 | produced by deterministic code, never entered the harness. Nothing for a gate to verify                                |
 
@@ -213,54 +219,28 @@ Keys:
     request is an infrastructure concern for the HTTP client, not a verdict.
     🚩 **4 and 5 are badly balanced today** — `_MAX_TOOL_CALLS = 18` fires at turn 6 of 14, so exit 5
     is effectively unreachable. Two fuses, one decorative.
-  - ✅ `**gate` — the `suba-recon-gate`'s verdict on *this* measurement, inline.** A gate result
+  - ✅ `**gate` — the `recon-job-gate`'s verdict on *this* run, inline.** A gate result
   attaches to the record of the thing it judged, never to a separate artifact. The three gates judge
-  three different things and so never share a record: `suba-recon-gate` → this field;
+  three different things and so never share a record: `recon-job-gate` → this field;
   `agent-recon-gate` → `orch_state.tasks[].gate`; `orch-gate` → `orch_state_accrued.rounds[]`, which
   already works this way (`reAct.md` `R-11`). Written by **code only** — a gate is never an LLM.
-  `attempt` exists so a re-dispatch appends a second entry rather than overwriting the first.
+  `run` exists so a new run appends a second entry rather than overwriting the first.
   ```jsonc
-  // Example 1 — primary-recon (sides are sheets)
+  // container: RECORD, one file per id
   {
-    "id": "recon-001",
-    "recon_type": "primary-recon",
-    "about": "cash <-> cash book",
-    "side_a": { "file": "SS",  "sheet": "Sheet1",          "columns": ["T"], "rows": "9-36" },
-    "side_b": { "file": "CIH", "sheet": "CASH COLLECTION", "columns": ["E"], "rows": "8-35" },
-    "results": [
-      { "created_at": "2026-07-21T...", "session_id": "session-8", "by_entity": "subA-recon",
-        "attempt": 1,
-        "verdict": "MATCHED", "matched": "28/28", "lhs_sum": 8637.45, "rhs_sum": 8637.45,
-        "residuals": [], "cell_refs": null, "day_grid": null,
-        "gate": { "exit": "accepted", "exit_code": 1,          // enum below
+    "id": "relationship-001",
+    "relationship_type": "value",
+    "lhs": [ { "file_id": "file-003", "sheets": ["Statement"] } ],
+    "rhs": [ { "file_id": "file-005", "sheets": ["Sheet1"] },
+             { "file_id": "file-006", "sheets": ["Sheet1"] } ],
+    "params": { … },                            // recon-crux.md Phase 0 block
+    "created_at": "…", "by_entity": "agent-recon-001", "by_user_id": null,
+    "runs": [
+      { "run": 1, "created_at": "…", "session_id": "session-8", "by_entity": "agent-recon-001",
+        "batches": 11,
+        "gate": { "exit": "accepted", "exit_code": 1,
                   "checks": [ { "check": "schema",      "result": "pass" },
                               { "check": "reexecution", "result": "pass" } ] } }
-      // on failure — `checks[].result` is pass | fail | skipped | not_applicable:
-      //   "verdict": "BUDGET_EXHAUSTED", "partial_call_log": { "turn": 6, "tool_calls": 19 },
-      //   "gate": { "exit": "forced_budget_exhausted", "exit_code": 4,
-      //             "checks": [ { "check": "schema", "result": "skipped",
-      //                           "note": "worker exited before proposing an outcome" } ] }
-      // deterministic kinds never reach the harness — `_gate_not_run()` writes:
-      //   "gate": { "exit": "not_gated", "exit_code": null, "checks": [], "note": "…" }
-      // MIGRATED historical rounds carry an explicit sentinel, never a bare [] — see below:
-      //   "gate": { "exit": "accepted", "exit_code": 1,
-      //             "checks": [ { "check": "migrated", "result": "not_applicable",
-      //                           "note": "historical round — only the exit name was persisted" } ] }
-    ]
-  }
-
-  // Example 2 — cross-recon (sides are recon_ids)
-  {
-    "id": "recon-x01",
-    "recon_type": "cross-recon",
-    "about": "card-credit vs card-debit residuals net to zero (swap-netting), Feb 6/7/16",
-    "side_a": { "recon_ids": ["recon-004"], "measure": "residual", "days": ["2026-02-06","2026-02-07","2026-02-16"] },
-    "side_b": { "recon_ids": ["recon-005"], "measure": "residual", "days": ["2026-02-06","2026-02-07","2026-02-16"] },
-    "results": [
-      { "created_at": "...", "session_id": "session-8", "by_entity": "subA-crosstie",
-        "verdict": "MATCHED_WITH_EXPLANATIONS",
-        "net": { "2026-02-06": 0.0, "2026-02-07": 0.0, "2026-02-16": 0.0 },
-        "nets_to_zero": true }
     ]
   }
   ```
@@ -273,62 +253,111 @@ Keys:
   never re-executed is exactly the invented audit record the numbers-only-from-code rule exists to
   prevent. The invariant, asserted in CI:
   > `exit == "not_gated"` ⟺ `checks == []`
-  - ✅ `by_entity` uses the Entity enum; a recon's current **status/phase** lives in
-  `recon_plan.json` (case state), not here. A `cross-recon` can itself feed a higher
-  `cross-recon`. (Open decision #3 resolved.)
-- ✅ **recon_data_report.json** — a deterministic (no-LLM) **directory / index** over
-`recon_data` + `recon_plan`, so you can see which recon is which (and its two sides) without
-opening the full file. Regenerated on change. One row per recon:
+  - ✅ **Matched and unmatched are not stored here.** Matched = the live `recon_data` entries pointing at
+  this relationship. Unmatched = the transactions in its files, minus those. One query, so there is one
+  place to update and nothing to drift:
+    ```
+    transactions where file_id in the relationship's files   → index on (case_id, file_id)
+    minus transactions in its live recon_data entries       → unique (file_relationship_id, transaction_id) among live members
+    ```
+  Cost grows with the relationship's rows, not the case's. It needs `case_all_transactions` to carry
+  `file_id` (it does — a transaction is one source row, above), and in the JSON store `recon_data` to be
+  one file per relationship, not one per match. In SQL it is the view `file_relationship_unmatched`.
+- ✅ **file_relationship_report.json** — a deterministic (no-LLM) **directory** over `file_relationship`
++ `recon_plan` + `recon_data`, so you can see every relationship and where it stands without opening
+each one. Regenerated on change. One row per relationship:
   ```jsonc
   // container: SINGLETON — one file per case, regenerated whole
-  { "recons": [
-    { "id": "recon-001", "recon_type": "primary-recon", "about": "cash <-> cash book",
-      "side_a": { "file": "SS",  "sheet": "Sheet1",          "columns": ["T"], "rows": "9-36" },
-      "side_b": { "file": "CIH", "sheet": "CASH COLLECTION", "columns": ["E"], "rows": "8-35" },
-      "phase": "tied", "latest_verdict": "MATCHED", "updated_at": "…" }
+  { "relationships": [
+    { "id": "relationship-001", "relationship_type": "value", "about": "bank statement <-> invoices",
+      "lhs": ["file-003"], "rhs": ["file-005", "file-006"],
+      "phase": "confirmed", "runs": 1, "latest_verdict": "PARKED",
+      "matched": 412, "unmatched": { "lhs": 7, "rhs": 3 }, "pending_review": 12, "updated_at": "…" }
   ],
     // ✅ Measure coverage — makes the unassigned set a NUMBER rather than a silence, so a column
     //    the catalogue does not cover is visible instead of quietly producing null transactions.
     "measure_coverage": { "money_columns": 5, "with_measure": 5, "unassigned": [] }
   }
   ```
-- ✅ **transaction_group.json** (Previously calculations.json — Concern 1) — append-only,
-**assembler-based**: a group of transactions + the arithmetic applied → a value. Instead of a
-cell-range string it `ref`s the actual **transaction_ids** (stable) plus their column headers,
-so you can trace exactly which rows produced the number. Not a two-sided recon (e.g. "sum of
-VISA sales"). Produced by a **deterministic calc tool** (Concern 2), never the LLM.
+
+- ✅ **recon_data.json** — case data. **One entry per match: which transactions on the left correspond
+to which on the right, inside one `file_relationship`.** Holds the Output of `recon-crux.md`. It belongs
+to the case, not to an agent or a session. The one exception in Bucket 2: it is edited in place —
+undo, review and reject change it — so the "never edited in place" rule does not apply to it.
+Keys:
+  - `id` — `recon-001`, as before
+  - `file_relationship_id` — the relationship it belongs to
+  - `status` — `live` | `undone`
+  - `members` — `[ { transaction_id, side } ]`, side `lhs` | `rhs`. One or more on each side. Rows
+  grouped by `sum-grouped-by` enter a match together, every transaction listed.
+  - `reason` — `exact` | `rounding` | `merge-split` | `fee` | `identical`
+  - `arithmetic_done` — `{ lhs_total, rhs_total, delta, note }`, `delta = lhs_total − rhs_total`,
+  signed. Written by code, never the LLM.
+  - `evidence` — fields that separated it from the runner-up: `amount` | `date` | `name` | `show-only`
+  - `confidence` — `high` | `medium` | `low`
+  - `runner_up` — `{ ids, why }`, the closest candidate rejected
+  - `review` — `pending` | `accepted`. agent-recon matches only
+  - `run` — the `file_relationship` run that created it (`runs[].run`)
+  - `created_at`, `by_entity` (`system` | `agent-recon-NNN` | `human`), `by_user_id` (set only when
+  `by_entity` is `human`), `reviewed_by_user_id` (set only when a user accepted an agent-recon match)
   ```jsonc
-  // container: RECORD, one file per id
+  // container: one file per relationship, one entry per match
   {
-    "id": "tg-001",
-    "measure": "clearing.card.visa",              // what it measures — from file_profiles.columns[]
-    "ref": {                                      // WHERE it comes from — parent → child transaction ids
-      "transaction_ids": ["3f66dd6b", "a12c9d4e", "…"],   // every contributing row
-      "headers": [ { "file": "SS", "sheet": "Sheet1", "column": "AL", "column_header": "VISA" } ]
-    },
-    "arithmetic_done": ["sum"],                   // arithmetic_operations enum — "sum" only for now (diff = signed sum)
-    "value": 17703.1,
-    "label": "sum · VISA (SS!Sheet1!AL) · 2026-02",   // assembler-templated, no LLM (see below)
-    "created_at": "…",
-    "by_entity": "system"
+    "id": "recon-001",
+    "file_relationship_id": "relationship-001",
+    "status": "live",
+    "members": [ { "transaction_id": "3f66dd6b", "side": "lhs" },
+                 { "transaction_id": "a12c9d4e", "side": "rhs" },
+                 { "transaction_id": "b7710f02", "side": "rhs" } ],
+    "reason": "fee",
+    "arithmetic_done": { "lhs_total": 500.00, "rhs_total": 500.00, "delta": 0.00,
+                         "note": "485.00 receipt + 15.00 fee row" },
+    "evidence": ["name", "date"],
+    "confidence": "medium",
+    "runner_up": { "ids": ["9e21d4a0"], "why": "same amount, 9 days later, different payer" },
+    "review": "pending",
+    "run": 1,
+    "created_at": "…", "by_entity": "agent-recon-001", "by_user_id": null, "reviewed_by_user_id": null
   }
   ```
-  **`label` without an LLM:** the **assembler composes it from a template** over the structured
-  fields — `"{arithmetic_done} · {column_header or measure} · ({file}!{sheet}!{column}) ·
-  {period}"`. Deterministic, searchable, always matches the data. Store the composed string for
-  search, or render on demand from the parts.
+  - ✅ **A transaction is in at most one `live` entry per relationship.** In SQL this is a members table
+  with a unique index on `(file_relationship_id, transaction_id)` over live members only, so the
+  database enforces it, not only the gate, and undone matches keep their members as history.
+  - ✅ **A row with no partner has no entry.** It is left alone.
+  - ✅ **Undo** sets `status: undone`; its rows are unmatched again.
+  - ✅ **Accept** sets `review: accepted` and `reviewed_by_user_id`.
+  - ✅ **Reject** is one transaction: the entry is deleted and the pair is added to `rejected_pairs`. No
+  cleanup job, and nothing else is stored.
+
+- ✅ **rejected_pairs.jsonl** — case data, append-only. One entry per match a user rejected:
+`{ file_relationship_id, lhs: [transaction_ids], rhs: [transaction_ids], created_at, by_entity: "human",
+by_user_id }`. `make-match` refuses any pair on it, so agent-recon does not propose it again.
+- ✅ **ambiguous_flags.json** — case data. Rows agent-recon could not decide between, for the user:
+`{ file_relationship_id, transaction_ids, note, created_at, by_entity, by_user_id }`. Removed when the
+user resolves them.
+- ✅ **file_relationship_run_rows** — case data, one entry per transaction per run, written by code
+as the run goes: `{ file_relationship_id, run, transaction_id, strike, retired, dup_group,
+sum_group }`. `strike` is the offer the row is on (0 before its first batch); `retired` is set after
+an unmatched strike-3 offer; `dup_group` is its with-duplicates-group id from Phase 1, `sum_group` its
+grouped-row id (`grp-NNN`) from `sum-grouped-by`, each `null` when it has none. Replayed runs read the
+batch state from here.
+- ✅ **file_relationship_run_combinations** — case data, append-only, one entry per pre-prepared a+b=c
+combination: `{ file_relationship_id, run, combination_id, lhs: [transaction_ids], rhs:
+[transaction_ids], total }`. Written once, before the first batch.
 
 ### Bucket 3 — Case state (evolving; projections over the event log)
 
 - ✅ **recon_plan.json** (Previously coverage_plan.json) — case state. The mutable
-projection that governs `recon_data`: one entry per recon carrying its `phase` and a
-pointer to the recon it drives (its actions cause new results to be appended there).
+projection that governs `file_relationship`: one entry per relationship carrying its `phase` and a
+pointer to the relationship it drives (its actions cause new runs to be appended there). **It also
+holds the proposal until the user approves it** — the relationship is written at approval, not before.
   ```jsonc
   // recon_plan — CASE STATE, one entry per planned reconciliation.
   // container: RECORD, one file per id
   {
     "id": "plan-01",
-    "recon_id": "recon-001",          // the recon_data entry it governs
+    "file_relationship_id": "relationship-001",   // null until approved; null for missing_document
+    "proposal": null,                 // { relationship_type, lhs, rhs, params } while proposed
     "about": "cash <-> cash book",
     "phase": "tied",                  // phase enum (see Data Struct)
     "created_at": "2026-07-21T...",
@@ -339,6 +368,14 @@ pointer to the recon it drives (its actions cause new results to be appended the
   ```
   phase ∈ `proposed` `confirmed` `tied` `tied_with_open_exception` `waived`
   `missing_document` `open_exception`.
+  - ✅ **Approval is one transaction.** Code writes the `file_relationship` from `proposal` (with any
+  amendment the user made), sets `file_relationship_id`, clears `proposal`, and moves the phase to
+  `confirmed`. The definition is in one place at any moment: the plan while proposed, the relationship
+  after.
+  - ✅ **A refused proposal** moves to `waived` and keeps its `proposal`, as the record of what was
+  turned down. No relationship is ever written for it.
+  - ✅ **Changing params after approval** means a new proposal and a new relationship. A written
+  relationship never changes.
 - ✅ **case_state_working_notes — consolidated reasoning log (your proposal, refined).**
 Replaces the separate `hypotheses` + `findings` + narrative `notes` with one typed log.
 `note_content` is an **append-only object list** — a hypothesis/question is never "done"
@@ -366,17 +403,17 @@ types carry `residual_gap` (continuity quality — what is still unexplained).
       }
       // note_type = user_question entry instead — ✅ POINTS at questions:
       // { "question_id": "q-02",     // text + answer live in questions, not here
-      //   "interpretation": "apply STRUCTURAL_MISPARSE_RESOLVED to recon-007",
+      //   "interpretation": "SUMMARY!E22 is a copy-paste bug; relationship-007 uses D12/D20",
       //   "residual_gap": "E22 resolved; sibling E13 still unverified" }
     ]
   }
   ```
   What dissolves (no overlap):
-  - `tie_outcome` → recon_data (Bucket 2); tie status → recon_plan (Bucket 3). ✓
+  - `tie_outcome` → `file_relationship.runs[]` (Bucket 2); tie status → recon_plan (Bucket 3). ✓
   - standalone `findings` → a finding is evidence *inside* a note, an append-note on case
   data, or a recon result. ✓
-  - `residual_correlation` → the netting **computation** is a `primary-recon` result
-  (`nets_to_zero`); the leftover is the note's `residual_gap`. Not its own item. ✓
+  - `residual_correlation` → netting across families was cross-recon, which is dropped; the
+  leftover is the note's `residual_gap`. Not its own item. ✓
   - profiler data-quality findings (E22 bug) → **append-notes** (`correction` / `general_note`)
   on the case-data artifact. ✓
   - freeform narrative → session memory (`orch_working_notes`), not a note type. ✓
@@ -403,15 +440,16 @@ it is the canonical one, and the two existing homes become pointers (see "What c
     "by_entity": "agent-recon",          // Entity enum — WHO raised it
     "session_id": "session-11",          // where it was raised
     "question": "Is SUMMARY!E22 a real check or a copy-paste bug?",
-    "kind": "fact",                      // fact | decision  (a decision needs a choice, not a fact)
+    "kind": "fact",                      // fact | decision | plan_approval | match_review
+    "proposal": null,                    // { summary, steps[] } on plan_approval only
     "status": "open",                    // open | answered | withdrawn
     "asked_at": null,                    // null while queued but not yet surfaced to the human
     // ✅ What is held up — References to DURABLE records only. A `gap` ref was removed:
     //    questions is case-scoped and outlives sessions, while a gap lives in the
     //    orch's thread-scoped, round-overwritten state. A later query decomposes into
-    //    different gaps, so the pointer would dangle and mean nothing. The recon is the
-    //    durable thing a question actually blocks.
-    "blocks": [ { "ref_type": "recon", "ref_id": "recon-007" } ],
+    //    different gaps, so the pointer would dangle and mean nothing. The file relationship
+    //    is the durable thing a question actually blocks.
+    "blocks": [ { "ref_type": "file-relationship", "ref_id": "relationship-007" } ],
     "answer": null                       // until answered:
     // "answer": { "text": "copy-paste bug — should reference D12/D20",
     //             "answered_at": "...", "by_entity": "human" }
@@ -427,6 +465,10 @@ it is the canonical one, and the two existing homes become pointers (see "What c
   being answered.
   - `kind: decision` covers "treat this as waived?" — `recon_plan.phase` already has `waived` /
   `tied_with_open_exception`, so decisions are real and need a route.
+  - `kind: plan_approval` carries the plan in `proposal` and `blocks` the `recon-plan` entries it
+  covers, since no relationship exists before approval. `kind: match_review` `blocks` the
+  `file-relationship`; each accept or reject arrives as a turn event, and code answers the question
+  when no match on the relationship is `pending` (`reAct.md` `R-119`).
   **What changes elsewhere** (✅ — consequences of adding this artifact):
   - `case_state_working_notes.note_type = user_question` — keeps `interpretation` / `residual_gap`
   (the *investigative* context) but now carries `question_id` instead of duplicating the text.
@@ -466,7 +508,8 @@ it is the canonical one, and the two existing homes become pointers (see "What c
     //    A REFERENCE, never the prose (references-not-payloads). This turn is what lets the
     //    NEXT query's chat_compaction see the answer, and compaction is a projection over this
     //    log — so it resolves the id rather than copying a figure forward.
-    // type = "event"      -> "event": "plan_accept" | "user_answer", "payload": { … }
+    // type = "event"      -> "event": "plan_accept" | "user_answer" | "recon_accept" | "recon_reject",
+    //                        "payload": { … }  (recon_accept / recon_reject name the match)
     //    Event names are the human actions already listed in the Entity table.
   }
   ```
@@ -490,9 +533,9 @@ not only the orchestrator.
     // ✅ Values are RE-RESOLVED at regeneration, not copied forward out of the turn text.
     //    The id is already here; use it. Compaction is a view, so it MAY carry the number
     //    (it saves the orch a fetch when orienting) — but it is re-derived from turns.jsonl,
-    //    not from the fact's home, so copying forward means a corrected tg-001 leaves this
+    //    not from the fact's home, so copying forward means a corrected recon-012 leaves this
     //    asserting the old figure forever. Resolve through the registry (assembler.md § 1).
-    "facts":            [ "VISA Feb total = 17703.1 (tg-001)" ],
+    "facts":            [ "VISA Feb total = 17703.1 (recon-012)" ],
     "next_step":        "reconcile the card family"
   }
   ```
@@ -521,12 +564,13 @@ not only the orchestrator.
   `session_id` instead): `turns` · `recon_agent_submitTo_orch` · `llm_calls` ·
   `software_improvements` (session-scoped, B4/B5) · `questions` ·
   `case_state_working_notes` (session-stamped, B3) · `append_note_accrued` ·
-  `recon_data.results[]` (session-stamped, B2).
+  `file_relationship.runs[]` (session-stamped, B2).
 
   Everything **without** a `session_id` keeps its own user id beside `by_entity`, because
   there is no session to resolve through: `case_metadata` · `client_metadata` /
-  `organization_metadata` · `file_profiles` · `recon_data` (the definition) · `recon_plan` ·
-  `transaction_group` · `defects` · `orch_submitTo_user`, and the p1/p2a2 stage artifacts.
+  `organization_metadata` · `file_profiles` · `file_relationship` (the definition) · `recon_plan` ·
+  `recon_data` · `rejected_pairs` · `ambiguous_flags` · `defects` · `orch_submitTo_user`, and the
+  p1/p2a2 stage artifacts.
 
   `**null` is a real value here**, not a gap to backfill: a session the harness opens for a
   background run has nobody at the keyboard.
@@ -554,12 +598,12 @@ orch↔agent-recon boundary. Written once at SUBMIT, append-only, immutable. The
     "gate": {                              // the agent-recon-gate. CODE, never an LLM
       "passed": false,
       "checks": [ { "check": "all_requested_returned", "result": "fail",
-                    "errors": [ "recon-007 returned INVALID_OUTCOME" ] } ]
+                    "errors": [ "relationship-007 returned INVALID_OUTCOME" ] } ]
     },
 
     "produced": [                          // ASSEMBLED BY CODE — never LLM-written
-      { "ref_type": "recon",        "ref_id": "recon-004" },
-      { "ref_type": "recon",        "ref_id": "recon-005" },
+      { "ref_type": "file-relationship", "ref_id": "relationship-004" },
+      { "ref_type": "file-relationship", "ref_id": "relationship-005" },
       { "ref_type": "question",     "ref_id": "q-02"      },
       { "ref_type": "working-note", "ref_id": "wn-013"    },
       { "ref_type": "defect",       "ref_id": "def-002"   }
@@ -579,7 +623,7 @@ orch↔agent-recon boundary. Written once at SUBMIT, append-only, immutable. The
   tools and a budget — so it PULLs whatever it needs from `produced[]`. Same reference list, opposite
   binding mode, decided by what sits on the receiving end.
   - `**produced[]` is derived by observation, not by asking the model.** It is every record the task's
-  tools wrote — `recon_data` entries appended, questions opened, notes promoted, defects raised. That
+  tools wrote — `file_relationship` runs appended, questions opened, notes promoted, defects raised. That
   is what makes *"never LLM-written"* enforceable rather than aspirational, exactly as with
   `orch_submitTo_user.references`.
   - `**gate` lives here, not on `orch_state.tasks[]`.** The `agent-recon-gate` judges a **task**, and
@@ -601,6 +645,8 @@ orch↔agent-recon boundary. Written once at SUBMIT, append-only, immutable. The
     //    holds the call; without a shared key the two cannot be lined up, which is the exact
     //    debugging job `runs/` exists for.
     "thread": "turn-042", "round": 3, "phase": "THINK",
+    // Phase 3 batches only — which batch of which run, so a batch can be replayed as a dry run.
+    "relationship_id": null, "run": null, "batch": null,
     "model": "…", "request": { }, "response": { }, "usage": { }, "latency_ms": 0
   }
   ```
@@ -620,7 +666,7 @@ fields / json-shape changes as it works. Append new items; never edit existing o
       { "ref_type": "transaction", "ref_id": "3f66dd6b" },
       { "ref_type": "working-note", "ref_id": "wn-004" }
     ],
-    "message": "recon_data results should carry a `unit` field for non-daily grains"
+    "message": "file_relationship runs should carry a `unit` field for non-daily grains"
   }
   ```
 - ✅ **No separate audit event log** (your call — agreed). Every record in every bucket already
@@ -628,7 +674,7 @@ carries `created_at` + `by_entity` and is append-only / immutable — that IS th
 audit record, and the codebase already enforces the strict rule (numbers only from code —
 `agent_recon.py:170`, `suba_tie_ai.py:9`). A chronological "who did what when" trail is
 therefore a **derived view** over those timestamps, generated on demand (like
-`recon_data_report`), not a stored source of truth. The old `audit.jsonl` was useless because
+`file_relationship_report`), not a stored source of truth. The old `audit.jsonl` was useless because
 it was a *separate* state dump; `audit_findings` likewise → derive it, don't store it.
 
 ### Bucket 6 — Deliverables (`client/audit/`)
@@ -672,7 +718,7 @@ lands here. **Two-part** (prose + assembled refs):
     "answers_turn": "turn-042",       // the query it answers (→ turns)
     "reply": "markdown prose — concise, query-adaptive (LLM-authored, already critic-passed)",
     "references": [                    // ASSEMBLED from buckets (not LLM-invented) — anti-hallucination
-      { "ref_type": "recon", "ref_id": "recon-004" },
+      { "ref_type": "file-relationship", "ref_id": "relationship-004" },
       { "ref_type": "defect", "ref_id": "def-002" }
     ]
   }
@@ -692,15 +738,12 @@ item, tagged by `kind`, covering all query shapes:
     "reply_id": "reply-001",
     "assembled": [
       // 1 — Reconciliation (user asked to reconcile / check a tie)
-      { "kind": "reconciliation", "ref": { "ref_type": "recon", "ref_id": "recon-004" },
-        "data": { "about": "card-credit <-> MBB!L", "recon_type": "primary-recon",
+      { "kind": "reconciliation", "ref": { "ref_type": "file-relationship", "ref_id": "relationship-004" },
+        "data": { "about": "card-credit <-> MBB!L", "relationship_type": "value",
                   "phase": "tied_with_open_exception",
-                  "latest": { "verdict": "MATCHED_WITH_EXPLANATIONS", "matched": "25/28",
-                              "lhs_sum": 27993.8, "rhs_sum": 29678.2,
-                              "residuals": [ { "day": "2026-02-05", "diff": -521.0 } ],
-                              "explained": [ { "day": "2026-02-06",
-                                               "by": { "ref_type": "working-note", "ref_id": "wn-001" } } ] } },
-        "source": "recon_data.json / recon_data_report.json" },
+                  "latest": { "verdict": "GENUINE_VARIANCE", "matched": 25,
+                              "unmatched": { "lhs": 3, "rhs": 1 }, "pending_review": 0 } },
+        "source": "file_relationship.json / file_relationship_report.json" },
 
       // 2 — File explanation (user wanted an explanation about a file)
       { "kind": "file_explanation", "ref": { "ref_type": "file", "ref_id": "SS" },
@@ -718,10 +761,11 @@ item, tagged by `kind`, covering all query shapes:
         "source": "case_all_transactions.json + append_note_accrued.json" },
 
       // 4 — Calculation (user asked for a sum / amount)
-      { "kind": "calculation", "ref": { "ref_type": "transaction_group", "ref_id": "tg-001" },
-        "data": { "label": "sum · VISA (SS!Sheet1!AL) · 2026-02", "value": 17703.1,
-                  "arithmetic_done": ["sum"], "transaction_ids": ["3f66dd6b", "…"] },
-        "source": "transaction_group.json" },
+      { "kind": "calculation", "ref": { "ref_type": "recon", "ref_id": "recon-012" },
+        "data": { "label": "sum · VISA (SS!Sheet1!AL) · 2026-02",
+                  "arithmetic_done": { "lhs_total": 17703.1, "rhs_total": 17703.1, "delta": 0.0 },
+                  "members": ["3f66dd6b", "…"] },
+        "source": "recon_data.json" },
 
       // 5 — Hypothesis / variance explanation
       { "kind": "hypothesis", "ref": { "ref_type": "working-note", "ref_id": "wn-001" },
@@ -734,7 +778,7 @@ item, tagged by `kind`, covering all query shapes:
       { "kind": "user_question", "ref": { "ref_type": "working-note", "ref_id": "wn-014" },
         "data": { "question": "Is SUMMARY!E22 a real check or a copy-paste bug?",
                   "user_answer": "copy-paste bug — should reference D12/D20",
-                  "interpretation": "apply STRUCTURAL_MISPARSE_RESOLVED to recon-007" },
+                  "interpretation": "SUMMARY!E22 is a copy-paste bug; relationship-007 uses D12/D20" },
         "source": "case_state_working_notes" },
 
       // 7 — Defect (a reply flagged something worth reporting)
@@ -768,11 +812,10 @@ item, tagged by `kind`, covering all query shapes:
 
 1. ✅ **RESOLVED — Case data is continuous.** No per-session forking; sessions reference
   canonical case data (`input.json` becomes a pointer, not a copy).
-2. ✅ **RESOLVED — recon_data.json (Previously ties.json).** Consolidates `ties.jsonl` +
-  `work/tie/*.json`; `cycles.jsonl` stays. Per-result payload resolved: `verdict` (enum) +
-   `matched` + sums + `residuals`; grids optional.
-3. ✅ **RESOLVED — cross-recon stays in `recon_data.json*`* via `recon_type`
-  (`primary-recon` = sheet sides, `cross-recon` = recon_id sides).
+2. ✅ **RESOLVED — file_relationship + recon_data.** `file_relationship` holds the definition and the
+  per-run log (`gate`, exit); `recon_data` holds the matches (`recon-crux.md` Output).
+  `cycles.jsonl` stays. `transaction_group` is dropped — a group of transactions is a `recon_data` entry.
+3. ✅ **RESOLVED — cross-recon is dropped.** A `file_relationship`'s sides are always files.
 4. ✅ **RESOLVED — transactions carry `transaction_id`** (+ `note` / `edit_log` fields).
 5. ✅ **RESOLVED — case_state_working_notes** — 2 note types; `note_content` append-only list
   with `residual_gap`; `pointed_id` list; question double-home resolved (attach vs reference);
@@ -780,8 +823,8 @@ item, tagged by `kind`, covering all query shapes:
 6. ✅ **RESOLVED — deliverables are their own bucket.** `client/audit/`* became Bucket 6
   (Deliverables); the audit trail lives in Bucket 5. No longer an open question.
 7. ✅ **RESOLVED — the three principles are adopted** (in practice, throughout):
-  (a) **event-sourcing** — append-only sources (`recon_data`, `case_state_working_notes`) are the
-   truth; `recon_plan.phase`, `recon_data_report`, and the (derived) audit trail are projections
+  (a) **event-sourcing** — append-only sources (`file_relationship.runs`, `case_state_working_notes`)
+   are the truth; `recon_plan.phase`, `file_relationship_report`, and the (derived) audit trail are projections
    (no `findings.jsonl` — it dissolved into `case_state_working_notes`);
    (b) **canonical data + separate append-note layer** — the append-note pattern (Bucket 2);
    (c) **knowledge model** folded into `case_metadata` (registry + catalogue) + `client_metadata`.
@@ -831,10 +874,10 @@ in use must have a row here (`assembler.md` § 1).
 
 | ref_type               | ref_id format                                |
 | ---------------------- | -------------------------------------------- |
-| `recon`                | `recon-NNN` / `recon-xNN`                    |
+| `file-relationship`    | `relationship-NNN`                           |
+| `recon`                | `recon-NNN` (one match)                      |
 | `recon-plan`           | `plan-NN`                                    |
 | `transaction`          | 8-char hash (`3f66dd6b`)                     |
-| `transaction-group`    | `tg-NNN`                                     |
 | `working-note`         | `wn-NNN`                                     |
 | `append-note`          | `note-NNN`                                   |
 | `defect`               | `def-NNN`                                    |
@@ -872,7 +915,7 @@ place in this architecture:
 
 | Legacy id (code)       | Legacy home                      | Canonical here                                                                     |
 | ---------------------- | -------------------------------- | ---------------------------------------------------------------------------------- |
-| `tie-NNN` / `xtie-NNN` | `TIE_CATALOG`, `work/tie/*.json` | `recon` — `recon-NNN` / `recon-xNN` (B2 `recon_data`, which *replaces* both)       |
+| `tie-NNN` / `xtie-NNN` | `TIE_CATALOG`, `work/tie/*.json` | `file-relationship` — `relationship-NNN` (B2 `file_relationship`, which *replaces* both) |
 | `hyp-<slug>`           | `hypotheses.jsonl`               | `working-note` — `wn-NNN` (B3 `case_state_working_notes`, `note_type: hypothesis`) |
 
 
@@ -924,6 +967,7 @@ it's the anchor back to what the note is about).
 | `file` / `column` / `cell` | `file_profiles/<file_id>.json`                                                 |
 | `transaction`              | `case_all_transactions.json` (record has `transaction_id` + `note`/`edit_log`) |
 | `tender`                   | the tender's column in its `file_profile`                                      |
+| `file-relationship`        | `file_relationship.json` entry                                                 |
 | `recon`                    | `recon_data.json` entry                                                        |
 | `date`                     | *no host* — pool only (`append_note_accrued.json`)                             |
 | `case`                     | `case_metadata.json`                                                           |
@@ -939,37 +983,39 @@ Defined once here; referenced everywhere else.
 - **naming** — timestamps use `created_at` (never `ts`); entity attribution uses
 `by_entity` from the Entity enum (never `updated_by` / `added_by`). Current disk uses
 `ts` / `updated_by`; standardize on the new names.
-- **id prefixes** — `obj-` objectives · `gap-` gaps · `task-` tasks · `recon-` recons · `file-` files ·
-`wn-` case-state working-notes · `note-` append-notes (`append_note_id`) · `tg-` transaction
-groups · `imp-` software improvements · `q-` questions · `turn-` turns · `reply-` user replies ·
+- **id prefixes** — `obj-` objectives · `gap-` gaps · `task-` tasks · `relationship-` file relationships ·
+`recon-` matches · `plan-` recon plans · `grp-` grouped rows and `dup-` with-duplicates-groups (per run) · `file-` files · `wn-` case-state working-notes · `note-` append-notes
+(`append_note_id`) · `imp-` software improvements · `q-` questions · `turn-` turns · `reply-` user replies ·
 `transaction_id` = 8-char hash (`3f66dd6b`)
-- **verdict** (recon result) — `MATCHED` · `GENUINE_VARIANCE` · `MATCHED_WITH_EXPLANATIONS`
-· `LABEL_MISMATCH_RESOLVED` · `STRUCTURAL_MISPARSE_RESOLVED` · `TAXONOMY_GAP` · `PARKED`
-· `BUDGET_EXHAUSTED` · `INVALID_OUTCOME`
+- **verdict** (computed per file_relationship, never stored) — `MATCHED` · `MATCHED_WITH_EXPLANATIONS`
+· `GENUINE_VARIANCE` · `PARKED` · `INVALID_OUTCOME`
 - **phase** (recon_plan entry) — `proposed` · `confirmed` · `tied` ·
 `tied_with_open_exception` · `waived` · `missing_document` · `open_exception`
 - **append_note.type** — `question_queued` (queued, not yet asked — ✅ carries `question_id`, not
 the text) · `user_input` (a queued question once answered, or volunteered user info) · `correction`
 · `general_note`
 - **append_note.status** — `current` · `superseded-or-inaccurate`
-- **recon_type** (recon_data entry) — `primary-recon` (sides point to sheets) · `cross-recon`
-(sides point to other recon_ids)
+- **relationship_type** (file_relationship) — `value`: which pipeline reconciles it
+- **recon_data.status** — `live` · `undone`
+- **recon_data.reason** — `exact` · `rounding` · `merge-split` · `fee` · `identical`
+- **recon_data.review** — `pending` · `accepted` (agent-recon matches only)
+- **recon_data.evidence** — `amount` · `date` · `name` · `show-only`
+- **recon_data.confidence** — `high` · `medium` · `low`
 - **case_state_working_notes.note_type** — `hypothesis` · `user_question`
-- ✅ **question.kind** — `fact` · `decision`
+- ✅ **question.kind** — `fact` · `decision` · `plan_approval` · `match_review`
 - ✅ **question.status** — `open` · `answered` · `withdrawn`
 - **session.phase** (session_metadata) — `active-last-24-hr` · `inactive` · `deleted`
 (we never hard-delete — mark as `deleted`)
 - ✅ **turn.type** (turns) — `user` · `assistant` · `event`
-- ✅ **turn.event** (`type: event` only) — `plan_accept` · `user_answer` (the human actions already
-named in the Entity table)
+- ✅ **turn.event** (`type: event` only) — `plan_accept` · `user_answer` · `recon_accept` ·
+`recon_reject` (the human actions already named in the Entity table)
 - ✅ **defect_class** (defects) — seeded from what `profiler_scan` already emits, e.g.
 `suspect_cross_period_formula`. Extend as the profiler gains classes; it is the profiler's
 vocabulary, not a second one
-- ✅ **checks[].result** (any gate) — `pass` · `fail` · `skipped` · `not_applicable`. A **migrated**
+- ✅ **checks[].result** (any gate) — `pass` · `fail` · `skipped` · `not_applicable` · `blocked`
+(`blocked` only on the agent-recon-gate, when a plan or a review is with the user). A **migrated**
 historical round writes `{check: "migrated", result: "not_applicable"}`, never a bare `[]`, so that
 `checks == []` means `exit == "not_gated"` and nothing else
-- **arithmetic_operations** (transaction_group.arithmetic_done) — `sum` only for now (a `diff`
-is just a signed `sum`); extensible later (e.g. tax). Keep to `sum`.
 - ✅ `ref_type` / `ref_id` values are enumerated in the **Reference** table above (this resolves
 the earlier `pointed_id` id-type TODO).
 

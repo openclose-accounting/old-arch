@@ -430,4 +430,7 @@ export interface OnboardingStatus {
   message?: string | null;
   // set only when status is "failed"
   detail?: string | null;
+  // "failed" only: whether "try again" can work. False when a retry would
+  // stand a fresh, empty database in for one that went missing.
+  retryable?: boolean;
 }

@@ -7,13 +7,13 @@ import { getSettings } from "@/lib/api/settings";
 import { requireReadyOrganization } from "@/lib/auth/require-organization";
 
 export default async function SettingsPage() {
-  await requireReadyOrganization();
+  await requireReadyOrganization("/settings");
   const user = await currentUser();
 
   const { organization, members, health } = await getSettings();
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-8 p-8">
+    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8 p-8">
       <header className="flex flex-col gap-1">
         <Link href="/" className="text-sm text-muted-foreground hover:text-foreground">
           ← cases

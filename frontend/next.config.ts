@@ -1,18 +1,10 @@
 import type { NextConfig } from "next";
 
-const nextConfig: NextConfig = {
-  async rewrites() {
-    return [
-      {
-        source: "/api/:path*",
-        // 127.0.0.1, not "localhost" — this rewrite is proxied server-side
-        // by Next, and Node's fetch resolves "localhost" to ::1 first on
-        // this machine, colliding with an unrelated IPv6-wildcard listener
-        // on port 8000.
-        destination: "http://127.0.0.1:8000/:path*",
-      },
-    ];
-  },
-};
+// No `/api/*` rewrite to FastAPI. There used to be one, and nothing in the
+// browser used it — every backend call goes through `lib/api/*` on the server —
+// but it made the backend reachable from the open internet through this origin,
+// where it takes `X-Clerk-*` identity headers on trust. `lib/api/client.ts` is
+// the only way to the backend now, and it is server-only.
+const nextConfig: NextConfig = {};
 
 export default nextConfig;

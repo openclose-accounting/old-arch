@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 // sign-in/sign-up work once someone clicks through.
 export function LandingPage() {
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-6 p-8 text-center">
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-6 p-8 text-center">
       <div className="flex flex-col gap-2">
         <h1 className="text-2xl font-semibold">Tax audit</h1>
         <p className="text-sm text-muted-foreground">

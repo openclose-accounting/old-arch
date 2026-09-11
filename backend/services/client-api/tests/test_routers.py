@@ -224,6 +224,9 @@ def test_every_frontend_path_is_registered():
         "/cases/{case_id}/audit",
         "/settings",
         "/settings/organization",
+        "/members/me",
+        "/onboarding/status",
+        "/onboarding/start",
     ):
         assert p in paths, p
 
@@ -680,3 +683,164 @@ def test_webhook_asks_clerk_to_retry_while_provisioning(monkeypatch):
     monkeypatch.setattr(webhooks, "get_router", lambda: router)
     with TestClient(app) as c:
         assert c.post("/webhooks/clerk", json=MEMBERSHIP).status_code == 503
+
+
+def test_organization_created_forwards_the_creators_profile(monkeypatch):
+    """The Next handler attaches `creator`; without it the first member was
+    seeded with a null name and email."""
+    from clientapi import onboarding
+
+    scheduled = []
+    monkeypatch.setattr(onboarding, "start_provisioning",
+                        lambda bg, **kw: scheduled.append(kw) or {"status": "provisioning"})
+    from clientapi.routers import webhooks
+    monkeypatch.setattr(webhooks, "start_provisioning", onboarding.start_provisioning)
+
+    with TestClient(app) as c:
+        resp = c.post("/webhooks/clerk", json={
+            "clerk_organization_id": "org_new",
+            "type": "organization.created",
+            "data": {"id": "org_new", "name": "Wong & Partners", "created_by": "user_2new"},
+            "creator": {"email": "w@p.c", "first_name": "Wei", "last_name": "Wong"},
+        })
+    assert resp.status_code == 200
+    assert scheduled == [{
+        "clerk_organization_id": "org_new", "organization_name": "Wong & Partners",
+        "clerk_user_id": "user_2new", "email": "w@p.c",
+        "first_name": "Wei", "last_name": "Wong",
+    }]
+
+
+# --- the internal-caller check ---------------------------------------------
+#
+# Every `X-Clerk-*` header is believed, so the whole trust model rests on only
+# the Next server being able to call. These run the REAL check.
+
+
+@pytest.fixture()
+def real_internal_check(monkeypatch):
+    app.dependency_overrides.pop(deps.require_internal_caller, None)
+    monkeypatch.setenv("CLIENT_API_SECRET", "s3cret")
+
+
+@pytest.mark.parametrize("token", [None, "wrong"])
+def test_internal_caller_refuses_without_the_secret(fake, real_internal_check, token):
+    """Forged identity headers — including `org:admin` — get nothing."""
+    headers = {**HEADERS, "X-Clerk-Org-Role": "org:admin"}
+    if token:
+        headers["X-Internal-Token"] = token
+    with TestClient(app) as c:
+        for path in ("/cases", "/settings", "/onboarding/status?clerk_organization_id=o"):
+            assert c.get(path, headers=headers).status_code == 401, path
+        assert c.post("/webhooks/clerk", json=MEMBERSHIP).status_code == 401
+
+
+def test_internal_caller_admits_the_secret(fake, real_internal_check):
+    with TestClient(app) as c:
+        resp = c.get("/cases", headers={**HEADERS, "X-Internal-Token": "s3cret"})
+    assert resp.status_code == 200
+
+
+def test_internal_caller_fails_closed_when_unconfigured(fake, monkeypatch):
+    app.dependency_overrides.pop(deps.require_internal_caller, None)
+    monkeypatch.delenv("CLIENT_API_SECRET", raising=False)
+    with TestClient(app) as c:
+        assert c.get("/cases", headers={**HEADERS, "X-Internal-Token": ""}).status_code == 500
+
+
+# --- /members/me -------------------------------------------------------------
+
+
+@pytest.fixture()
+def members(monkeypatch):
+    read, store = UsersRead(), IngestStore()
+
+    def _tenant():
+        return deps.Tenant(organization_id="org-1", ref=FakeRef(), store=store, read=read)
+
+    app.dependency_overrides[deps.tenant] = _tenant
+    yield read, store
+    app.dependency_overrides.pop(deps.tenant, None)
+
+
+def test_ensure_member_writes_a_missing_row(members):
+    """A member whose membership webhook never landed was 403'd on every
+    write, forever. The page gate now writes their row first."""
+    _, store = members
+    with TestClient(app) as c:
+        body = c.post("/members/me", json={"email": "n@b.c", "first_name": "N"},
+                      headers={**HEADERS, "X-Clerk-User-Id": "user_2new"}).json()
+    assert body == {"status": "created", "user_id": "usr-007"}
+    assert store.ingested == [("users", {"clerk_user_id": "user_2new", "email": "n@b.c",
+                                         "first_name": "N", "last_name": None}, "usr-007")]
+
+
+def test_ensure_member_leaves_an_existing_row_alone(members):
+    _, store = members
+    with TestClient(app) as c:
+        body = c.post("/members/me", json={}, headers=HEADERS).json()
+    assert body == {"status": "exists", "user_id": "usr-001"}
+    assert store.ingested == []
+
+
+def test_ensure_member_needs_a_user(members):
+    with TestClient(app) as c:
+        resp = c.post("/members/me", json={},
+                      headers={"X-Clerk-Organization-Id": ORG})
+    assert resp.status_code == 401
+
+
+# --- /onboarding --------------------------------------------------------------
+
+
+def test_onboarding_status_answers_ready_from_the_route_cache(monkeypatch):
+    """Every page gate calls this; a ready organization must not cost a fresh
+    control-plane connection."""
+    from clientapi import onboarding
+
+    router = FakeRouter(UsersRead(), IngestStore())
+    monkeypatch.setattr(onboarding, "get_router", lambda: router)
+    with TestClient(app) as c:
+        body = c.get("/onboarding/status?clerk_organization_id=org_1").json()
+    assert body["status"] == "ready"
+    assert body["name"] == "Test Organization"
+    assert router.resolved == ["org_1"]
+
+
+def test_onboarding_status_falls_back_when_not_routable(monkeypatch):
+    from clientapi import onboarding
+    from store import onboarding as onboarding_store
+    from store import routing as R
+
+    router = FakeRouter(UsersRead(), IngestStore(),
+                        resolve_error=R.OrganizationNotReady("org-1", "pending", "db"))
+    monkeypatch.setattr(onboarding, "get_router", lambda: router)
+    monkeypatch.setattr(onboarding_store, "onboarding_status",
+                        lambda cid: {"status": "provisioning", "step": 2})
+    with TestClient(app) as c:
+        body = c.get("/onboarding/status?clerk_organization_id=org_1").json()
+    assert body == {"status": "provisioning", "step": 2}
+
+
+def test_onboarding_start_schedules_only_what_it_claims(monkeypatch):
+    """The claim is the guard: a lost claim reports status and schedules
+    nothing, because every run mints a Neon project."""
+    from store import onboarding as onboarding_store
+
+    ran = []
+    monkeypatch.setattr(onboarding_store, "run_onboarding", lambda **kw: ran.append(kw))
+    monkeypatch.setattr(onboarding_store, "onboarding_status",
+                        lambda cid: {"status": "provisioning"})
+    body = {"clerk_organization_id": "org_1", "organization_name": "Acme",
+            "clerk_user_id": "user_2abc", "email": "a@b.c"}
+
+    monkeypatch.setattr(onboarding_store, "claim_provisioning", lambda **kw: "organization-acme")
+    with TestClient(app) as c:
+        assert c.post("/onboarding/start", json=body).json() == {
+            "status": "provisioning", "organization_id": "organization-acme"}
+    assert len(ran) == 1 and ran[0]["email"] == "a@b.c"
+
+    monkeypatch.setattr(onboarding_store, "claim_provisioning", lambda **kw: None)
+    with TestClient(app) as c:
+        assert c.post("/onboarding/start", json=body).json() == {"status": "provisioning"}
+    assert len(ran) == 1

@@ -30,12 +30,20 @@ create type entity_kind as enum (
 
 create type case_mode as enum ('accounting','tax');
 
-create type recon_type as enum ('primary-recon','cross-recon');
-
+-- Computed per relationship by code (`reAct.md` § 9.7), never stored in a column. The
+-- type exists so code and the report share one closed list.
 create type recon_verdict as enum (
-  'MATCHED','GENUINE_VARIANCE','MATCHED_WITH_EXPLANATIONS',
-  'LABEL_MISMATCH_RESOLVED','STRUCTURAL_MISPARSE_RESOLVED',
-  'TAXONOMY_GAP','PARKED','BUDGET_EXHAUSTED','INVALID_OUTCOME');
+  'MATCHED','MATCHED_WITH_EXPLANATIONS','GENUINE_VARIANCE','PARKED','INVALID_OUTCOME');
+
+-- The value pipeline (`recon-crux.md`). The order pipeline is archived, so `value` is the
+-- only relationship type.
+create type relationship_type as enum ('value');
+create type recon_status      as enum ('live','undone');
+create type recon_side        as enum ('lhs','rhs');
+create type recon_reason      as enum ('exact','rounding','merge-split','fee','identical');
+create type recon_review      as enum ('pending','accepted');
+create type recon_evidence    as enum ('amount','date','name','show-only');
+create type recon_confidence  as enum ('high','medium','low');
 
 create type recon_phase as enum (
   'proposed','confirmed','tied','tied_with_open_exception',
@@ -45,11 +53,12 @@ create type gate_exit as enum (
   'accepted','forced_invalid_outcome','parked',
   'forced_budget_exhausted','turn_cap_budget_exhausted','not_gated');
 
-create type check_result as enum ('pass','fail','skipped','not_applicable');
+-- `blocked` only on the agent-recon-gate, when a plan or a match review is with the user.
+create type check_result as enum ('pass','fail','skipped','not_applicable','blocked');
 
 create type working_note_type as enum ('hypothesis','user_question');
 
-create type question_kind as enum ('fact','decision');
+create type question_kind as enum ('fact','decision','plan_approval','match_review');
 
 create type question_status as enum ('open','answered','withdrawn');
 
@@ -60,10 +69,8 @@ create type append_note_status as enum ('current','superseded-or-inaccurate');
 
 create type session_phase as enum ('active-last-24-hr','inactive','deleted');
 
-create type arithmetic_op as enum ('sum');
-
 create type ref_type as enum (
-  'recon','recon-plan','transaction','transaction-group','working-note',
+  'recon','recon-plan','file-relationship','transaction','working-note',
   'append-note','defect','file','column','cell','objective','gap','task',
   'question','turn','reply','software-improvement','case');
 
@@ -71,10 +78,9 @@ create type tag_type as enum ('date','tender','measure');
 
 create type turn_type as enum ('user','assistant','event');
 
--- `recon_accept` / `recon_reject` are NEW — `database.md` fixes this enum at two values.
--- They are the signal that promotes a `session_*` staging row into its case table; see
--- the Staging section. `plan_accept` is not reusable for it: that one accepts a plan
--- BEFORE the work (`reAct.md` § 10.3), this one accepts findings after.
+-- `recon_accept` / `recon_reject` are the user's decision on one agent-recon match, from
+-- the review card (`reAct.md` R-119); the payload names the match. `plan_accept` is not
+-- reusable for it: that one accepts a plan BEFORE the work, this one a match after.
 create type turn_event as enum (
   'plan_accept','user_answer','recon_accept','recon_reject');
 
@@ -139,10 +145,14 @@ create domain measure_path        as text check (value ~ '^[a-z][a-z0-9_]*(\.[a-
 create domain file_ref            as text check (value ~ '^file-[0-9]{3}$');
 create domain column_ref          as text check (value ~ '^file-[0-9]{3}![^!]+![A-Z]{1,3}$');
 create domain cell_ref            as text check (value ~ '^file-[0-9]{3}![^!]+![A-Z]{1,3}[0-9]+$');
-create domain recon_ref           as text check (value ~ '^recon-x?[0-9]{2,3}$');
+-- One id per MATCH now, so no digit cap: a 6k-row case passes recon-999 quickly.
+create domain recon_ref           as text check (value ~ '^recon-[0-9]{3,}$');
+create domain relationship_ref    as text check (value ~ '^relationship-[0-9]{3}$');
+-- Per run: a with-duplicates-group (Phase 1) and a grouped row (`sum-grouped-by`).
+create domain dup_group_ref       as text check (value ~ '^dup-[0-9]{3,}$');
+create domain sum_group_ref       as text check (value ~ '^grp-[0-9]{3,}$');
 create domain recon_plan_ref      as text check (value ~ '^plan-[0-9]{2}$');
 create domain transaction_ref     as text check (value ~ '^[0-9a-f]{8}$');
-create domain transaction_grp_ref as text check (value ~ '^tg-[0-9]{3}$');
 create domain working_note_ref    as text check (value ~ '^wn-[0-9]{3}$');
 create domain append_note_ref     as text check (value ~ '^note-[0-9]{3}$');
 create domain defect_ref          as text check (value ~ '^def-[0-9]{3}$');
@@ -192,17 +202,19 @@ create domain p2a2_5_case_shape_ref      as text check (value ~ '^pc5s-[0-9]{3}$
 | `case_metadata_j_tie_types`          | `case_metadata.tie_types`                                                                                                                                                                                                                                                                                                                                          |
 | `file_profiles_j_columns`            | `file_profiles.columns`                                                                                                                                                                                                                                                                                                                                            |
 | `case_all_transactions_j_edit_log`   | `case_all_transactions.edit_log`                                                                                                                                                                                                                                                                                                                                   |
-| `case_all_transactions_j_dims`       | `case_all_transactions.dims`                                                                                                                                                                                                                                                                                                                                       |
-| `recon_data_j_side`                  | `recon_data.side_a` · `recon_data.side_b`                                                                                                                                                                                                                                                                                                                          |
-| `recon_results_j_residuals`          | `recon_data_results.residuals`                                                                                                                                                                                                                                                                                                                                     |
-| `recon_results_j_net`                | `recon_data_results.net`                                                                                                                                                                                                                                                                                                                                           |
-| `recon_results_j_partial_call_log`   | `recon_data_results.partial_call_log`                                                                                                                                                                                                                                                                                                                              |
-| `recon_results_j_gate`               | `recon_data_results.gate`                                                                                                                                                                                                                                                                                                                                          |
-| `transaction_group_j_ref`            | `transaction_group.ref`                                                                                                                                                                                                                                                                                                                                            |
+| `case_all_transactions_j_columns` | `case_all_transactions.columns` |
+| `file_relationship_j_side` | `file_relationship.lhs` · `file_relationship.rhs` |
+| `file_relationship_j_params` | `file_relationship.params` |
+| `recon_data_j_arithmetic_done` | `recon_data.arithmetic_done` |
+| `recon_data_j_runner_up` | `recon_data.runner_up` |
+| `file_relationship_runs_j_partial_call_log` | `file_relationship_runs.partial_call_log` |
+| `file_relationship_runs_j_gate` | `file_relationship_runs.gate` |
 | `append_note_accrued_j_appended_to`  | `append_note_accrued.appended_to`                                                                                                                                                                                                                                                                                                                                  |
+| `recon_plan_j_proposal` | `recon_plan.proposal` |
 | `recon_plan_j_exception`             | `recon_plan.exception`                                                                                                                                                                                                                                                                                                                                             |
 | `case_state_working_notes_j_content` | `case_state_working_notes.note_content`                                                                                                                                                                                                                                                                                                                            |
 | `questions_j_answer`                 | `questions.answer`                                                                                                                                                                                                                                                                                                                                                 |
+| `questions_j_proposal` | `questions.proposal` |
 | `recon_agent_submitTo_orch_j_gate`   | `recon_agent_submitTo_orch.gate`                                                                                                                                                                                                                                                                                                                                   |
 | `orch_state_j_goal`                  | `orch_state.goal`                                                                                                                                                                                                                                                                                                                                                  |
 | `orch_state_j_orch_plan`             | `orch_state.orch_plan`                                                                                                                                                                                                                                                                                                                                             |
@@ -230,7 +242,7 @@ create domain j_reference_list as jsonb check (jsonb_matches_schema($json${
     "additionalProperties": false,
     "required": ["ref_type","ref_id"],
     "properties": {
-      "ref_type": { "enum": ["recon","recon-plan","transaction","transaction-group",
+      "ref_type": { "enum": ["recon","recon-plan","file-relationship","transaction",
                              "working-note","append-note","defect","file","column","cell",
                              "objective","gap","task","question","turn","reply",
                              "software-improvement","case"] },
@@ -315,128 +327,96 @@ create domain case_all_transactions_j_edit_log as jsonb check (jsonb_matches_sch
 }$json$, value));
 
 
--- The transaction's coordinates. `outlet` is nullable — CCR is not outlet-scoped.
--- All three dimension values are NULLABLE, and only `outlet` was written that way at
--- first. Running the pipeline against real Neon (where `pg_jsonschema` actually
--- validates, unlike a stubbed local test) rejected the write: of the 4993 records p2a2
--- produces for chua-a-2026-02, `period` and `grain` are null on 187 (3.7%) and `outlet`
--- on 3197 (64.0%). The keys stay `required` — the SHAPE is fixed, three keys always
--- present — but a value may legitimately be absent. Same correction as `source_cell`
--- and `dim_segment_index` on the table itself.
-create domain case_all_transactions_j_dims as jsonb check (jsonb_matches_schema($json${
+-- One source row's cells, keyed by header (`database.md` B2, "A transaction is one source
+-- row"). A blank header is keyed by its column letter, a repeated one by
+-- "<header> (<column letter>)". Values as read: a number, a date as an ISO string, or text.
+create domain case_all_transactions_j_columns as jsonb check (jsonb_matches_schema($json${
   "type": "object",
-  "additionalProperties": false,
-  "required": ["period","grain","outlet"],
-  "properties": {
-    "period": { "type": ["string","null"] },
-    "grain":  { "type": ["string","null"] },
-    "outlet": { "type": ["string","null"] }
-  }
+  "additionalProperties": { "type": ["string","number","boolean","null"] }
 }$json$, value));
 
 
--- `rows` is an OBJECT on disk (`{start: 9, end: 36}`), not the `"9-36"` string in
--- database.md's example, and every real side also carries `date_column`. The doc's shape
--- rejects all seven recon definitions in the corpus. The object form is also the better
--- one — no range string to parse. See divergence #12.
--- The EXECUTABLE spec for one recon — what a dispatcher needs in order to run
--- it, on the row rather than in a module constant.
---
--- It lived in `recon_runtime.TIE_CATALOG`, a hand-mapped Python dict of one
--- case's seven ties, and that made the catalogue both the plan and the only
--- executable description of it: nothing could reconcile a recon the catalogue
--- did not already name, and every case got the same seven. Moving it here is
--- what lets a recon be created by anything — a planner, an agent, a person —
--- and still be executable, because the row carries its own instructions.
---
--- `kind` is validated and the rest is not, deliberately. The kinds' parameters
--- are genuinely different shapes (a two-sided tie, a per-tender pairing map, a
--- lag rule with day offsets, a list of cell targets, a set of member recons),
--- and pinning each one here would put a schema migration in the path of every
--- new kind of check the system learns. The dispatcher validates what it needs
--- and fails loudly with the recon id when a spec cannot be executed; a domain
--- that rejects the row instead would lose the plan as well as the run.
-create domain recon_data_j_spec as jsonb check (jsonb_matches_schema($json${
-  "type": "object",
-  "required": ["kind"],
-  "properties": {
-    "kind": { "enum": ["ai_simple","ai_composite_paired","per_tender","lag",
-                       "internal_consistency","cross_recon"] }
-  }
-}$json$, value));
+-- ---- the value pipeline (`recon-crux.md`) -----------------------------------
 
-
-create domain recon_data_j_side as jsonb check (jsonb_matches_schema($json${
-  "oneOf": [
-    { "type": "object",
-      "additionalProperties": false,
-      "required": ["file","sheet","columns","rows"],
-      "properties": {
-        "file":        { "type": "string" },
-        "sheet":       { "type": "string" },
-        "columns":     { "type": "array", "items": { "type": "string" } },
-        "date_column": { "type": ["string","null"] },
-        "rows":        { "type": "object",
-                         "additionalProperties": false,
-                         "required": ["start","end"],
-                         "properties": { "start": { "type": "integer", "minimum": 1 },
-                                         "end":   { "type": "integer", "minimum": 1 } } } } },
-    { "type": "object",
-      "additionalProperties": false,
-      "required": ["recon_ids","measure","days"],
-      "properties": {
-        "recon_ids": { "type": "array", "items": { "type": "string" } },
-        "measure":   { "type": "string" },
-        "days":      { "type": "array", "items": { "type": "string", "format": "date" } } } }
-  ]
-}$json$, value));
-
-
--- ---- results of a recon: residuals, net, gate, budget ------------------------
--- These are the per-column shapes of what used to be one `results` jsonb array. The
--- array is gone: see `recon_data_results` for why an append-only log must not be a
--- wrapper array.
-
-create domain recon_results_j_residuals as jsonb check (jsonb_matches_schema($json${
+-- One side of a relationship: one or more files, each with the sheets that take part.
+create domain file_relationship_j_side as jsonb check (jsonb_matches_schema($json${
   "type": "array",
+  "minItems": 1,
   "items": {
     "type": "object",
     "additionalProperties": false,
-    "required": ["day","diff"],
-    "properties": { "day":  { "type": "string", "format": "date" },
-                    "diff": { "type": "number" } }
+    "required": ["file_id","sheets"],
+    "properties": {
+      "file_id": { "type": "string", "pattern": "^file-[0-9]{3}$" },
+      "sheets":  { "type": "array", "minItems": 1, "items": { "type": "string" } }
+    }
   }
 }$json$, value));
 
 
-create domain recon_results_j_net as jsonb check (jsonb_matches_schema($json${
-  "type": "object",
-  "additionalProperties": { "type": "number" }
-}$json$, value));
-
-
-create domain recon_results_j_partial_call_log as jsonb check (jsonb_matches_schema($json${
+-- The Phase 0 block, as approved. Keys are recon-crux's own (hyphenated). Every list is
+-- closed (`reAct.md` R-107); a value outside it is refused, never coerced. `columns` maps
+-- each field to a column in each file — one header, or a list code adds, where a leading
+-- minus subtracts ("-Debit"). That every file on both sides is mapped is checked by
+-- `propose-relationship`, which can see the files; a domain cannot.
+create domain file_relationship_j_params as jsonb check (jsonb_matches_schema($json${
   "type": "object",
   "additionalProperties": false,
-  "required": ["turn","tool_calls"],
-  "properties": { "turn":       { "type": "integer" },
-                  "tool_calls": { "type": "integer" } }
+  "required": ["columns","sum-and-compare","match-exactly","space-nearest",
+               "max-days-before","max-days-after","batch-size"],
+  "properties": {
+    "columns": { "type": "object",
+                 "additionalProperties": {
+                   "type": "object",
+                   "minProperties": 1,
+                   "additionalProperties": {
+                     "oneOf": [ { "type": "string" },
+                                { "type": "array", "minItems": 1, "items": { "type": "string" } } ] } } },
+    "sum-and-compare": { "type": "object",
+                         "additionalProperties": false,
+                         "required": ["field","delta-type","delta-range"],
+                         "properties": {
+                           "field":       { "type": "string" },
+                           "delta-type":  { "enum": ["absolute","percent"] },
+                           "delta-range": { "type": "number", "minimum": 0 } } },
+    "match-exactly":   { "type": "array", "items": { "type": "string" } },
+    "match-within-delta": { "type": "object",
+                            "additionalProperties": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": ["delta-type","delta-range"],
+                              "properties": {
+                                "delta-type":  { "enum": ["days","absolute","percent"] },
+                                "delta-range": { "type": "number", "minimum": 0 } } } },
+    "match-by-name":   { "type": ["object","null"],
+                         "additionalProperties": false,
+                         "required": ["field"],
+                         "properties": { "field":       { "type": "string" },
+                                         "alias-table": { "type": ["string","null"] } } },
+    "show-only":       { "type": "array", "items": { "type": "string" } },
+    "space-nearest":   { "type": "array", "minItems": 3, "maxItems": 3,
+                         "items": { "type": "integer", "minimum": 1 } },
+    "max-days-before": { "type": "array", "minItems": 3, "maxItems": 3,
+                         "items": { "type": "integer", "minimum": 0 } },
+    "max-days-after":  { "type": "array", "minItems": 3, "maxItems": 3,
+                         "items": { "type": "integer", "minimum": 0 } },
+    "space-value-band": { "type": ["array","null"], "minItems": 2, "maxItems": 2,
+                          "items": { "type": "number", "exclusiveMinimum": 0 } },
+    "sum-grouped-by":  { "type": ["object","null"],
+                         "additionalProperties": false,
+                         "required": ["field"],
+                         "properties": { "field": { "type": "string" },
+                                         "level": { "enum": ["month"] } } },
+    "batch-size":      { "type": "integer", "minimum": 1 }
+  }
 }$json$, value));
 
 
--- The suba-recon-gate. Written by CODE only — a gate is never an LLM.
--- The gate record as `recon_runtime._gate_detail` actually builds it. The domain was
--- written from the prose and allowed only `exit`/`exit_code`/`note`/`checks`, with each
--- check limited to `check`/`result`/`note`/`errors`; `_gate_detail` also emits
--- `gate_function` at the top and `description` / `verdict_checked` / `required_fields`
--- on a check. With `additionalProperties: false` on both levels, a gate record from a
--- SUCCESSFUL reconciliation was rejected — so a recon could match 28/28 days and still
--- fail to persist its result.
---
--- Widened rather than trimmed because these fields are the gate's audit trail: which
--- function gated it, which verdict was checked, and which fields that verdict required.
--- Dropping them to satisfy the schema would delete the reason a result is trustworthy.
-create domain recon_results_j_gate as jsonb check (jsonb_matches_schema($json${
+-- The recon-job-gate's verdict on ONE RUN. Written by CODE only — a gate is never an LLM.
+-- The shape `recon_runtime._gate_detail` builds, carried over from the old results log:
+-- `gate_function` at the top and `description` / `verdict_checked` / `required_fields` on
+-- a check are the gate's audit trail — which function gated it, and what it checked.
+create domain file_relationship_runs_j_gate as jsonb check (jsonb_matches_schema($json${
   "type": "object",
   "additionalProperties": false,
   "required": ["exit","checks"],
@@ -462,21 +442,36 @@ create domain recon_results_j_gate as jsonb check (jsonb_matches_schema($json${
   }
 }$json$, value));
 
-create domain transaction_group_j_ref as jsonb check (jsonb_matches_schema($json${
+
+create domain file_relationship_runs_j_partial_call_log as jsonb check (jsonb_matches_schema($json${
   "type": "object",
   "additionalProperties": false,
-  "required": ["transaction_ids","headers"],
-  "properties": {
-    "transaction_ids": { "type": "array", "items": { "type": "string" } },
-    "headers":         { "type": "array", "items": {
-                           "type": "object",
-                           "additionalProperties": false,
-                           "required": ["file","sheet","column","column_header"],
-                           "properties": { "file":          { "type": "string" },
-                                           "sheet":         { "type": "string" },
-                                           "column":        { "type": "string" },
-                                           "column_header": { "type": ["string","null"] } } } }
-  }
+  "required": ["turn","tool_calls"],
+  "properties": { "turn":       { "type": "integer" },
+                  "tool_calls": { "type": "integer" } }
+}$json$, value));
+
+
+-- Written by code, never the LLM. delta = lhs_total - rhs_total, signed.
+create domain recon_data_j_arithmetic_done as jsonb check (jsonb_matches_schema($json${
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["lhs_total","rhs_total","delta"],
+  "properties": { "lhs_total": { "type": "number" },
+                  "rhs_total": { "type": "number" },
+                  "delta":     { "type": "number" },
+                  "note":      { "type": "string" } }
+}$json$, value));
+
+
+-- The closest candidate agent-recon rejected, and why it lost.
+create domain recon_data_j_runner_up as jsonb check (jsonb_matches_schema($json${
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["ids","why"],
+  "properties": { "ids": { "type": "array", "minItems": 1,
+                           "items": { "type": "string", "pattern": "^[0-9a-f]{8}$" } },
+                  "why": { "type": "string" } }
 }$json$, value));
 
 
@@ -488,7 +483,7 @@ create domain append_note_accrued_j_appended_to as jsonb check (jsonb_matches_sc
     "additionalProperties": false,
     "required": ["ref_type","ref_id"],
     "properties": { "ref_type": { "enum": ["recon","recon-plan","transaction",
-                                           "transaction-group","working-note","append-note",
+                                           "file-relationship","working-note","append-note",
                                            "defect","file","column","cell","objective","gap",
                                            "task","question","turn","reply",
                                            "software-improvement","case","tender","date"] },
@@ -547,6 +542,41 @@ create domain case_state_working_notes_j_content as jsonb check (jsonb_matches_s
 -- `turn_id` is admitted because the answer came in on a turn and that is the only
 -- record of which one; `additionalProperties: false` was silently rejecting the
 -- provenance the answering path already tried to store.
+-- The plan put to the user on a `plan_approval` question (`reAct.md` § 10.2). Plan
+-- identity is the ordered `plan_id` sequence (R-99).
+create domain questions_j_proposal as jsonb check (jsonb_matches_schema($json${
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["summary","steps"],
+  "properties": {
+    "summary": { "type": "string" },
+    "steps":   { "type": "array", "minItems": 1, "items": {
+                   "type": "object",
+                   "additionalProperties": false,
+                   "required": ["plan_id","why"],
+                   "properties": {
+                     "plan_id": { "type": "string", "pattern": "^plan-[0-9]{2}$" },
+                     "about":   { "type": "string" },
+                     "why":     { "type": "string" } } } }
+  }
+}$json$, value));
+
+
+-- A relationship as proposed, before approval. `params` is validated in full when code
+-- writes the relationship from it (`file_relationship_j_params`); here only its presence.
+create domain recon_plan_j_proposal as jsonb check (jsonb_matches_schema($json${
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["relationship_type","lhs","rhs","params"],
+  "properties": {
+    "relationship_type": { "enum": ["value"] },
+    "lhs":    { "type": "array", "minItems": 1 },
+    "rhs":    { "type": "array", "minItems": 1 },
+    "params": { "type": "object" }
+  }
+}$json$, value));
+
+
 create domain questions_j_answer as jsonb check (jsonb_matches_schema($json${
   "type": "object",
   "additionalProperties": false,
@@ -571,13 +601,18 @@ create domain recon_agent_submitTo_orch_j_gate as jsonb check (jsonb_matches_sch
   "required": ["passed","checks"],
   "properties": {
     "passed": { "type": "boolean" },
+    "blocked_on": { "type": "object",
+                    "additionalProperties": false,
+                    "required": ["ref_type","ref_id"],
+                    "properties": { "ref_type": { "const": "question" },
+                                    "ref_id":   { "type": "string", "pattern": "^q-[0-9]{2}$" } } },
     "checks": { "type": "array", "items": {
                   "type": "object",
                   "additionalProperties": false,
                   "required": ["check","result"],
                   "properties": {
                     "check":  { "type": "string" },
-                    "result": { "enum": ["pass","fail","skipped","not_applicable"] },
+                    "result": { "enum": ["pass","fail","skipped","not_applicable","blocked"] },
                     "note":   { "type": "string" },
                     "errors": { "type": "array", "items": { "type": "string" } } } } }
   }
@@ -637,18 +672,19 @@ create domain orch_state_j_tasks as jsonb check (jsonb_matches_schema($json${
   "items": {
     "type": "object",
     "additionalProperties": false,
-    "required": ["id","gap_id","round","entity","recon_ids","dispatch","status"],
+    "required": ["id","gap_id","round","entity","relationship_ids","dispatch","status"],
     "properties": {
       "id":        { "type": "string", "pattern": "^task-[0-9]{3}$" },
       "gap_id":    { "type": "string", "pattern": "^gap-[0-9]{2}$" },
       "round":     { "type": "integer", "minimum": 1 },
       "entity":    { "type": "string" },
-      "recon_ids": { "type": "array", "items": {
+      "relationship_ids": { "type": "array", "items": {
                        "type": "object",
                        "additionalProperties": false,
                        "required": ["ref_type","ref_id"],
-                       "properties": { "ref_type": { "const": "recon" },
-                                       "ref_id":   { "type": "string" } } } },
+                       "properties": { "ref_type": { "const": "file-relationship" },
+                                       "ref_id":   { "type": "string",
+                                                     "pattern": "^relationship-[0-9]{3}$" } } } },
       "dispatch":  { "type": "string" },
       "status":    { "enum": ["queued","dispatched","returned","failed"] }
     }
@@ -695,7 +731,7 @@ create domain orch_state_j_convergence as jsonb check (jsonb_matches_schema($jso
     "last_seen": { "type": "object",
                    "additionalProperties": false,
                    "properties": {
-                     "recon_data.results":       { "type": "object",
+                     "file_relationship.runs":   { "type": "object",
                                                    "additionalProperties": { "type": "integer" } },
                      "case_state_working_notes": { "type": "object",
                                                    "additionalProperties": { "type": "integer" } },
@@ -1097,169 +1133,241 @@ create table file_profiles (
 );
 
 
--- database.md describes only the annotation fields (`measure`, `number_format`, `note`,
--- `edit_log`). The real record carries 19, uniform across all 4993 rows — including
--- `value` and `source_cell`, without which the table cannot answer a single question.
--- Modelled on the real record. See divergence #18.
+-- A transaction is ONE SOURCE ROW (`database.md` B2): one data row of one sheet, every
+-- cell of it in `columns`. It replaces the one-record-per-cell shape (`value`,
+-- `source_cell`, `dims`, `measure`), which held one number with no date or name beside it —
+-- and matching needs all three from the same row. Which column is the amount, the date or
+-- the name is not stored here; the relationship's params map it (`recon-crux.md` Phase 0).
+-- `file_id`, not the filename, so a re-sent workbook cannot silently take over the rows.
 create table case_all_transactions (
-  case_id            text                             not null references case_metadata(case_id) on delete cascade,
-  transaction_id     transaction_ref                  not null,
-  -- Provenance. NOTE: the real record stores `source_file_name`, the raw filename — the
-  -- same mnemonic-instead-of-`file_id` hole flagged for `recon_plan.source`. Kept as-is
-  -- here so the schema matches reality; migrating it to `file_ref` is the fix.
-  source_file_name   text                             not null,
-  source_tab         text                             not null,
-  source_infile_path text                             not null,
-  -- NULLABLE, and not as slack. Both were `not null` until the pipeline was run
-  -- against this schema for real: of the 4993 records p2a2 produces for
-  -- chua-a-2026-02, **2121 (42.5%) have a null `source_cell`** and **187 (3.7%) a null
-  -- `dim_segment_index`**. Neither is missing data — a subtotal or derived row maps to
-  -- no single cell, and a record outside any dim segment has no index. A `not null`
-  -- here does not enforce an invariant, it just refuses 42% of a real case.
-  --
-  -- This is the same class as the `recon_data.side_a`/`side_b` entry under "Still
-  -- open": a constraint written from the spec rather than from the data.
-  source_cell        text,
-  dims               case_all_transactions_j_dims     not null,
-  dim_segment_index  integer,
-  dim_flags          text[]                           not null,
-  value              numeric(18,4),
-  value_formatted    text,
-  number_format      text,
-  -- Null on all 4993 rows today: `file_profiles.columns[]` is what assigns it, and that
-  -- is not built (`dashboard.md` P-01). This is the column `transaction_group` is blocked
-  -- behind — a group is transactions grouped BY measure.
-  measure            measure_path,
-  pattern_id         text,
-  flag_type          text,
-  flag_description   text,
-  note               text,
-  edit_log           case_all_transactions_j_edit_log not null,
-  created_at         timestamptz                      not null,
-  updated_at         timestamptz                      not null,
-  primary key (case_id, transaction_id)
+  case_id        text                             not null references case_metadata(case_id) on delete cascade,
+  transaction_id transaction_ref                  not null,
+  file_id        file_ref                         not null,
+  sheet          text                             not null,
+  source_row     integer                          not null,
+  columns        case_all_transactions_j_columns  not null,
+  note           text,
+  edit_log       case_all_transactions_j_edit_log not null,
+  created_at     timestamptz                      not null,
+  updated_at     timestamptz                      not null,
+  primary key (case_id, transaction_id),
+  foreign key (case_id, file_id) references file_profiles(case_id, file_id),
+  unique (case_id, file_id, sheet, source_row),
+  constraint case_all_transactions_source_row check (source_row >= 1)
+);
+
+-- The unmatched query reads a relationship's files; this keeps its cost to those files.
+create index case_all_transactions_by_file on case_all_transactions (case_id, file_id);
+
+
+-- Which files are reconciled against which, with the params the user approved. Written at
+-- approval, by code, from the `recon_plan` proposal; the definition never changes after.
+-- The verdict is computed, never stored (`reAct.md` § 9.7).
+create table file_relationship (
+  case_id           text                       not null references case_metadata(case_id) on delete cascade,
+  id                relationship_ref           not null,
+  relationship_type relationship_type          not null,
+  lhs               file_relationship_j_side   not null,
+  rhs               file_relationship_j_side   not null,
+  params            file_relationship_j_params not null,
+  created_at        timestamptz                not null,
+  by_entity         entity_ref                 not null,
+  by_user_id        user_ref                   references users(user_id),
+  primary key (case_id, id),
+  constraint file_relationship_by_entity_actor
+    check ((by_entity = 'human') = (by_user_id is not null))
 );
 
 
--- `recon_data_definition` in layout.py. The DEFINITION only — immutable once written.
+-- `file_relationship.runs[]` as a table — one ROW per run, never a jsonb array, because an
+-- append-only log in an array is load-whole -> mutate -> write back, and appending run 2
+-- rewrites run 1. Here an append is one INSERT, and `run` is the seq.
+create table file_relationship_runs (
+  case_id              text                                     not null,
+  file_relationship_id relationship_ref                         not null,
+  run                  integer                                  not null,
+  created_at           timestamptz                              not null,
+  session_id           session_ref                              not null,
+  by_entity            entity_ref                               not null,   -- human: session_metadata.user_id
+  -- 0 until Phase 3 starts, which is how agent-recon's THINK sees "start-batches next"
+  batches              integer                                  not null default 0,
+  -- null while the run is going; written once, by code, when it ends
+  gate                 file_relationship_runs_j_gate,
+  -- set only when a budget cap was hit
+  partial_call_log     file_relationship_runs_j_partial_call_log,
+  primary key (case_id, file_relationship_id, run),
+  foreign key (case_id, file_relationship_id) references file_relationship(case_id, id) on delete cascade,
+  constraint file_relationship_runs_run     check (run >= 1),
+  constraint file_relationship_runs_batches check (batches >= 0),
+  -- `checks == []` means `not_gated` and nothing else (`database.md`).
+  constraint file_relationship_runs_not_gated check (
+    gate is null
+    or ((gate ->> 'exit') = 'not_gated') = (jsonb_array_length(gate -> 'checks') = 0))
+);
+
+
+-- Per transaction per run: where it stands in Phase 3 (`reAct.md` R-117). `strike` is the
+-- offer the row is on — 0 before its first batch, 3 at most — and `retired` is set after an
+-- unmatched strike-3 offer. `dup_group` is its Phase 1 with-duplicates-group, `sum_group`
+-- its grouped row from `sum-grouped-by`.
+create table file_relationship_run_rows (
+  case_id              text             not null,
+  file_relationship_id relationship_ref not null,
+  run                  integer          not null,
+  transaction_id       transaction_ref  not null,
+  strike               integer          not null default 0,
+  retired              boolean          not null default false,
+  dup_group            dup_group_ref,
+  sum_group            sum_group_ref,
+  primary key (case_id, file_relationship_id, run, transaction_id),
+  foreign key (case_id, file_relationship_id, run)
+    references file_relationship_runs(case_id, file_relationship_id, run) on delete cascade,
+  foreign key (case_id, transaction_id)
+    references case_all_transactions(case_id, transaction_id),
+  constraint file_relationship_run_rows_strike  check (strike between 0 and 3),
+  constraint file_relationship_run_rows_retired check (not retired or strike = 3)
+);
+
+
+-- The pre-prepared a+b=c combinations for one run, written once before the first batch.
+create table file_relationship_run_combinations (
+  case_id              text              not null,
+  file_relationship_id relationship_ref  not null,
+  run                  integer           not null,
+  combination_id       integer           not null,
+  lhs                  transaction_ref[] not null,
+  rhs                  transaction_ref[] not null,
+  total                numeric(18,4)     not null,
+  primary key (case_id, file_relationship_id, run, combination_id),
+  foreign key (case_id, file_relationship_id, run)
+    references file_relationship_runs(case_id, file_relationship_id, run) on delete cascade,
+  constraint file_relationship_run_combinations_sides
+    check (cardinality(lhs) >= 1 and cardinality(rhs) >= 1)
+);
+
+
+-- One row per MATCH (`recon-crux.md` § 6). The one Bucket 2 table edited in place: undo
+-- sets `status`, accept sets `review`, reject deletes the row. A row with no partner has
+-- no entry — unmatched is `file_relationship_unmatched` below.
 create table recon_data (
-  case_id    text              not null references case_metadata(case_id) on delete cascade,
-  id         recon_ref         not null,
-  recon_type recon_type        not null,
-  about      text,                          -- null on disk for recon-x01 (see divergences)
-  side_a     recon_data_j_side not null,
-  side_b     recon_data_j_side not null,
-  -- NULLABLE: a recon can be proposed before anything knows how to execute it,
-  -- and that state has to be expressible. A dispatch against a spec-less row
-  -- fails with "no executable spec", which is a visible gap; a `not null` here
-  -- would instead make the gap unrecordable.
-  spec       recon_data_j_spec,
-  created_at timestamptz       not null,
-  by_entity  entity_ref        not null,
-  by_user_id user_ref          references users(user_id),
+  case_id              text                         not null,
+  id                   recon_ref                    not null,
+  file_relationship_id relationship_ref             not null,
+  status               recon_status                 not null,
+  reason               recon_reason                 not null,
+  arithmetic_done      recon_data_j_arithmetic_done not null,
+  evidence             recon_evidence[]             not null default '{}',
+  confidence           recon_confidence,
+  runner_up            recon_data_j_runner_up,
+  review               recon_review,
+  -- the run that made it; null for a match a person made outside a run
+  run                  integer,
+  created_at           timestamptz                  not null,
+  by_entity            entity_ref                   not null,
+  -- set only when a person made the match
+  by_user_id           user_ref                     references users(user_id),
+  -- set only when a person accepted an agent-recon match. A separate column because the
+  -- match stays agent-recon's: `by_user_id` beside `by_entity = agent-recon-001` would
+  -- break the actor check every other table keeps.
+  reviewed_by_user_id  user_ref                     references users(user_id),
   primary key (case_id, id),
+  unique (case_id, id, file_relationship_id),
+  foreign key (case_id, file_relationship_id) references file_relationship(case_id, id) on delete cascade,
+  foreign key (case_id, file_relationship_id, run)
+    references file_relationship_runs(case_id, file_relationship_id, run),
   constraint recon_data_by_entity_actor
+    check ((by_entity = 'human') = (by_user_id is not null)),
+  -- review belongs to agent-recon matches, and only to them
+  constraint recon_data_review_owner
+    check ((review is not null) = (by_entity like 'agent-recon%')),
+  constraint recon_data_reviewed_by
+    check (coalesce(review = 'accepted', false) = (reviewed_by_user_id is not null)),
+  -- an agent-recon match names its runner-up and its confidence (recon-crux § 5)
+  constraint recon_data_agent_claims
+    check (by_entity not like 'agent-recon%' or (runner_up is not null and confidence is not null))
+);
+
+
+-- A match's members. `live` mirrors `recon_data.status = 'live'` and is set false in the
+-- same transaction as an undo; the partial unique index then makes "a transaction is in
+-- at most one live match per relationship" a database fact, not only a gate check, while
+-- undone matches keep their members as history. A reject deletes the match; its members
+-- go with it.
+create table recon_data_members (
+  case_id              text             not null,
+  recon_id             recon_ref        not null,
+  file_relationship_id relationship_ref not null,
+  transaction_id       transaction_ref  not null,
+  side                 recon_side       not null,
+  live                 boolean          not null,
+  primary key (case_id, recon_id, transaction_id),
+  foreign key (case_id, recon_id, file_relationship_id)
+    references recon_data(case_id, id, file_relationship_id) on delete cascade,
+  foreign key (case_id, transaction_id)
+    references case_all_transactions(case_id, transaction_id)
+);
+
+create unique index recon_data_members_one_live
+  on recon_data_members (case_id, file_relationship_id, transaction_id) where live;
+
+
+-- Append-only. One row per match a person rejected; `make-match` refuses any pair on it.
+create table rejected_pairs (
+  case_id              text              not null,
+  file_relationship_id relationship_ref  not null,
+  seq                  bigint            generated always as identity,
+  lhs                  transaction_ref[] not null,
+  rhs                  transaction_ref[] not null,
+  created_at           timestamptz       not null,
+  by_entity            entity_ref        not null,
+  by_user_id           user_ref          not null references users(user_id),
+  primary key (case_id, file_relationship_id, seq),
+  foreign key (case_id, file_relationship_id) references file_relationship(case_id, id) on delete cascade,
+  constraint rejected_pairs_human check (by_entity = 'human')
+);
+
+
+-- Rows agent-recon could not decide between, for the user. Deleted when the user resolves them.
+create table ambiguous_flags (
+  case_id              text              not null,
+  file_relationship_id relationship_ref  not null,
+  seq                  bigint            generated always as identity,
+  transaction_ids      transaction_ref[] not null,
+  note                 text              not null,
+  created_at           timestamptz       not null,
+  by_entity            entity_ref        not null,
+  by_user_id           user_ref          references users(user_id),
+  primary key (case_id, file_relationship_id, seq),
+  foreign key (case_id, file_relationship_id) references file_relationship(case_id, id) on delete cascade,
+  constraint ambiguous_flags_by_entity_actor
     check ((by_entity = 'human') = (by_user_id is not null))
 );
 
 
--- `recon_data_results` in layout.py — a distinct artifact, and a LOG. One ROW per
--- measurement, never a jsonb array on `recon_data`.
---
--- This is not a style preference. `database.md`'s opening principle rejects wrapper
--- arrays precisely because they are "load-whole-file -> mutate in memory -> write back,
--- which is reAct.md § 10.2's read-modify-write race" — and a jsonb array column is that
--- exact shape: appending attempt 2 rewrites attempt 1. It also notes "the port's
--- read(since:) takes a seq, which a wrapper array cannot produce". A table gives both:
--- an append is one INSERT touching one record, and `attempt` IS the seq.
---
--- `attempt` exists so a re-dispatch appends a second row rather than overwriting.
-create table recon_data_results (
-  case_id          text          not null,
-  recon_id         recon_ref     not null,
-  attempt          integer       not null,
-  created_at       timestamptz   not null,
-  session_id       session_ref   not null,
-  by_entity        entity_ref    not null,   -- the human is session_metadata.user_id
-  verdict          recon_verdict not null,
-  -- primary-recon result
-  matched          text,
-  lhs_sum          numeric(18,4),
-  rhs_sum          numeric(18,4),
-  residuals        recon_results_j_residuals,
-  cell_refs        jsonb,                       -- bulky, optional; stays behind get_recon()
-  day_grid         jsonb,                       -- bulky, optional
-  -- cross-recon result
-  net              recon_results_j_net,
-  nets_to_zero     boolean,
-  -- set only when the worker hit a budget cap
-  partial_call_log recon_results_j_partial_call_log,
-  -- the suba-recon-gate's verdict on THIS measurement, inline on the record it judged
-  gate             recon_results_j_gate not null,
-  primary key (case_id, recon_id, attempt),
-  foreign key (case_id, recon_id) references recon_data(case_id, id) on delete cascade,
-  constraint recon_results_attempt check (attempt >= 1),
-  -- `database.md` states this invariant and says to assert it in CI. It is cheaper and
-  -- stricter here: `checks == []` then means `not_gated` and nothing else, so a migrated
-  -- historical round must carry its `migrated`/`not_applicable` sentinel rather than a
-  -- bare [] — which is the whole point of the sentinel.
-  constraint recon_results_not_gated check (
-    ((gate ->> 'exit') = 'not_gated') = (jsonb_array_length(gate -> 'checks') = 0))
-);
+-- Every transaction in a relationship's files and sheets, with its side.
+create view file_relationship_rows as
+select fr.case_id, fr.id as file_relationship_id, s.side, t.transaction_id
+  from file_relationship fr
+  cross join lateral (
+    select 'lhs'::recon_side as side, e from jsonb_array_elements(fr.lhs) e
+    union all
+    select 'rhs'::recon_side, e from jsonb_array_elements(fr.rhs) e) s
+  join case_all_transactions t
+    on t.case_id = fr.case_id
+   and t.file_id = s.e ->> 'file_id'
+   and t.sheet in (select jsonb_array_elements_text(s.e -> 'sheets'));
 
 
-create view recon_data_report as
-select
-  rd.case_id,
-  jsonb_agg(
-    jsonb_build_object(
-      'id',             rd.id,
-      'about',          rd.about,
-      'recon_type',     rd.recon_type,
-      'attempts',       (select count(*) from recon_data_results r
-                          where r.case_id = rd.case_id and r.recon_id = rd.id),
-      'latest_verdict', latest.verdict,
-      'matched',        latest.matched,
-      'residual_days',  coalesce(latest.residual_days, '[]'::jsonb),
-      -- The signed {day, diff} objects, not just the days. Netting a residual
-      -- across families needs the AMOUNT: two families off by +1736.00 and
-      -- -1736.00 on one day is a swap, and the same two days off by amounts
-      -- that do not net is not. With days alone the directory cannot tell
-      -- those apart, so every cross-family question forced a `get_recon` per
-      -- recon to re-assemble what this view already had in hand.
-      'residuals',      coalesce(latest.residuals, '[]'::jsonb)
-    )
-    order by rd.id
-  ) as recons
-from recon_data rd
--- LEFT JOIN: a recon with no results yet still belongs in the directory.
-left join lateral (
-  select r.verdict, r.matched, r.residuals,
-         (select jsonb_agg(d.value -> 'day')
-            from jsonb_array_elements(coalesce(r.residuals, '[]'::jsonb)) d) as residual_days
-    from recon_data_results r
-   where r.case_id = rd.case_id and r.recon_id = rd.id
-   order by r.attempt desc
-   limit 1
-) latest on true
-group by rd.case_id;
-
-
-create table transaction_group (
-  case_id         text                    not null references case_metadata(case_id) on delete cascade,
-  id              transaction_grp_ref     not null,
-  measure         measure_path            not null,
-  ref             transaction_group_j_ref not null,
-  arithmetic_done text[]                  not null,
-  value           numeric(18,2)           not null,
-  label           text                    not null,
-  created_at      timestamptz             not null,
-  by_entity       entity_ref              not null,
-  by_user_id      user_ref                references users(user_id),
-  primary key (case_id, id),
-  constraint transaction_group_by_entity_actor
-    check ((by_entity = 'human') = (by_user_id is not null))
-);
+-- Unmatched is a query, never stored: the relationship's rows minus its live members.
+create view file_relationship_unmatched as
+select r.*
+  from file_relationship_rows r
+ where not exists (
+   select 1 from recon_data_members m
+    where m.case_id = r.case_id
+      and m.file_relationship_id = r.file_relationship_id
+      and m.transaction_id = r.transaction_id
+      and m.live);
 
 
 create table append_note_accrued (
@@ -1307,24 +1415,31 @@ answered in `session-14`, so the row must survive its session.
 
 ```sql
 create table recon_plan (
-  case_id     text                   not null references case_metadata(case_id) on delete cascade,
-  id          recon_plan_ref         not null,
-  -- Nullable: a `proposed` plan can exist before any recon does. plan-08 on disk is
-  -- exactly this — a planned line item (CV50) with no counterpart and no recon yet.
-  recon_id    recon_ref,
-  about       text                   not null,
-  phase       recon_phase            not null,
-  -- NOT carried over: the on-disk `source` / `counterpart` fields (`SS.CASH(T)`).
-  -- They store the mnemonic key that `file_id` exists to eliminate, and they restate
-  -- what `recon_data.side_a` / `side_b` already say canonically. Legacy — they sit
-  -- beside `_legacy_id` on disk. See divergence #3.
-  rationale   text,
-  exception   recon_plan_j_exception,
-  created_at  timestamptz            not null,
-  by_entity   entity_ref             not null,
-  by_user_id  user_ref               references users(user_id),
+  case_id              text                   not null references case_metadata(case_id) on delete cascade,
+  id                   recon_plan_ref         not null,
+  -- The relationship this plan governs. Null until approved, and null for
+  -- `missing_document` or a refused proposal (`waived`): no relationship is written for them.
+  file_relationship_id relationship_ref,
+  -- The relationship as proposed. Set while `proposed`, cleared at approval, kept on a
+  -- refusal as the record of what was turned down. So the definition is in one place at
+  -- any moment: here while proposed, `file_relationship` after.
+  proposal             recon_plan_j_proposal,
+  about                text                   not null,
+  phase                recon_phase            not null,
+  -- NOT carried over: the on-disk `source` / `counterpart` fields (`SS.CASH(T)`). They
+  -- store the mnemonic key `file_id` exists to eliminate. See divergence #3.
+  rationale            text,
+  exception            recon_plan_j_exception,
+  created_at           timestamptz            not null,
+  by_entity            entity_ref             not null,
+  by_user_id           user_ref               references users(user_id),
   primary key (case_id, id),
-  foreign key (case_id, recon_id) references recon_data(case_id, id),
+  foreign key (case_id, file_relationship_id) references file_relationship(case_id, id),
+  unique (case_id, file_relationship_id),
+  constraint recon_plan_proposed check (
+    phase <> 'proposed' or (proposal is not null and file_relationship_id is null)),
+  constraint recon_plan_one_definition check (
+    proposal is null or file_relationship_id is null),
   -- `exception` is defined as what a `tied_with_open_exception` carries, so the two
   -- cannot disagree.
   constraint recon_plan_exception_phase check (
@@ -1358,12 +1473,52 @@ create table questions (
   status     question_status  not null,
   asked_at   timestamptz,                 -- null while queued but not yet surfaced
   blocks     j_reference_list not null,
+  -- the plan, on a `plan_approval` question and no other kind
+  proposal   questions_j_proposal,
   answer     questions_j_answer,
   primary key (case_id, id),
+  constraint questions_proposal_kind check ((kind = 'plan_approval') = (proposal is not null)),
   -- The status enum and the answer payload are one fact stored twice; this is what
   -- stops them drifting apart.
   constraint questions_answer_status check ((status = 'answered') = (answer is not null))
 );
+
+
+-- `file_relationship_report` (`database.md` B2): one row per relationship, where it stands.
+-- `latest_verdict` is not here: it depends on retired rows and the latest run's gate, and
+-- code computes it (`reAct.md` § 9.7).
+create view file_relationship_report as
+select
+  fr.case_id,
+  jsonb_agg(
+    jsonb_build_object(
+      'id',                fr.id,
+      'relationship_type', fr.relationship_type,
+      'about',             rp.about,
+      'lhs',               (select jsonb_agg(e -> 'file_id') from jsonb_array_elements(fr.lhs) e),
+      'rhs',               (select jsonb_agg(e -> 'file_id') from jsonb_array_elements(fr.rhs) e),
+      'phase',             rp.phase,
+      'runs',              (select count(*) from file_relationship_runs r
+                             where r.case_id = fr.case_id and r.file_relationship_id = fr.id),
+      'matched',           (select count(*) from recon_data m
+                             where m.case_id = fr.case_id and m.file_relationship_id = fr.id
+                               and m.status = 'live'),
+      'unmatched',         jsonb_build_object(
+                             'lhs', (select count(*) from file_relationship_unmatched u
+                                      where u.case_id = fr.case_id
+                                        and u.file_relationship_id = fr.id and u.side = 'lhs'),
+                             'rhs', (select count(*) from file_relationship_unmatched u
+                                      where u.case_id = fr.case_id
+                                        and u.file_relationship_id = fr.id and u.side = 'rhs')),
+      'pending_review',    (select count(*) from recon_data m
+                             where m.case_id = fr.case_id and m.file_relationship_id = fr.id
+                               and m.status = 'live' and m.review = 'pending')
+    )
+    order by fr.id
+  ) as relationships
+from file_relationship fr
+left join recon_plan rp on rp.case_id = fr.case_id and rp.file_relationship_id = fr.id
+group by fr.case_id;
 ```
 
 ## Bucket 4 — session memory
@@ -1408,7 +1563,7 @@ create table turns (
   -- the human (`session_metadata.user_id`) — a column here would be that same fact
   -- copied onto every row, with nothing keeping the two in step. Same reason on the
   -- seven other tables that carry a `session_id`; the tables that DON'T (`recon_plan`,
-  -- `transaction_group`, `software_defects`, …) keep `by_user_id`, because there is no
+  -- `file_relationship`, `software_defects`, …) keep `by_user_id`, because there is no
   -- session to resolve through and "who made this change" still has to be answerable.
   -- CLAIM MARKER. Holds the claiming THREAD id rather than a bool, which is what makes
   -- picking up a turn a compare-and-set instead of two workers both reading `false`.
@@ -1502,6 +1657,11 @@ create table llm_calls (
   thread     turn_ref    not null,
   round      integer,
   phase      text,
+  -- Phase 3 batches only: which batch of which run (`reAct.md` R-117), so a batch can be
+  -- replayed as a dry run. All three or none.
+  relationship_id relationship_ref,
+  run        integer,
+  batch      integer,
   model      text        not null,
   request    jsonb       not null,
   response   jsonb       not null,
@@ -1509,7 +1669,9 @@ create table llm_calls (
   latency_ms integer     not null,
   primary key (case_id, session_id, seq),
   foreign key (case_id, session_id)
-    references session_metadata(case_id, session_id) on delete cascade
+    references session_metadata(case_id, session_id) on delete cascade,
+  constraint llm_calls_batch check (
+    (relationship_id is null) = (run is null) and (run is null) = (batch is null))
 );
 
 
@@ -1585,7 +1747,7 @@ create table orch_submitTo_user (
 -- arrives, so the frontend can render progressively. The append-only source; `reply` is
 -- its fold.
 --
--- A table, not a jsonb array, for the same reason as `recon_data_results` — and here the
+-- A table, not a jsonb array, for the same reason as `file_relationship_runs` — and here the
 -- cost is starkest: reAct.md measures ~200 chunks in ten seconds for ONE reply. As an
 -- array that is 200 rewrites of a growing column; as rows it is 200 single-row inserts.
 create table orch_submitTo_user_streamingchunks (
@@ -1651,8 +1813,11 @@ create view audit_trail as
     left join session_metadata s
       on s.case_id = an.case_id and s.session_id = an.session_id
   union all
-  select case_id, created_at, by_entity, by_user_id, 'transaction-group', id
-    from transaction_group
+  select case_id, created_at, by_entity, by_user_id, 'file-relationship', id
+    from file_relationship
+  union all
+  select case_id, created_at, by_entity, by_user_id, 'recon', id
+    from recon_data
   union all
   select case_id, created_at, by_entity, by_user_id, 'defect', id
     from software_defects
@@ -2265,7 +2430,7 @@ create table orch_activity (
 
 Three append-only sources merged into one stream ordered by `created_at`. Nothing here is new
 data — every row is a pointer plus a headline. It is **not stored**, which is exactly what stops
-it disagreeing with `recon_data` the way the legacy separate-store version could.
+it disagreeing with `file_relationship` the way the legacy separate-store version could.
 
 `restates` is computed, not written: the previous `seq` for the same ref. Factual only — no
 correctness claim, no `superseded` flag, because a later reading is not automatically the right
@@ -2276,18 +2441,20 @@ one and a contradiction between rounds *is* information.
 -- session — same LEFT join, same reason, as `audit_trail` above.
 create view orch_findings_log as
 with entries as (
+  -- a finished run: its gate is written once, when it ends
   select r.case_id,
          r.created_at,
          r.by_entity,
-         s.user_id            as by_user_id,
-         'recon_data.results' as source,
-         'recon'::ref_type    as ref_type,
-         r.recon_id::text     as ref_id,
-         jsonb_build_object('verdict', r.verdict::text, 'matched', r.matched,
-                            'lhs_sum', r.lhs_sum, 'rhs_sum', r.rhs_sum) as headline
-    from recon_data_results r
+         s.user_id                     as by_user_id,
+         'file_relationship.runs'      as source,
+         'file-relationship'::ref_type as ref_type,
+         r.file_relationship_id::text  as ref_id,
+         jsonb_build_object('run', r.run, 'exit', r.gate ->> 'exit',
+                            'batches', r.batches) as headline
+    from file_relationship_runs r
     left join session_metadata s
       on s.case_id = r.case_id and s.session_id = r.session_id
+   where r.gate is not null
   union all
   select wn.case_id, wn.created_at, wn.by_entity, s.user_id, 'case_state_working_notes',
          'working-note', wn.id::text,
@@ -2429,6 +2596,10 @@ projects (`T-02`: one project per organization *is* the isolation). Nothing abov
 Writing a validator is what surfaces these — same as the `tie_types` 🚩 already recorded in
 `database.md`. Each row is a place where the doc, the code and the disk do not agree. **None is
 resolved here**; the schema takes the position noted and the fix belongs upstream.
+
+Rows 1, 2, 4, 12, 18 and 19, and the `recon_data.side_a` / `side_b` item under Still open,
+describe `recon_data` and `case_all_transactions` as they were before the value pipeline. Those
+tables were replaced on 2026-09-10 (`recon-crux.md`, `database.md` B2); the rows are kept as history.
 
 
 | #   | Artifact                                   | The disagreement                                                                                                                                                                                                                                                            | Position taken here                                                                                                                                                                                                                                                 |

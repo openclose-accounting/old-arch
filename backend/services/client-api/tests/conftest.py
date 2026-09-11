@@ -16,6 +16,19 @@ CASES_ROOT = FIXTURES / "cases"
 os.environ.setdefault("TAX_CASES_ROOT", str(FIXTURES))
 
 
+@pytest.fixture(autouse=True)
+def _internal_caller():
+    """Every test here is a call from the Next server, so the shared-secret
+    check is satisfied by default. `test_internal_caller_*` in
+    `test_routers.py` removes this to exercise the real check."""
+    from clientapi import deps
+    from clientapi.api import app
+
+    app.dependency_overrides[deps.require_internal_caller] = lambda: None
+    yield
+    app.dependency_overrides.pop(deps.require_internal_caller, None)
+
+
 @pytest.fixture
 def chua_dir():
     return CASES_ROOT / "chua-a-2026-02"

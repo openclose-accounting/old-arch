@@ -36,7 +36,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from . import embedded_worker, routers as _routers
+from . import deps, embedded_worker, routers as _routers
 from .onboarding import router as onboarding_router
 
 
@@ -49,7 +49,13 @@ async def lifespan(app: FastAPI):
         embedded_worker.stop(handle)
 
 
-app = FastAPI(title="tax audit client-api", lifespan=lifespan)
+# `InternalCallerDep` app-wide: every route — onboarding and the webhook
+# included — answers only the Next server. See `deps.require_internal_caller`.
+app = FastAPI(
+    title="tax audit client-api",
+    lifespan=lifespan,
+    dependencies=[deps.InternalCallerDep],
+)
 
 # Onboarding is the one router that is not case-scoped — it runs before the
 # organization has a database, so it reaches the control plane rather than a

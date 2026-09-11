@@ -158,54 +158,71 @@ def create_organization(
     parsed = psycopg.conninfo.conninfo_to_dict(uri)
     project_id = project["id"]
 
-    # 2 — per-organization migrations ------------------------------------------------
-    mig_dir = Path(__file__).parent / "migrations" / "organization"
-    sql_files = sorted(mig_dir.glob("*.sql")) if mig_dir.exists() else []
-    if sql_files:
-        progress(2, f"applying {len(sql_files)} migration(s)")
-        with psycopg.connect(uri) as conn:
-            for f in sql_files:
-                conn.execute(f.read_text())
+    progress(1, f"created Neon project {project_id}")
+
+    # Steps 2-4 run against a project that exists in Neon but nowhere in our
+    # control plane yet. If any of them fails, nothing else will ever find that
+    # project again — a retry creates a fresh one — so it is deleted here, and
+    # named in the error if even that fails, so it can be removed by hand
+    # rather than billed forever.
+    try:
+        # 2 — per-organization migrations ------------------------------------------------
+        mig_dir = Path(__file__).parent / "migrations" / "organization"
+        sql_files = sorted(mig_dir.glob("*.sql")) if mig_dir.exists() else []
+        if sql_files:
+            progress(2, f"applying {len(sql_files)} migration(s)")
+            with psycopg.connect(uri) as conn:
+                for f in sql_files:
+                    conn.execute(f.read_text())
+                conn.commit()
+            schema_version = sql_files[-1].stem
+        else:
+            schema_version = None
+            progress(2, f"no migrations in {mig_dir} — organization stays 'pending'")
+
+        # 3 — the secret ---------------------------------------------------------
+        ref = credential_ref_for(organization_id)
+        progress(3, f"secret name: {ref}")
+
+        # 4 — register, still unroutable ----------------------------------------
+        progress(4, "registering in the control plane (status='pending')")
+        with psycopg.connect(_control_dsn(env), row_factory=dict_row) as conn:
+            conn.execute(
+                "INSERT INTO organizations (organization_id, name, clerk_organization_id) VALUES (%s,%s,%s) "
+                "ON CONFLICT (organization_id) DO UPDATE SET name = EXCLUDED.name, "
+                "clerk_organization_id = EXCLUDED.clerk_organization_id",
+                (organization_id, name, clerk_organization_id),
+            )
+            conn.execute(
+                """INSERT INTO organization_databases
+                     (organization_id, neon_project_id, neon_org_id, region_id, host,
+                      database_name, role_name, credential_ref, schema_version,
+                      status, provisioned_at)
+                   VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,'pending', now())
+                   ON CONFLICT (organization_id) DO UPDATE SET
+                     neon_project_id = EXCLUDED.neon_project_id,
+                     host            = EXCLUDED.host,
+                     schema_version  = EXCLUDED.schema_version""",
+                (organization_id, project_id, org_id, region, parsed.get("host"),
+                 parsed.get("dbname", "neondb"), parsed.get("user", "neondb_owner"),
+                 ref, schema_version),
+            )
+            conn.execute(
+                "INSERT INTO provisioning_events (organization_id, event, detail) VALUES (%s,%s,%s)",
+                (organization_id, "project_created",
+                 json.dumps({"neon_project_id": project_id, "region": region,
+                             "schema_version": schema_version})),
+            )
             conn.commit()
-        schema_version = sql_files[-1].stem
-    else:
-        schema_version = None
-        progress(2, f"no migrations in {mig_dir} — organization stays 'pending'")
-
-    # 3 — the secret ---------------------------------------------------------
-    ref = credential_ref_for(organization_id)
-    progress(3, f"secret name: {ref}")
-
-    # 4 — register, still unroutable ----------------------------------------
-    progress(4, "registering in the control plane (status='pending')")
-    with psycopg.connect(_control_dsn(env), row_factory=dict_row) as conn:
-        conn.execute(
-            "INSERT INTO organizations (organization_id, name, clerk_organization_id) VALUES (%s,%s,%s) "
-            "ON CONFLICT (organization_id) DO UPDATE SET name = EXCLUDED.name, "
-            "clerk_organization_id = EXCLUDED.clerk_organization_id",
-            (organization_id, name, clerk_organization_id),
-        )
-        conn.execute(
-            """INSERT INTO organization_databases
-                 (organization_id, neon_project_id, neon_org_id, region_id, host,
-                  database_name, role_name, credential_ref, schema_version,
-                  status, provisioned_at)
-               VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,'pending', now())
-               ON CONFLICT (organization_id) DO UPDATE SET
-                 neon_project_id = EXCLUDED.neon_project_id,
-                 host            = EXCLUDED.host,
-                 schema_version  = EXCLUDED.schema_version""",
-            (organization_id, project_id, org_id, region, parsed.get("host"),
-             parsed.get("dbname", "neondb"), parsed.get("user", "neondb_owner"),
-             ref, schema_version),
-        )
-        conn.execute(
-            "INSERT INTO provisioning_events (organization_id, event, detail) VALUES (%s,%s,%s)",
-            (organization_id, "project_created",
-             json.dumps({"neon_project_id": project_id, "region": region,
-                         "schema_version": schema_version})),
-        )
-        conn.commit()
+    except Exception as exc:
+        try:
+            _neonctl("projects", "delete", project_id)
+        except Exception:
+            raise ProvisioningError(
+                f"{exc} — and deleting the half-built Neon project {project_id} "
+                f"also failed; delete it by hand"
+            ) from exc
+        raise
 
     # 5 — ready, only if step 2 actually ran ---------------------------------
     if schema_version:

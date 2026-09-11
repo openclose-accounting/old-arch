@@ -2,29 +2,41 @@
 // before the organization has a database, so `scopedFetch` would fail closed on
 // a session that legitimately has no org yet.
 //
-// Read-only from here on: organizations are created through Clerk's own
-// CreateOrganization popup (`select-organization/page.tsx`), and
-// `organization.created` in the backend's webhook handler is what claims the
-// organization and schedules provisioning. This module only polls the result.
+// Organizations are created through Clerk's own CreateOrganization popup
+// (`select-organization/page.tsx`), and `organization.created` in the backend's
+// webhook handler is what normally claims the organization and schedules
+// provisioning. `startOnboarding` is the same claim, for when that webhook
+// never arrived or its run failed — the backend makes a double call a no-op.
 
 import type { OnboardingStatus } from "@/lib/types";
 
-import { apiUrl } from "./client";
+import { apiFetch } from "./client";
 
-/** Polled by `/organizations`' waiting screen. A transient backend blip must
- *  not read as a provisioning failure, so anything unexpected reports
- *  `provisioning` and the real status wins on the next tick. */
+/** Throws when the backend can't be reached or errors. Deliberately: the page
+ *  gate must not read "backend restarting" as "your organization is still
+ *  provisioning" — that sent signed-in users mid-case to the welcome screen.
+ *  The waiting room, which polls, is the one caller that tolerates a blip,
+ *  and it does so itself (`app/organizations/actions.ts`). */
 export async function getOnboardingStatus(
   clerkOrganizationId: string,
 ): Promise<OnboardingStatus> {
-  try {
-    const res = await fetch(
-      apiUrl(`/onboarding/status?clerk_organization_id=${encodeURIComponent(clerkOrganizationId)}`),
-      { cache: "no-store" },
-    );
-    if (!res.ok) return { status: "provisioning", organization_id: null };
-    return (await res.json()) as OnboardingStatus;
-  } catch {
-    return { status: "provisioning", organization_id: null };
-  }
+  return apiFetch<OnboardingStatus>(
+    `/onboarding/status?clerk_organization_id=${encodeURIComponent(clerkOrganizationId)}`,
+  );
+}
+
+export interface StartOnboardingInput {
+  clerk_organization_id: string;
+  organization_name: string;
+  clerk_user_id: string;
+  email: string | null;
+  first_name: string | null;
+  last_name: string | null;
+}
+
+export async function startOnboarding(input: StartOnboardingInput): Promise<OnboardingStatus> {
+  return apiFetch<OnboardingStatus>("/onboarding/start", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
 }

@@ -574,6 +574,16 @@ create domain orch_state_j_orch_plan as jsonb check (jsonb_matches_schema($json$
 }$json$, value));
 
 
+-- `Task.gate_errors` — why the agent-recon-gate failed this task. It is a
+-- field on the dataclass and `OrchState.as_dict` uses `asdict()`, so it has
+-- ALWAYS been serialised; the domain simply never saw it, because no task
+-- had ever existed on a Postgres case. `recon_data` was empty everywhere
+-- until the planner could create one, so `assign_task` could never be
+-- called and `tasks` was always `[]`.
+--
+-- Out here, not beside the property: everything inside the dollar-quoted
+-- schema is JSON, where `--` is a syntax error — and one that fails
+-- provisioning of every new organization (`test_migrations.py` guards it now).
 create domain orch_state_j_tasks as jsonb check (jsonb_matches_schema($json${
   "type": "array",
   "items": {
@@ -593,12 +603,6 @@ create domain orch_state_j_tasks as jsonb check (jsonb_matches_schema($json${
                                        "ref_id":   { "type": "string" } } } },
       "dispatch":  { "type": "string" },
       "status":    { "enum": ["queued","dispatched","returned","failed"] },
-      -- `Task.gate_errors` — why the agent-recon-gate failed this task. It is a
-      -- field on the dataclass and `OrchState.as_dict` uses `asdict()`, so it has
-      -- ALWAYS been serialised; the domain simply never saw it, because no task
-      -- had ever existed on a Postgres case. `recon_data` was empty everywhere
-      -- until the planner could create one, so `assign_task` could never be
-      -- called and `tasks` was always `[]`.
       "gate_errors": { "type": "array", "items": { "type": "string" } }
     }
   }

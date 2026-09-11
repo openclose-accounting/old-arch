@@ -27,8 +27,12 @@ Every other case route takes `X-Clerk-Organization-Id` from a verified browser
 session. This one cannot: the caller is Clerk, via the Next handler at
 `frontend/app/api/webhooks/clerk/route.ts`, and the organization arrives in the
 BODY. Signature verification happens there — `verifyWebhook` against
-`CLERK_WEBHOOK_SIGNING_SECRET` — which is the trust boundary for this route, the
-same posture `onboarding.py` documents for its two Clerk ids.
+`CLERK_WEBHOOK_SIGNING_SECRET` — and `deps.require_internal_caller` guarantees
+that handler is the only thing that can reach this route.
+
+`user.*` events carry no organization of their own. The Next handler looks up
+the user's memberships in Clerk and forwards the event once per organization,
+so a name edited in Settings reaches every tenant database that user is in.
 
 Bucket 1, so `ingest_raw`
 -------------------------
@@ -46,13 +50,15 @@ from pydantic import BaseModel
 
 from ..deps import ensure_store_importable
 from ..deps import router as get_router
+from ..onboarding import start_provisioning
+from .members import upsert_user
 
 router = APIRouter(tags=["webhooks"])
 
-#: Events that carry a full user payload we can project.
+#: Events that carry a full user payload we can project. Fanned out per
+#: organization by the Next handler — Clerk sends them with none attached.
 _USER_EVENTS = {"user.created", "user.updated"}
-#: Events that carry `public_user_data` — the only ones Clerk sends WITH an
-#: organization attached, and therefore the only ones the Next handler forwards.
+#: Events that carry `public_user_data` and their own organization.
 _MEMBERSHIP_EVENTS = {
     "organizationMembership.created",
     "organizationMembership.updated",
@@ -80,6 +86,11 @@ class ClerkEvent(BaseModel):
     clerk_organization_id: str
     type: str
     data: dict[str, Any]
+    #: `organization.created` only: the creator's profile, looked up from Clerk
+    #: by the Next handler. The event itself carries just `created_by`, and
+    #: without this the first member was seeded with a null name and email
+    #: until a membership event happened to be redelivered.
+    creator: dict[str, Any] | None = None
 
 
 def _primary_email(data: dict) -> str | None:
@@ -121,43 +132,28 @@ def _projection(event: ClerkEvent) -> dict | None:
 
 
 def _handle_organization_created(event: ClerkEvent, background: BackgroundTasks) -> dict:
-    """Claim the organization and schedule provisioning — the webhook
-    equivalent of what `/onboarding/organizations` used to do for the wizard.
+    """Claim the organization and schedule provisioning.
 
-    Guarded on `onboarding_status` rather than the plain `start_onboarding`
-    idempotency, because `start_onboarding` alone isn't enough here: it
-    resumes safely, but `run_onboarding` is NOT safe to schedule twice — a
-    second call mints a second Neon project. `absent` is the one status that
-    means provisioning has never been kicked off for this Clerk organization;
-    anything else (a webhook redelivery after a timeout, most likely) is a
-    no-op report of where things already stand.
+    `start_provisioning` is shared with the waiting room's "try again"
+    (`onboarding.py`), and the claim inside it is what makes a redelivered
+    webhook — or one racing a retry — a no-op report of where things already
+    stand, rather than a second Neon project.
     """
-    from store import onboarding as onboarding_store
-
-    status = onboarding_store.onboarding_status(event.clerk_organization_id)
-    if status["status"] != "absent":
-        return status
-
     name = event.data.get("name") or "Untitled organization"
     created_by = event.data.get("created_by")
     if not created_by:
         raise HTTPException(status_code=422, detail="organization.created carries no created_by")
 
-    organization_id = onboarding_store.start_onboarding(
+    creator = event.creator or {}
+    return start_provisioning(
+        background,
         clerk_organization_id=event.clerk_organization_id,
         organization_name=name,
-    )
-    background.add_task(
-        onboarding_store.run_onboarding,
-        organization_id=organization_id,
-        organization_name=name,
-        clerk_organization_id=event.clerk_organization_id,
         clerk_user_id=created_by,
-        email=None,
-        first_name=None,
-        last_name=None,
+        email=creator.get("email"),
+        first_name=creator.get("first_name"),
+        last_name=creator.get("last_name"),
     )
-    return {"status": "provisioning", "organization_id": organization_id}
 
 
 @router.post("/webhooks/clerk")
@@ -213,19 +209,11 @@ def clerk_webhook(event: ClerkEvent, background: BackgroundTasks):
         raise HTTPException(status_code=422, detail="event carries no clerk user id")
 
     organization_id = ref.organization_id
-    read = r.read_model_for(organization_id)
-    store = r.store_for(organization_id)
-
-    # Clerk's id is the natural key; ours is the primary key. Look up first so a
-    # repeat event UPDATES the existing row rather than minting a second
-    # `usr-NNN` for the same person — which would split one accountant's history
-    # across two ids without violating a single constraint.
-    existing = read.user_by_clerk_id(projected["clerk_user_id"])
-    user_id = existing["user_id"] if existing else f"usr-{read.next_user_number():03d}"
-
-    store.ingest_raw("users", projected, id=user_id)
+    user_id, created = upsert_user(
+        r.read_model_for(organization_id), r.store_for(organization_id), projected
+    )
     return {
-        "status": "updated" if existing else "created",
+        "status": "created" if created else "updated",
         "user_id": user_id,
         "organization_id": organization_id,
     }

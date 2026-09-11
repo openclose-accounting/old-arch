@@ -15,13 +15,13 @@ export default async function Dashboard() {
   const { userId, orgRole } = await auth();
   if (!userId) return <LandingPage />;
 
-  const status = await requireReadyOrganization();
+  const status = await requireReadyOrganization("/");
   const isAdmin = orgRole === "org:admin";
 
   const { cases } = await listCases();
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-5xl flex-col gap-6 p-8">
+    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 p-8">
       <header className="flex items-end justify-between">
         <div className="flex flex-col gap-1">
           <h1 className="text-2xl font-semibold">Cases</h1>

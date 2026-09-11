@@ -20,18 +20,31 @@
 // Server Actions (`app/<route>/actions.ts`), which is also where the Clerk
 // session is verified. The backend trusts what it is handed, so a write path that
 // skips an action skips authentication.
+//
+// Server-only, enforced: the browser never talks to FastAPI. Every request
+// carries `CLIENT_API_SECRET` as `X-Internal-Token`, and the backend refuses
+// anything without it (`deps.require_internal_caller`) — that is what makes the
+// `X-Clerk-*` headers below safe to believe.
+
+import "server-only";
 
 import { auth } from "@clerk/nextjs/server";
 
-// Server components reach the backend directly; the browser goes through the
-// "/api/*" rewrite in next.config.ts for same-origin fetches. 127.0.0.1 rather
-// than "localhost" — Node's fetch resolves "localhost" to ::1 first on this
-// machine, which collides with an unrelated process bound on port 8000 over IPv6.
-const SERVER_API_BASE = process.env.CLIENT_API_BASE ?? "http://127.0.0.1:8000";
+// 127.0.0.1 rather than "localhost" — Node's fetch resolves "localhost" to ::1
+// first on this machine, which collides with an unrelated process bound on port
+// 8000 over IPv6.
+const API_BASE = process.env.CLIENT_API_BASE ?? "http://127.0.0.1:8000";
 
-export function apiUrl(path: string): string {
-  const base = typeof window === "undefined" ? SERVER_API_BASE : "/api";
-  return `${base}${path}`;
+function apiUrl(path: string): string {
+  return `${API_BASE}${path}`;
+}
+
+function internalToken(): string {
+  const token = process.env.CLIENT_API_SECRET;
+  // Thrown rather than sent empty: the backend would refuse it anyway, and
+  // "CLIENT_API_SECRET is not set" says what to fix where a bare 401 would not.
+  if (!token) throw new Error("CLIENT_API_SECRET is not set; cannot call the backend.");
+  return token;
 }
 
 export class ApiError extends Error {
@@ -49,7 +62,15 @@ export class ApiError extends Error {
  *  has a database, so there is no organization to scope to yet. Everything else
  *  wants `scopedFetch`. */
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(apiUrl(path), { cache: "no-store", ...init });
+  const res = await fetch(apiUrl(path), {
+    cache: "no-store",
+    ...init,
+    headers: {
+      ...(init?.headers ?? {}),
+      "X-Internal-Token": internalToken(),
+      ...(init?.body ? { "Content-Type": "application/json" } : {}),
+    },
+  });
   if (!res.ok) throw new ApiError(res.status, path);
   return res.json() as Promise<T>;
 }
@@ -69,6 +90,7 @@ export async function scopedFetch<T>(path: string, init?: RequestInit): Promise<
     ...init,
     headers: {
       ...(init?.headers ?? {}),
+      "X-Internal-Token": internalToken(),
       // The organization the backend routes on. A header, not a path segment:
       // `database.md` is tenant-blind by construction, so an organization id
       // must never appear in a case-scoped URL.
