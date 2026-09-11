@@ -19,7 +19,7 @@ import { getChat } from "@/lib/api/chat";
 import { getFileDemo, listFiles } from "@/lib/api/files";
 import { getAuditTrail, listTransactions, getTransaction } from "@/lib/api/records";
 import {
-  getRecon,
+  getRelationship,
   getWorkspace,
   listFindings,
   listQuestions,
@@ -86,7 +86,7 @@ export default async function CasePage({
     getWorkspace(id),
     listQuestions(id, "open"),
     listFindings(id),
-    sp.recon ? getRecon(id, sp.recon) : Promise.resolve(null),
+    sp.recon ? getRelationship(id, sp.recon) : Promise.resolve(null),
     sp.txn ? getTransaction(id, sp.txn) : Promise.resolve(null),
     auditRef ? getAuditTrail(id, auditRef) : Promise.resolve(null),
   ]);
@@ -177,7 +177,7 @@ export default async function CasePage({
 
               <WorkspacePane
                 plan={workspace.plan}
-                recons={workspace.recons}
+                relationships={workspace.relationships}
                 questions={questions}
                 findings={findings.findings}
                 params={sp}

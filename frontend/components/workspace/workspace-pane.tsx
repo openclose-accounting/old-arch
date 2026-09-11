@@ -1,3 +1,4 @@
+import { MatchReviewCard } from "@/components/workspace/match-review-card";
 import { ParamLink } from "@/components/workspace/param-link";
 import { PlanApprovalCard } from "@/components/workspace/plan-approval-card";
 import { ReconCard } from "@/components/workspace/recon-card";
@@ -5,7 +6,7 @@ import type {
   FindingRow,
   QuestionRow,
   ReconPlanRow,
-  ReconRow,
+  RelationshipRow,
 } from "@/lib/types";
 import {
   hrefForReference,
@@ -131,7 +132,7 @@ function FindingsFeed({
 
 export function WorkspacePane({
   plan,
-  recons,
+  relationships,
   questions,
   findings,
   params,
@@ -139,7 +140,7 @@ export function WorkspacePane({
   sessionId,
 }: {
   plan: ReconPlanRow[];
-  recons: ReconRow[];
+  relationships: RelationshipRow[];
   questions: QuestionRow[];
   findings: FindingRow[];
   params: QueryParams;
@@ -153,29 +154,30 @@ export function WorkspacePane({
         {questions.length > 0 && (
           <section className="flex flex-col gap-2">
             <h3 className="text-sm font-medium">Waiting on you</h3>
-            {questions.map((q) =>
-              q.kind === "plan_approval" ? (
-                <PlanApprovalCard
-                  key={q.id}
-                  q={q}
-                  caseId={caseId}
-                  sessionId={sessionId}
-                />
-              ) : (
-                <QuestionCard key={q.id} q={q} />
-              ),
-            )}
+            {questions.map((q) => {
+              if (q.kind === "plan_approval") {
+                return (
+                  <PlanApprovalCard key={q.id} q={q} caseId={caseId} sessionId={sessionId} />
+                );
+              }
+              if (q.kind === "match_review") {
+                return (
+                  <MatchReviewCard key={q.id} q={q} caseId={caseId} sessionId={sessionId} />
+                );
+              }
+              return <QuestionCard key={q.id} q={q} />;
+            })}
           </section>
         )}
 
         <section className="flex flex-col gap-2">
           <h3 className="text-sm font-medium">Reconciliations</h3>
-          {recons.length === 0 ? (
+          {relationships.length === 0 ? (
             <p className="text-xs text-muted-foreground">
               Nothing reconciled yet. Ask in the chat to get started.
             </p>
           ) : (
-            recons.map((r) => <ReconCard key={r.id} row={r} params={params} />)
+            relationships.map((r) => <ReconCard key={r.id} row={r} params={params} />)
           )}
         </section>
 

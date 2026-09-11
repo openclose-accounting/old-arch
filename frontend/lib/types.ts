@@ -16,8 +16,11 @@ export interface Reference {
   ref_id: string;
 }
 
+// `transaction-group` -> `file-relationship` (T13): the value pipeline
+// removed `transaction_group` outright; a task's `produced[]` and a
+// `match_review` question's `blocks[]` both name a relationship instead.
 export type RefType =
-  | "recon" | "recon-plan" | "transaction" | "transaction-group"
+  | "recon" | "recon-plan" | "transaction" | "file-relationship"
   | "working-note" | "append-note" | "defect" | "file" | "column" | "cell"
   | "objective" | "gap" | "task" | "question" | "turn" | "reply"
   | "software-improvement" | "case";
@@ -153,50 +156,106 @@ export type ReconPhase =
   | "proposed" | "confirmed" | "tied" | "tied_with_open_exception"
   | "waived" | "missing_document" | "open_exception";
 
+/** Computed per relationship (`reAct.md` § 9.7), never stored — `recon_verdict`. */
 export type ReconVerdict =
-  | "MATCHED" | "GENUINE_VARIANCE" | "MATCHED_WITH_EXPLANATIONS"
-  | "LABEL_MISMATCH_RESOLVED" | "STRUCTURAL_MISPARSE_RESOLVED"
-  | "TAXONOMY_GAP" | "PARKED" | "BUDGET_EXHAUSTED" | "INVALID_OUTCOME";
+  | "MATCHED" | "MATCHED_WITH_EXPLANATIONS" | "GENUINE_VARIANCE"
+  | "PARKED" | "INVALID_OUTCOME";
 
-/** `recon_plan`. `recon_id` is nullable — a proposed plan can precede any recon. */
+/** `recon_plan`. `file_relationship_id` is nullable — a proposed plan can
+ *  precede any relationship (T13, replacing the pre-value-recon `recon_id`). */
 export interface ReconPlanRow {
   id: string;
-  recon_id: string | null;
+  file_relationship_id: string | null;
   about: string;
   phase: ReconPhase;
 }
 
-export interface Residual {
-  day: string;
-  diff: number;
-}
-
-/** One row of `recon_data` folded with its latest `recon_data_results`, the shape
- *  the `recon_data_report` view produces. */
-export interface ReconRow {
+/** One row of the `file_relationship_report` view, verdict computed alongside
+ *  it (T14, replacing the old `recon_data_report`-shaped `ReconRow`). */
+export interface RelationshipRow {
   id: string;
+  relationship_type: "value";
   about: string | null;
-  recon_type: "primary-recon" | "cross-recon";
-  attempts: number;
-  latest_verdict: ReconVerdict | null;
-  matched: string | null;
-  residual_days: string[];
+  lhs: string[];
+  rhs: string[];
+  phase: ReconPhase | null;
+  runs: number;
+  matched: number;
+  unmatched: { lhs: number; rhs: number };
+  pending_review: number;
+  verdict: ReconVerdict;
 }
 
-export interface ReconDetail extends ReconRow {
-  side_a: unknown;
-  side_b: unknown;
-  lhs_sum: number | null;
-  rhs_sum: number | null;
-  residuals: Residual[];
-  net: Record<string, number> | null;
-  nets_to_zero: boolean | null;
-  gate: { exit: string; checks: Array<{ check: string; result: string; note?: string }> } | null;
+export interface MatchMember {
+  transaction_id: string;
+  side: "lhs" | "rhs";
+}
+
+export interface MatchGateCheck {
+  check: string;
+  result: "pass" | "fail" | "skipped" | "not_applicable" | "blocked";
+  note?: string;
+  errors?: string[];
+}
+
+export interface RelationshipRun {
+  run: number;
+  created_at: string;
+  session_id: string;
+  by_entity: EntityRef;
+  batches: number;
+  gate: { gate_function?: string; exit: string; exit_code?: number;
+    checks: MatchGateCheck[] } | null;
+}
+
+/** `recon_data` — one match agent-recon or a human made, live or undone. */
+export interface ReconMatch {
+  id: string;
+  file_relationship_id: string;
+  status: "live" | "undone";
+  reason: "exact" | "rounding" | "merge-split" | "fee" | "identical";
+  arithmetic_done: { lhs_total: number; rhs_total: number; delta: number };
+  evidence: Array<"amount" | "date" | "name" | "show-only">;
+  confidence: "high" | "medium" | "low" | null;
+  runner_up: { ids: string[]; why: string } | null;
+  review: "pending" | "accepted" | null;
+  run: number | null;
+  created_at: string;
+  by_entity: EntityRef;
+  by_user_id: string | null;
+  reviewed_by_user_id: string | null;
+  members: MatchMember[];
+}
+
+export interface AmbiguousFlag {
+  seq: number;
+  transaction_ids: string[];
+  note: string;
+  created_at: string;
+  by_entity: EntityRef;
+}
+
+/** One `file_relationship` in full (T14) — files, params, every run with its
+ *  gate, its live matches (the review card's data), and its computed verdict. */
+export interface RelationshipDetail {
+  id: string;
+  relationship_type: "value";
+  lhs: { file_id: string; sheets: string[] }[];
+  rhs: { file_id: string; sheets: string[] }[];
+  params: { columns: Record<string, Record<string, string | string[]>>; [k: string]: unknown };
+  created_at: string;
+  by_entity: EntityRef;
+  by_user_id: string | null;
+  runs: RelationshipRun[];
+  matches: ReconMatch[];
+  unmatched: { lhs: number; rhs: number };
+  ambiguous_flags: AmbiguousFlag[];
+  verdict: ReconVerdict;
 }
 
 export interface WorkspaceResponse {
   plan: ReconPlanRow[];
-  recons: ReconRow[];
+  relationships: RelationshipRow[];
 }
 
 // --- workspace: questions & notes -------------------------------------------

@@ -57,6 +57,36 @@ export async function postTurn(
   );
 }
 
+/** Accept or reject one agent-recon match from the review card (T14).
+ *  Synchronous (200, not 202) — unlike `postTurn`, nothing here calls a
+ *  model, so there is no reply to poll for; the response IS the new state. */
+export async function reviewMatch(
+  caseId: string,
+  sessionId: string,
+  matchId: string,
+  action: "accept" | "reject",
+): Promise<{ routing: string; event: string; match_id: string }> {
+  return scopedFetch(
+    `/cases/${encodeURIComponent(caseId)}/sessions/${encodeURIComponent(sessionId)}` +
+      `/matches/${encodeURIComponent(matchId)}/review`,
+    { method: "POST", body: JSON.stringify({ action }) },
+  );
+}
+
+/** Resolve one ambiguous-flag entry on a relationship (T14). Not a chat turn
+ *  — there is no question or plan phase behind it to update. */
+export async function resolveAmbiguousFlag(
+  caseId: string,
+  relationshipId: string,
+  seq: number,
+): Promise<{ ok: boolean }> {
+  return scopedFetch(
+    `/cases/${encodeURIComponent(caseId)}/relationships/${encodeURIComponent(relationshipId)}` +
+      `/flags/${seq}/resolve`,
+    { method: "POST" },
+  );
+}
+
 /** A new conversation on the same case. Sessions are containers for Bucket 4;
  *  case state (Bucket 3) outlives all of them. */
 export async function createSession(

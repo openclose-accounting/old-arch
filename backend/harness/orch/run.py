@@ -148,7 +148,7 @@ def ensure_session(store, case_id: str, *, session: str = SESSION,
                 session=session)
 
 
-def write_turn(store, case_id: str, *, text: str, session: str = SESSION,
+def write_turn(store, case_id: str, *, text: str | None = None, session: str = SESSION,
                type_: str = "user", by_entity: str = "human",
                by_user_id: str | None = None, extra: dict | None = None) -> str:
     """`by_user_id` names the human this turn belongs to — and it is recorded on
@@ -159,13 +159,21 @@ def write_turn(store, case_id: str, *, text: str, session: str = SESSION,
     `session_metadata.user_id` copied onto every row with nothing keeping the
     two in step. The argument is kept and forwarded to `ensure_session`, which
     stamps it once when the session is created. Callers get the id from Clerk.
+
+    `text` defaults to `None` and is left OUT of the row entirely in that
+    case — `turns_shape` requires `text is null` on an `event` turn
+    (T14's `recon_accept`/`recon_reject`, carried in `extra={"event":
+    ..., "payload": ...}` instead), and a JSON store still accepted an
+    explicit `None` where Postgres would reject the column outright.
     """
     ensure_session(store, case_id, session=session, user_id=by_user_id)
     turns = store.read("turns", case_id=case_id, session=session)
     turn_id = f"turn-{len(turns) + 1:03d}"
     # No `handled` field: handled-ness is `handled_by`, written by claim_turn.
     # An absent claim is an unhandled turn, which is also what the schema says.
-    row = {"turn_id": turn_id, "type": type_, "text": text, **(extra or {})}
+    row = {"turn_id": turn_id, "type": type_, **(extra or {})}
+    if text is not None:
+        row["text"] = text
     store.append("turns", row, case_id=case_id, by_entity=by_entity, session=session)
     return turn_id
 
@@ -220,6 +228,48 @@ def _is_handled(store, case_id: str, turn_id: str, *, session: str = SESSION) ->
         if t.get("turn_id") == turn_id:
             return t.get("handled_by") is not None
     return False
+
+
+# --------------------------------------------------------------- match review --
+
+def _handle_event_turn(store, case_id: str, turn: dict, turn_id: str, *,
+                       session: str = SESSION) -> dict:
+    """`type: 'event'` turns — `recon_accept` / `recon_reject` from the match
+    review card (T14, `reAct.md` R-119). No orch round: this is a database
+    update and its one side effect (closing the review once nothing on the
+    relationship is left pending), never a model decision.
+    """
+    from store.recon_repo import repo_for  # noqa: PLC0415 — see `open_store`'s own comment
+    import value_adapter  # noqa: PLC0415 — bare, same reason `run.py` bare-imports llm_client
+
+    event = turn.get("event")
+    match_id = (turn.get("payload") or {}).get("match_id")
+    repo = repo_for(store)
+    session_row = store.read("session_metadata", case_id=case_id, session=session)
+    user_id = session_row.get("user_id")
+
+    match = repo.get_match(case_id, match_id)
+    rel_id = match["file_relationship_id"]
+
+    if event == "recon_accept":
+        repo.accept_match(case_id, match_id, user_id)
+    elif event == "recon_reject":
+        repo.reject_match(case_id, match_id, user_id)
+
+    still_pending = any(m.get("review") == "pending"
+                       for m in repo.live_matches(case_id, rel_id))
+    if not still_pending:
+        q = value_adapter._open_match_review_for(store, case_id, rel_id)
+        if q is not None:
+            store.write("questions", {
+                **q, "status": "answered",
+                "answer": {"text": "reviewed", "answered_at": _now(),
+                          "by_entity": "human", "by_user_id": user_id},
+            }, case_id=case_id, by_entity="human", id=q["id"])
+        value_adapter.advance_plan_phases(store, repo, case_id, [rel_id])
+
+    _mark_handled(store, case_id, turn_id, turn_id, session=session)
+    return {"routing": "event", "event": event, "match_id": match_id}
 
 
 # ------------------------------------------------------------------- title --
@@ -285,6 +335,12 @@ def trigger(store, case_id: str, turn_id: str, *, session: str = SESSION,
 
     turn = next(t for t in store.read("turns", case_id=case_id, session=session)
                 if t["turn_id"] == turn_id)
+
+    if turn.get("type") == "event":
+        # A review-card click, not a message — no text to classify, and no
+        # orch round: `_handle_event_turn` is the whole answer (T14).
+        return _handle_event_turn(store, case_id, turn, turn_id, session=session)
+
     text = turn.get("text", "")
 
     routing = intent.classify(store, case_id, text=text,

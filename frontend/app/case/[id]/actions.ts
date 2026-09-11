@@ -9,7 +9,13 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
 
-import { createSession, postTurn, type PostTurnInput } from "@/lib/api/chat";
+import {
+  createSession,
+  postTurn,
+  resolveAmbiguousFlag,
+  reviewMatch,
+  type PostTurnInput,
+} from "@/lib/api/chat";
 import {
   deleteCase as deleteCaseApi,
   renameCase as renameCaseApi,
@@ -22,8 +28,9 @@ import {
   extractFile,
   uploadFiles,
 } from "@/lib/api/files";
-import { getPlanEntry } from "@/lib/api/records";
-import type { ReconPlanEntry, UploadedFile } from "@/lib/types";
+import { getPlanEntry, getTransaction } from "@/lib/api/records";
+import { getRelationship } from "@/lib/api/workspace";
+import type { ReconPlanEntry, RelationshipDetail, TransactionDetail, UploadedFile } from "@/lib/types";
 
 export type ActionResult<T> =
   | { ok: true; data: T }
@@ -66,6 +73,68 @@ export async function fetchPlanEntry(
     return { ok: true, data: await getPlanEntry(caseId, planId) };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Could not load the plan." };
+  }
+}
+
+/** One `file_relationship` in full — `MatchReviewCard` (a client component;
+ *  `lib/api/*` is server-only) fetches it to show each pending match's
+ *  members with their declared columns. A read, so no `revalidatePath`. */
+export async function fetchRelationship(
+  caseId: string,
+  relationshipId: string,
+): Promise<ActionResult<RelationshipDetail | null>> {
+  try {
+    return { ok: true, data: await getRelationship(caseId, relationshipId) };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Could not load the relationship." };
+  }
+}
+
+/** One transaction — `MatchReviewCard` (a client component; `lib/api/*` is
+ *  server-only) fetches each match member through this to show its declared
+ *  columns. A read, so no `revalidatePath`. */
+export async function fetchTransaction(
+  caseId: string,
+  transactionId: string,
+): Promise<ActionResult<TransactionDetail | null>> {
+  try {
+    return { ok: true, data: await getTransaction(caseId, transactionId) };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Could not load the transaction." };
+  }
+}
+
+/** Accept or reject one agent-recon match (T14). Revalidates so the card's
+ *  own next fetch (and the relationship's counts elsewhere on the page)
+ *  reflect the review immediately — there is no streaming poll to wait on,
+ *  since nothing here calls a model. */
+export async function reviewMatchAction(
+  caseId: string,
+  sessionId: string,
+  matchId: string,
+  action: "accept" | "reject",
+): Promise<ActionResult<{ event: string }>> {
+  try {
+    const data = await reviewMatch(caseId, sessionId, matchId, action);
+    revalidatePath(`/case/${caseId}`);
+    return { ok: true, data: { event: data.event } };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Could not record your review." };
+  }
+}
+
+/** Resolve one ambiguous-flag entry (T14 item 4). */
+export async function resolveFlagAction(
+  caseId: string,
+  relationshipId: string,
+  seq: number,
+): Promise<ActionResult<null>> {
+  try {
+    await resolveAmbiguousFlag(caseId, relationshipId, seq);
+    revalidatePath(`/case/${caseId}`);
+    return { ok: true, data: null };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Could not resolve the flag." };
   }
 }
 

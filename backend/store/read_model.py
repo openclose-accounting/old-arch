@@ -44,6 +44,9 @@ from typing import Any, Protocol, runtime_checkable
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
+from .port import NotFound
+from .recon_repo import PgReconRepo
+
 
 @runtime_checkable
 class ReadModel(Protocol):
@@ -67,8 +70,8 @@ class ReadModel(Protocol):
     def get_progress(self, case_id: str, session_id: str) -> dict | None: ...
 
     # -- workspace ----------------------------------------------------------
-    def get_workspace(self, case_id: str) -> dict: ...
-    def get_recon(self, case_id: str, recon_id: str) -> dict | None: ...
+    def get_relationships(self, case_id: str) -> dict: ...
+    def get_relationship(self, case_id: str, relationship_id: str) -> dict | None: ...
     def list_questions(self, case_id: str, status: str | None = None) -> list[dict]: ...
     def list_findings(self, case_id: str, since: int = 0) -> list[dict]: ...
     def list_notes(self, case_id: str, ref_type: str | None = None,
@@ -639,79 +642,73 @@ class PgReadModel:
 
     # -- workspace ----------------------------------------------------------
 
-    def get_workspace(self, case_id: str) -> dict:
-        """`recon_plan` + the `recon_data_report` view in ONE round trip — the
-        centre pane always renders both, and the docstring here used to claim
-        "one call" while issuing two statements, which against a managed
-        database is two full network waits for one screen.
+    def get_relationships(self, case_id: str) -> dict:
+        """`recon_plan` + the `file_relationship_report` view in ONE round
+        trip — the centre pane always renders both, and issuing them
+        separately is two full network waits for one screen (T14, replacing
+        the old-system `get_workspace`, which read `recon_data_report`, a
+        view T1/T2 removed).
 
-        Both come back as `jsonb` from a single statement. Each subselect is
-        the query it replaced, unchanged: `plan` keeps its `order by id`, and
-        `recons` still defaults to `[]` because the view GROUPs BY case_id and
-        so has no row at all for a case with no recons — a distinction the
-        `coalesce` collapses exactly as `(report or {}).get(...)` did.
+        Both come back as `jsonb` from a single statement; `relationships`
+        defaults to `[]` because the view GROUPs BY case_id and so has no row
+        at all for a case with no relationships yet. `verdict` (T11) is
+        computed per relationship after the fact — it depends on the latest
+        run's gate and the live match table, which is a lot of SQL to
+        duplicate here when `value_recon.verdict.verdict` already exists and
+        must not drift from it.
         """
         row = self._one(
             """
             select coalesce((
                        select jsonb_agg(jsonb_build_object(
-                                  'id', p.id, 'recon_id', p.recon_id,
+                                  'id', p.id, 'file_relationship_id', p.file_relationship_id,
                                   'about', p.about, 'phase', p.phase::text)
                               order by p.id)
                          from recon_plan p
                         where p.case_id = %(cid)s), '[]'::jsonb) as plan,
                    coalesce((
-                       select r.recons
-                         from recon_data_report r
-                        where r.case_id = %(cid)s), '[]'::jsonb) as recons
+                       select r.relationships
+                         from file_relationship_report r
+                        where r.case_id = %(cid)s), '[]'::jsonb) as relationships
             """,
             {"cid": case_id},
         )
-        return {"plan": row["plan"], "recons": row["recons"]}
+        from value_recon import verdict as verdict_mod  # noqa: PLC0415 — see module docstring
 
-    def get_recon(self, case_id: str, recon_id: str) -> dict | None:
-        """One recon folded with its LATEST attempt.
+        repo = PgReconRepo(self._pool)
+        relationships = row["relationships"] or []
+        for r in relationships:
+            r["verdict"] = verdict_mod.verdict(repo, case_id, r["id"])
+        return {"plan": row["plan"], "relationships": relationships}
 
-        `left join lateral … order by attempt desc limit 1` mirrors what
-        `recon_data_report` does, deliberately: the directory row and the detail
-        must agree about which attempt is current, and two different definitions
-        of "latest" is how they would stop agreeing. LEFT, because a recon with no
-        attempt yet is a real state.
+    def get_relationship(self, case_id: str, relationship_id: str) -> dict | None:
+        """One relationship in full: files, params, every run with its gate,
+        its live matches (each with members — the review card's data), its
+        unmatched counts, its ambiguous flags, and its computed verdict.
+
+        Goes through `PgReconRepo` rather than hand-written SQL — Bucket 2's
+        relationship tables are `recon_repo`'s alone to write, and reading
+        them the same way keeps this from drifting into a second, competing
+        idea of what a live match looks like.
         """
-        return self._one(
-            """
-            select rd.id,
-                   rd.about,
-                   rd.recon_type::text as recon_type,
-                   rd.side_a,
-                   rd.side_b,
-                   (select count(*) from recon_data_results r
-                     where r.case_id = rd.case_id and r.recon_id = rd.id) as attempts,
-                   latest.verdict::text as latest_verdict,
-                   latest.matched,
-                   latest.lhs_sum,
-                   latest.rhs_sum,
-                   coalesce(latest.residuals, '[]'::jsonb) as residuals,
-                   latest.net,
-                   latest.nets_to_zero,
-                   latest.gate,
-                   coalesce(
-                     (select jsonb_agg(d.value -> 'day')
-                        from jsonb_array_elements(coalesce(latest.residuals, '[]'::jsonb)) d),
-                     '[]'::jsonb) as residual_days
-              from recon_data rd
-              left join lateral (
-                   select r.verdict, r.matched, r.lhs_sum, r.rhs_sum,
-                          r.residuals, r.net, r.nets_to_zero, r.gate
-                     from recon_data_results r
-                    where r.case_id = rd.case_id and r.recon_id = rd.id
-                    order by r.attempt desc
-                    limit 1
-              ) latest on true
-             where rd.case_id = %s and rd.id = %s
-            """,
-            (case_id, recon_id),
-        )
+        from value_recon import verdict as verdict_mod  # noqa: PLC0415 — see module docstring
+
+        repo = PgReconRepo(self._pool)
+        try:
+            rel = repo.get_relationship(case_id, relationship_id)
+        except NotFound:
+            return None
+        unmatched = repo.unmatched(case_id, relationship_id)
+        unmatched_counts = {"lhs": 0, "rhs": 0}
+        for u in unmatched:
+            unmatched_counts[u["side"]] += 1
+        return {
+            **rel,
+            "matches": repo.live_matches(case_id, relationship_id),
+            "unmatched": unmatched_counts,
+            "ambiguous_flags": repo.ambiguous_flags(case_id, relationship_id),
+            "verdict": verdict_mod.verdict(repo, case_id, relationship_id),
+        }
 
     def list_questions(self, case_id: str, status: str | None = None) -> list[dict]:
         """Open questions block work; answered ones are history. The caller says

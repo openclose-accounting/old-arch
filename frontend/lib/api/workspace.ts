@@ -7,21 +7,25 @@ import type {
   AppendNoteRow,
   FindingsResponse,
   QuestionsResponse,
-  ReconDetail,
+  RelationshipDetail,
   WorkspaceResponse,
 } from "@/lib/types";
 
 import { scopedFetch, scopedFetchOrNull } from "./client";
 
-/** `recon_plan` + the `recon_data_report` view, in one call: the workspace always
- *  renders both and splitting them would be two round trips for one screen. */
+/** `recon_plan` + the `file_relationship_report` view, in one call: the
+ *  workspace always renders both and splitting them would be two round
+ *  trips for one screen. */
 export async function getWorkspace(caseId: string): Promise<WorkspaceResponse> {
   return scopedFetch<WorkspaceResponse>(`/cases/${encodeURIComponent(caseId)}/workspace`);
 }
 
-export async function getRecon(caseId: string, reconId: string): Promise<ReconDetail | null> {
-  return scopedFetchOrNull<ReconDetail>(
-    `/cases/${encodeURIComponent(caseId)}/recons/${encodeURIComponent(reconId)}`,
+export async function getRelationship(
+  caseId: string,
+  relationshipId: string,
+): Promise<RelationshipDetail | null> {
+  return scopedFetchOrNull<RelationshipDetail>(
+    `/cases/${encodeURIComponent(caseId)}/relationships/${encodeURIComponent(relationshipId)}`,
   );
 }
 

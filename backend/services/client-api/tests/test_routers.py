@@ -68,13 +68,13 @@ class FakeRead:
         self._log("file_demo", case_id, file_id)
         return {"file": file_id, "sheets": []} if file_id == "file-001" else None
 
-    def get_workspace(self, case_id):
-        self._log("get_workspace", case_id)
-        return {"plan": [], "recons": []}
+    def get_relationships(self, case_id):
+        self._log("get_relationships", case_id)
+        return {"plan": [], "relationships": []}
 
-    def get_recon(self, case_id, recon_id):
-        self._log("get_recon", case_id, recon_id)
-        return {"id": recon_id} if recon_id == "recon-01" else None
+    def get_relationship(self, case_id, relationship_id):
+        self._log("get_relationship", case_id, relationship_id)
+        return {"id": relationship_id} if relationship_id == "relationship-001" else None
 
     def list_questions(self, case_id, status=None):
         self._log("list_questions", case_id, status)
@@ -216,7 +216,7 @@ def test_every_frontend_path_is_registered():
         "/cases/{case_id}/files",
         "/cases/{case_id}/files/{file_id}/demo",
         "/cases/{case_id}/workspace",
-        "/cases/{case_id}/recons/{recon_id}",
+        "/cases/{case_id}/relationships/{relationship_id}",
         "/cases/{case_id}/questions",
         "/cases/{case_id}/findings",
         "/cases/{case_id}/notes",
