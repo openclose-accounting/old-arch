@@ -84,7 +84,12 @@ def _check_schema(live: list) -> dict:
     for m in live:
         if m.get("reason") not in _REASONS:
             errors.append(f"{m['id']}: reason {m.get('reason')!r} not in {sorted(_REASONS)}")
-        if not m.get("evidence") or any(e not in _EVIDENCE_FIELDS for e in m["evidence"]):
+        # `evidence` is `not null default '{}'` (`table2.md`) — a Phase 1/2
+        # system match legitimately carries `[]` (`rules.py`'s own
+        # `make_match` calls), so only a value OUTSIDE the list is an error,
+        # never emptiness itself. `batch_tools.make_match` already refuses an
+        # agent-recon match with empty evidence before it ever reaches here.
+        if any(e not in _EVIDENCE_FIELDS for e in (m.get("evidence") or [])):
             errors.append(f"{m['id']}: evidence {m.get('evidence')!r} not a subset of "
                           f"{sorted(_EVIDENCE_FIELDS)}")
         conf = m.get("confidence")
