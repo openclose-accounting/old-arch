@@ -58,7 +58,7 @@ class Task:
     gap_id: str
     round: int
     entity: str = "agent-recon-001"
-    recon_ids: list[dict] = field(default_factory=list)      # References (R-43)
+    relationship_ids: list[dict] = field(default_factory=list)   # References (R-43)
     dispatch: str = ""
     status: str = "queued"
     gate_errors: list[str] = field(default_factory=list)

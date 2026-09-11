@@ -33,7 +33,7 @@ def test_ref_types_closed():
     """Two copies that must be edited together is the point: editing one and
     not the other fails here."""
     assert REF_TYPES == (
-        "recon", "recon-plan", "transaction", "transaction-group", "working-note",
+        "recon", "recon-plan", "transaction", "file-relationship", "working-note",
         "append-note", "defect", "file", "column", "cell", "objective", "gap",
         "task", "question", "turn", "reply", "software-improvement", "case",
     )

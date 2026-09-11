@@ -5,8 +5,8 @@ Recomputed at OBSERVE from three append-only sources. **Nobody writes to it**
 with `recon_data` — a stored log and the records it summarises are two copies
 of one fact, and they drift.
 
-The three sources (`orch-memory.md § M-08`):
-  B2 `recon_data.results` · B3 `case_state_working_notes` · B2 `append_note_accrued`
+The three sources (`orch-memory.md § M-08`, T13):
+  B2 `file_relationship.runs` · B3 `case_state_working_notes` · B2 `append_note_accrued`
 
 `restates` is a **factual pointer** to an earlier entry for the same ref —
 never `superseded`, never a correctness claim (R-31). Two disagreeing readings
@@ -15,7 +15,9 @@ are a finding; say so, and let the orch decide.
 
 from __future__ import annotations
 
-SOURCES = ("recon_data.results", "case_state_working_notes", "append_note_accrued")
+from store.recon_repo import repo_for
+
+SOURCES = ("file_relationship.runs", "case_state_working_notes", "append_note_accrued")
 
 
 def build_findings_log(store, case_id: str) -> list[dict]:
@@ -26,20 +28,23 @@ def build_findings_log(store, case_id: str) -> list[dict]:
     records a position in each underlying source instead.
     """
     entries: list[dict] = []
+    repo = repo_for(store)
 
-    for rid in store.list_ids("recon_data_definition", case_id=case_id):
-        for r in store.read("recon_data_results", case_id=case_id, id=rid):
+    for rel in repo.list_relationships(case_id):
+        for run in rel.get("runs") or []:
             entries.append({
-                "source": "recon_data.results",
-                "ref": {"ref_type": "recon", "ref_id": rid},
-                "created_at": r.get("created_at"),
-                "by_entity": r.get("by_entity"),
-                "source_seq": r.get("seq"),
-                "summary": {
-                    "verdict": r.get("verdict"),
-                    "matched": r.get("matched"),
-                    "residual_days": [x.get("day") for x in r.get("residuals") or []],
-                },
+                "source": "file_relationship.runs",
+                "ref": {"ref_type": "file-relationship", "ref_id": rel["id"]},
+                "created_at": run.get("created_at"),
+                "by_entity": run.get("by_entity"),
+                # The run NUMBER doubles as this source's per-ref seq — runs are
+                # already a strictly increasing, per-relationship sequence
+                # (`recon_repo.open_run`), so there is no separate counter to
+                # keep in step with it.
+                "source_seq": run.get("run"),
+                "summary": {"run": run.get("run"),
+                           "exit": (run.get("gate") or {}).get("exit"),
+                           "batches": run.get("batches")},
             })
 
     for wid in store.list_ids("case_state_working_notes", case_id=case_id):
@@ -96,12 +101,13 @@ def cursor_position(store, case_id: str) -> dict:
     A timestamp cursor is explicitly rejected: clocks skew across processes and
     several results can commit in the same instant.
     """
-    pos: dict = {"recon_data.results": {}, "case_state_working_notes": {},
+    pos: dict = {"file_relationship.runs": {}, "case_state_working_notes": {},
                  "append_note_accrued": 0}
-    for rid in store.list_ids("recon_data_definition", case_id=case_id):
-        rows = store.read("recon_data_results", case_id=case_id, id=rid)
-        if rows:
-            pos["recon_data.results"][rid] = max(r.get("seq", 0) for r in rows)
+    repo = repo_for(store)
+    for rel in repo.list_relationships(case_id):
+        runs = rel.get("runs") or []
+        if runs:
+            pos["file_relationship.runs"][rel["id"]] = max(r["run"] for r in runs)
     for wid in store.list_ids("case_state_working_notes", case_id=case_id):
         rows = store.read("case_state_working_notes", case_id=case_id, id=wid)
         if rows:
@@ -120,7 +126,7 @@ def entries_since(store, case_id: str, last_seen: dict) -> list[dict]:
     complete; too far back and it never converges at all.
     """
     last_seen = last_seen or {}
-    recon_seen = last_seen.get("recon_data.results") or {}
+    runs_seen = last_seen.get("file_relationship.runs") or {}
     wn_seen = last_seen.get("case_state_working_notes") or {}
     note_seen = last_seen.get("append_note_accrued") or 0
 
@@ -128,8 +134,8 @@ def entries_since(store, case_id: str, last_seen: dict) -> list[dict]:
     for e in build_findings_log(store, case_id):
         seq = e.get("source_seq") or 0
         rid = e["ref"]["ref_id"]
-        if e["source"] == "recon_data.results":
-            if seq > recon_seen.get(rid, 0):
+        if e["source"] == "file_relationship.runs":
+            if seq > runs_seen.get(rid, 0):
                 out.append(e)
         elif e["source"] == "case_state_working_notes":
             if seq > wn_seen.get(rid, 0):

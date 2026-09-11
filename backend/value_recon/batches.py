@@ -35,8 +35,18 @@ what `run_rules` already wrote for a row Phase 3 later touches.
 from __future__ import annotations
 
 import json as _json
+import sys
+from pathlib import Path
 
-from harness.agents import llm_client
+# Bare sys.path + bare import, matching `agent_recon.py`/`recon_adapter.py`'s
+# own convention for reaching `llm_client` — NOT `from harness.agents import
+# llm_client`. `harness/agents/harness.py` (the unrelated legacy 6-exit loop)
+# shadows the `harness` namespace package the instant `harness/agents` is on
+# `sys.path`, which `run.py` itself does unconditionally at import time; a
+# dotted import here would work in an isolated test and break the moment
+# this module is actually reached through the live orch process (T13).
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "harness" / "agents"))
+import llm_client  # noqa: E402
 
 from . import combos as combos_mod
 from . import params as params_mod

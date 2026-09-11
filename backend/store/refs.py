@@ -41,8 +41,11 @@ class Reference:
 
 # Exactly these 18. The literal list is repeated in the test on purpose: two
 # copies that must be edited together is the mechanism, not an oversight.
+# `transaction-group` -> `file-relationship` (T13): the value pipeline (T1/T2)
+# removed `transaction_group` outright; a task's `produced[]` and a
+# `match_review` question's `blocks[]` both name a relationship instead.
 REF_TYPES: tuple[str, ...] = (
-    "recon", "recon-plan", "transaction", "transaction-group", "working-note",
+    "recon", "recon-plan", "transaction", "file-relationship", "working-note",
     "append-note", "defect", "file", "column", "cell", "objective", "gap",
     "task", "question", "turn", "reply", "software-improvement", "case",
 )
@@ -106,7 +109,7 @@ def resolve(ref: Reference, *, store, ctx: dict | None = None) -> Any:
 
 # Which bucket a ref_type's record lives in — decides value vs value_hash above.
 _BUCKET_OF: dict[str, int] = {
-    "recon": 2, "transaction": 2, "transaction-group": 2, "append-note": 2,
+    "recon": 2, "transaction": 2, "file-relationship": 2, "append-note": 2,
     "file": 2, "column": 2, "cell": 2, "case": 2,
     "recon-plan": 3, "working-note": 3, "question": 3,
     "objective": 4, "gap": 4, "task": 4, "turn": 4,

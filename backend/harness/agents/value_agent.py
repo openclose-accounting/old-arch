@@ -6,22 +6,26 @@ THINK is the only model call in this loop (`R-95`) — the five branches of
 a batch run, or stop. `start-batches` itself opens its own fresh model
 contexts per batch (§ 9.4); those are not turns of THIS loop.
 
-Imports here are package-relative (`from . import llm_client`), not the
-bare-module sys.path hack `agent_recon.py` uses — `value_adapter` pulls in
-`value_recon.batches`, which imports `llm_client` by its dotted path
-(`from harness.agents import llm_client`), and `harness/agents/harness.py`
-(the unrelated legacy 6-exit loop) shadows the `harness` namespace package
-the instant `harness/agents` itself is added to `sys.path`. Relative imports
-never add that directory, so the collision never arises.
+The bare sys.path + bare-import convention below matches every other module
+in this directory (`agent_recon.py`, `recon_adapter.py`) and `run.py` itself,
+which is what actually reaches this module in the live orch process — never
+`from harness.agents import ...`, since `harness/agents/harness.py` (the
+unrelated legacy 6-exit loop) shadows the `harness` namespace package the
+instant `harness/agents` is on `sys.path`, which `run.py` does unconditionally
+at import time, before anything else gets a chance to cache it clean.
 """
 
 from __future__ import annotations
 
 import json as _json
+import sys
 from dataclasses import dataclass, field
+from pathlib import Path
 
-from . import llm_client
-from . import value_adapter
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+import llm_client  # noqa: E402
+import value_adapter  # noqa: E402
 
 _MAX_TOOL_CALLS = 48
 _MAX_READS = 15

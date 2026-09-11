@@ -18,9 +18,11 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / "backend"))
+sys.path.insert(0, str(ROOT / "backend" / "harness"))
+sys.path.insert(0, str(ROOT / "backend" / "harness" / "agents"))
 
-from harness.agents import value_adapter as VA  # noqa: E402
-from harness.agents import value_agent as VAg  # noqa: E402
+import value_adapter as VA  # noqa: E402
+import value_agent as VAg  # noqa: E402
 from store.json_store import JsonStore  # noqa: E402
 from store.recon_repo import JsonReconRepo  # noqa: E402
 

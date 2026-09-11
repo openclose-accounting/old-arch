@@ -98,6 +98,8 @@ class ReconRepo(Protocol):
 
     def make_match(self, case_id: str, match: dict) -> str: ...
 
+    def get_match(self, case_id: str, match_id: str) -> dict: ...
+
     def undo_match(self, case_id: str, match_id: str) -> None: ...
 
     def accept_match(self, case_id: str, match_id: str, user_id: str) -> None: ...
@@ -359,6 +361,20 @@ class PgReconRepo:
                 # actual guarantee; this is just translating its error.
                 raise AlreadyMatched(txn_ids) from None
         return match_id
+
+    def get_match(self, case_id: str, match_id: str) -> dict:
+        with self._pool.connection() as conn:
+            row = conn.cursor(row_factory=dict_row).execute(
+                "select * from recon_data where case_id = %s and id = %s",
+                (case_id, match_id),
+            ).fetchone()
+            if row is None:
+                raise NotFound(f"recon_data {match_id} not found")
+            row["members"] = conn.cursor(row_factory=dict_row).execute(
+                "select transaction_id, side, live from recon_data_members "
+                "where case_id = %s and recon_id = %s", (case_id, match_id),
+            ).fetchall()
+        return row
 
     def undo_match(self, case_id: str, match_id: str) -> None:
         with self._pool.connection() as conn:
@@ -724,6 +740,10 @@ class JsonReconRepo:
             })
             self._write_doc(path, doc)
         return match_id
+
+    def get_match(self, case_id: str, match_id: str) -> dict:
+        _path, _doc, m = self._load_match(case_id, match_id)
+        return dict(m)
 
     def undo_match(self, case_id: str, match_id: str) -> None:
         with self._case_lock(case_id):

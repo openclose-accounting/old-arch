@@ -46,6 +46,7 @@ from orch.tools_read import ReadTools  # noqa: E402
 from store.json_store import JsonStore  # noqa: E402
 from store.layout import RESET_LEVELS, buckets_for_level  # noqa: E402
 from store.port import NotFound  # noqa: E402
+from store.recon_repo import repo_for  # noqa: E402
 from store.refs import Reference, UnresolvableReference, resolve  # noqa: E402
 
 SESSION = "session-1"
@@ -506,24 +507,30 @@ def _run_dispatched_tasks(store, state, actions, *, worker) -> None:
                     "was never executed. Do not re-plan around this: the dispatch "
                     "was correct and nothing below it ran.")
         return
-    import recon_adapter
+    import value_agent
 
-    # The REAL decider, not `dispatch_as_listed`: on the live path a task is a
-    # scoped sub-goal for agent-recon to think about — which recon first, what
-    # each worker needs told, what the last verdict changes — not a list to
-    # execute in order (`reAct.md` §8.1). `run_task` defaults to the
-    # deterministic one, so this is the line that makes the layer real.
-    decider = recon_adapter.agent_recon_decider()
+    # `repo` needs no CellStore — `worker`'s only remaining job here is the
+    # plan-only gate above (`--no-recon`, or no workbooks yet); the value
+    # pipeline reads and writes Bucket 2 directly through `recon_repo`.
+    repo = repo_for(store)
 
     for task in state.tasks:
         if task.status != "queued":
             continue
         task.status = "dispatched"
-        sub = recon_adapter.run_task(store, state.case_id, task,
-                                     session=state.session, worker=worker,
-                                     decider=decider)
-        task.status = "returned" if sub.verdict == "returned" else "failed"
-        task.gate_errors.extend(sub.gate_errors)
+        sub = value_agent.run_task(
+            store, repo, state.case_id, task_id=task.id, gap_id=task.gap_id,
+            dispatch=task.dispatch,
+            relationship_ids=[r["ref_id"] for r in task.relationship_ids],
+            entity=task.entity, session=state.session)
+        gate_result = sub.gate or {}
+        task.status = "returned" if gate_result.get("passed") else "failed"
+        for check in gate_result.get("checks", []):
+            task.gate_errors.extend(check.get("errors") or [])
+        blocked_on = gate_result.get("blocked_on")
+        if blocked_on:
+            task.gate_errors.append(
+                f"blocked on {blocked_on['ref_type']} {blocked_on['ref_id']}")
 
 
 def _defects(store, state) -> list[dict]:

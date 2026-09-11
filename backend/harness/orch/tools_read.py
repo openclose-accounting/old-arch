@@ -27,8 +27,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from store.port import NotFound  # noqa: E402
-from store.recon_report import build_recon_report  # noqa: E402
+from store.recon_repo import repo_for  # noqa: E402
 from store.refs import REF_TYPES, Reference, register_resolver  # noqa: E402
+from value_recon import verdict as verdict_mod  # noqa: E402
 
 _REGISTRY: dict[str, dict] = {}
 
@@ -73,6 +74,7 @@ class ReadTools:
         self.session = session
         self.thread = thread
         self.state = state
+        self.repo = repo_for(store)
 
     # -- ledger ------------------------------------------------------------
 
@@ -108,7 +110,7 @@ class ReadTools:
           "means there is something here worth fetching, and nothing more. Call this "
           "first in any run — it is how you find out what exists on this case.")
     def case_overview(self) -> dict:
-        recons = self.store.list_ids("recon_data_definition", case_id=self.case_id)
+        relationships = self.repo.list_relationships(self.case_id)
         by_phase: dict[str, int] = {}
         for pid in self.store.list_ids("recon_plan", case_id=self.case_id):
             phase = self._r("recon_plan", id=pid).get("phase") or "unknown"
@@ -133,7 +135,7 @@ class ReadTools:
 
         return {
             "case_id": self.case_id,
-            "recons": {"total": len(recons), "by_phase": by_phase},
+            "relationships": {"total": len(relationships), "by_phase": by_phase},
             "files": {"total": len(files),
                       "with_append_note": len(noted_files & set(files)),
                       "superseded": superseded},
@@ -150,66 +152,63 @@ class ReadTools:
 
     # =========================================================== 2 · database
 
-    @tool("query_recons",
-          "List every recon on the case with its latest verdict and its residuals — "
-          "the days AND the signed amounts. Enough to net one recon's residual against "
-          "another's without fetching either in full. Use to orient before fetching one.",
-          {"recon_type": {"type": "string",
-                          "description": "optional filter: primary-recon | cross-recon"}})
-    def query_recons(self, recon_type: str | None = None) -> list[dict]:
-        try:
-            # `recon_data_report` is a VIEW, and `store.read` on it returns a LIST of
-            # rows (one per case), not the single document the disk store held. Calling
-            # `.get` on that list raised AttributeError inside the tool — which the
-            # model saw as "the reconciliation records cannot be retrieved", and it
-            # then correctly declined to reconcile anything. The row itself carries the
-            # `recons` array.
-            report = self._r("recon_data_report")
-            if isinstance(report, list):
-                report = report[0] if report else {}
-            rows = (report or {}).get("recons") or []
-        except NotFound:
-            # No view here: `recon_data_report` is `read_only` for every store,
-            # so the disk projection skips it and there is no document to read.
-            # Derive it — the same builder the projection uses, so a JSON-backed
-            # run sees the same directory a Postgres-backed one does instead of
-            # "this case has no recons".
-            rows = build_recon_report(self.store, self.case_id)
-        if recon_type:
-            rows = [r for r in rows if r.get("recon_type") == recon_type]
+    @tool("query_relationships",
+          "Every file_relationship on the case, with its phase, computed verdict, and "
+          "matched / unmatched / pending-review counts. Use to orient before fetching "
+          "one in full.")
+    def query_relationships(self) -> list[dict]:
+        report = self.repo.report(self.case_id)
+        rows = report.get("relationships") or []
+        return [{**r, "verdict": verdict_mod.verdict(self.repo, self.case_id, r["id"])}
+               for r in rows]
+
+    @tool("get_relationship",
+          "One file_relationship in full: the files on each side, its approved params, "
+          "and every run it has had, each with its gate.",
+          {"id": {"type": "string", "description": "e.g. relationship-001"}}, ["id"])
+    def get_relationship(self, id: str) -> dict:
+        rel = self.repo.get_relationship(self.case_id, id)
+        self._note_fetch("file-relationship", id)
+        return rel
+
+    @tool("query_matches",
+          "recon_data entries for one relationship — every match agent-recon or a "
+          "human has made, filtered by status, review, reason or by_entity.",
+          {"relationship_id": {"type": "string"},
+           "status": {"type": "string", "description": "live | undone"},
+           "review": {"type": "string", "description": "pending | accepted"},
+           "reason": {"type": "string"}, "by_entity": {"type": "string"}},
+          ["relationship_id"])
+    def query_matches(self, relationship_id: str, status: str | None = None,
+                      review: str | None = None, reason: str | None = None,
+                      by_entity: str | None = None) -> list[dict]:
+        # `live_matches` is the only listing `ReconRepo` exposes (undone matches
+        # are not otherwise retained anywhere queryable) — `status` narrows to
+        # that when it names anything else, honestly, rather than pretending
+        # to a listing that does not exist.
+        if status is not None and status != "live":
+            return []
+        rows = self.repo.live_matches(self.case_id, relationship_id)
+        if review is not None:
+            rows = [m for m in rows if m.get("review") == review]
+        if reason is not None:
+            rows = [m for m in rows if m.get("reason") == reason]
+        if by_entity is not None:
+            rows = [m for m in rows if m.get("by_entity") == by_entity]
         return rows
 
-    @tool("get_recon",
-          "One recon in full: its definition and its LATEST result. Use when you need "
-          "the residual detail behind a headline. Pass include_history for the full "
-          "append-only series of attempts.",
-          {"id": {"type": "string", "description": "e.g. recon-004"},
-           "include_history": {"type": "boolean"}},
-          ["id"])
-    def get_recon(self, id: str, include_history: bool = False) -> dict:
-        defn = self._r("recon_data_definition", id=id)
-        results = self._r("recon_data_results", id=id)
-        self._note_fetch("recon", id)
-        # Latest-by-default (R-30): no caller gets a stale result by accident.
-        out = dict(defn)
-        out["results"] = results if include_history else (results[-1:] if results else [])
-        out["attempts"] = len(results)
-        return out
-
     @tool("query_transactions",
-          "Transactions filtered by period, outlet or source file. Returns rows, so "
-          "prefer a narrow filter — this is the largest artifact on the case.",
-          {"period": {"type": "string"}, "outlet": {"type": "string"},
-           "source_file_name": {"type": "string"}, "limit": {"type": "integer"}})
-    def query_transactions(self, period: str | None = None, outlet: str | None = None,
-                           source_file_name: str | None = None, limit: int = 50) -> list[dict]:
+          "Transactions filtered by file or sheet. Returns rows, so prefer a narrow "
+          "filter — this is the largest artifact on the case.",
+          {"file_id": {"type": "string"}, "sheet": {"type": "string"},
+           "limit": {"type": "integer"}})
+    def query_transactions(self, file_id: str | None = None, sheet: str | None = None,
+                           limit: int = 50) -> list[dict]:
         rows = self._r("case_all_transactions").get("records", [])
-        if period:
-            rows = [r for r in rows if r.get("dims", {}).get("period") == period]
-        if outlet:
-            rows = [r for r in rows if r.get("dims", {}).get("outlet") == outlet]
-        if source_file_name:
-            rows = [r for r in rows if r.get("source_file_name") == source_file_name]
+        if file_id:
+            rows = [r for r in rows if r.get("file_id") == file_id]
+        if sheet:
+            rows = [r for r in rows if r.get("sheet") == sheet]
         return rows[:limit]
 
     @tool("get_transaction", "One transaction row by id.",
@@ -220,26 +219,6 @@ class ReadTools:
                 self._note_fetch("transaction", id)
                 return r
         raise NotFound(f"no transaction {id!r}")
-
-    @tool("get_transaction_group", "One transaction group by id.",
-          {"id": {"type": "string"}}, ["id"])
-    def get_transaction_group(self, id: str) -> dict:
-        self._note_fetch("transaction-group", id)
-        return self._r("transaction_group", id=id)
-
-    @tool("query_transaction_groups", "Transaction groups, optionally by measure or period.",
-          {"measure": {"type": "string"}, "period": {"type": "string"}})
-    def query_transaction_groups(self, measure: str | None = None,
-                                 period: str | None = None) -> list[dict]:
-        out = []
-        for gid in self.store.list_ids("transaction_group", case_id=self.case_id):
-            g = self._r("transaction_group", id=gid)
-            if measure and g.get("measure") != measure:
-                continue
-            if period and g.get("period") != period:
-                continue
-            out.append(g)
-        return out
 
     # NOT a `@tool`, deliberately. It was one, and the orch used it exactly as the
     # description invited: given per-file, per-day, per-tender label templates,
@@ -520,16 +499,31 @@ def _safe(fn):
     return _inner
 
 
-register_resolver("recon")(_safe(lambda r, s, c: _tools(s, c).get_recon(r.ref_id)))
+# "recon" -> the match with members (T13); a bare `get_recon_plan()` call
+# takes no id, so the resolver reads the whole plan and picks the entry out —
+# same shape `_resolve_working_note` already uses below.
+register_resolver("recon")(_safe(lambda r, s, c: _tools(s, c).repo.get_match(c["case_id"], r.ref_id)))
 register_resolver("recon-plan")(_safe(lambda r, s, c: _tools(s, c).get_recon_plan(r.ref_id)))
 register_resolver("transaction")(_safe(lambda r, s, c: _tools(s, c).get_transaction(r.ref_id)))
-register_resolver("transaction-group")(
-    _safe(lambda r, s, c: _tools(s, c).get_transaction_group(r.ref_id)))
 register_resolver("file")(_safe(lambda r, s, c: _tools(s, c).get_file_profile(r.ref_id)))
 register_resolver("question")(_safe(lambda r, s, c: _tools(s, c).get_question(r.ref_id)))
 register_resolver("defect")(_safe(lambda r, s, c: _tools(s, c).get_defects(r.ref_id)))
 register_resolver("reply")(_safe(lambda r, s, c: _tools(s, c).get_prior_session_reports(r.ref_id)))
 register_resolver("case")(_safe(lambda r, s, c: _tools(s, c).get_case_metadata()))
+
+
+@register_resolver("file-relationship")
+@_safe
+def _resolve_file_relationship(ref, store, ctx):
+    """The relationship + its `file_relationship_report` row + the computed
+    verdict (T13) — everything close-out needs to explain one reconciliation
+    without a second fetch."""
+    tools = _tools(store, ctx)
+    relationship = tools.get_relationship(ref.ref_id)
+    report_row = next((r for r in tools.repo.report(ctx["case_id"]).get("relationships") or []
+                       if r["id"] == ref.ref_id), None)
+    return {**relationship, "report": report_row,
+           "verdict": verdict_mod.verdict(tools.repo, ctx["case_id"], ref.ref_id)}
 
 
 @register_resolver("working-note")

@@ -125,7 +125,7 @@ def render_observation(store, state, *, round_no: int, user_query: str,
         if t.status == "returned":
             lines.append("")
             lines.append(f"## Task {t.id} returned")
-            lines.append(f"  gap {t.gap_id} · {len(t.recon_ids)} recon(s)")
+            lines.append(f"  gap {t.gap_id} · {len(t.relationship_ids)} relationship(s)")
             if t.gate_errors:
                 lines.append(f"  gate errors: {'; '.join(t.gate_errors)}")
 
