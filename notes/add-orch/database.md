@@ -452,7 +452,8 @@ it is the canonical one, and the two existing homes become pointers (see "What c
     "blocks": [ { "ref_type": "file-relationship", "ref_id": "relationship-007" } ],
     "answer": null                       // until answered:
     // "answer": { "text": "copy-paste bug — should reference D12/D20",
-    //             "answered_at": "...", "by_entity": "human" }
+    //             "answered_at": "...", "by_entity": "human",
+    //             "verdict": "approved" }              // approved | amended — R-66
   }
   ```
   - **Why Bucket 3** — it is not computed from raw (so not B2) and it **mutates as the analysis

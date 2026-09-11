@@ -577,6 +577,8 @@ create domain recon_plan_j_proposal as jsonb check (jsonb_matches_schema($json${
 }$json$, value));
 
 
+-- `verdict` (D4, `notes/todo.md`) — the answer records its own verdict (`reAct.md` R-66),
+-- so approval can never be inferred from the mere presence of an answer.
 create domain questions_j_answer as jsonb check (jsonb_matches_schema($json${
   "type": "object",
   "additionalProperties": false,
@@ -586,7 +588,8 @@ create domain questions_j_answer as jsonb check (jsonb_matches_schema($json${
     "answered_at": { "type": "string", "format": "date-time" },
     "by_entity":   { "type": "string" },
     "by_user_id":  { "type": ["string","null"], "pattern": "^usr-[0-9]{3}$" },
-    "turn_id":     { "type": "string", "pattern": "^turn-[0-9]{3}$" }
+    "turn_id":     { "type": "string", "pattern": "^turn-[0-9]{3}$" },
+    "verdict":     { "enum": ["approved","amended"] }
   }
 }$json$, value));
 
@@ -667,12 +670,16 @@ create domain orch_state_j_orch_plan as jsonb check (jsonb_matches_schema($json$
 }$json$, value));
 
 
+-- `gate_errors` — why the agent-recon-gate failed this task (`reAct.md` R-45). It is a
+-- field on the `Task` dataclass and `OrchState.as_dict` uses `asdict()`, so it is ALWAYS
+-- serialised; a domain without it here rejects every write of a real `Task`, the same
+-- class of bug the earlier back-port of this field fixed once already.
 create domain orch_state_j_tasks as jsonb check (jsonb_matches_schema($json${
   "type": "array",
   "items": {
     "type": "object",
     "additionalProperties": false,
-    "required": ["id","gap_id","round","entity","relationship_ids","dispatch","status"],
+    "required": ["id","gap_id","round","entity","relationship_ids","dispatch","status","gate_errors"],
     "properties": {
       "id":        { "type": "string", "pattern": "^task-[0-9]{3}$" },
       "gap_id":    { "type": "string", "pattern": "^gap-[0-9]{2}$" },
@@ -685,8 +692,9 @@ create domain orch_state_j_tasks as jsonb check (jsonb_matches_schema($json${
                        "properties": { "ref_type": { "const": "file-relationship" },
                                        "ref_id":   { "type": "string",
                                                      "pattern": "^relationship-[0-9]{3}$" } } } },
-      "dispatch":  { "type": "string" },
-      "status":    { "enum": ["queued","dispatched","returned","failed"] }
+      "dispatch":    { "type": "string" },
+      "status":      { "enum": ["queued","dispatched","returned","failed"] },
+      "gate_errors": { "type": "array", "items": { "type": "string" } }
     }
   }
 }$json$, value));
