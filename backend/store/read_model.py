@@ -78,6 +78,7 @@ class ReadModel(Protocol):
     def get_transaction(self, case_id: str, transaction_id: str) -> dict | None: ...
     def list_transactions(self, case_id: str,
                           file_id: str | None = None) -> list[dict]: ...
+    def get_recon_plan_entry(self, case_id: str, plan_id: str) -> dict | None: ...
     def audit_trail(self, case_id: str, ref_type: str | None = None,
                     ref_id: str | None = None) -> list[dict]: ...
 
@@ -799,6 +800,21 @@ class PgReadModel:
             params.append(file_id)
         sql += " order by sheet, source_row"
         return self._all(sql, tuple(params))
+
+    def get_recon_plan_entry(self, case_id: str, plan_id: str) -> dict | None:
+        """One `recon_plan` row, verbatim — `plan-approval-card.tsx` (T5) reads
+        `proposal.lhs`/`rhs`/`params` off it to show what a step actually
+        proposes, which `questions.proposal.steps[]` itself does not carry
+        (just `plan_id`/`about`/`why` — `questions_j_proposal`)."""
+        return self._one(
+            """
+            select id, file_relationship_id, proposal, about, phase,
+                   rationale, created_at, by_entity, by_user_id
+              from recon_plan
+             where case_id = %s and id = %s
+            """,
+            (case_id, plan_id),
+        )
 
     def audit_trail(self, case_id: str, ref_type: str | None = None,
                     ref_id: str | None = None) -> list[dict]:

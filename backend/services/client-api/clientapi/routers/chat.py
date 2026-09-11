@@ -5,6 +5,8 @@ Mirrors `frontend/lib/api/chat.ts`.
 
 from __future__ import annotations
 
+from typing import Literal
+
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
@@ -46,6 +48,12 @@ class NewTurn(BaseModel):
     #: Set when this turn answers a queued question. That is how an answer is
     #: recorded — `questions` is never mutated to hold it.
     answers_question: str | None = None
+    #: Only meaningful alongside `answers_question` on a `plan_approval` card
+    #: (D4, R-66 — recorded, never inferred from the mere presence of an
+    #: answer). `run.py`'s answer branch reads it back off the turn and acts
+    #: on `"approved"`; `"amended"` is just the text the proposing model reads
+    #: on its next turn.
+    verdict: Literal["approved", "amended"] | None = None
     references: list[Reference] = []
 
 
@@ -93,8 +101,13 @@ def post_turn(
     }
     if body.answers_question:
         row["answers_question"] = body.answers_question
+    payload = {}
     if body.references:
-        row["payload"] = {"references": [r.model_dump() for r in body.references]}
+        payload["references"] = [r.model_dump() for r in body.references]
+    if body.verdict:
+        payload["verdict"] = body.verdict
+    if payload:
+        row["payload"] = payload
 
     # No `handled` field: handled-ness is `handled_by`, written by `claim_turn`.
     # An absent claim IS an unhandled turn, which is what the schema says too.

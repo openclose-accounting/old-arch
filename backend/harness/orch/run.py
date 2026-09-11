@@ -328,11 +328,31 @@ def trigger(store, case_id: str, turn_id: str, *, session: str = SESSION,
         # `answered_at` and `by_entity` are REQUIRED by `questions_j_answer`; without
         # them this write was a CheckViolation, so answering a question — the whole
         # point of the `answer` intent — could never have worked against Postgres.
-        store.write("questions", {**q, "status": "answered",
-                                  "answer": {"text": text, "turn_id": turn_id,
-                                             "answered_at": _now(),
-                                             "by_entity": "human"}},
+        #
+        # `verdict` (D4, R-66) comes off the TURN, never inferred from the mere
+        # presence of an answer — `chat.py`'s `post_turn` puts it in `payload`
+        # alongside `references` (an existing, already-used slot on a `type:
+        # 'user'` row; `turns_shape`'s check leaves `payload` unconstrained for
+        # every type, so this needs no schema change). "database-first: triggered
+        # with an id, never with text" is why it has to live there at all — this
+        # function re-reads `turn` by `turn_id` and never sees the original
+        # request.
+        verdict = (turn.get("payload") or {}).get("verdict")
+        answer = {"text": text, "turn_id": turn_id, "answered_at": _now(),
+                  "by_entity": "human"}
+        if verdict:
+            answer["verdict"] = verdict
+        store.write("questions", {**q, "status": "answered", "answer": answer},
                     case_id=case_id, by_entity="human", id=routing.question_id)
+
+        # T5: an `approved` plan_approval writes the relationship(s) it named.
+        if q.get("kind") == "plan_approval" and verdict == "approved":
+            from store.recon_repo import repo_for  # noqa: PLC0415 — see `open_store`'s
+            from value_recon import phase0  # noqa: PLC0415 — own comment on lazy psycopg
+
+            session_row = store.read("session_metadata", case_id=case_id, session=session)
+            phase0.approve(store, repo_for(store), case_id, routing.question_id,
+                           session_row.get("user_id"))
 
     thread = intent.thread_for(store, case_id, routing, turn_id, session=session)
     state = _load_or_create(store, case_id, thread, text, turn_id, session=session)

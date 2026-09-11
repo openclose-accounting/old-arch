@@ -2,7 +2,12 @@
 // the audit trail. Kept in one module because they are the same thing from the
 // UI's side: "show me the record behind this chip".
 
-import type { AuditResponse, TransactionDetail, TransactionsResponse } from "@/lib/types";
+import type {
+  AuditResponse,
+  ReconPlanEntry,
+  TransactionDetail,
+  TransactionsResponse,
+} from "@/lib/types";
 
 import { scopedFetch, scopedFetchOrNull } from "./client";
 
@@ -23,6 +28,17 @@ export async function listTransactions(
 ): Promise<TransactionsResponse> {
   return scopedFetch<TransactionsResponse>(
     `/cases/${encodeURIComponent(caseId)}/transactions?file_id=${encodeURIComponent(fileId)}`,
+  );
+}
+
+/** One `recon_plan` entry — `plan-approval-card.tsx` (T5) reads a proposed
+ *  step's files and params off it. */
+export async function getPlanEntry(
+  caseId: string,
+  planId: string,
+): Promise<ReconPlanEntry | null> {
+  return scopedFetchOrNull<ReconPlanEntry>(
+    `/cases/${encodeURIComponent(caseId)}/plan/${encodeURIComponent(planId)}`,
   );
 }
 

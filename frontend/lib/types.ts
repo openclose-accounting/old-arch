@@ -203,11 +203,30 @@ export interface WorkspaceResponse {
 
 export type QuestionStatus = "open" | "answered" | "withdrawn";
 
-/** The structured body of a `plan_approval` question: what agent-recon intends
- *  to run, in order. Present on that kind and null on every other. */
+/** One `recon_plan` entry, verbatim — what `plan-approval-card.tsx` fetches
+ *  per step to show the files on each side and the params. `proposal` is
+ *  set while `phase === "proposed"` and null once approved
+ *  (`file_relationship_id` takes over as the pointer). */
+export interface ReconPlanEntry {
+  id: string;
+  file_relationship_id: string | null;
+  about: string;
+  phase: string;
+  proposal: {
+    relationship_type: "value";
+    lhs: { file_id: string; sheets: string[] }[];
+    rhs: { file_id: string; sheets: string[] }[];
+    params: { columns: Record<string, Record<string, string | string[]>>; [k: string]: unknown };
+  } | null;
+}
+
+/** The structured body of a `plan_approval` question: which `recon_plan`
+ *  entries agent-recon intends to run, in order. Present on that kind and
+ *  null on every other. `plan_id` is a `recon_plan` id (`plan-NN`) — this
+ *  question exists before any `file_relationship` does (T5, D1). */
 export interface ProposedPlan {
   summary: string;
-  steps: { recon_id: string; about: string | null; why: string }[];
+  steps: { plan_id: string; about: string | null; why: string }[];
 }
 
 /** `questions`. Answering is a chat turn with `answers_question` set — never a
@@ -215,13 +234,20 @@ export interface ProposedPlan {
 export interface QuestionRow {
   id: string;
   question: string;
-  kind: "fact" | "decision" | "plan_approval";
+  kind: "fact" | "decision" | "plan_approval" | "match_review";
   status: QuestionStatus;
   asked_at: string | null;
   blocks: Reference[];
   /** Non-null exactly when `kind === "plan_approval"`. */
   proposal: ProposedPlan | null;
-  answer: { text: string; answered_at: string; by_entity: EntityRef } | null;
+  answer: {
+    text: string;
+    answered_at: string;
+    by_entity: EntityRef;
+    /** D4, R-66 — recorded, never inferred. Only meaningful on a
+     *  `plan_approval` answer. */
+    verdict?: "approved" | "amended";
+  } | null;
 }
 
 export interface QuestionsResponse {

@@ -38,6 +38,19 @@ def list_transactions(case_id: str, file_id: str | None = None, t: Tenant = Tena
     return {"transactions": t.read.list_transactions(case_id, file_id)}
 
 
+@router.get("/cases/{case_id}/plan/{plan_id}")
+def get_plan_entry(case_id: str, plan_id: str, response: Response, t: Tenant = TenantDep):
+    """One `recon_plan` entry — what `plan-approval-card.tsx` (T5) reads a
+    proposed step's files and params off, since `questions.proposal.steps[]`
+    itself carries only `plan_id`/`about`/`why`."""
+    require_case(t, case_id)
+    row = t.read.get_recon_plan_entry(case_id, plan_id)
+    if row is None:
+        response.status_code = 404
+        return {"detail": f"no such plan entry: {plan_id!r}"}
+    return row
+
+
 @router.get("/cases/{case_id}/audit")
 def audit_trail(
     case_id: str,

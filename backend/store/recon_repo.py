@@ -73,6 +73,9 @@ class ReconRepo(Protocol):
 
     def create_relationship(self, case_id: str, rel: dict) -> str: ...
 
+    def approve_plan(self, case_id: str, plan_id: str, rel: dict,
+                     user_id: str | None = None) -> str: ...
+
     def get_relationship(self, case_id: str, id: str) -> dict: ...
 
     def list_relationships(self, case_id: str) -> list[dict]: ...
@@ -140,19 +143,43 @@ class PgReconRepo:
 
     # ---- relationships -------------------------------------------------
 
+    @staticmethod
+    def _insert_relationship_row(conn, case_id: str, rel_id: str, rel: dict) -> None:
+        conn.execute(
+            "insert into file_relationship "
+            "(case_id, id, relationship_type, lhs, rhs, params, "
+            " created_at, by_entity, by_user_id) "
+            "values (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+            (case_id, rel_id, rel["relationship_type"], _jsonb(rel["lhs"]),
+             _jsonb(rel["rhs"]), _jsonb(rel["params"]), _pg_now(),
+             rel.get("by_entity", "system"), rel.get("by_user_id")),
+        )
+
     def create_relationship(self, case_id: str, rel: dict) -> str:
         with self._pool.connection() as conn:
             with conn.transaction():
                 rel_id = self._next_ref(conn, "file_relationship", case_id, "relationship-")
-                conn.execute(
-                    "insert into file_relationship "
-                    "(case_id, id, relationship_type, lhs, rhs, params, "
-                    " created_at, by_entity, by_user_id) "
-                    "values (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
-                    (case_id, rel_id, rel["relationship_type"], _jsonb(rel["lhs"]),
-                     _jsonb(rel["rhs"]), _jsonb(rel["params"]), _pg_now(),
-                     rel["by_entity"], rel.get("by_user_id")),
+                self._insert_relationship_row(conn, case_id, rel_id, rel)
+        return rel_id
+
+    def approve_plan(self, case_id: str, plan_id: str, rel: dict,
+                     user_id: str | None = None) -> str:
+        """T5's approval step, as ONE transaction: mint the relationship,
+        insert it, and flip the `recon_plan` entry that proposed it over to
+        `confirmed` in the same breath — never two separate writes an
+        observer could catch half-done."""
+        with self._pool.connection() as conn:
+            with conn.transaction():
+                rel_id = self._next_ref(conn, "file_relationship", case_id, "relationship-")
+                self._insert_relationship_row(conn, case_id, rel_id, rel)
+                cur = conn.execute(
+                    "update recon_plan set file_relationship_id = %s, proposal = null, "
+                    "  phase = 'confirmed' "
+                    "where case_id = %s and id = %s",
+                    (rel_id, case_id, plan_id),
                 )
+                if cur.rowcount == 0:
+                    raise NotFound(f"recon_plan {plan_id} not found")
         return rel_id
 
     def get_relationship(self, case_id: str, id: str) -> dict:
@@ -488,28 +515,55 @@ class JsonReconRepo:
 
     # ---- relationships -------------------------------------------------
 
+    @staticmethod
+    def _new_relationship_doc(case_id: str, rel_id: str, rel: dict) -> dict:
+        return {
+            "id": rel_id,
+            "case_id": case_id,
+            "relationship_type": rel["relationship_type"],
+            "lhs": rel["lhs"],
+            "rhs": rel["rhs"],
+            "params": rel["params"],
+            "created_at": _now_iso(),
+            "by_entity": rel.get("by_entity", "system"),
+            "by_user_id": rel.get("by_user_id"),
+            "runs": [],
+            "run_rows": [],
+            "combinations": [],
+            "matches": [],
+            "rejected_pairs": [],
+            "ambiguous_flags": [],
+        }
+
     def create_relationship(self, case_id: str, rel: dict) -> str:
         with self._case_lock(case_id):
             existing = [p.stem for p in self._all_docs(case_id)]
             rel_id = self._next_ref(existing, "relationship-")
-            doc = {
-                "id": rel_id,
-                "case_id": case_id,
-                "relationship_type": rel["relationship_type"],
-                "lhs": rel["lhs"],
-                "rhs": rel["rhs"],
-                "params": rel["params"],
-                "created_at": _now_iso(),
-                "by_entity": rel["by_entity"],
-                "by_user_id": rel.get("by_user_id"),
-                "runs": [],
-                "run_rows": [],
-                "combinations": [],
-                "matches": [],
-                "rejected_pairs": [],
-                "ambiguous_flags": [],
-            }
-            self._write_doc(self._doc_path(case_id, rel_id), doc)
+            self._write_doc(self._doc_path(case_id, rel_id),
+                            self._new_relationship_doc(case_id, rel_id, rel))
+        return rel_id
+
+    def approve_plan(self, case_id: str, plan_id: str, rel: dict,
+                     user_id: str | None = None) -> str:
+        """T5's approval step. `recon_plan` is Bucket 3, not something
+        `recon_repo` otherwise touches — reached here through the private
+        `JsonStore` this class already wraps for its own locking, so the
+        relationship document and the plan update land together under the
+        same case-wide lock (best-effort atomicity; see the module docstring
+        — a real cross-document transaction is Postgres-only)."""
+        with self._case_lock(case_id):
+            existing = [p.stem for p in self._all_docs(case_id)]
+            rel_id = self._next_ref(existing, "relationship-")
+            self._write_doc(self._doc_path(case_id, rel_id),
+                            self._new_relationship_doc(case_id, rel_id, rel))
+
+            plan = self._store.read("recon_plan", case_id=case_id, id=plan_id)
+            plan = dict(plan)
+            plan["file_relationship_id"] = rel_id
+            plan["proposal"] = None
+            plan["phase"] = "confirmed"
+            self._store.write("recon_plan", plan, case_id=case_id, id=plan_id,
+                              by_entity=plan.get("by_entity", "system"))
         return rel_id
 
     def get_relationship(self, case_id: str, id: str) -> dict:

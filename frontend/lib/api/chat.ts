@@ -35,6 +35,10 @@ export interface PostTurnInput {
   /** Set when this turn answers a queued question — that is how an answer is
    *  recorded (`turns.answers_question`), not by mutating `questions`. */
   answers_question?: string | null;
+  /** Only meaningful alongside `answers_question` on a `plan_approval` card
+   *  (D4) — Approve sends `"approved"`, Amend sends `"amended"`. Recorded,
+   *  never inferred from the mere presence of an answer (R-66). */
+  verdict?: "approved" | "amended" | null;
   /** Records `@`-mentioned in the composer. */
   references?: Reference[];
 }

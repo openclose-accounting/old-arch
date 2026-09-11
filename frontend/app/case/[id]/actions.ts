@@ -22,7 +22,8 @@ import {
   extractFile,
   uploadFiles,
 } from "@/lib/api/files";
-import type { UploadedFile } from "@/lib/types";
+import { getPlanEntry } from "@/lib/api/records";
+import type { ReconPlanEntry, UploadedFile } from "@/lib/types";
 
 export type ActionResult<T> =
   | { ok: true; data: T }
@@ -51,6 +52,20 @@ export async function sendTurn(
     return { ok: true, data };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Could not send." };
+  }
+}
+
+/** One `recon_plan` entry — `PlanApprovalCard` (a client component; `lib/api/*`
+ *  is server-only) fetches each of its steps through this to show the files
+ *  on each side and the params. A read, so no `revalidatePath`. */
+export async function fetchPlanEntry(
+  caseId: string,
+  planId: string,
+): Promise<ActionResult<ReconPlanEntry | null>> {
+  try {
+    return { ok: true, data: await getPlanEntry(caseId, planId) };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Could not load the plan." };
   }
 }
 
