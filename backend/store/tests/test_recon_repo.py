@@ -281,7 +281,9 @@ def test_unmatched_is_the_relationships_rows_minus_live_members(repo, rel_id):
 def test_flag_and_resolve_ambiguous(repo, rel_id):
     seq = repo.flag_ambiguous(CASE, rel_id, ["aaaaaaaa", "cccccccc"], "same amount, unclear",
                               "agent-recon-001")
+    assert [f["seq"] for f in repo.ambiguous_flags(CASE, rel_id)] == [seq]
     repo.resolve_flag(CASE, rel_id, seq)
+    assert repo.ambiguous_flags(CASE, rel_id) == []
     with pytest.raises(NotFound):
         repo.resolve_flag(CASE, rel_id, seq)
 

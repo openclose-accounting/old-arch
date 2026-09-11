@@ -109,6 +109,8 @@ class ReconRepo(Protocol):
 
     def resolve_flag(self, case_id: str, rel_id: str, seq: int) -> None: ...
 
+    def ambiguous_flags(self, case_id: str, rel_id: str) -> list[dict]: ...
+
     def live_matches(self, case_id: str, rel_id: str) -> list[dict]: ...
 
     def unmatched(self, case_id: str, rel_id: str) -> list[dict]: ...
@@ -420,6 +422,14 @@ class PgReconRepo:
                 (case_id, rel_id, seq))
             if cur.rowcount == 0:
                 raise NotFound(f"ambiguous flag {seq} not found on {rel_id}")
+
+    def ambiguous_flags(self, case_id: str, rel_id: str) -> list[dict]:
+        with self._pool.connection() as conn:
+            return conn.cursor(row_factory=dict_row).execute(
+                "select * from ambiguous_flags "
+                "where case_id = %s and file_relationship_id = %s order by seq",
+                (case_id, rel_id),
+            ).fetchall()
 
     # ---- reads used by the batch loop and the review UI --------------
 
@@ -765,6 +775,10 @@ class JsonReconRepo:
             if len(doc["ambiguous_flags"]) == before:
                 raise NotFound(f"ambiguous flag {seq} not found on {rel_id}")
             self._write_doc(path, doc)
+
+    def ambiguous_flags(self, case_id: str, rel_id: str) -> list[dict]:
+        doc = self._read_doc(self._doc_path(case_id, rel_id))
+        return [dict(f) for f in doc["ambiguous_flags"]]
 
     # ---- reads used by the batch loop and the review UI --------------
 
