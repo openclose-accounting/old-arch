@@ -91,25 +91,24 @@ _ALL = [
           "transaction_id", ("system",),
           table="case_all_transactions", id_column="transaction_id", scope=CASE,
           explode_key="records"),
-    # A VIEW in Postgres, not a table — `table2.md` B2 derives it from
-    # `recon_data` + `recon_data_results` rather than storing a second copy.
-    _spec("recon_data_report", 2, "singleton", "b2-derived/recon_data_report.json", None,
-          ("system",), table="recon_data_report", scope=CASE, read_only=True),
     _spec("file_profiles", 2, "record", "b2-derived/file_profiles/{id}.json", "file_id",
           ("system", "profiler"),
           table="file_profiles", id_column="file_id", scope=CASE),
-    # RENAMED from `recon_data_definition` — `table2.md` calls the table
-    # `recon_data`, with the results split into their own table below.
+    # NEW — `table2.md` Bucket 2. One relationship between files on two sides,
+    # with its params. `recon_repo.py` is the only writer of its runs, rows,
+    # combinations and matches; the generic store only ever sees the
+    # definition (this spec) and the read-only report view below.
+    _spec("file_relationship", 2, "record", "b2-derived/file_relationship/{id}.json", "id",
+          ("system",),
+          table="file_relationship", id_column="id", scope=CASE),
+    # RENAMED from `recon_data_definition`, then REPURPOSED — `table2.md` now
+    # calls this table the MATCH row (recon-crux § 6), not a definition.
+    # `recon_repo.py` is the only writer (`make_match` / `undo_match` /
+    # `accept_match` / `reject_match`); it is registered here so the bucket
+    # guardrails and `REF_TYPE_OF` still apply to it.
     _spec("recon_data", 2, "record", "b2-derived/recon_data/{id}/definition.json", "id",
-          ("system",),
+          ("system", "agent-recon"),
           table="recon_data", id_column="id", scope=CASE),
-    # `attempt` is the cursor: one row per re-run of the same recon.
-    _spec("recon_data_results", 2, "log", "b2-derived/recon_data/{id}/results.jsonl", None,
-          ("subA-recon", "subA-crosstie", "system"),
-          table="recon_data_results", id_column="recon_id", seq_column="attempt", scope=CASE),
-    _spec("transaction_group", 2, "record", "b2-derived/transaction_group/{id}.json", "id",
-          ("system",),
-          table="transaction_group", id_column="id", scope=CASE),
     # Keyed by `append_note_id`, not an integer — seq is derived. See PgStore.
     _spec("append_note_accrued", 2, "log", "b2-derived/append_note_accrued.jsonl",
           "append_note_id",
@@ -267,6 +266,8 @@ _VIEWS = [
           table="orch_findings_log", scope=CASE, read_only=True),
     _spec("assembler_closure_violations", 6, "singleton", "", None, (),
           table="assembler_closure_violations", scope=CASE, read_only=True),
+    _spec("file_relationship_report", 2, "singleton", "", None, (),
+          table="file_relationship_report", scope=CASE, read_only=True),
 ]
 
 ARTIFACTS: dict[str, ArtifactSpec] = {s.name: s for s in _ALL + _VIEWS}
@@ -308,7 +309,6 @@ def buckets_for_level(level: str) -> frozenset[int]:
 # Delete an entry once its call sites are gone. `test_no_new_aliases` is what
 # stops this growing into a permanent second vocabulary.
 DEPRECATED_ALIASES: dict[str, str] = {
-    "recon_data_definition": "recon_data",   # split into definition + results
     "client_metadata": "case_metadata",      # merged, then un-merged; see the spec above
     "defects": "software_defects",           # renamed to match improvements
 }
@@ -321,7 +321,7 @@ DEPRECATED_ALIASES: dict[str, str] = {
 REF_TYPE_OF: dict[str, str] = {
     "recon_data": "recon",
     "file_profiles": "file",
-    "transaction_group": "transaction-group",
+    "file_relationship": "file-relationship",
     "recon_plan": "recon-plan",
     "questions": "question",
     "software_defects": "defect",
