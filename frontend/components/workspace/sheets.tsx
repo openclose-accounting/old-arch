@@ -92,18 +92,21 @@ export function TransactionSheet({
   return (
     <DetailSheet params={params} title={`Transaction ${txn.transaction_id}`}>
       <section>
-        <Row label="value" value={txn.value_formatted ?? txn.value} />
-        <Row label="measure" value={txn.measure} />
-        <Row label="period" value={txn.dims.period} />
-        <Row label="grain" value={txn.dims.grain} />
-        <Row label="outlet" value={txn.dims.outlet} />
+        <h4 className="mb-1 text-sm font-medium">Provenance</h4>
+        <Row label="file" value={txn.file_id} />
+        <Row label="sheet" value={txn.sheet} />
+        <Row label="row" value={txn.source_row} />
       </section>
 
-      <section>
-        <h4 className="mb-1 text-sm font-medium">Provenance</h4>
-        <Row label="file" value={txn.source_file_name} />
-        <Row label="sheet" value={txn.source_tab} />
-        <Row label="cell" value={txn.source_cell} />
+      {/* One row of the source table, every column it carried — no fixed set
+          of fields to name here, unlike the old one-value-per-record shape,
+          since a transaction's columns follow whatever the sheet's own
+          header row declared (`rows.py`). */}
+      <section className="flex flex-col gap-0.5">
+        <h4 className="mb-1 text-sm font-medium">Columns</h4>
+        {Object.entries(txn.columns).map(([header, value]) => (
+          <Row key={header} label={header} value={value === null ? null : String(value)} />
+        ))}
       </section>
 
       {txn.notes.length > 0 && (

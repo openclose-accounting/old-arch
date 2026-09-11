@@ -77,7 +77,7 @@ class ReadModel(Protocol):
     # -- records ------------------------------------------------------------
     def get_transaction(self, case_id: str, transaction_id: str) -> dict | None: ...
     def list_transactions(self, case_id: str,
-                          source_file_name: str | None = None) -> list[dict]: ...
+                          file_id: str | None = None) -> list[dict]: ...
     def audit_trail(self, case_id: str, ref_type: str | None = None,
                     ref_id: str | None = None) -> list[dict]: ...
 
@@ -767,8 +767,7 @@ class PgReadModel:
         both, and the note lookup is the reason this is not just a `Store.read`."""
         row = self._one(
             """
-            select transaction_id, source_file_name, source_tab, source_cell,
-                   dims, dim_flags, value, value_formatted, measure, note, edit_log
+            select transaction_id, file_id, sheet, source_row, columns, note, edit_log
               from case_all_transactions
              where case_id = %s and transaction_id = %s
             """,
@@ -779,29 +778,26 @@ class PgReadModel:
         row["notes"] = self.list_notes(case_id, "transaction", transaction_id)
         return row
 
-    def list_transactions(self, case_id: str,
-                          source_file_name: str | None = None) -> list[dict]:
+    def list_transactions(self, case_id: str, file_id: str | None = None) -> list[dict]:
         """Every transaction, optionally narrowed to one file — the Case Data
         view's transaction list. No `notes` join here: `get_transaction`'s
         per-row note lookup is fine for one record, not for however many
         hundred a file can produce, and a list row that wants its notes opens
         the same overlay `get_transaction` already serves.
 
-        Filtered on `source_file_name`, not `file_id` — `case_all_transactions`
-        carries the raw filename (`table2.md`'s divergence #18), not a `file_ref`,
-        so the caller passes `file_profiles.filename` for the file it wants.
+        Filtered on `file_id` (D1, `notes/todo.md` T3) — `case_all_transactions`
+        carries `file_id` directly now, not a raw filename.
         """
         sql = """
-            select transaction_id, source_file_name, source_tab, source_cell,
-                   dims, value, value_formatted, measure, note
+            select transaction_id, file_id, sheet, source_row, columns, note
               from case_all_transactions
              where case_id = %s
         """
         params: list[Any] = [case_id]
-        if source_file_name is not None:
-            sql += " and source_file_name = %s"
-            params.append(source_file_name)
-        sql += " order by source_tab, transaction_id"
+        if file_id is not None:
+            sql += " and file_id = %s"
+            params.append(file_id)
+        sql += " order by sheet, source_row"
         return self._all(sql, tuple(params))
 
     def audit_trail(self, case_id: str, ref_type: str | None = None,

@@ -18,13 +18,8 @@ router = APIRouter(tags=["records"])
 def get_transaction(
     case_id: str, transaction_id: str, response: Response, t: Tenant = TenantDep
 ):
-    """One transaction plus the notes appended to it.
-
-    `measure` comes back null on every row today — `file_profiles.columns[]` is
-    what assigns it and that is not built (`dashboard.md` `P-01`). Returned as
-    null rather than omitted: the column exists and is genuinely unknown, which
-    is a different statement than "this record has no measure".
-    """
+    """One transaction (a source row — `file_id`, `sheet`, `source_row`, its
+    `columns`) plus the notes appended to it."""
     require_case(t, case_id)
     row = t.read.get_transaction(case_id, transaction_id)
     if row is None:
@@ -34,16 +29,13 @@ def get_transaction(
 
 
 @router.get("/cases/{case_id}/transactions")
-def list_transactions(
-    case_id: str, source_file_name: str | None = None, t: Tenant = TenantDep
-):
+def list_transactions(case_id: str, file_id: str | None = None, t: Tenant = TenantDep):
     """Every transaction, optionally narrowed to one file — the Case Data view's
-    transaction list. `source_file_name` rather than `file_id`: `case_all_transactions`
-    carries the raw filename (see `list_transactions`'s docstring), which is what
-    `file_profiles.filename` already gives the caller — no lookup needed.
+    transaction list. `file_id`, a `file_ref`: `case_all_transactions` (D1,
+    `notes/todo.md` T3) carries `file_id` directly, not a raw filename.
     """
     require_case(t, case_id)
-    return {"transactions": t.read.list_transactions(case_id, source_file_name)}
+    return {"transactions": t.read.list_transactions(case_id, file_id)}
 
 
 @router.get("/cases/{case_id}/audit")

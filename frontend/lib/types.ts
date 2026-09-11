@@ -340,21 +340,19 @@ export interface CompactionRow {
 
 // --- transactions -----------------------------------------------------------
 
-/** `case_all_transactions`. */
+/** `case_all_transactions` — one SOURCE ROW of a table p1 mapped (`rows.py`),
+ *  every column of it keyed by its header text. Replaces the old
+ *  one-record-per-cell shape (`value`, `source_cell`, `dims`, `measure`). */
 export interface TransactionRow {
   transaction_id: string;
-  source_file_name: string;
-  source_tab: string;
-  source_cell: string;
-  dims: { period: string; grain: string; outlet: string | null };
-  value: number | null;
-  value_formatted: string | null;
-  measure: string | null;
+  file_id: string;
+  sheet: string;
+  source_row: number;
+  columns: Record<string, string | number | boolean | null>;
   note: string | null;
 }
 
 export interface TransactionDetail extends TransactionRow {
-  dim_flags: string[];
   edit_log: unknown[];
   notes: AppendNoteRow[];
 }

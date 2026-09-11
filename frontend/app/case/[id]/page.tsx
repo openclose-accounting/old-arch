@@ -112,7 +112,7 @@ export default async function CasePage({
     selectedFile ? getFileDemo(id, selectedFile.file_id) : Promise.resolve(null),
     dataView ? Promise.resolve(null) : sessionId ? getChat(id, sessionId) : Promise.resolve(null),
     dataView && selectedFile
-      ? listTransactions(id, selectedFile.filename)
+      ? listTransactions(id, selectedFile.file_id)
       : Promise.resolve(null),
   ]);
 

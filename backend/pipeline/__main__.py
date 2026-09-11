@@ -143,7 +143,8 @@ def main(argv=None) -> int:
         if args.stage == "all":
             out = run_case(store, case_id=args.case, case=case,
                            backend=args.backend, echo_log=args.echo_log)
-            print(f"[p1]    {len(out['p1'])} file(s)")
+            n_rows = sum(r.get("transactions", 0) for r in out["p1"])
+            print(f"[p1]    {len(out['p1'])} file(s), {n_rows} transaction row(s)")
             _report_p2a2(out["p2a2"])
             if out.get("measures"):
                 _report_measures(out["measures"])
@@ -155,9 +156,9 @@ def main(argv=None) -> int:
                 if fid is None:
                     raise PipelineIOError(
                         f"{entry['file']!r} is in the manifest but not in case_workbooks")
-                run_p1_for_file(store, case_id=args.case, file_id=fid,
-                                backend=args.backend, echo_log=args.echo_log)
-                print(f"[p1]    {entry['file']}")
+                info = run_p1_for_file(store, case_id=args.case, file_id=fid,
+                                       backend=args.backend, echo_log=args.echo_log)
+                print(f"[p1]    {entry['file']} — {info['transactions']} transaction row(s)")
         elif args.stage == "p2a2":
             _report_p2a2(run_p2a2_for_case(store, case_id=args.case, case=case))
         else:
@@ -170,8 +171,9 @@ def main(argv=None) -> int:
 
 
 def _report_measures(res: dict) -> None:
-    print(f"[measures] {res['assigned']}/{res['patterns']} pattern(s) assigned, "
-          f"{res['transactions_labelled']} transaction(s) labelled")
+    # Labelling only, nothing persisted (`pipeline/measures.py`'s module note
+    # on why `file_profiles.columns` isn't written yet).
+    print(f"[measures] {res['assigned']}/{res['patterns']} pattern(s) assigned")
     if res.get("flagged"):
         print(f"[measures] flagged: {', '.join(res['flagged'])}")
     if res.get("rejected"):
@@ -182,11 +184,10 @@ def _report_measures(res: dict) -> None:
 
 
 def _report_p2a2(res: dict) -> None:
-    print(f"[p2a2]  {res['transactions']} transactions, "
-          f"{res['formula_edges']} formula edges, {len(res['files'])} file(s)")
-    if res.get("value_nulled"):
-        # Surfaced because a silent null is a data-loss bug that looks like success.
-        print(f"[p2a2]  WARNING: {res['value_nulled']} non-numeric value(s) nulled")
+    # No transaction count here any more: p1's row builder owns
+    # `case_all_transactions` now (D1, `notes/todo.md` T3) — `[p1]` above
+    # already reports each file's row count.
+    print(f"[p2a2]  {res['formula_edges']} formula edges, {len(res['files'])} file(s)")
 
 
 if __name__ == "__main__":

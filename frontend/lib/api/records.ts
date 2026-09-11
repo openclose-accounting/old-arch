@@ -16,15 +16,13 @@ export async function getTransaction(
 }
 
 /** Every transaction extracted from one file — the Case Data view's transaction
- *  list. Keyed by filename, not `file_id`: `case_all_transactions` carries the
- *  raw `source_file_name` (see the backend's `list_transactions` docstring), and
- *  `CaseFileRow.filename` is already what the caller has in hand. */
+ *  list. Keyed by `file_id`, a `file_ref` (`CaseFileRow.file_id`). */
 export async function listTransactions(
   caseId: string,
-  sourceFileName: string,
+  fileId: string,
 ): Promise<TransactionsResponse> {
   return scopedFetch<TransactionsResponse>(
-    `/cases/${encodeURIComponent(caseId)}/transactions?source_file_name=${encodeURIComponent(sourceFileName)}`,
+    `/cases/${encodeURIComponent(caseId)}/transactions?file_id=${encodeURIComponent(fileId)}`,
   );
 }
 
