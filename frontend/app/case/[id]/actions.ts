@@ -127,10 +127,10 @@ export async function reviewMatchAction(
 export async function resolveFlagAction(
   caseId: string,
   relationshipId: string,
-  seq: number,
+  id: string,
 ): Promise<ActionResult<null>> {
   try {
-    await resolveAmbiguousFlag(caseId, relationshipId, seq);
+    await resolveAmbiguousFlag(caseId, relationshipId, id);
     revalidatePath(`/case/${caseId}`);
     return { ok: true, data: null };
   } catch (e) {

@@ -106,9 +106,12 @@ async def upload_files(
         empty `sheets` / `money_columns` / `columns` because nothing has looked
         inside the file yet; they are `not null` but not "known at upload".
 
-    Extraction is NOT run here. p1 is one LLM call per sheet — minutes, not the
-    life of an HTTP request — so it is its own POST below, and `prepped` on the
-    profile row is how the pane tells the two states apart.
+    Extraction is not run IN this request. p1 is one LLM call per sheet —
+    minutes, not the life of an HTTP request — so it is kicked off in a
+    background thread at the end of this function (`_auto_extract_batch`)
+    rather than awaited here, and `prepped` on the profile row is how the pane
+    tells "uploaded" from "extracted" apart while that runs. `POST
+    .../extract` below still exists for a manual retry.
     """
     require_case(t, case_id)
     if not files:
@@ -185,7 +188,40 @@ async def upload_files(
         written.append({"file_id": file_id, "filename": filename,
                         "byte_size": len(blob)})
 
+    if written:
+        # Auto-trigger p1 instead of leaving it to a separate call nothing
+        # chains to (`upload_files`'s own docstring used to end at "not run
+        # here" and stop). One background thread for the whole batch, not one
+        # per file: `_replace_file_rows` does a read-modify-write over the
+        # case's WHOLE `case_all_transactions` per file it touches, which is
+        # only race-free when files are extracted one at a time — running
+        # every file in this upload concurrently would let a later file's
+        # write silently drop an earlier one's rows.
+        #
+        # Fire-and-forget: the upload response is not held open for however
+        # long p1 takes (`extract_file`'s docstring explains why that stays a
+        # deliberate, separate concern). A file whose auto-extraction fails or
+        # never runs (process restart mid-batch) is simply left `prepped:
+        # false`, exactly as it was before this existed — `POST .../extract`
+        # still works as a manual retry, and `ensure_file_profiled` in the
+        # value-recon task loop notices and retries it from the task side too.
+        file_ids = [w["file_id"] for w in written]
+        threading.Thread(target=_auto_extract_batch, args=(t, case_id, file_ids),
+                         daemon=True, name=f"auto-extract-{case_id}").start()
+
     return {"files": written}
+
+
+def _auto_extract_batch(t: Tenant, case_id: str, file_ids: list[str]) -> None:
+    """Background counterpart of `POST .../extract`, run automatically right
+    after upload. Sequential across `file_ids` — see the race note in
+    `upload_files` — and best-effort per file: one file's extraction failing
+    must not stop the rest of the batch from being attempted."""
+    for file_id in file_ids:
+        try:
+            _extract_one(t, case_id, file_id)
+        except Exception:
+            _log.exception("auto-extraction failed for case %s file %s", case_id, file_id)
 
 
 @router.post("/cases/{case_id}/files/{file_id}/extract")
@@ -196,35 +232,28 @@ def extract_file(case_id: str, file_id: str, t: Tenant = TenantDep):
     **p1 is slow and expensive: one LLM call per sheet.** Separate from the
     upload for exactly that reason — an upload should not be able to time out
     because the extractor is thinking, and a failed extraction should not lose
-    the bytes.
+    the bytes. (`upload_files` now fires this same work automatically in the
+    background the moment a file lands, so this route's main job in the
+    ordinary case is a manual retry — but it is still the one that renders a
+    grid synchronously, so the frontend keeps a definite 200/409/502 to act on.)
 
-    Synchronous rather than a background task: a caller that gets a 200 has a
-    grid to render, and a caller that gets a 502 knows it. A background task
-    would turn a model failure into a file that is silently never prepped.
+    Synchronous rather than a background task, from this route's side: a
+    caller that gets a 200 has a grid to render, and a caller that gets a 502
+    knows it.
 
-    Still cancellable, though: this call runs in its own threadpool worker (that
-    is what makes it "synchronous" rather than blocking the whole service), so a
-    concurrent `POST .../extract/cancel` can reach it and flip the flag it polls
-    between sheets. See `_cancel_events` above and `ExtractionCancelled` below.
-
-    p2a2 (`_refresh_case_transactions`) runs right after, in the same request —
-    not a separate step the caller has to remember to trigger. It is cheap (no
-    model call, `case_prep/pipeline.py`) so paying for it on every file's turn
-    is fine, and it is best-effort: this file's own p1 output is already
-    durable by the time it runs, so a p2a2 hiccup must not turn a successful
-    extraction into a failed response.
+    Still cancellable: `_extract_one` runs in this call's own threadpool worker
+    (that is what makes it "synchronous" rather than blocking the whole
+    service), so a concurrent `POST .../extract/cancel` can reach it and flip
+    the flag it polls between sheets. See `_cancel_events` above and
+    `ExtractionCancelled` below.
     """
     require_case(t, case_id)
 
-    from pipeline.db_runner import PipelineIOError, run_p1_for_file  # noqa: PLC0415
+    from pipeline.db_runner import PipelineIOError  # noqa: PLC0415
     from sheet_extractor.pipeline import ExtractionCancelled  # noqa: PLC0415
 
-    event = threading.Event()
-    with _cancel_lock:
-        _cancel_events[(case_id, file_id)] = event
     try:
-        result = run_p1_for_file(t.store, case_id=case_id, file_id=file_id,
-                                  cancel_check=event.is_set)
+        result = _extract_one(t, case_id, file_id)
     except PipelineIOError as exc:
         # The workbook is not in `case_workbooks` — upload it first. The caller's
         # mistake, not ours.
@@ -241,10 +270,41 @@ def extract_file(case_id: str, file_id: str, t: Tenant = TenantDep):
             status_code=502,
             detail=f"extraction failed for {file_id}: {type(exc).__name__}: {exc}",
         ) from exc
+    return result
+
+
+def _extract_one(t: Tenant, case_id: str, file_id: str) -> dict:
+    """The actual p1-then-refresh work, shared by the manual `/extract` route
+    and `_auto_extract_batch`. Registers this file's cancel event for the
+    duration — reused as-is by both callers, so `POST .../extract/cancel` and
+    `delete_file`'s best-effort cancel reach an auto-triggered extraction
+    exactly the way they already reach a manually-triggered one.
+
+    Skips outright, rather than starting a second run, if this file is
+    already being extracted — the auto-trigger and a manual retry can race
+    for the same `file_id` (not the cross-file race `upload_files` avoids by
+    staying sequential; this is the same file, twice).
+    """
+    from pipeline.db_runner import run_p1_for_file  # noqa: PLC0415
+
+    with _cancel_lock:
+        if (case_id, file_id) in _cancel_events:
+            return {"case_id": case_id, "file_id": file_id, "skipped": "already extracting"}
+        event = threading.Event()
+        _cancel_events[(case_id, file_id)] = event
+    try:
+        result = run_p1_for_file(t.store, case_id=case_id, file_id=file_id,
+                                  cancel_check=event.is_set)
     finally:
         with _cancel_lock:
             _cancel_events.pop((case_id, file_id), None)
 
+    # p2a2 (`_refresh_case_transactions`) runs right after, in the same call —
+    # not a separate step the caller has to remember to trigger. It is cheap
+    # (no model call, `case_prep/pipeline.py`) so paying for it on every
+    # file's turn is fine, and it is best-effort: this file's own p1 output is
+    # already durable by the time it runs, so a p2a2 hiccup must not turn a
+    # successful extraction into a failed response.
     _refresh_case_transactions(t, case_id)
     _refresh_recon_plan(t, case_id)
     return result

@@ -176,7 +176,7 @@ function FlagRow({
         disabled={pending}
         onClick={() =>
           startTransition(async () => {
-            const res = await resolveFlagAction(caseId, relationshipId, flag.seq);
+            const res = await resolveFlagAction(caseId, relationshipId, flag.id);
             if (res.ok) setResolved(true);
           })
         }
@@ -267,14 +267,17 @@ export function MatchReviewCard({
         </div>
       )}
 
-      {relationship && relationship.ambiguous_flags.length > 0 && relationshipId && (
-        <div className="flex flex-col gap-1 border-t border-border/60 pt-2">
-          <h4 className="text-xs font-medium">Flagged ambiguous</h4>
-          {relationship.ambiguous_flags.map((f) => (
-            <FlagRow key={f.seq} flag={f} caseId={caseId} relationshipId={relationshipId} />
-          ))}
-        </div>
-      )}
+      {relationship && relationshipId && (() => {
+        const unresolved = relationship.ambiguous_flags.filter((f) => !f.resolved);
+        return unresolved.length > 0 ? (
+          <div className="flex flex-col gap-1 border-t border-border/60 pt-2">
+            <h4 className="text-xs font-medium">Flagged ambiguous</h4>
+            {unresolved.map((f) => (
+              <FlagRow key={f.id} flag={f} caseId={caseId} relationshipId={relationshipId} />
+            ))}
+          </div>
+        ) : null;
+      })()}
     </div>
   );
 }

@@ -78,11 +78,11 @@ export async function reviewMatch(
 export async function resolveAmbiguousFlag(
   caseId: string,
   relationshipId: string,
-  seq: number,
+  id: string,
 ): Promise<{ ok: boolean }> {
   return scopedFetch(
     `/cases/${encodeURIComponent(caseId)}/relationships/${encodeURIComponent(relationshipId)}` +
-      `/flags/${seq}/resolve`,
+      `/flags/${encodeURIComponent(id)}/resolve`,
     { method: "POST" },
   );
 }

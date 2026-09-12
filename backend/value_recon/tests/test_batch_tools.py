@@ -362,7 +362,7 @@ def test_flag_ambiguous_succeeds(env):
     store, repo, rel = env
     t = _tools(store, repo, rel)
     out = t.flag_ambiguous(ids=["a1111111", "b1111111"], note="unclear")
-    assert "seq" in out
+    assert "id" in out
 
 
 # --------------------------------------------------------------------- append-note --

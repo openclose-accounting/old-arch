@@ -279,13 +279,43 @@ def test_unmatched_is_the_relationships_rows_minus_live_members(repo, rel_id):
 # ------------------------------------------------------------ ambiguous --
 
 def test_flag_and_resolve_ambiguous(repo, rel_id):
-    seq = repo.flag_ambiguous(CASE, rel_id, ["aaaaaaaa", "cccccccc"], "same amount, unclear",
-                              "agent-recon-001")
-    assert [f["seq"] for f in repo.ambiguous_flags(CASE, rel_id)] == [seq]
-    repo.resolve_flag(CASE, rel_id, seq)
-    assert repo.ambiguous_flags(CASE, rel_id) == []
+    wid = repo.flag_ambiguous(CASE, rel_id, ["aaaaaaaa", "cccccccc"], "same amount, unclear",
+                              "agent-recon-001", session="session-1")
+    flags = repo.ambiguous_flags(CASE, rel_id)
+    assert [f["id"] for f in flags] == [wid]
+    assert flags[0]["transaction_ids"] == ["aaaaaaaa", "cccccccc"]
+    assert flags[0]["note"] == "same amount, unclear"
+    assert flags[0]["resolved"] is False
+    assert flags[0]["resolution"] is None
+
+    repo.resolve_flag(CASE, rel_id, wid, "the two are one payment, split across rows")
+
+    # The row is UPDATED, not deleted — a resolved flag stays in the audit trail.
+    flags = repo.ambiguous_flags(CASE, rel_id)
+    assert [f["id"] for f in flags] == [wid]
+    assert flags[0]["resolved"] is True
+    assert flags[0]["resolution"] == "the two are one payment, split across rows"
+
     with pytest.raises(NotFound):
-        repo.resolve_flag(CASE, rel_id, seq)
+        repo.resolve_flag(CASE, rel_id, "wn-999")
+
+
+def test_add_and_get_working_notes(repo, rel_id):
+    wid = repo.add_working_note(
+        CASE, note_type="hypothesis",
+        pointed_id=[{"ref_type": "task", "ref_id": "task-001"}],
+        content={"hypothesis": "card-swap netting explains the divergence",
+                 "findings": ["Feb 6/7/16 net to zero"], "residual_gap": "Feb 5/11 still open"},
+        by_entity="agent-recon-001", session="session-1")
+
+    notes = repo.get_working_notes(CASE)
+    assert [n["id"] for n in notes] == [wid]
+    assert notes[0]["note_type"] == "hypothesis"
+    assert notes[0]["note_content"][0]["hypothesis"] == "card-swap netting explains the divergence"
+    assert notes[0]["note_content"][0]["residual_gap"] == "Feb 5/11 still open"
+
+    assert [n["id"] for n in repo.get_working_notes(CASE, task_id="task-001")] == [wid]
+    assert repo.get_working_notes(CASE, task_id="task-999") == []
 
 
 # ----------------------------------------------------------------- report --

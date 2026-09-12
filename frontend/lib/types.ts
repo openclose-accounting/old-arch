@@ -228,9 +228,11 @@ export interface ReconMatch {
 }
 
 export interface AmbiguousFlag {
-  seq: number;
+  id: string;
   transaction_ids: string[];
   note: string;
+  resolution: string | null;
+  resolved: boolean;
   created_at: string;
   by_entity: EntityRef;
 }

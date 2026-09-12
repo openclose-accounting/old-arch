@@ -1,6 +1,6 @@
-"""Regenerate the per-organization migrations from `notes/table2.md`.
+"""Regenerate the per-organization migrations from `notes/add-orch/database-sql.md`.
 
-`table2.md` is the source of truth for the per-organization schema; this script is the
+`database-sql.md` is the source of truth for the per-organization schema; this script is the
 only thing that turns it into applied SQL, so the two cannot drift by hand-editing.
 
     python3 backend/store/migrations/generate_from_table2.py
@@ -24,12 +24,12 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parents[2]
-SOURCE = REPO_ROOT / "notes" / "add-orch" / "table2.md"
+SOURCE = REPO_ROOT / "notes" / "add-orch" / "database-sql.md"
 OUT_DIR = HERE / "organization"
 
-HEADER = ("-- GENERATED from notes/table2.md by "
+HEADER = ("-- GENERATED from notes/add-orch/database-sql.md by "
           "backend/store/migrations/generate_from_table2.py — do not edit by hand.\n"
-          "-- Edit table2.md and regenerate; it is the source of truth.\n\n")
+          "-- Edit database-sql.md and regenerate; it is the source of truth.\n\n")
 
 
 def main() -> None:
@@ -50,7 +50,7 @@ def main() -> None:
     for line in body.splitlines():
         (ext_lines if line.strip().lower().startswith("create extension") else rest_lines).append(line)
     if not ext_lines:
-        raise SystemExit("expected at least one `create extension` line in table2.md")
+        raise SystemExit("expected at least one `create extension` line in database-sql.md")
 
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "000_extensions.sql").write_text(HEADER + "\n".join(ext_lines) + "\n")

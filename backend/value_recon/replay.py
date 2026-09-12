@@ -59,11 +59,12 @@ class _RecordingRepo:
         pass
 
     def flag_ambiguous(self, case_id: str, rel_id: str, ids: list[str], note: str,
-                       by_entity: str) -> int:
+                       by_entity: str, session: str | None = None) -> str:
         self.flagged.append({"ids": list(ids), "note": note})
-        return len(self.flagged)
+        return f"wn-replay-{len(self.flagged):03d}"
 
-    def resolve_flag(self, case_id: str, rel_id: str, seq: int) -> None:
+    def resolve_flag(self, case_id: str, rel_id: str, id: str,
+                     resolution: str | None = None) -> None:
         pass
 
     def __getattr__(self, name):

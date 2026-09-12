@@ -1333,6 +1333,7 @@ Two sets. The task loop never sees the batch tools, and a batch sees only the ba
 | `start-batches`        | Refused unless the latest run has not started Phase 3. Runs the batch loop (§ 9.4) and returns when the run ends                                                                                                                                         |
 | `ensure-file-profiled` | Re-profile a stale file. Idempotent, own budget, returns a status                                                                                                                                                                                       |
 | `append-note`          | Record a finding against a file, column, relationship or transaction so it survives the run                                                                                                                                                             |
+| `add-working-note`     | Records case knowledge into `case_state_working_notes` — a hypothesis with its findings and residual gap, or investigative interpretation on a queued question                                                                                          |
 
 
 #### Batch — read
@@ -1353,7 +1354,7 @@ Two sets. The task loop never sees the batch tools, and a batch sees only the ba
 | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `make-match(lhs, rhs, reason, evidence, confidence, runner-up, note)`        | Writes a `recon_data` entry: `status: live`, `review: pending`, `by_entity` the agent-recon instance. Code writes `arithmetic_done`. Refused as listed below                                                          |
 | `undo-match(match-id, reason)`                                               | Sets the entry to `status: undone`; its rows are unmatched again. Refused on `by_entity: human` and on a match the user accepted. An undone pair cannot be matched again in the same run                                                               |
-| `flag-ambiguous(ids, note)`                                                  | Writes an `ambiguous_flags` entry for the user                                                                                                                                                                         |
+| `flag-ambiguous(ids, note)`                                                  | Writes a `case_state_working_notes` entry (`note_type: flag`) for the user                                                                                                                                             |
 | `append-note`                                                                | Record a case note — a timing rule, an alias — for later batches and runs (`R-64`)                                                                                                                                     |
 
 
@@ -1408,12 +1409,14 @@ context are outside both.
 | `run-rules`                         | a new entry in `file_relationship.runs[]`; one `recon_data` entry per Phase 2 match, no `review`          | `system`                    |
 | `make-match`                        | a `recon_data` entry, `status: live`, `review: pending`                                                   | the agent-recon instance    |
 | `undo-match`                        | the entry's `status` → `undone`                                                                           | —                           |
-| `flag-ambiguous`                    | an `ambiguous_flags` entry                                                                                | the agent-recon instance    |
+| `flag-ambiguous`                    | a `case_state_working_notes` entry (`note_type: flag`)                                                    | the agent-recon instance    |
 | `append-note`                       | `append_note_accrued`, and the inline note on the target                                                  | the agent-recon instance    |
+| `add-working-note`                  | a `case_state_working_notes` entry (`note_type: hypothesis` or `user_question`)                           | the agent-recon instance    |
 | each batch closes                   | strikes and retired rows in `file_relationship_run_rows`                                                  | `system`                    |
 | the user accepts a match (§ 10.2)   | the entry's `review` → `accepted`, `reviewed_by_user_id` set                                              | —                           |
 | the user rejects a match (§ 10.2)   | one transaction: the entry is deleted, the pair added to `rejected_pairs`                                 | `human`                     |
 | the run ends                        | `file_relationship.runs[n].gate`                                                                          | `system`                    |
+| SUBMIT (checkout, `R-120`)          | promotes a fully-resolved (`residual_gap: null`) hypothesis note into `append_note_accrued`               | `system`                    |
 
 
 In the task loop every write is followed by a fresh OBSERVE (`R-94`). In a batch, the tool result is
@@ -1477,6 +1480,13 @@ card goes through the approval path in § 10.2.
 trigger — no second signal. Before it, promotion is mandatory: a task cannot return without deciding
 which of its reasoning was case knowledge (`case_state_working_notes`) and which was run narrative
 (discarded). **No prose crosses**; the orch is a PULL consumer and resolves `produced[]` itself.
+
+✅ `**R-120` · Checkout promotes on `residual_gap: null`, and nothing else.** SUBMIT's promote-notes
+step looks only at `hypothesis` notes the task itself wrote (tagged via `pointed_id:
+{ref_type:"task", ref_id: task_id}`) whose latest entry has `residual_gap: null` — the agent's own
+signal that nothing about it is still open. A note with an open gap stays a working note; it is not
+discarded, and it is not promoted either. This is code, not a second model call — `R-95` stays the
+only one in the task loop.
 
 ---
 
@@ -1943,6 +1953,7 @@ restated. These are **closed**; the open list is the table above.
 | `R-117` | § 9.4          | Run state: `file_relationship_run_rows`, `file_relationship_run_combinations`, `llm_calls`    |
 | `R-118` | § 9.4          | `batch-size` 20; 40 tool calls a batch; no cap on rows in a match; no run cap                 |
 | `R-119` | § 10.2         | The review card is a `match_review` question; decisions arrive as turn events                 |
+| `R-120` | § 9.7          | Checkout promotes on `residual_gap: null`, and nothing else — code, not a second model call    |
 
 
 ---

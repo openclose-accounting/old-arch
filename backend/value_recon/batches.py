@@ -273,7 +273,7 @@ def _run_one_batch(case_id: str, tools: BatchTools, hot: dict, *,
                     counts["matches_made"] += 1
                 elif name == "undo-match" and result.get("status") == "undone":
                     counts["matches_undone"] += 1
-                elif name == "flag-ambiguous" and "seq" in result:
+                elif name == "flag-ambiguous" and "id" in result:
                     counts["flagged_ambiguous"] += 1
             messages.append({"role": "tool", "tool_call_id": call["id"],
                              "content": _json.dumps(result, default=str)})

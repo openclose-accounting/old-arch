@@ -107,11 +107,19 @@ class ReconRepo(Protocol):
     def reject_match(self, case_id: str, match_id: str, user_id: str) -> None: ...
 
     def flag_ambiguous(self, case_id: str, rel_id: str, ids: list[str], note: str,
-                       by_entity: str) -> int: ...
+                       by_entity: str, session: str) -> str: ...
 
-    def resolve_flag(self, case_id: str, rel_id: str, seq: int) -> None: ...
+    def resolve_flag(self, case_id: str, rel_id: str, id: str,
+                     resolution: str | None = None) -> None: ...
 
     def ambiguous_flags(self, case_id: str, rel_id: str) -> list[dict]: ...
+
+    def add_working_note(self, case_id: str, *, note_type: str,
+                         pointed_id: list[dict] | None, content: dict,
+                         by_entity: str, session: str) -> str: ...
+
+    def get_working_notes(self, case_id: str, *,
+                          task_id: str | None = None) -> list[dict]: ...
 
     def live_matches(self, case_id: str, rel_id: str) -> list[dict]: ...
 
@@ -420,31 +428,78 @@ class PgReconRepo:
                     (case_id, rel_id, lhs, rhs, _pg_now(), user_id))
 
     def flag_ambiguous(self, case_id: str, rel_id: str, ids: list[str], note: str,
-                       by_entity: str) -> int:
-        with self._pool.connection() as conn:
-            return conn.execute(
-                "insert into ambiguous_flags "
-                "(case_id, file_relationship_id, transaction_ids, note, created_at, "
-                " by_entity, by_user_id) "
-                "values (%s,%s,%s,%s,%s,%s,null) returning seq",
-                (case_id, rel_id, ids, note, _pg_now(), by_entity),
-            ).fetchone()[0]
+                       by_entity: str, session: str) -> str:
+        return self.add_working_note(
+            case_id, note_type="flag",
+            pointed_id=[{"ref_type": "file-relationship", "ref_id": rel_id}],
+            content={"transaction_ids": list(ids), "note": note, "resolution": None},
+            by_entity=by_entity, session=session)
 
-    def resolve_flag(self, case_id: str, rel_id: str, seq: int) -> None:
+    def resolve_flag(self, case_id: str, rel_id: str, id: str,
+                     resolution: str | None = None) -> None:
+        probe = _jsonb([{"ref_type": "file-relationship", "ref_id": rel_id}])
         with self._pool.connection() as conn:
             cur = conn.execute(
-                "delete from ambiguous_flags "
-                "where case_id = %s and file_relationship_id = %s and seq = %s",
-                (case_id, rel_id, seq))
+                "update case_state_working_notes "
+                "set note_content = jsonb_set(note_content, '{0,resolution}', %s) "
+                "where case_id = %s and id = %s and note_type = 'flag' "
+                "  and pointed_id @> %s",
+                (_jsonb(resolution), case_id, id, probe),
+            )
             if cur.rowcount == 0:
-                raise NotFound(f"ambiguous flag {seq} not found on {rel_id}")
+                raise NotFound(f"ambiguous flag {id} not found on {rel_id}")
 
     def ambiguous_flags(self, case_id: str, rel_id: str) -> list[dict]:
+        probe = _jsonb([{"ref_type": "file-relationship", "ref_id": rel_id}])
         with self._pool.connection() as conn:
+            rows = conn.cursor(row_factory=dict_row).execute(
+                "select id, created_at, by_entity, note_content "
+                "from case_state_working_notes "
+                "where case_id = %s and note_type = 'flag' and pointed_id @> %s "
+                "order by id",
+                (case_id, probe),
+            ).fetchall()
+        out = []
+        for r in rows:
+            content = (r["note_content"] or [{}])[0]
+            out.append({
+                "id": r["id"], "transaction_ids": content.get("transaction_ids", []),
+                "note": content.get("note"), "resolution": content.get("resolution"),
+                "resolved": content.get("resolution") is not None,
+                "created_at": r["created_at"], "by_entity": r["by_entity"],
+            })
+        return out
+
+    def add_working_note(self, case_id: str, *, note_type: str,
+                         pointed_id: list[dict] | None, content: dict,
+                         by_entity: str, session: str) -> str:
+        with self._pool.connection() as conn:
+            with conn.transaction():
+                wid = self._next_ref(conn, "case_state_working_notes", case_id, "wn-")
+                conn.execute(
+                    "insert into case_state_working_notes "
+                    "(case_id, id, created_at, by_entity, session_id, pointed_id, "
+                    " note_type, note_content) "
+                    "values (%s,%s,%s,%s,%s,%s,%s,%s)",
+                    (case_id, wid, _pg_now(), by_entity, session,
+                     _jsonb(pointed_id) if pointed_id is not None else None,
+                     note_type, _jsonb([content])),
+                )
+        return wid
+
+    def get_working_notes(self, case_id: str, *,
+                          task_id: str | None = None) -> list[dict]:
+        with self._pool.connection() as conn:
+            if task_id is not None:
+                probe = _jsonb([{"ref_type": "task", "ref_id": task_id}])
+                return conn.cursor(row_factory=dict_row).execute(
+                    "select * from case_state_working_notes "
+                    "where case_id = %s and pointed_id @> %s order by id",
+                    (case_id, probe),
+                ).fetchall()
             return conn.cursor(row_factory=dict_row).execute(
-                "select * from ambiguous_flags "
-                "where case_id = %s and file_relationship_id = %s order by seq",
-                (case_id, rel_id),
+                "select * from case_state_working_notes where case_id = %s order by id",
+                (case_id,),
             ).fetchall()
 
     # ---- reads used by the batch loop and the review UI --------------
@@ -569,7 +624,6 @@ class JsonReconRepo:
             "combinations": [],
             "matches": [],
             "rejected_pairs": [],
-            "ambiguous_flags": [],
         }
 
     def create_relationship(self, case_id: str, rel: dict) -> str:
@@ -774,31 +828,96 @@ class JsonReconRepo:
             self._write_doc(path, doc)
 
     def flag_ambiguous(self, case_id: str, rel_id: str, ids: list[str], note: str,
-                       by_entity: str) -> int:
-        with self._case_lock(case_id):
-            path = self._doc_path(case_id, rel_id)
-            doc = self._read_doc(path)
-            seq = max((f["seq"] for f in doc["ambiguous_flags"]), default=0) + 1
-            doc["ambiguous_flags"].append({
-                "seq": seq, "transaction_ids": ids, "note": note,
-                "created_at": _now_iso(), "by_entity": by_entity, "by_user_id": None,
-            })
-            self._write_doc(path, doc)
-        return seq
+                       by_entity: str, session: str) -> str:
+        return self.add_working_note(
+            case_id, note_type="flag",
+            pointed_id=[{"ref_type": "file-relationship", "ref_id": rel_id}],
+            content={"transaction_ids": list(ids), "note": note, "resolution": None},
+            by_entity=by_entity, session=session)
 
-    def resolve_flag(self, case_id: str, rel_id: str, seq: int) -> None:
+    def resolve_flag(self, case_id: str, rel_id: str, id: str,
+                     resolution: str | None = None) -> None:
         with self._case_lock(case_id):
-            path = self._doc_path(case_id, rel_id)
-            doc = self._read_doc(path)
-            before = len(doc["ambiguous_flags"])
-            doc["ambiguous_flags"] = [f for f in doc["ambiguous_flags"] if f["seq"] != seq]
-            if len(doc["ambiguous_flags"]) == before:
-                raise NotFound(f"ambiguous flag {seq} not found on {rel_id}")
-            self._write_doc(path, doc)
+            path = self._wn_path(case_id, id)
+            if not path.exists():
+                raise NotFound(f"ambiguous flag {id} not found on {rel_id}")
+            lines = [l for l in path.read_text().splitlines() if l.strip()]
+            if not lines:
+                raise NotFound(f"ambiguous flag {id} not found on {rel_id}")
+            entry = _json.loads(lines[-1])
+            pointed = entry.get("pointed_id") or []
+            matches_rel = any(p.get("ref_type") == "file-relationship" and p.get("ref_id") == rel_id
+                              for p in pointed)
+            if entry.get("note_type") != "flag" or not matches_rel:
+                raise NotFound(f"ambiguous flag {id} not found on {rel_id}")
+            content = entry.get("note_content") or [{}]
+            content[0]["resolution"] = resolution
+            entry["note_content"] = content
+            lines[-1] = _json.dumps(entry, default=str)
+            self._store._atomic_write(path, "\n".join(lines) + "\n")
 
     def ambiguous_flags(self, case_id: str, rel_id: str) -> list[dict]:
-        doc = self._read_doc(self._doc_path(case_id, rel_id))
-        return [dict(f) for f in doc["ambiguous_flags"]]
+        out = []
+        for entry in self._working_notes(case_id):
+            if entry.get("note_type") != "flag":
+                continue
+            pointed = entry.get("pointed_id") or []
+            if not any(p.get("ref_type") == "file-relationship" and p.get("ref_id") == rel_id
+                      for p in pointed):
+                continue
+            content = (entry.get("note_content") or [{}])[0]
+            out.append({
+                "id": entry["id"], "transaction_ids": content.get("transaction_ids", []),
+                "note": content.get("note"), "resolution": content.get("resolution"),
+                "resolved": content.get("resolution") is not None,
+                "created_at": entry.get("created_at"), "by_entity": entry.get("by_entity"),
+            })
+        return out
+
+    # ---- working notes (case_state_working_notes; see module docstring on
+    # `recon_repo` reaching past its own owned tables for `recon_plan`) -----
+
+    def _wn_path(self, case_id: str, wn_id: str) -> Path:
+        return self._store._path(spec_for("case_state_working_notes"), case_id=case_id,
+                                 id=wn_id, session=None, thread=None)
+
+    def _working_notes(self, case_id: str) -> list[dict]:
+        out = []
+        for wid in self._store.list_ids("case_state_working_notes", case_id=case_id):
+            entries = self._store.read("case_state_working_notes", case_id=case_id, id=wid)
+            if entries:
+                out.append(dict(entries[-1]))
+        return out
+
+    def add_working_note(self, case_id: str, *, note_type: str,
+                         pointed_id: list[dict] | None, content: dict,
+                         by_entity: str, session: str) -> str:
+        # Minted directly against the file tree (bypassing `JsonStore.append`'s
+        # bucket-writer check, same privilege `recon_repo` already has over its
+        # own owned tables — see the module docstring): the instance-suffixed
+        # `by_entity` (e.g. `agent-recon-001`) it is called with is not a member
+        # of `entity_kind`, which that check tests against literally.
+        with self._case_lock(case_id):
+            existing = len(self._store.list_ids("case_state_working_notes", case_id=case_id))
+            wid = f"wn-{existing + 1:03d}"
+            entry = {
+                "id": wid, "created_at": _now_iso(), "by_entity": by_entity,
+                "session_id": session, "pointed_id": pointed_id, "note_type": note_type,
+                "note_content": [content], "seq": 1,
+            }
+            path = self._wn_path(case_id, wid)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            self._store._atomic_write(path, _json.dumps(entry, default=str) + "\n")
+        return wid
+
+    def get_working_notes(self, case_id: str, *,
+                          task_id: str | None = None) -> list[dict]:
+        notes = self._working_notes(case_id)
+        if task_id is None:
+            return notes
+        return [n for n in notes if any(
+            p.get("ref_type") == "task" and p.get("ref_id") == task_id
+            for p in (n.get("pointed_id") or []))]
 
     # ---- reads used by the batch loop and the review UI --------------
 

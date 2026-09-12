@@ -229,6 +229,87 @@ def _get_fidelity_snapshot(store, case_id: str, file_id: str, sheet: str, *,
            "rows": out_rows, "columns_shown": len(columns)}
 
 
+class ProfileBudget:
+    """`ensure_file_profiled`'s own pool — separate from the task's read/tool-
+    call budgets (`value_agent._MAX_READS`/`_MAX_TOOL_CALLS`), for the same
+    reason `recon_adapter.ProfileBudget` gives: p1 is one LLM call per sheet,
+    so how many of this task's files happen to need it is not the task's
+    fault and not its business."""
+
+    def __init__(self, limit: int = 2):
+        self.limit = limit
+        self.used = 0
+
+    def spend(self) -> bool:
+        if self.used >= self.limit:
+            return False
+        self.used += 1
+        return True
+
+
+def _has_p1_output(store, case_id: str, file_id: str) -> bool:
+    """Same lookup `_get_fidelity_snapshot` makes before it refuses — reused
+    here so "is this file profiled" and "why did that refusal happen" can
+    never disagree."""
+    try:
+        store.read("p1_1_fidelity", case_id=case_id, id=file_id)
+        store.read("p1_2_schema", case_id=case_id, id=file_id)
+    except NotFound:
+        return False
+    return True
+
+
+def ensure_file_profiled(store, case_id: str, file_id: str, *, budget: ProfileBudget) -> dict:
+    """A real freshness check, and — when a file has never been profiled or
+    its bytes have changed since — actually running Phase 1, instead of only
+    reporting that it should be run.
+
+    This used to be a hardcoded stub (`{"status": "not_stale", ...}`) that
+    could not tell an unprofiled file from a fresh one, so a relationship
+    proposal over an unprofiled file could only fail opaquely at
+    `get-fidelity-snapshot`, deep into the task's read budget, with nothing
+    able to fix it. This is the one place in the loop that can.
+    """
+    import hashlib
+
+    from pipeline.db_runner import fetch_workbook, run_p1_for_file  # noqa: PLC0415
+
+    try:
+        profile = store.read("file_profiles", case_id=case_id, id=file_id)
+    except NotFound:
+        return {"file_id": file_id, "status": "no_such_file", "fresh": False}
+
+    try:
+        _, blob = fetch_workbook(store, case_id=case_id, file_id=file_id)
+    except Exception:
+        # A profile with no workbook behind it. Reported, not raised — an
+        # unuploaded file is a state the task should hear about and route
+        # around, not a crash mid-task.
+        return {"file_id": file_id, "status": "source_missing", "fresh": False}
+
+    current_hash = hashlib.sha256(blob).hexdigest()
+    stale = current_hash != profile.get("content_hash")
+    if not stale and _has_p1_output(store, case_id, file_id):
+        return {"file_id": file_id, "status": "already_fresh", "fresh": True}
+
+    if not budget.spend():
+        # Exhaustion reports upward; it does not abort.
+        return {"file_id": file_id, "status": "profiling_budget_spent", "fresh": False}
+
+    try:
+        run_p1_for_file(store, case_id=case_id, file_id=file_id)
+    except Exception as e:
+        return {"file_id": file_id, "status": "extraction_failed", "fresh": False,
+               "error": f"{type(e).__name__}: {e}"}
+
+    if stale:
+        store.write("file_profiles", {**profile, "content_hash": current_hash},
+                    case_id=case_id, by_entity="system", id=file_id)
+
+    return {"file_id": file_id, "status": "reprofiled",
+           "fresh": _has_p1_output(store, case_id, file_id)}
+
+
 def _amend_plan(store, case_id: str, entries: list[dict], *, by_entity: str) -> dict:
     applied, refused = [], []
     _ALLOWED = {"proposed", "confirmed", "waived", "missing_document"}
@@ -253,6 +334,27 @@ def _amend_plan(store, case_id: str, entries: list[dict], *, by_entity: str) -> 
     return {"applied": applied, "refused": refused}
 
 
+def _add_working_note(repo, case_id: str, task_id: str, *, note_type: str,
+                      pointed_to: list[dict] | None = None, hypothesis: str | None = None,
+                      findings: list[str] | None = None, question_id: str | None = None,
+                      interpretation: str | None = None, residual_gap: str | None = None,
+                      by_entity: str, session: str) -> dict:
+    """The task tool behind `add-working-note` (`reAct.md` § 9.5). Tags every
+    note with `{ref_type:"task", ref_id:task_id}` so `checkout` (below) can
+    find "this task's own notes" without scanning the whole case."""
+    pointed = list(pointed_to or [])
+    pointed.append({"ref_type": "task", "ref_id": task_id})
+    if note_type == "hypothesis":
+        content = {"hypothesis": hypothesis, "findings": findings or [],
+                  "residual_gap": residual_gap}
+    else:
+        content = {"question_id": question_id, "interpretation": interpretation,
+                  "residual_gap": residual_gap}
+    wid = repo.add_working_note(case_id, note_type=note_type, pointed_id=pointed,
+                                content=content, by_entity=by_entity, session=session)
+    return {"id": wid}
+
+
 def _append_note(store, case_id: str, *, appended_to, type, message,
                  empirical_evidence=None, by_entity: str, session: str) -> dict:
     existing = store.read("append_note_accrued", case_id=case_id)
@@ -268,11 +370,18 @@ def _append_note(store, case_id: str, *, appended_to, type, message,
     return {"id": note_id}
 
 
-def task_tools(store, repo, case_id: str, *, session: str, by_entity: str,
-              failed_this_task: set, batch_complete_fn=None) -> dict:
+def task_tools(store, repo, case_id: str, *, task_id: str, session: str, by_entity: str,
+              failed_this_task: set, batch_complete_fn=None,
+              profile_budget: ProfileBudget | None = None) -> dict:
     """`{name: callable(**args)}`, snake_case keys — `value_agent.py` converts
     the model's hyphenated tool names before dispatch, same as `batches.py`
-    does for the batch tools."""
+    does for the batch tools.
+
+    `profile_budget` is one pool for the whole task (default: a fresh one),
+    the same shape as `recon_adapter.ProfileBudget` — every file this task
+    touches shares it, so a task with several unprofiled files cannot spend
+    the p1 budget of a task that has none."""
+    profile_budget = profile_budget or ProfileBudget()
     return {
         # reads
         "get_relationship": lambda relationship_id: repo.get_relationship(case_id, relationship_id),
@@ -287,9 +396,7 @@ def task_tools(store, repo, case_id: str, *, session: str, by_entity: str,
         "get_file_profile": lambda file_id: store.read("file_profiles", case_id=case_id, id=file_id),
         "get_fidelity_snapshot": lambda file_id, sheet, from_row=0: _get_fidelity_snapshot(
             store, case_id, file_id, sheet, from_row=from_row),
-        "get_working_notes": lambda: [
-            store.read("case_state_working_notes", case_id=case_id, id=wid)
-            for wid in store.list_ids("case_state_working_notes", case_id=case_id)],
+        "get_working_notes": lambda: repo.get_working_notes(case_id),
         "get_append_note_accrued": lambda: store.read("append_note_accrued", case_id=case_id),
 
         # writes. `recon_plan`/`questions` are writable by the bare entity kind
@@ -307,9 +414,12 @@ def task_tools(store, repo, case_id: str, *, session: str, by_entity: str,
         "start_batches": lambda relationship_id: _start_batches(
             store, repo, case_id, relationship_id, by_entity=by_entity,
             complete_fn=batch_complete_fn),
-        "ensure_file_profiled": lambda file_id: {"status": "not_stale", "file_id": file_id},
+        "ensure_file_profiled": lambda file_id: ensure_file_profiled(
+            store, case_id, file_id, budget=profile_budget),
         "append_note": lambda **kw: _append_note(
             store, case_id, by_entity=by_entity, session=session, **kw),
+        "add_working_note": lambda **kw: _add_working_note(
+            repo, case_id, task_id, by_entity=by_entity, session=session, **kw),
     }
 
 
@@ -484,6 +594,34 @@ def advance_plan_phases(store, repo, case_id: str, requested: list[str]) -> None
         plan_entry["phase"] = phase
         store.write("recon_plan", plan_entry, case_id=case_id, id=plan_entry["id"],
                    by_entity="agent-recon")
+
+
+def checkout(store, repo, case_id: str, *, task_id: str, session: str,
+            by_entity: str) -> list[str]:
+    """`reAct.md` § 9.3 phase 5 — SUBMIT, promote notes (`R-120`). A
+    `hypothesis` working note this task itself wrote (tagged via
+    `pointed_id: {ref_type:"task", ref_id:task_id}`) graduates into
+    `append_note_accrued` once its latest entry has `residual_gap: null` —
+    the agent's own signal that nothing about it is still open. Anything
+    still open stays a working note; nothing is discarded. Code only, no
+    second model call (`R-95` stays the only one in the task loop)."""
+    promoted = []
+    for note in repo.get_working_notes(case_id, task_id=task_id):
+        if note.get("note_type") != "hypothesis":
+            continue
+        content = note.get("note_content") or []
+        if not content or content[-1].get("residual_gap") is not None:
+            continue
+        latest = content[-1]
+        appended_to = [p for p in (note.get("pointed_id") or []) if p.get("ref_type") != "task"]
+        appended_to.append({"ref_type": "working-note", "ref_id": note["id"]})
+        result = _append_note(
+            store, case_id, appended_to=appended_to, type="general_note",
+            message=latest.get("hypothesis") or "",
+            empirical_evidence=latest.get("findings") or [],
+            by_entity=by_entity, session=session)
+        promoted.append(result["id"])
+    return promoted
 
 
 # ================================================================= submit =====

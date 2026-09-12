@@ -150,15 +150,16 @@ def review_match(
     return orch_run.trigger(t.store, case_id, turn_id, session=session_id)
 
 
-@router.post("/cases/{case_id}/relationships/{relationship_id}/flags/{seq}/resolve")
+@router.post("/cases/{case_id}/relationships/{relationship_id}/flags/{flag_id}/resolve")
 def resolve_ambiguous_flag(
     case_id: str,
     relationship_id: str,
-    seq: int,
+    flag_id: str,
     t: Tenant = TenantDep,
     _actor: str = ActorDep,
 ):
-    """Resolve one `ambiguous_flags` entry (T14 item 4).
+    """Resolve one flag (a `case_state_working_notes` entry, `note_type: flag` —
+    T14 item 4; the retired `ambiguous_flags` table folded into it).
 
     Not a `turns` event: `turn_event` has no member for this (only
     `plan_accept` / `user_answer` / `recon_accept` / `recon_reject`) because
@@ -169,5 +170,5 @@ def resolve_ambiguous_flag(
     require_case(t, case_id)
     from store.recon_repo import repo_for  # noqa: PLC0415 — see `post_turn`'s own comment
 
-    repo_for(t.store).resolve_flag(case_id, relationship_id, seq)
+    repo_for(t.store).resolve_flag(case_id, relationship_id, flag_id)
     return {"ok": True}

@@ -340,8 +340,9 @@ class BatchTools:
         if not_shown:
             return {"refused": f"not shown to you this batch: {', '.join(not_shown)}"}
         real_ids = [tid for i in ids for tid in self._members_of(i)]
-        seq = self.repo.flag_ambiguous(self.case_id, self.rel_id, real_ids, note, self.by_entity)
-        return {"seq": seq}
+        wid = self.repo.flag_ambiguous(self.case_id, self.rel_id, real_ids, note, self.by_entity,
+                                       session=self.session)
+        return {"id": wid}
 
     def append_note(self, *, appended_to: list, type: str, message: str,
                     empirical_evidence: list | None = None) -> dict:

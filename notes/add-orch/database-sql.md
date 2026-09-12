@@ -1,4 +1,4 @@
-# table2.sql
+# database-sql.sql
 
 ## Types
 
@@ -56,7 +56,7 @@ create type gate_exit as enum (
 -- `blocked` only on the agent-recon-gate, when a plan or a match review is with the user.
 create type check_result as enum ('pass','fail','skipped','not_applicable','blocked');
 
-create type working_note_type as enum ('hypothesis','user_question');
+create type working_note_type as enum ('hypothesis','user_question','flag');
 
 create type question_kind as enum ('fact','decision','plan_approval','match_review');
 
@@ -203,6 +203,7 @@ create domain p2a2_5_case_shape_ref      as text check (value ~ '^pc5s-[0-9]{3}$
 | `file_profiles_j_columns`            | `file_profiles.columns`                                                                                                                                                                                                                                                                                                                                            |
 | `case_all_transactions_j_edit_log`   | `case_all_transactions.edit_log`                                                                                                                                                                                                                                                                                                                                   |
 | `case_all_transactions_j_columns` | `case_all_transactions.columns` |
+| `case_all_transactions_j_cell_addrs` | `case_all_transactions.cell_addrs` |
 | `file_relationship_j_side` | `file_relationship.lhs` · `file_relationship.rhs` |
 | `file_relationship_j_params` | `file_relationship.params` |
 | `recon_data_j_arithmetic_done` | `recon_data.arithmetic_done` |
@@ -333,6 +334,19 @@ create domain case_all_transactions_j_edit_log as jsonb check (jsonb_matches_sch
 create domain case_all_transactions_j_columns as jsonb check (jsonb_matches_schema($json${
   "type": "object",
   "additionalProperties": { "type": ["string","number","boolean","null"] }
+}$json$, value));
+
+
+-- The spreadsheet cell address (e.g. "B9") each `columns` entry came from, keyed by the
+-- same header names. Kept separate from `columns` rather than folded into it because
+-- `columns` is the data a reconciliation reads and this is provenance a UI hover reads —
+-- one row's real content shouldn't grow addresses mixed into its values. This is what
+-- `transactions-list.tsx`'s Auto-Navigate sends `file-demo-grid.tsx` to find the matching
+-- cell; a row with none (built before this column existed) is `{}`, so the cross-highlight
+-- silently does nothing for it rather than erroring.
+create domain case_all_transactions_j_cell_addrs as jsonb check (jsonb_matches_schema($json${
+  "type": "object",
+  "additionalProperties": { "type": "string" }
 }$json$, value));
 
 
@@ -505,9 +519,14 @@ create domain recon_plan_j_exception as jsonb check (jsonb_matches_schema($json$
 }$json$, value));
 
 
--- Append-only object list: a hypothesis/question is never "done", so entries keep
--- accruing. The two note_types have different entry shapes, discriminated by which
--- keys are present — `oneOf` rather than a nullable superset.
+-- Append-only object list: a hypothesis/question/flag is never "done", so entries keep
+-- accruing. The three note_types have different entry shapes, discriminated by which
+-- keys are present — `oneOf` rather than a nullable superset. The third variant, `flag`,
+-- is agent-recon handing a group of indistinguishable transactions to a human instead of
+-- guessing (replaces the retired `ambiguous_flags` table — see the divergence log).
+-- `resolution: null` while open; resolving it sets `resolution` in place, the one
+-- exception to this domain's append-only convention (mirrors `recon_data` being the one
+-- Bucket 2 exception, for the same audit-history reason).
 create domain case_state_working_notes_j_content as jsonb check (jsonb_matches_schema($json${
   "type": "array",
   "minItems": 1,
@@ -526,7 +545,14 @@ create domain case_state_working_notes_j_content as jsonb check (jsonb_matches_s
         "properties": {
           "question_id":    { "type": "string", "pattern": "^q-[0-9]{2}$" },
           "interpretation": { "type": "string" },
-          "residual_gap":   { "type": ["string","null"] } } }
+          "residual_gap":   { "type": ["string","null"] } } },
+      { "type": "object",
+        "additionalProperties": false,
+        "required": ["transaction_ids","note"],
+        "properties": {
+          "transaction_ids": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+          "note":            { "type": "string" },
+          "resolution":      { "type": ["string","null"] } } }
     ]
   }
 }$json$, value));
@@ -1154,6 +1180,7 @@ create table case_all_transactions (
   sheet          text                             not null,
   source_row     integer                          not null,
   columns        case_all_transactions_j_columns  not null,
+  cell_addrs     case_all_transactions_j_cell_addrs not null default '{}'::jsonb,
   note           text,
   edit_log       case_all_transactions_j_edit_log not null,
   created_at     timestamptz                      not null,
@@ -1332,23 +1359,6 @@ create table rejected_pairs (
   primary key (case_id, file_relationship_id, seq),
   foreign key (case_id, file_relationship_id) references file_relationship(case_id, id) on delete cascade,
   constraint rejected_pairs_human check (by_entity = 'human')
-);
-
-
--- Rows agent-recon could not decide between, for the user. Deleted when the user resolves them.
-create table ambiguous_flags (
-  case_id              text              not null,
-  file_relationship_id relationship_ref  not null,
-  seq                  bigint            generated always as identity,
-  transaction_ids      transaction_ref[] not null,
-  note                 text              not null,
-  created_at           timestamptz       not null,
-  by_entity            entity_ref        not null,
-  by_user_id           user_ref          references users(user_id),
-  primary key (case_id, file_relationship_id, seq),
-  foreign key (case_id, file_relationship_id) references file_relationship(case_id, id) on delete cascade,
-  constraint ambiguous_flags_by_entity_actor
-    check ((by_entity = 'human') = (by_user_id is not null))
 );
 
 
@@ -2635,6 +2645,7 @@ tables were replaced on 2026-09-10 (`recon-crux.md`, `database.md` B2); the rows
 | 22  | `users`                                    | **New here, and in no other artifact** — `database.md` lists no such table in any bucket, `layout.py` registers no path for it, and `routing.md` `T-04` says identity stays in Clerk with "no user records" stored (it says that of the *control plane*, which this is not) | Added to Bucket 1 as a **projection of Clerk, never an auth table** — no credential, no session, no role, and login must not read it. Placement and the missing upstream registrations are flagged at the table                                                     |
 | 23  | `by_entity`                                | Every artifact on disk stamps a bare string — `"by_entity": "orchestrator"`, and `human` for anything a person did. **Which** person is unrecoverable                                                                                                                       | `by_entity` stays the actor KIND (`entity_ref` — numbered agents rule out a plain enum). **Which** human is recorded once per row on the tables with no session — **`by_user_id user_ref references users(user_id)`** beside `by_entity`, tied by `check ((by_entity = 'human') = (by_user_id is not null))` — and once per *session* for the eight tables that carry a `session_id`, as **`session_metadata.user_id`**. The two jsonb payloads with a nested `by_entity` gained the same optional field. **Every existing `human` row fails this constraint** until backfilled |
 | 17  | `case_metadata` shape                      | The real file carries `period`, `files`, `created_at`, `by_entity`; `database.md`'s example has none of them                                                                                                                                                                | Added `period_start`/`period_end`/`created_at`/`by_entity`. `files[]` deliberately not added — it duplicates `file_profiles` and is a query, not a column                                                                                                           |
+| 24  | `ambiguous_flags`                          | The table carried no cross-references anywhere in the codebase — nothing pointed at a flag by id, unlike `questions`' `q-NN`, which several tables key off — and resolving one was a hard `DELETE`, so a resolved flag left no trace                                       | **Retired.** Folded into `case_state_working_notes` (`note_type: flag`, `database.md` Bucket 3). Resolution is now recorded in place (`resolution` set, row kept) rather than the row being deleted, so a resolved flag stops being invisible to the audit trail   |
 
 
 ### Still open

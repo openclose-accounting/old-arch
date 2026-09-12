@@ -205,6 +205,11 @@ def run_round(store, state, *, round_no: int, user_query: str, messages: list[di
 
         if rundir:
             rundir.write(round_no, "commit.json", commit_log)
+        # The commit is the only thing that can make a cached read stale
+        # (`ReadTools._cache`'s own docstring) — clear it here, once, rather
+        # than never invalidating and letting a later round reason from data
+        # this round's action tool just changed.
+        reads_tools.invalidate_cache()
         result.committed = True
         return result
 

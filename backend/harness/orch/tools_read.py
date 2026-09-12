@@ -75,6 +75,12 @@ class ReadTools:
         self.thread = thread
         self.state = state
         self.repo = repo_for(store)
+        # Per-call memoization, live for as long as this instance is (one
+        # `drive()` call, many rounds — see `run.py`). Nothing in THINK
+        # mutates state, so a read repeated later in the same round or in a
+        # later round with no commit in between is guaranteed to still be
+        # correct; `loop.py` clears this the moment a round actually commits.
+        self._cache: dict = {}
 
     # -- ledger ------------------------------------------------------------
 
@@ -464,7 +470,17 @@ class ReadTools:
         entry = _REGISTRY.get(name)
         if entry is None:
             raise KeyError(f"unknown read tool {name!r}")
-        return getattr(self, entry["fn_name"])(**args)
+        cache_key = (name, tuple(sorted(args.items())))
+        if cache_key in self._cache:
+            return self._cache[cache_key]
+        result = getattr(self, entry["fn_name"])(**args)
+        self._cache[cache_key] = result
+        return result
+
+    def invalidate_cache(self) -> None:
+        """Called once a round actually commits (`loop.py`) — the only event
+        that can make a cached read stale."""
+        self._cache.clear()
 
 
 READ_TOOL_NAMES: tuple[str, ...] = tuple(_REGISTRY)

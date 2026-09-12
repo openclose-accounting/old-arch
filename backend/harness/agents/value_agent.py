@@ -28,15 +28,25 @@ import llm_client  # noqa: E402
 import value_adapter  # noqa: E402
 
 _MAX_TOOL_CALLS = 48
-_MAX_READS = 15
 _WRAP_UP_MARGIN = 4
 _MAX_TURNS = 60
 
+# Two pools instead of one shared `_MAX_READS`. `get-file-profile` and
+# `get-fidelity-snapshot` are the actual data-sampling calls a proposal needs
+# — several sheets across several files, 20 rows a call — and used to share
+# one pool with cheap, code-side orientation reads (`get-relationship`,
+# `query-relationships`, ...). A task probing several unprofiled files could
+# exhaust the whole pool on orientation before it ever got to sample a row.
+# Split so legitimate multi-file, multi-sheet sampling has its own room.
+_MAX_ORIENT_READS = 15
+_MAX_SAMPLE_READS = 24
+
+_SAMPLE_READ_TOOLS = ("get-file-profile", "get-fidelity-snapshot")
 READ_TOOLS = ("get-relationship", "query-relationships", "get-recon-plan", "query-matches",
-             "query-unmatched", "get-file-profile", "get-fidelity-snapshot",
-             "get-working-notes", "get-append-note-accrued")
+             "query-unmatched", "get-working-notes", "get-append-note-accrued",
+             *_SAMPLE_READ_TOOLS)
 WRITE_TOOLS = ("propose-relationship", "propose-plan", "amend-plan", "run-rules",
-              "start-batches", "ensure-file-profiled", "append-note")
+              "start-batches", "ensure-file-profiled", "append-note", "add-working-note")
 TOOL_NAMES = READ_TOOLS + WRITE_TOOLS
 
 _SYSTEM = """You are agent-recon, working the value-reconciliation task loop. The orchestrator handed you ONE gap and a set of relationship ids that may be empty. Every pass you are shown OBSERVE: the requested relationships in full (files, params, phase, latest run, computed verdict, matched/unmatched counts), every plan entry on the case, every file's sheets and header row, the latest plan_approval/match_review question and its answer if any, and every case note. You never see a cell — a relationship names files and columns, never rows.
@@ -49,7 +59,7 @@ Decide which of these five applies, in this order, and act on the first that doe
 4. The latest run has not started Phase 3 (`batches: 0`) and rows are still unmatched. Call `start-batches`. This runs a whole batch loop in a fresh context per batch and returns only when the run ends.
 5. Nothing above applies. Stop calling tools. Code runs the gate and decides whether the stop was earned — you do not declare completion yourself, and you never write a verdict.
 
-Every message with tool calls needs a plain-text reason alongside them — why this branch, on which relationship. `amend-plan` and `append-note` are available throughout: use `amend-plan` to waive an entry or mark a document missing, `append-note` to record something worth every later run knowing (a settlement lag, a confirmed alias)."""
+Every message with tool calls needs a plain-text reason alongside them — why this branch, on which relationship. `amend-plan`, `append-note` and `add-working-note` are available throughout: use `amend-plan` to waive an entry or mark a document missing, `append-note` to record something worth every later run knowing (a settlement lag, a confirmed alias), `add-working-note` to record a hypothesis that is still being tested or your interpretation of a queued question — set `residual-gap` to `null` only once nothing about it is still open; a fully-resolved hypothesis is promoted to a case note automatically when the task ends."""
 
 _TOOLS = [
     {"type": "function", "function": {
@@ -168,6 +178,25 @@ _TOOLS = [
             "message": {"type": "string"},
             "empirical-evidence": {"type": "array", "items": {"type": "string"}}},
             "required": ["appended-to", "type", "message"]}}},
+    {"type": "function", "function": {
+        "name": "add-working-note",
+        "description": "Record case knowledge that may still be open — a hypothesis with "
+                       "its findings and residual gap, or your investigative interpretation "
+                       "of a queued question. Distinct from append-note: this is reasoning, "
+                       "not yet a confirmed fact. Set residual-gap to null only once nothing "
+                       "about it is still open — that is what lets it graduate into a case "
+                       "note when the task ends.",
+        "parameters": {"type": "object", "properties": {
+            "note-type": {"type": "string", "enum": ["hypothesis", "user_question"]},
+            "pointed-to": {"type": "array", "items": {"type": "object", "properties": {
+                "ref_type": {"type": "string"}, "ref_id": {"type": "string"}},
+                "required": ["ref_type", "ref_id"]}},
+            "hypothesis": {"type": "string"},
+            "findings": {"type": "array", "items": {"type": "string"}},
+            "question-id": {"type": "string"},
+            "interpretation": {"type": "string"},
+            "residual-gap": {"type": ["string", "null"]}},
+            "required": ["note-type", "residual-gap"]}}},
 ]
 
 
@@ -179,7 +208,8 @@ def tool_schemas() -> list[dict]:
 class TaskRun:
     turns: int = 0
     tool_calls: int = 0
-    reads: int = 0
+    orient_reads: int = 0
+    sample_reads: int = 0
     budget_hit: bool = False
     errors: list[str] = field(default_factory=list)
     narrative: list[str] = field(default_factory=list)
@@ -187,6 +217,18 @@ class TaskRun:
     # the loop ends here either way (§ 9.3 branch 2), but the gate wants to know
     # which question, if any, is still open.
     plan_question: str | None = None
+    # Read-tool results this task has already seen, keyed by (tool, sorted
+    # args) — cleared on every write, since a write is the only thing that can
+    # make one of these stale (`R-94`'s own reobserve-after-every-write rule
+    # already assumes reads are otherwise stable between writes). Without
+    # this, re-asking about the same relationship or file across THINK
+    # iterations spent a real read each time, which is what let a task burn
+    # its whole budget confirming a gap that one query already showed.
+    cache: dict = field(default_factory=dict)
+
+    @property
+    def reads(self) -> int:
+        return self.orient_reads + self.sample_reads
 
 
 _MAX_IDLE_NUDGES = 2
@@ -256,6 +298,7 @@ def run(*, case_id: str, dispatch: dict, tools: dict, reobserve, complete_fn=Non
                              "content": _json.dumps(result, default=str)})
             if name in WRITE_TOOLS:
                 wrote = True
+                run_state.cache.clear()
             if name == "propose-plan" and isinstance(result, dict):
                 run_state.plan_question = result.get("question_id") or run_state.plan_question
 
@@ -278,24 +321,43 @@ def _invoke(name: str, args: dict, *, tools: dict, run_state: TaskRun) -> dict:
     if key not in tools:
         return {"error": f"unknown tool {name!r}"}
 
+    is_read = name in READ_TOOLS
+    cache_key = (name, tuple(sorted(_to_snake(args).items()))) if is_read else None
+    if cache_key is not None and cache_key in run_state.cache:
+        # A repeat of a read this task already made since its last write —
+        # free, exactly like `case_overview` is free: nothing changed, so
+        # nothing was actually re-fetched.
+        return run_state.cache[cache_key]
+
     run_state.tool_calls += 1
     if run_state.tool_calls > _MAX_TOOL_CALLS:
         return {"error": "tool-call budget spent for this task — stop now; what you could "
                          "not reach goes back to the orchestrator"}
 
-    if name in READ_TOOLS:
-        run_state.reads += 1
-        if run_state.reads > _MAX_READS:
-            return {"error": f"read budget ({_MAX_READS}) spent — decide with what you have, "
-                             f"or write"}
+    if is_read:
+        sampling = name in _SAMPLE_READ_TOOLS
+        if sampling:
+            run_state.sample_reads += 1
+            if run_state.sample_reads > _MAX_SAMPLE_READS:
+                return {"error": f"sampling-read budget ({_MAX_SAMPLE_READS}) spent — decide "
+                                 f"with what you have, or write"}
+        else:
+            run_state.orient_reads += 1
+            if run_state.orient_reads > _MAX_ORIENT_READS:
+                return {"error": f"orientation-read budget ({_MAX_ORIENT_READS}) spent — "
+                                 f"decide with what you have, or write"}
 
     try:
-        return tools[key](**_to_snake(args))
+        result = tools[key](**_to_snake(args))
     except TypeError as e:
         return {"error": f"bad arguments for {name}: {e}"}
     except Exception as e:  # a tool implementation failing is news, not a crash
         run_state.errors.append(f"{name}: {e}")
         return {"error": f"{name} failed: {e}"}
+
+    if cache_key is not None:
+        run_state.cache[cache_key] = result
+    return result
 
 
 def run_task(store, repo, case_id: str, *, task_id: str, gap_id: str, dispatch: str,
@@ -316,8 +378,8 @@ def run_task(store, repo, case_id: str, *, task_id: str, gap_id: str, dispatch: 
         return value_adapter.observe(store, repo, case_id, task_id=task_id, gap_id=gap_id,
                                      dispatch=dispatch, requested=requested)
 
-    tools = value_adapter.task_tools(store, repo, case_id, session=session, by_entity=entity,
-                                     failed_this_task=failed_this_task,
+    tools = value_adapter.task_tools(store, repo, case_id, task_id=task_id, session=session,
+                                     by_entity=entity, failed_this_task=failed_this_task,
                                      batch_complete_fn=batch_complete_fn)
 
     run_state = run(case_id=case_id, dispatch=_reobserve(), tools=tools,
@@ -326,10 +388,13 @@ def run_task(store, repo, case_id: str, *, task_id: str, gap_id: str, dispatch: 
     gate_result = value_adapter.agent_recon_gate(store, repo, case_id, requested,
                                                 session=session, by_entity=entity)
     value_adapter.advance_plan_phases(store, repo, case_id, requested)
+    promoted_note_ids = value_adapter.checkout(store, repo, case_id, task_id=task_id,
+                                               session=session, by_entity=entity)
 
     sub = value_adapter.Submission(
         task_id=task_id,
-        produced=[{"ref_type": "file-relationship", "ref_id": rid} for rid in requested],
+        produced=[{"ref_type": "file-relationship", "ref_id": rid} for rid in requested]
+                + [{"ref_type": "append-note", "ref_id": nid} for nid in promoted_note_ids],
         gate=gate_result,
     )
     # THE WRITE IS THE UPWARD TRIGGER. No separate signal (`reAct.md` § 9.7).

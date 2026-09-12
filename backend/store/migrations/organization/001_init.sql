@@ -1,5 +1,5 @@
--- GENERATED from notes/table2.md by backend/store/migrations/generate_from_table2.py — do not edit by hand.
--- Edit table2.md and regenerate; it is the source of truth.
+-- GENERATED from notes/add-orch/database-sql.md by backend/store/migrations/generate_from_table2.py — do not edit by hand.
+-- Edit database-sql.md and regenerate; it is the source of truth.
 
 create type entity_kind as enum (
   'intent-classifier','chat','orchestrator','agent-recon','subA-recon',
@@ -33,7 +33,7 @@ create type gate_exit as enum (
 -- `blocked` only on the agent-recon-gate, when a plan or a match review is with the user.
 create type check_result as enum ('pass','fail','skipped','not_applicable','blocked');
 
-create type working_note_type as enum ('hypothesis','user_question');
+create type working_note_type as enum ('hypothesis','user_question','flag');
 
 create type question_kind as enum ('fact','decision','plan_approval','match_review');
 
@@ -451,9 +451,14 @@ create domain recon_plan_j_exception as jsonb check (jsonb_matches_schema($json$
 }$json$, value));
 
 
--- Append-only object list: a hypothesis/question is never "done", so entries keep
--- accruing. The two note_types have different entry shapes, discriminated by which
--- keys are present — `oneOf` rather than a nullable superset.
+-- Append-only object list: a hypothesis/question/flag is never "done", so entries keep
+-- accruing. The three note_types have different entry shapes, discriminated by which
+-- keys are present — `oneOf` rather than a nullable superset. The third variant, `flag`,
+-- is agent-recon handing a group of indistinguishable transactions to a human instead of
+-- guessing (replaces the retired `ambiguous_flags` table — see the divergence log).
+-- `resolution: null` while open; resolving it sets `resolution` in place, the one
+-- exception to this domain's append-only convention (mirrors `recon_data` being the one
+-- Bucket 2 exception, for the same audit-history reason).
 create domain case_state_working_notes_j_content as jsonb check (jsonb_matches_schema($json${
   "type": "array",
   "minItems": 1,
@@ -472,7 +477,14 @@ create domain case_state_working_notes_j_content as jsonb check (jsonb_matches_s
         "properties": {
           "question_id":    { "type": "string", "pattern": "^q-[0-9]{2}$" },
           "interpretation": { "type": "string" },
-          "residual_gap":   { "type": ["string","null"] } } }
+          "residual_gap":   { "type": ["string","null"] } } },
+      { "type": "object",
+        "additionalProperties": false,
+        "required": ["transaction_ids","note"],
+        "properties": {
+          "transaction_ids": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+          "note":            { "type": "string" },
+          "resolution":      { "type": ["string","null"] } } }
     ]
   }
 }$json$, value));
@@ -1226,23 +1238,6 @@ create table rejected_pairs (
   primary key (case_id, file_relationship_id, seq),
   foreign key (case_id, file_relationship_id) references file_relationship(case_id, id) on delete cascade,
   constraint rejected_pairs_human check (by_entity = 'human')
-);
-
-
--- Rows agent-recon could not decide between, for the user. Deleted when the user resolves them.
-create table ambiguous_flags (
-  case_id              text              not null,
-  file_relationship_id relationship_ref  not null,
-  seq                  bigint            generated always as identity,
-  transaction_ids      transaction_ref[] not null,
-  note                 text              not null,
-  created_at           timestamptz       not null,
-  by_entity            entity_ref        not null,
-  by_user_id           user_ref          references users(user_id),
-  primary key (case_id, file_relationship_id, seq),
-  foreign key (case_id, file_relationship_id) references file_relationship(case_id, id) on delete cascade,
-  constraint ambiguous_flags_by_entity_actor
-    check ((by_entity = 'human') = (by_user_id is not null))
 );
 
 

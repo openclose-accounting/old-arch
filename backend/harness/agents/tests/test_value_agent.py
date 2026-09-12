@@ -261,3 +261,54 @@ def test_after_acceptance_a_new_task_returns_with_verdict_matched(env):
     import value_recon.verdict as verdict_mod
     assert verdict_mod.verdict(repo, CASE, rel_id) == "MATCHED"
     assert store.read("recon_plan", case_id=CASE, id="plan-01")["phase"] == "tied"
+
+
+# --------------------------------------------------- checkout — promote notes --
+
+def test_checkout_promotes_only_the_fully_resolved_hypothesis(env):
+    """`reAct.md` `R-120`: SUBMIT promotes a `hypothesis` working note this
+    task wrote into `append_note_accrued` only once its latest entry has
+    `residual_gap: null`. A note with an open gap stays a working note."""
+    store, repo = env
+    store.write("case_all_transactions", {"records": [
+        _txn("a1111111", "file-001", 10, 500), _txn("b1111111", "file-002", 10, 500)]},
+        case_id=CASE, by_entity="system")
+
+    task_llm = StubLLM([
+        _turn("recording two working notes before deciding what to do next", calls=[
+            _call("add-working-note", {
+                "note-type": "hypothesis",
+                "hypothesis": "card-swap netting explains the divergence",
+                "findings": ["Feb 6/7/16 net to zero across card families"],
+                "residual-gap": None,
+            }, cid="c1"),
+            _call("add-working-note", {
+                "note-type": "hypothesis",
+                "hypothesis": "a second, still-open hypothesis",
+                "findings": [],
+                "residual-gap": "still unexplained",
+            }, cid="c2"),
+        ]),
+    ])
+
+    sub = _run_task(store, repo, relationship_ids=[], complete_fn=task_llm)
+
+    notes = repo.get_working_notes(CASE)
+    assert len(notes) == 2
+    resolved_note = next(n for n in notes if n["note_content"][-1]["residual_gap"] is None)
+    open_note = next(n for n in notes if n["note_content"][-1]["residual_gap"] is not None)
+
+    assert sub.produced == [{"ref_type": "append-note", "ref_id": sub.produced[0]["ref_id"]}]
+    promoted_id = sub.produced[0]["ref_id"]
+
+    accrued = store.read("append_note_accrued", case_id=CASE)
+    assert len(accrued) == 1
+    promoted = accrued[0]
+    assert promoted["append_note_id"] == promoted_id
+    assert promoted["message"] == "card-swap netting explains the divergence"
+    assert promoted["empirical_evidence"] == ["Feb 6/7/16 net to zero across card families"]
+    assert {"ref_type": "working-note", "ref_id": resolved_note["id"]} in promoted["appended_to"]
+
+    # The still-open hypothesis is neither discarded nor promoted.
+    assert not any(a["append_note_id"] != promoted_id for a in accrued)
+    assert open_note["id"] != resolved_note["id"]
