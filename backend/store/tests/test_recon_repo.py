@@ -300,22 +300,22 @@ def test_flag_and_resolve_ambiguous(repo, rel_id):
         repo.resolve_flag(CASE, rel_id, "wn-999")
 
 
-def test_add_and_get_working_notes(repo, rel_id):
-    wid = repo.add_working_note(
+def test_add_and_get_case_state_working_notes(repo, rel_id):
+    wid = repo.add_case_state_working_note(
         CASE, note_type="hypothesis",
         pointed_id=[{"ref_type": "task", "ref_id": "task-001"}],
         content={"hypothesis": "card-swap netting explains the divergence",
                  "findings": ["Feb 6/7/16 net to zero"], "residual_gap": "Feb 5/11 still open"},
         by_entity="agent-recon-001", session="session-1")
 
-    notes = repo.get_working_notes(CASE)
+    notes = repo.get_case_state_working_notes(CASE)
     assert [n["id"] for n in notes] == [wid]
     assert notes[0]["note_type"] == "hypothesis"
     assert notes[0]["note_content"][0]["hypothesis"] == "card-swap netting explains the divergence"
     assert notes[0]["note_content"][0]["residual_gap"] == "Feb 5/11 still open"
 
-    assert [n["id"] for n in repo.get_working_notes(CASE, task_id="task-001")] == [wid]
-    assert repo.get_working_notes(CASE, task_id="task-999") == []
+    assert [n["id"] for n in repo.get_case_state_working_notes(CASE, task_id="task-001")] == [wid]
+    assert repo.get_case_state_working_notes(CASE, task_id="task-999") == []
 
 
 # ----------------------------------------------------------------- report --

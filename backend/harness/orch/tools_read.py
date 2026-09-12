@@ -34,6 +34,27 @@ from value_recon import verdict as verdict_mod  # noqa: E402
 _REGISTRY: dict[str, dict] = {}
 
 
+def _summarize_outcome(ref_type: str, result) -> str:
+    """One line for the `Already fetched` block (R-122) — enough to tell success
+    from empty from refusal without re-fetching to find out. Best-effort: an
+    unrecognised shape falls back to a generic line rather than raising, since a
+    wrong ledger entry is far cheaper than a broken read tool."""
+    if isinstance(result, dict) and result.get("error"):
+        return f"error: {result['error']}"
+    if result in (None, [], {}):
+        return "empty"
+    if ref_type == "file":
+        sheets = list((result.get("sheets") or {}).keys())
+        return f"{len(sheets)} sheet(s): {', '.join(sheets[:4])}" if sheets else "no sheets"
+    if ref_type == "file-relationship":
+        return f"phase={result.get('phase')}, {len(result.get('runs') or [])} run(s)"
+    if ref_type in ("question", "gap", "task"):
+        return f"status={result.get('status')}"
+    if isinstance(result, list):
+        return f"{len(result)} row(s)"
+    return "fetched"
+
+
 def tool(name: str, description: str, params: dict | None = None,
          required: list[str] | None = None):
     """Bind a function to its OpenAI schema at the point of definition."""
@@ -84,12 +105,21 @@ class ReadTools:
 
     # -- ledger ------------------------------------------------------------
 
-    def _note_fetch(self, ref_type: str, ref_id: str) -> None:
+    def _note_fetch(self, ref_type: str, ref_id: str, result=None) -> None:
+        """Record the read AND its outcome (R-122). A bare `ref_type:ref_id` told
+        the model an id had been touched, never whether the call had succeeded,
+        found nothing, or refused — so the model re-asked to find out. Update in
+        place rather than append-if-absent: a later fetch of the same id (a new
+        round, after a task wrote to it) can have a different outcome than the
+        first, and the ledger should say the current one."""
         if self.state is None:
             return
-        entry = {"ref_type": ref_type, "ref_id": ref_id}
-        if entry not in self.state.fetched:
-            self.state.fetched.append(entry)
+        outcome = _summarize_outcome(ref_type, result)
+        for entry in self.state.fetched:
+            if entry["ref_type"] == ref_type and entry["ref_id"] == ref_id:
+                entry["outcome"] = outcome
+                return
+        self.state.fetched.append({"ref_type": ref_type, "ref_id": ref_id, "outcome": outcome})
 
     def _r(self, artifact, **kw):
         return self.store.read(artifact, case_id=self.case_id, **kw)
@@ -174,7 +204,7 @@ class ReadTools:
           {"id": {"type": "string", "description": "e.g. relationship-001"}}, ["id"])
     def get_relationship(self, id: str) -> dict:
         rel = self.repo.get_relationship(self.case_id, id)
-        self._note_fetch("file-relationship", id)
+        self._note_fetch("file-relationship", id, rel)
         return rel
 
     @tool("query_matches",
@@ -222,7 +252,7 @@ class ReadTools:
     def get_transaction(self, id: str) -> dict:
         for r in self._r("case_all_transactions").get("records", []):
             if r.get("transaction_id") == id:
-                self._note_fetch("transaction", id)
+                self._note_fetch("transaction", id, r)
                 return r
         raise NotFound(f"no transaction {id!r}")
 
@@ -321,8 +351,9 @@ class ReadTools:
           {"file_id": {"type": "string", "description": "from query_files() — e.g. file-006"}},
           ["file_id"])
     def get_file_profile(self, file_id: str) -> dict:
-        self._note_fetch("file", file_id)
-        return self._r("file_profiles", id=file_id)
+        profile = self._r("file_profiles", id=file_id)
+        self._note_fetch("file", file_id, profile)
+        return profile
 
     @tool("get_append_notes",
           "Append-notes attached to a record — corrections and general notes, including "
@@ -342,8 +373,9 @@ class ReadTools:
           "The case's period, mode, and the registry/tie-catalogue snapshot in force "
           "when it was created.")
     def get_case_metadata(self) -> dict:
-        self._note_fetch("case", self.case_id)
-        return self._r("case_metadata")
+        metadata = self._r("case_metadata")
+        self._note_fetch("case", self.case_id, metadata)
+        return metadata
 
     @tool("get_client_metadata", "Facts about the entity: client id, entity type, country.")
     def get_client_metadata(self) -> dict:
@@ -354,8 +386,9 @@ class ReadTools:
           {"id": {"type": "string"}})
     def get_recon_plan(self, id: str | None = None):
         if id:
-            self._note_fetch("recon-plan", id)
-            return self._r("recon_plan", id=id)
+            plan = self._r("recon_plan", id=id)
+            self._note_fetch("recon-plan", id, plan)
+            return plan
         return [self._r("recon_plan", id=p)
                 for p in self.store.list_ids("recon_plan", case_id=self.case_id)]
 
@@ -373,7 +406,7 @@ class ReadTools:
                     continue
                 out.append(entry)
         if id:
-            self._note_fetch("working-note", id)
+            self._note_fetch("working-note", id, out)
         return out
 
     @tool("get_open_questions",
@@ -389,8 +422,9 @@ class ReadTools:
     @tool("get_question", "One question by id, with its answer if it has one.",
           {"id": {"type": "string"}}, ["id"])
     def get_question(self, id: str) -> dict:
-        self._note_fetch("question", id)
-        return self._r("questions", id=id)
+        question = self._r("questions", id=id)
+        self._note_fetch("question", id, question)
+        return question
 
     def _all_questions(self) -> list[dict]:
         return [self._r("questions", id=q)
@@ -422,8 +456,9 @@ class ReadTools:
           {"id": {"type": "string"}})
     def get_defects(self, id: str | None = None):
         if id:
-            self._note_fetch("defect", id)
-            return self._r("defects", id=id)
+            defect = self._r("defects", id=id)
+            self._note_fetch("defect", id, defect)
+            return defect
         return [self._r("defects", id=d)
                 for d in self.store.list_ids("defects", case_id=self.case_id)]
 
@@ -433,8 +468,9 @@ class ReadTools:
           {"id": {"type": "string"}})
     def get_prior_session_reports(self, id: str | None = None):
         if id:
-            self._note_fetch("reply", id)
-            return self._r("orch_submitTo_user", id=id)
+            reply = self._r("orch_submitTo_user", id=id)
+            self._note_fetch("reply", id, reply)
+            return reply
         return [self._r("orch_submitTo_user", id=r)
                 for r in self.store.list_ids("orch_submitTo_user", case_id=self.case_id)]
 
@@ -446,8 +482,9 @@ class ReadTools:
           {"gap_id": {"type": "string"}}, ["gap_id"])
     def get_orch_plan(self, gap_id: str) -> dict:
         from dataclasses import asdict
-        self._note_fetch("gap", gap_id)
-        return asdict(self.state.gap(gap_id))
+        gap = asdict(self.state.gap(gap_id))
+        self._note_fetch("gap", gap_id, gap)
+        return gap
 
     @tool("get_orch_working_notes", "Your own earlier reasoning notes, by round.",
           {"round": {"type": "integer"}})
@@ -465,6 +502,12 @@ class ReadTools:
         return [r for r in rows if round is None or r.get("round") == round]
 
     # ============================================================== dispatch
+
+    def is_cached(self, name: str, args: dict) -> bool:
+        """True if `call(name, args)` would return a memoized result rather than
+        actually dispatching (R-121) — `loop.py` uses this to keep a repeat read
+        from spending the round's `_MAX_READS` fuse a second time."""
+        return (name, tuple(sorted(args.items()))) in self._cache
 
     def call(self, name: str, args: dict):
         entry = _REGISTRY.get(name)

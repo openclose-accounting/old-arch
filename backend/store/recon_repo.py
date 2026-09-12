@@ -114,12 +114,12 @@ class ReconRepo(Protocol):
 
     def ambiguous_flags(self, case_id: str, rel_id: str) -> list[dict]: ...
 
-    def add_working_note(self, case_id: str, *, note_type: str,
-                         pointed_id: list[dict] | None, content: dict,
-                         by_entity: str, session: str) -> str: ...
+    def add_case_state_working_note(self, case_id: str, *, note_type: str,
+                                    pointed_id: list[dict] | None, content: dict,
+                                    by_entity: str, session: str) -> str: ...
 
-    def get_working_notes(self, case_id: str, *,
-                          task_id: str | None = None) -> list[dict]: ...
+    def get_case_state_working_notes(self, case_id: str, *,
+                                     task_id: str | None = None) -> list[dict]: ...
 
     def live_matches(self, case_id: str, rel_id: str) -> list[dict]: ...
 
@@ -429,7 +429,7 @@ class PgReconRepo:
 
     def flag_ambiguous(self, case_id: str, rel_id: str, ids: list[str], note: str,
                        by_entity: str, session: str) -> str:
-        return self.add_working_note(
+        return self.add_case_state_working_note(
             case_id, note_type="flag",
             pointed_id=[{"ref_type": "file-relationship", "ref_id": rel_id}],
             content={"transaction_ids": list(ids), "note": note, "resolution": None},
@@ -470,9 +470,9 @@ class PgReconRepo:
             })
         return out
 
-    def add_working_note(self, case_id: str, *, note_type: str,
-                         pointed_id: list[dict] | None, content: dict,
-                         by_entity: str, session: str) -> str:
+    def add_case_state_working_note(self, case_id: str, *, note_type: str,
+                                    pointed_id: list[dict] | None, content: dict,
+                                    by_entity: str, session: str) -> str:
         with self._pool.connection() as conn:
             with conn.transaction():
                 wid = self._next_ref(conn, "case_state_working_notes", case_id, "wn-")
@@ -487,8 +487,8 @@ class PgReconRepo:
                 )
         return wid
 
-    def get_working_notes(self, case_id: str, *,
-                          task_id: str | None = None) -> list[dict]:
+    def get_case_state_working_notes(self, case_id: str, *,
+                                     task_id: str | None = None) -> list[dict]:
         with self._pool.connection() as conn:
             if task_id is not None:
                 probe = _jsonb([{"ref_type": "task", "ref_id": task_id}])
@@ -829,7 +829,7 @@ class JsonReconRepo:
 
     def flag_ambiguous(self, case_id: str, rel_id: str, ids: list[str], note: str,
                        by_entity: str, session: str) -> str:
-        return self.add_working_note(
+        return self.add_case_state_working_note(
             case_id, note_type="flag",
             pointed_id=[{"ref_type": "file-relationship", "ref_id": rel_id}],
             content={"transaction_ids": list(ids), "note": note, "resolution": None},
@@ -838,7 +838,7 @@ class JsonReconRepo:
     def resolve_flag(self, case_id: str, rel_id: str, id: str,
                      resolution: str | None = None) -> None:
         with self._case_lock(case_id):
-            path = self._wn_path(case_id, id)
+            path = self._case_state_working_note_path(case_id, id)
             if not path.exists():
                 raise NotFound(f"ambiguous flag {id} not found on {rel_id}")
             lines = [l for l in path.read_text().splitlines() if l.strip()]
@@ -858,7 +858,7 @@ class JsonReconRepo:
 
     def ambiguous_flags(self, case_id: str, rel_id: str) -> list[dict]:
         out = []
-        for entry in self._working_notes(case_id):
+        for entry in self._case_state_working_notes(case_id):
             if entry.get("note_type") != "flag":
                 continue
             pointed = entry.get("pointed_id") or []
@@ -874,14 +874,14 @@ class JsonReconRepo:
             })
         return out
 
-    # ---- working notes (case_state_working_notes; see module docstring on
-    # `recon_repo` reaching past its own owned tables for `recon_plan`) -----
+    # ---- case_state_working_notes; see module docstring on `recon_repo` -----
+    # reaching past its own owned tables for `recon_plan` -----------------
 
-    def _wn_path(self, case_id: str, wn_id: str) -> Path:
+    def _case_state_working_note_path(self, case_id: str, wn_id: str) -> Path:
         return self._store._path(spec_for("case_state_working_notes"), case_id=case_id,
                                  id=wn_id, session=None, thread=None)
 
-    def _working_notes(self, case_id: str) -> list[dict]:
+    def _case_state_working_notes(self, case_id: str) -> list[dict]:
         out = []
         for wid in self._store.list_ids("case_state_working_notes", case_id=case_id):
             entries = self._store.read("case_state_working_notes", case_id=case_id, id=wid)
@@ -889,9 +889,9 @@ class JsonReconRepo:
                 out.append(dict(entries[-1]))
         return out
 
-    def add_working_note(self, case_id: str, *, note_type: str,
-                         pointed_id: list[dict] | None, content: dict,
-                         by_entity: str, session: str) -> str:
+    def add_case_state_working_note(self, case_id: str, *, note_type: str,
+                                    pointed_id: list[dict] | None, content: dict,
+                                    by_entity: str, session: str) -> str:
         # Minted directly against the file tree (bypassing `JsonStore.append`'s
         # bucket-writer check, same privilege `recon_repo` already has over its
         # own owned tables — see the module docstring): the instance-suffixed
@@ -905,14 +905,14 @@ class JsonReconRepo:
                 "session_id": session, "pointed_id": pointed_id, "note_type": note_type,
                 "note_content": [content], "seq": 1,
             }
-            path = self._wn_path(case_id, wid)
+            path = self._case_state_working_note_path(case_id, wid)
             path.parent.mkdir(parents=True, exist_ok=True)
             self._store._atomic_write(path, _json.dumps(entry, default=str) + "\n")
         return wid
 
-    def get_working_notes(self, case_id: str, *,
-                          task_id: str | None = None) -> list[dict]:
-        notes = self._working_notes(case_id)
+    def get_case_state_working_notes(self, case_id: str, *,
+                                     task_id: str | None = None) -> list[dict]:
+        notes = self._case_state_working_notes(case_id)
         if task_id is None:
             return notes
         return [n for n in notes if any(

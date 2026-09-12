@@ -240,7 +240,7 @@ def _handle_event_turn(store, case_id: str, turn: dict, turn_id: str, *,
     relationship is left pending), never a model decision.
     """
     from store.recon_repo import repo_for  # noqa: PLC0415 — see `open_store`'s own comment
-    import value_adapter  # noqa: PLC0415 — bare, same reason `run.py` bare-imports llm_client
+    import recon_adapter  # noqa: PLC0415 — bare, same reason `run.py` bare-imports llm_client
 
     event = turn.get("event")
     match_id = (turn.get("payload") or {}).get("match_id")
@@ -259,14 +259,14 @@ def _handle_event_turn(store, case_id: str, turn: dict, turn_id: str, *,
     still_pending = any(m.get("review") == "pending"
                        for m in repo.live_matches(case_id, rel_id))
     if not still_pending:
-        q = value_adapter._open_match_review_for(store, case_id, rel_id)
+        q = recon_adapter._open_match_review_for(store, case_id, rel_id)
         if q is not None:
             store.write("questions", {
                 **q, "status": "answered",
                 "answer": {"text": "reviewed", "answered_at": _now(),
                           "by_entity": "human", "by_user_id": user_id},
             }, case_id=case_id, by_entity="human", id=q["id"])
-        value_adapter.advance_plan_phases(store, repo, case_id, [rel_id])
+        recon_adapter.advance_plan_phases(store, repo, case_id, [rel_id])
 
     _mark_handled(store, case_id, turn_id, turn_id, session=session)
     return {"routing": "event", "event": event, "match_id": match_id}
@@ -344,7 +344,8 @@ def trigger(store, case_id: str, turn_id: str, *, session: str = SESSION,
     text = turn.get("text", "")
 
     routing = intent.classify(store, case_id, text=text,
-                              explicit_question_id=explicit_question_id, session=session)
+                              explicit_question_id=explicit_question_id or turn.get("answers_question"),
+                              session=session)
 
     if routing.intent != "pleasantry":
         _maybe_title_session(store, case_id, session, text)
@@ -543,9 +544,9 @@ def _run_dispatched_tasks(store, state, actions, *, worker) -> None:
     is what marks them returned — the write is the trigger."""
     if worker is None:
         # PLAN-ONLY, and it must be SAID. `worker.py::_build_worker` returns None
-        # when `live_worker` cannot build a CellStore for the case (no workbooks
-        # yet), and `--no-recon` does the same on purpose — both printed a line to
-        # stdout and told the orch nothing. A task then sat `queued` forever and
+        # when the case has no uploaded workbooks yet, and `--no-recon` does the
+        # same on purpose — both printed a line to stdout and told the orch
+        # nothing. A task then sat `queued` forever and
         # its gap came back unresolved, which is INDISTINGUISHABLE from a task that
         # ran and found nothing. The orch read that ambiguity exactly as written:
         # it concluded its own dispatch had been rejected, and went off to plan
@@ -563,18 +564,18 @@ def _run_dispatched_tasks(store, state, actions, *, worker) -> None:
                     "was never executed. Do not re-plan around this: the dispatch "
                     "was correct and nothing below it ran.")
         return
-    import value_agent
+    import agent_recon
 
     # `repo` needs no CellStore — `worker`'s only remaining job here is the
-    # plan-only gate above (`--no-recon`, or no workbooks yet); the value
-    # pipeline reads and writes Bucket 2 directly through `recon_repo`.
+    # plan-only gate above (`--no-recon`, or no workbooks yet); agent-recon
+    # reads and writes Bucket 2 directly through `recon_repo`.
     repo = repo_for(store)
 
     for task in state.tasks:
         if task.status != "queued":
             continue
         task.status = "dispatched"
-        sub = value_agent.run_task(
+        sub = agent_recon.run_task(
             store, repo, state.case_id, task_id=task.id, gap_id=task.gap_id,
             dispatch=task.dispatch,
             relationship_ids=[r["ref_id"] for r in task.relationship_ids],
@@ -675,14 +676,24 @@ def cmd_reset(args) -> int:
 
 
 def _worker(store, args):
-    """`store` is threaded in because the recon worker builds its CellStore
-    from `case_workbooks` — whichever store this run opened is where the
-    workbooks are, so the worker must be built against that one and not a
-    second guess at where the bytes live."""
+    """Whether this case can be dispatched to agent-recon at all — the return
+    value is a truthiness sentinel, nothing more. `_run_dispatched_tasks` only
+    ever tests it `is None`; the real dispatch always goes through
+    `agent_recon.run_task` regardless of what this returns.
+
+    Used to build a whole CellStore-backed worker here (`recon_adapter.
+    live_worker`, generation 2, archived at `archive/backend/agents-legacy-v2/`)
+    just to throw it away as a bool. `store` is threaded in for the same reason
+    that worker was: the check has to run against whichever store this run
+    opened, not a second guess at where the workbook bytes live.
+
+    None on a missing workbook set, deliberately (`worker.py::_build_worker`'s
+    own docstring) — a case someone just opened and has not finished uploading
+    should still run plan-only, not fail."""
     if getattr(args, "no_recon", False):
         return None
-    import recon_adapter
-    return recon_adapter.live_worker(store, args.case)
+    from pipeline.db_runner import list_workbooks  # noqa: PLC0415
+    return True if list_workbooks(store, case_id=args.case) else None
 
 
 def main(argv=None) -> int:

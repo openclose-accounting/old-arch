@@ -83,7 +83,8 @@ def render_observation(store, state, *, round_no: int, user_query: str,
             lines.append("")
         if state.fetched:
             lines.append("## Already fetched")
-            lines += [f"  {f['ref_type']}:{f['ref_id']}" for f in state.fetched]
+            lines += [f"  {f['ref_type']}:{f['ref_id']} — {f.get('outcome', 'fetched')}"
+                     for f in state.fetched]
             lines.append("")
         lines.append(
             "You know nothing about this case yet. Call case_overview() to find out "

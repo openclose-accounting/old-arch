@@ -1,6 +1,7 @@
 import { MatchReviewCard } from "@/components/workspace/match-review-card";
 import { ParamLink } from "@/components/workspace/param-link";
 import { PlanApprovalCard } from "@/components/workspace/plan-approval-card";
+import { QuestionCard } from "@/components/workspace/question-card";
 import { ReconCard } from "@/components/workspace/recon-card";
 import type {
   FindingRow,
@@ -41,26 +42,6 @@ function PlanStrip({ plan }: { plan: ReconPlanRow[] }) {
           {n} {phase.replace(/_/g, " ")}
         </span>
       ))}
-    </div>
-  );
-}
-
-/** No answer form, deliberately: an answer is a chat turn with
- *  `answers_question` set, not a mutation on `questions`. The card routes to the
- *  composer instead of duplicating the write path. */
-function QuestionCard({ q }: { q: QuestionRow }) {
-  return (
-    <div className="flex flex-col gap-1.5 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
-      <div className="flex items-center gap-2">
-        <span className="text-xs text-destructive">{q.kind}</span>
-        <span className="text-xs text-muted-foreground">{q.id}</span>
-      </div>
-      <p className="text-sm">{q.question}</p>
-      {q.blocks.length > 0 && (
-        <p className="text-xs text-muted-foreground">
-          blocks {q.blocks.map((b) => b.ref_id).join(", ")}
-        </p>
-      )}
     </div>
   );
 }
@@ -165,7 +146,9 @@ export function WorkspacePane({
                   <MatchReviewCard key={q.id} q={q} caseId={caseId} sessionId={sessionId} />
                 );
               }
-              return <QuestionCard key={q.id} q={q} />;
+              return (
+                <QuestionCard key={q.id} q={q} caseId={caseId} sessionId={sessionId} />
+              );
             })}
           </section>
         )}

@@ -7,7 +7,7 @@
 Bugs ux: 
 1. http://localhost:3000/case/case-001?view=data&file=file-004
 Remove cancel button for data is being processed 
-
+2. cancel progress. will agent call 
 
 stop agent running
 

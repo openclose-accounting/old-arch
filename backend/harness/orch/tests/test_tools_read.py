@@ -188,8 +188,26 @@ def test_every_read_appends_to_fetched(env):
     tools.get_relationship("relationship-001")
     tools.get_file_profile("file-002")
     tools.get_relationship("relationship-001")  # a repeat must not double-count
-    assert st.fetched == [{"ref_type": "file-relationship", "ref_id": "relationship-001"},
-                          {"ref_type": "file", "ref_id": "file-002"}]
+    assert [(f["ref_type"], f["ref_id"]) for f in st.fetched] == [
+        ("file-relationship", "relationship-001"), ("file", "file-002")]
+    assert all("outcome" in f for f in st.fetched), st.fetched
+
+
+def test_fetched_outcome_tells_success_from_empty_from_error(env):
+    """R-122 — the ledger entry must say what the read found, not just that a
+    read happened, or the model has no way to tell a refusal from an empty
+    result from success without re-fetching to find out."""
+    _, tools, st, _ = env
+    st.fetched.clear()
+    tools.get_file_profile("file-002")
+    outcome = next(f["outcome"] for f in st.fetched if f["ref_id"] == "file-002")
+    assert outcome != "fetched" and "sheet" in outcome
+
+    with pytest.raises(Exception):
+        tools.get_question("no-such-question")
+    assert not any(f["ref_id"] == "no-such-question" for f in st.fetched), (
+        "a failed read must not be recorded as fetched"
+    )
 
 
 def test_resolve_records_value_hash_for_b2(env):

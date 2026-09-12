@@ -619,7 +619,27 @@ do not silently pick one.*
 
 ✅ `**R-27` — the retrieval ledger must be injected, not just recorded.** Without seeing `fetched[]`
 the orch re-pulls records it already has, and the completeness check at close-out cannot tell a
-never-fetched entry from a fetched one. Pointers only, so it stays cheap.
+never-fetched entry from a fetched one.
+
+**Amended by R-122** below: a bare pointer says an id was touched, not what the touch found, and
+that gap is exactly what kept the orch re-pulling anyway.
+
+✅ `**R-122` — the ledger entry carries the outcome of the read, not just the fact of it.** Bare
+`file:file-002` told the model an id had been touched and nothing else — not whether the call
+succeeded, came back empty, or refused. A model that cannot tell those apart from the pointer alone
+has one way to find out: read it again. So each `fetched[]` entry is now `{ref_type, ref_id,
+outcome}`, where `outcome` is a short, tool-shape-aware summary (`"2 sheet(s): Sheet1, Sheet2"`,
+`"status=open"`, `"error: no p1 output"`, `"empty"`) computed once at the read tool that produced it
+(`tools_read.py::_summarize_outcome`) and updated in place on a later re-read rather than duplicated
+— a later reading of the same id can have a different outcome (a task ran between rounds), and the
+ledger should say the current one, not every one. Still a pointer, not a copy of the record: the
+summary is one line, so the "stays cheap" half of R-27 holds. The system prompt states the
+consequence explicitly — an id listed in `Already fetched` is current and re-fetching it is not
+warranted absent a task returning or a round committing.
+
+A failed read (`NotFound` or similar) is never recorded: every call site fetches the record first
+and calls `_note_fetch` only with what it actually got, so a refusal is never mistaken for "already
+fetched" — it simply is not in the ledger, and the model is free to try again or try something else.
 
 ✅ `**R-05` — the cursor is a per-source tuple, not a single `seq`.** `orch_findings_log` is a **view** over
 three append-only sources (`file_relationship.runs`, `case_state_working_notes`, `append_note_accrued`), so
@@ -674,6 +694,28 @@ recorded round. Reuse the existing pattern from `agent_recon.py:283`, which retu
 ```python
 {"error": "read budget exhausted for this round — commit with what you have"}
 ```
+
+✅ `**R-121` — a cache hit does not spend the fuse.** `ReadTools.call()` already memoizes every read
+for the life of the instance (cleared on commit, since a commit is the only thing that can make a
+cached read stale). But `loop.py` was charging `_MAX_READS` for a repeat call anyway — the memo saved
+the database round-trip, not the budget, so a model that re-asked about the same relationship five
+times still burned five of its forty reads finding that out, which is the exact "budget spent on
+redundant re-fetching" failure R-40's fuse exists to catch, reproduced by the fuse's own bookkeeping.
+Fixed at the dispatch site: `ReadTools.is_cached(name, args)` is checked before the budget test, so a
+cache hit both skips the budget check (never blocked by `BUDGET_EXHAUSTED`, even past 40) and does
+not increment `result.reads`. This is a **code-level intercept**, not a prompt instruction — it holds
+even if the model never reads or ignores `Already fetched` (R-122).
+
+✅ `**R-123` — N consecutive reads that told the model nothing new force a notice, below the fuse.**
+`_MAX_READS` (R-40) is deliberately sized to never bind in normal operation, which means a model stuck
+re-probing dead ends can spend most of its budget before the fuse says anything. A read counts as
+*stale* here if it was a cache hit, returned an error, or came back empty; three stale reads in a row
+(`_STALE_READ_STREAK`) inject one forced observation — `prompts.STALE_READS_NOTICE` — telling the
+model this is a data gap, not a search problem, and to commit on what it has rather than keep probing.
+The streak resets on any genuinely new result and after the notice fires, so a model that heeds it is
+not nagged again next iteration, and one still determined to keep probing is not blocked — R-121 and
+R-40 are what actually cannot be argued past; this is the cheap early exit that usually makes reaching
+either unnecessary.
 
 Content-wise, THINK is plain assistant text: what changed, what it implies, which gaps are now
 resolvable inline, what is still unknown, what to dispatch next.
@@ -1333,7 +1375,7 @@ Two sets. The task loop never sees the batch tools, and a batch sees only the ba
 | `start-batches`        | Refused unless the latest run has not started Phase 3. Runs the batch loop (§ 9.4) and returns when the run ends                                                                                                                                         |
 | `ensure-file-profiled` | Re-profile a stale file. Idempotent, own budget, returns a status                                                                                                                                                                                       |
 | `append-note`          | Record a finding against a file, column, relationship or transaction so it survives the run                                                                                                                                                             |
-| `add-working-note`     | Records case knowledge into `case_state_working_notes` — a hypothesis with its findings and residual gap, or investigative interpretation on a queued question                                                                                          |
+| `add-case-state-working-note` | Records case knowledge into `case_state_working_notes` — a hypothesis with its findings and residual gap, or investigative interpretation on a queued question                                                                                   |
 
 
 #### Batch — read
@@ -1411,7 +1453,7 @@ context are outside both.
 | `undo-match`                        | the entry's `status` → `undone`                                                                           | —                           |
 | `flag-ambiguous`                    | a `case_state_working_notes` entry (`note_type: flag`)                                                    | the agent-recon instance    |
 | `append-note`                       | `append_note_accrued`, and the inline note on the target                                                  | the agent-recon instance    |
-| `add-working-note`                  | a `case_state_working_notes` entry (`note_type: hypothesis` or `user_question`)                           | the agent-recon instance    |
+| `add-case-state-working-note`       | a `case_state_working_notes` entry (`note_type: hypothesis` or `user_question`)                           | the agent-recon instance    |
 | each batch closes                   | strikes and retired rows in `file_relationship_run_rows`                                                  | `system`                    |
 | the user accepts a match (§ 10.2)   | the entry's `review` → `accepted`, `reviewed_by_user_id` set                                              | —                           |
 | the user rejects a match (§ 10.2)   | one transaction: the entry is deleted, the pair added to `rejected_pairs`                                 | `human`                     |
@@ -1954,6 +1996,9 @@ restated. These are **closed**; the open list is the table above.
 | `R-118` | § 9.4          | `batch-size` 20; 40 tool calls a batch; no cap on rows in a match; no run cap                 |
 | `R-119` | § 10.2         | The review card is a `match_review` question; decisions arrive as turn events                 |
 | `R-120` | § 9.7          | Checkout promotes on `residual_gap: null`, and nothing else — code, not a second model call    |
+| `R-121` | § 4.2          | A cache hit does not spend the read fuse — code-level, not prompt-level                        |
+| `R-122` | § 4.1          | The retrieval ledger carries the read's outcome, not just that it happened — amends R-27       |
+| `R-123` | § 4.2          | N consecutive stale (cached/errored/empty) reads force a notice, below the `_MAX_READS` fuse   |
 
 
 ---

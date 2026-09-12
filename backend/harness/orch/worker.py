@@ -91,16 +91,18 @@ def pending_turns(store, read, case_id: str, session: str) -> list[str]:
 def _build_worker(store, case_id: str, *, no_recon: bool = False):
     """The recon worker for this case, or None to run plan-only.
 
-    `_worker` wants the CLI's namespace — it reads `.case` (the recon worker builds
-    its CellStore from THIS case's workbooks) and `.no_recon`. A shim rather than a
-    refactor: one caller shape, and `run.py` is the one that defines it.
+    `_worker` wants the CLI's namespace — it reads `.case` (the check runs against
+    THIS case's workbooks) and `.no_recon`. A shim rather than a refactor: one
+    caller shape, and `run.py` is the one that defines it.
 
-    None on a missing workbook set, deliberately. `recon_adapter.live_worker` builds
-    its CellStore EAGERLY and raises when the case does not carry the mnemonics a
-    recon needs — which is the normal state of a case someone just opened and has
-    not finished uploading. Refusing to answer "what files are on this case?" because
-    a reconciliation could not be prepared is the wrong trade: the loop runs
-    plan-only, and the failure is printed rather than hidden.
+    None on a missing workbook set, deliberately — the normal state of a case
+    someone just opened and has not finished uploading. Refusing to answer
+    "what files are on this case?" because a reconciliation could not be
+    prepared is the wrong trade: the loop runs plan-only, and the failure is
+    printed rather than hidden. The `try` stays even though `_worker`'s current
+    check (`list_workbooks`) does not itself raise `FileNotFoundError` — this
+    call site does not own that guarantee, and failing loud here would turn a
+    plan-only case into a crashed drain loop.
     """
     if no_recon:
         return None

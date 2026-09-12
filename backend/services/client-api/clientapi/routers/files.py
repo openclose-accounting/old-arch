@@ -306,7 +306,6 @@ def _extract_one(t: Tenant, case_id: str, file_id: str) -> dict:
     # already durable by the time it runs, so a p2a2 hiccup must not turn a
     # successful extraction into a failed response.
     _refresh_case_transactions(t, case_id)
-    _refresh_recon_plan(t, case_id)
     return result
 
 
@@ -374,26 +373,6 @@ def _refresh_case_transactions(t: Tenant, case_id: str) -> None:
         run_p2a2_for_case(t.store, case_id=case_id, case=manifest)
     except Exception:
         _log.exception("p2a2 refresh failed for case %s after a file extraction", case_id)
-
-
-def _refresh_recon_plan(t: Tenant, case_id: str) -> None:
-    """Seed `recon_data` from this case's spec pack the moment its four
-    required workbooks are all uploaded and prepped, so "do recon" has
-    something real to assign instead of the orchestrator finding an empty
-    coverage plan on every case built through the live upload path.
-
-    Best-effort, same posture as `_refresh_case_transactions` right above:
-    an already-successful extraction must not turn into an error response
-    because plan-seeding hiccups, and it is safe to call on every file's
-    turn — `run_p3_for_case` is a no-op until every role is matched (and on a
-    case with no spec pack at all), and additive-only once it is.
-    """
-    from pipeline.db_runner import run_p3_for_case  # noqa: PLC0415
-
-    try:
-        run_p3_for_case(t.store, case_id=case_id)
-    except Exception:
-        _log.exception("recon-plan refresh failed for case %s after a file extraction", case_id)
 
 
 @router.post("/cases/{case_id}/files/{file_id}/extract/cancel")
