@@ -71,7 +71,6 @@ _ORGANIZATION_EVENTS = {"organization.updated"}
 _IGNORED_EVENTS = {
     "organizationMembership.deleted",
     "user.deleted",
-    "organization.deleted",
 }
 
 _IGNORED_REASON = (
@@ -198,6 +197,25 @@ def clerk_webhook(event: ClerkEvent, background: BackgroundTasks):
             # that change routing facts are responsible for correcting.
             r.invalidate_organization(ref)
         return {"status": "updated", "organization_id": ref.organization_id}
+
+    if event.type == "organization.deleted":
+        # SOFT delete — never DELETE the row or touch the tenant database.
+        # `delete-organization.tsx` only ever deletes the CLERK organization;
+        # this is the other half, catching that fact so a deleted org stops
+        # being routable and stops appearing anywhere in onboarding_status()
+        # (it now reads exactly like one that never existed), while the Neon
+        # project and everything in it survive for manual cleanup
+        # (`provision_organization.py destroy`) — the same reasoning
+        # `delete-organization.tsx`'s own comment gives for why records
+        # outlive the workspace.
+        with r._control_pool.connection() as conn:
+            conn.execute(
+                "update organizations set status = 'deleted' where organization_id = %s",
+                (ref.organization_id,),
+            )
+            conn.commit()
+        r.invalidate_organization(ref)
+        return {"status": "deleted", "organization_id": ref.organization_id}
 
     if event.type in _IGNORED_EVENTS:
         return {"status": "ignored", "reason": _IGNORED_REASON}

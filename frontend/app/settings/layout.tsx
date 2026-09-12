@@ -19,7 +19,10 @@ export default async function SettingsLayout({ children }: { children: React.Rea
   const admin = await isOrgAdmin();
 
   const groups: NavGroup[] = [
-    { header: "General", items: [{ href: "/settings/profile", label: "Profile" }] },
+    { header: "General", items: [
+      { href: "/settings/profile", label: "Profile" },
+      { href: "/settings/display", label: "Display" },
+    ] },
   ];
   if (admin) {
     groups.push({

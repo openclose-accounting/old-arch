@@ -528,10 +528,41 @@ def test_create_case_rejects_a_caller_supplied_id(client):
 # browser session. So these patch the router instead.
 
 
+class FakeConn:
+    """Records every statement `webhooks.py`'s control-plane writes execute,
+    matching `psycopg`'s `conn.execute(sql, params)` / `conn.commit()` shape."""
+
+    def __init__(self, sink: list[tuple]):
+        self._sink = sink
+
+    def execute(self, sql, params=()):
+        self._sink.append((sql, params))
+        return self
+
+    def commit(self):
+        pass
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+class FakeControlPool:
+    def __init__(self):
+        self.executed: list[tuple] = []
+
+    def connection(self):
+        return FakeConn(self.executed)
+
+
 class FakeRouter:
     def __init__(self, read, store, *, resolve_error=None):
         self._read, self._store, self._error = read, store, resolve_error
         self.resolved: list[str] = []
+        self.invalidated = []
+        self._control_pool = FakeControlPool()
 
     def resolve_organization(self, clerk_organization_id):
         self.resolved.append(clerk_organization_id)
@@ -544,6 +575,9 @@ class FakeRouter:
 
     def store_for(self, organization_id):
         return self._store
+
+    def invalidate_organization(self, ref_or_id=None):
+        self.invalidated.append(ref_or_id)
 
 
 class IngestStore(FakeStore):
@@ -645,6 +679,23 @@ def test_webhook_never_deletes_a_user(hook):
         }).json()
     assert body["status"] == "ignored"
     assert store.ingested == []
+
+
+def test_webhook_soft_deletes_an_organization(hook):
+    """`organization.deleted` sets `organizations.status = 'deleted'` — never a
+    DELETE, and never touches the tenant database — and invalidates the
+    router's cache so the change is visible immediately, not after the TTL."""
+    router, _, _ = hook
+    with TestClient(app) as c:
+        body = c.post("/webhooks/clerk", json={
+            "clerk_organization_id": "org_1", "type": "organization.deleted", "data": {},
+        }).json()
+    assert body == {"status": "deleted", "organization_id": "org-1"}
+
+    sql, params = router._control_pool.executed[0]
+    assert "update organizations set status = 'deleted'" in sql
+    assert params == ("org-1",)
+    assert len(router.invalidated) == 1
 
 
 def test_webhook_ignores_unhandled_event_types(hook):

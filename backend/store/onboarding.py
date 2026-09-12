@@ -404,7 +404,12 @@ def _status_row(conn, clerk_organization_id: str) -> dict[str, Any]:
     decides on exactly what it has locked, not on a second read that could
     have moved. Carries `_db_status` for the claim; the public shape drops it."""
     row = conn.execute(_STATUS_SQL, (clerk_organization_id,)).fetchone()
-    if row is None:
+    # A soft-deleted organization (`organizations.status = 'deleted'` —
+    # `webhooks.py`'s `organization.deleted` handler) reads exactly like one
+    # that never existed: the tenant database and its control-plane row stay
+    # on disk for manual cleanup (`provision_organization.py destroy`), but
+    # nothing about it should surface to a poller ever again.
+    if row is None or row["organization_status"] == "deleted":
         return {"status": "absent", "organization_id": None, "_db_status": None}
     last = conn.execute(
         _LAST_EVENT_SQL, (STALE_AFTER_SECONDS, row["organization_id"])

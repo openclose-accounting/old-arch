@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import "./globals.css";
-import { Geist } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 import { cn } from "@/lib/utils";
 import { ClerkProvider, Show } from "@clerk/nextjs";
 
 import { AppMenu } from "@/components/shell/app-menu";
+import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 
 const geist = Geist({subsets:['latin'],variable:'--font-sans'});
+const geistMono = Geist_Mono({subsets:['latin'],variable:'--font-geist-mono'});
 
 export const metadata: Metadata = {
   title: "tax audit",
@@ -20,12 +22,25 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={cn("font-sans", geist.variable)}>
+    // suppressHydrationWarning: THEME_BOOT_SCRIPT below deliberately adds/removes
+    // `dark` on this element before React hydrates, which otherwise reads as a
+    // server/client mismatch on every load — the class difference is the whole
+    // point, not a bug (the same tradeoff next-themes documents for this pattern).
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={cn("font-sans", geist.variable, geistMono.variable)}
+    >
       {/* A column that is at least one viewport tall: pages take the space
           under the header with `flex-1` rather than `min-h-screen`, which
           stacked a full viewport UNDER the header and always scrolled. The case
           workspace, which must fit exactly, subtracts `--app-header-h`. */}
       <body className="flex min-h-dvh flex-col [--app-header-h:3rem]">
+        {/* Runs before anything else in <body> paints — a synchronous inline
+            script blocks rendering of its later siblings, which is what
+            keeps the page from flashing light before switching to dark
+            (`lib/theme.ts`). Must stay the first thing here. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         {/* signInUrl/signUpUrl: without them Clerk's buttons and redirects go to
             its hosted Account Portal, while the page gates sent people to this
             app's own `/sign-in` — two different sign-in screens for one app.
