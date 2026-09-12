@@ -122,7 +122,7 @@ function SelectOrganization() {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 p-8">
       <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">Your organizations</h1>
+        <h1 className="font-heading text-2xl font-semibold">Your organizations</h1>
         <p className="text-sm text-muted-foreground">
           {nothingYet
             ? "You don't belong to one yet."

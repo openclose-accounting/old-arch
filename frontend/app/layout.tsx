@@ -1,18 +1,35 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import "./globals.css";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist_Mono, Newsreader, Ubuntu } from "next/font/google";
 import { cn } from "@/lib/utils";
 import { ClerkProvider, Show } from "@clerk/nextjs";
 
 import { AppMenu } from "@/components/shell/app-menu";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
+import { COMPANY_NAME } from "@/lib/brand";
 
-const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 const geistMono = Geist_Mono({subsets:['latin'],variable:'--font-geist-mono'});
+// Intellectual serif for assistant/agent text (Newsreader ≈ Tiempos editorial),
+// ported from agentic-research's `--font-claire` — see chat-pane.tsx.
+const claireSerif = Newsreader({
+  variable: "--font-claire-serif",
+  subsets: ["latin"],
+  weight: ["400", "600", "700"],
+  display: "swap",
+});
+// Body + heading typeface — replaces Geist Sans everywhere. Bound to
+// `--font-sans` itself (not a separate variable) since that's the slot
+// `@theme inline` in globals.css already forwards into the `font-sans`
+// utility and `html`'s base styles.
+const ubuntu = Ubuntu({
+  variable: "--font-sans",
+  subsets: ["latin"],
+  weight: ["400", "500", "700"],
+});
 
 export const metadata: Metadata = {
-  title: "tax audit",
+  title: COMPANY_NAME,
   description: "Audit UI for the tax pipeline",
 };
 
@@ -29,7 +46,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={cn("font-sans", geist.variable, geistMono.variable)}
+      className={cn("font-sans", geistMono.variable, claireSerif.variable, ubuntu.variable)}
     >
       {/* A column that is at least one viewport tall: pages take the space
           under the header with `flex-1` rather than `min-h-screen`, which
@@ -57,8 +74,8 @@ export default function RootLayout({
           <Show when="signed-in">
             <header className="flex h-(--app-header-h) shrink-0 items-center justify-between gap-3 border-b px-4">
               <div className="flex items-center gap-2">
-                <Link href="/" className="text-sm font-semibold">
-                  Tax audit
+                <Link href="/" className="font-heading text-sm font-semibold">
+                  {COMPANY_NAME}
                 </Link>
                 {/* Case-page controls (nav toggle, period) portal in here from
                     `CaseHeader` — see `header-portal.tsx`. Empty and hidden on

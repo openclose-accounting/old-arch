@@ -1,5 +1,6 @@
 import { Section } from "@/components/settings/section";
 import { ThemeToggle } from "@/components/settings/theme-toggle";
+import { COMPANY_NAME } from "@/lib/brand";
 
 // General > Display. A device preference, not account state — this page
 // calls no action and no backend route; `ThemeToggle` writes straight to
@@ -9,7 +10,7 @@ export default function DisplayPage() {
     <div className="flex flex-col gap-8">
       <Section
         title="Theme"
-        description="Choose how Tax audit looks on this device. System follows your OS setting."
+        description={`Choose how ${COMPANY_NAME} looks on this device. System follows your OS setting.`}
       >
         <ThemeToggle />
       </Section>

@@ -159,6 +159,35 @@ def test_stacked_header_uses_the_leaf_layer():
     assert rows[0]["columns"] == {"Date": "2026-01-01", "VISA": 50}
 
 
+# ------------------------------------------------------------- cell addresses --
+
+def test_cell_addrs_names_the_column_letter_each_value_came_from():
+    cells = {
+        "A1": _cell("Date"), "B1": _cell("Amount"),
+        "A9": _cell("2026-01-01", "date"), "B9": _cell(10, "number"),
+    }
+    table = {"ind_var": {"header_cells": ["A1"]}, "de_vars": [{"header_cells": ["B1"]}],
+             "data_rows": ["A9"]}
+    rows = build_rows("case-x", "file-001", _fidelity("Sheet1", cells),
+                      _schema("Sheet1", [table]))
+    assert rows[0]["cell_addrs"] == {"Date": "A9", "Amount": "B9"}
+
+
+def test_cell_addrs_covers_a_column_blank_on_this_row_too():
+    """A row missing one column's value still names where that column WOULD
+    have been read from — `values[name]` can be `None`, but the address is a
+    property of the column/row, not of whether a value happened to land."""
+    cells = {
+        "A1": _cell("Date"), "B1": _cell("Amount"),
+        "A9": _cell("2026-01-01", "date"), "B9": _cell(None, "empty"),
+    }
+    table = {"ind_var": {"header_cells": ["A1"]}, "de_vars": [{"header_cells": ["B1"]}],
+             "data_rows": ["A9"]}
+    rows = build_rows("case-x", "file-001", _fidelity("Sheet1", cells),
+                      _schema("Sheet1", [table]))
+    assert rows[0]["cell_addrs"] == {"Date": "A9", "Amount": "B9"}
+
+
 # ------------------------------------------------------------------- filters --
 
 def test_hidden_rows_are_skipped():

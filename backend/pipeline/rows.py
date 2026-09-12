@@ -197,6 +197,7 @@ def build_rows(case_id: str, file_id: str, fidelity: dict, schema: dict) -> list
                 if row in hidden_rows:
                     continue
                 values: dict[str, object] = {}
+                addrs: dict[str, str] = {}
                 any_populated = False
                 for name, col in columns:
                     cell = cells.get(f"{col}{row}")
@@ -204,6 +205,7 @@ def build_rows(case_id: str, file_id: str, fidelity: dict, schema: dict) -> list
                     if v is not None:
                         any_populated = True
                     values[name] = v
+                    addrs[name] = f"{col}{row}"
                 if not any_populated:
                     continue
 
@@ -230,6 +232,11 @@ def build_rows(case_id: str, file_id: str, fidelity: dict, schema: dict) -> list
                     "sheet": sheet,
                     "source_row": row,
                     "columns": values,
+                    # One cell address per `columns` key, same column letters
+                    # `_table_columns` already resolved for this table — what
+                    # `transactions-list.tsx`'s Auto-Navigate cross-highlight
+                    # sends `file-demo-grid.tsx` to find the matching cell.
+                    "cell_addrs": addrs,
                     "note": None,
                     "edit_log": [],
                 })

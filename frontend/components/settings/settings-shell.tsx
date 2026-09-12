@@ -26,11 +26,11 @@ export function SettingsShell({
   return (
     <div className="flex min-h-0 flex-1 flex-col md:h-[calc(100dvh-var(--app-header-h))] md:flex-row">
       <aside className="flex shrink-0 flex-col gap-6 border-b border-border p-4 md:w-56 md:overflow-y-auto md:border-r md:border-b-0">
-        {/* No back link: the header's "Tax audit" wordmark already goes to the
-            case list from every page, and a second, differently-worded way out
-            sitting directly above the nav read as one of the nav items. */}
+        {/* No back link: the header's wordmark already goes to the case list
+            from every page, and a second, differently-worded way out sitting
+            directly above the nav read as one of the nav items. */}
         <div className="flex flex-col gap-1">
-          <h1 className="text-base font-semibold">Settings</h1>
+          <h1 className="font-heading text-base font-semibold">Settings</h1>
           <p className="truncate text-xs text-muted-foreground" title={organizationName}>
             {organizationName}
           </p>

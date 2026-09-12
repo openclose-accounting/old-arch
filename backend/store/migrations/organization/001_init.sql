@@ -269,6 +269,19 @@ create domain case_all_transactions_j_columns as jsonb check (jsonb_matches_sche
 }$json$, value));
 
 
+-- The spreadsheet cell address (e.g. "B9") each `columns` entry came from, keyed by the
+-- same header names. Kept separate from `columns` rather than folded into it because
+-- `columns` is the data a reconciliation reads and this is provenance a UI hover reads —
+-- one row's real content shouldn't grow addresses mixed into its values. This is what
+-- `transactions-list.tsx`'s Auto-Navigate sends `file-demo-grid.tsx` to find the matching
+-- cell; a row with none (built before this column existed) is `{}`, so the cross-highlight
+-- silently does nothing for it rather than erroring.
+create domain case_all_transactions_j_cell_addrs as jsonb check (jsonb_matches_schema($json${
+  "type": "object",
+  "additionalProperties": { "type": "string" }
+}$json$, value));
+
+
 -- ---- the value pipeline (`recon-crux.md`) -----------------------------------
 
 -- One side of a relationship: one or more files, each with the sheets that take part.
@@ -1034,6 +1047,7 @@ create table case_all_transactions (
   sheet          text                             not null,
   source_row     integer                          not null,
   columns        case_all_transactions_j_columns  not null,
+  cell_addrs     case_all_transactions_j_cell_addrs not null default '{}'::jsonb,
   note           text,
   edit_log       case_all_transactions_j_edit_log not null,
   created_at     timestamptz                      not null,

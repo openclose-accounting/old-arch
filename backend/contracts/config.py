@@ -101,4 +101,15 @@ def case_metadata_config(*, mode: str, registry_version: str | None = None) -> d
     return {
         "registry_version": registry["registry_version"],
         "measures": registry["measures"],
+        # `catalogue_version` / `tolerance_policies` / `tie_types` are `not
+        # null` on `case_metadata` for the tie-catalogue concept this
+        # module's own docstring says is retired ("A tie_catalogue/ ... is
+        # gone" — snapshotted into case_metadata and read by nothing). The
+        # schema was never updated to drop the columns when the concept
+        # was, so every case still has to satisfy NOT NULL for fields
+        # nothing reads. These are honest "there is no such thing" values,
+        # not invented data, until a migration drops the columns outright.
+        "catalogue_version": "none",
+        "tolerance_policies": {},
+        "tie_types": [],
     }

@@ -134,7 +134,7 @@ export function WaitingRoom({
   if (status.status === "failed") {
     return (
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
-        <h1 className="text-2xl font-semibold">Setup didn&apos;t finish</h1>
+        <h1 className="font-heading text-2xl font-semibold">Setup didn&apos;t finish</h1>
         <p className="text-sm text-muted-foreground">
           {status.detail ?? "Provisioning failed."} Your organization was not left
           half-built — nothing will be served until setup completes.
@@ -157,7 +157,7 @@ export function WaitingRoom({
   if (stuckAbsent) {
     return (
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
-        <h1 className="text-2xl font-semibold">Setup hasn&apos;t started yet</h1>
+        <h1 className="font-heading text-2xl font-semibold">Setup hasn&apos;t started yet</h1>
         <p className="text-sm text-muted-foreground">
           It usually begins a few seconds after an organization is created. You
           can start it now.
@@ -172,7 +172,7 @@ export function WaitingRoom({
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
-      <h1 className="text-2xl font-semibold">
+      <h1 className="font-heading text-2xl font-semibold">
         {firstName ? `Welcome aboard, ${firstName}.` : "Welcome aboard."}
       </h1>
       <p className="text-sm text-muted-foreground">

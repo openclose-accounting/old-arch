@@ -8,6 +8,7 @@
     --font-heading: var(--font-sans);
     --font-sans: var(--font-sans);
     --font-mono: var(--font-geist-mono);
+    --font-claire: var(--font-claire-serif), ui-serif, Georgia, "Times New Roman", serif;
     --color-highlight-foreground: var(--highlight-foreground);
     --color-highlight: var(--highlight);
     --color-sidebar-ring: var(--sidebar-ring);
@@ -59,7 +60,7 @@
     --card-foreground: oklch(0.145 0 0);
     --popover: oklch(1 0 0);
     --popover-foreground: oklch(0.145 0 0);
-    --primary: #97ad8c;
+    --primary: #9fce85;
     --primary-foreground: #171717;
     --secondary: oklch(0.97 0 0);
     --secondary-foreground: oklch(0.205 0 0);
@@ -98,7 +99,7 @@
     --card-foreground: oklch(0.985 0 0);
     --popover: oklch(0.205 0 0);
     --popover-foreground: oklch(0.985 0 0);
-    --primary: #97ad8c;
+    --primary: #9fce85;
     --primary-foreground: #171717;
     --secondary: oklch(0.269 0 0);
     --secondary-foreground: oklch(0.985 0 0);

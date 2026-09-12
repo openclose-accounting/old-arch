@@ -23,7 +23,7 @@ export default async function Dashboard() {
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 p-8">
       <header className="flex items-end justify-between">
         <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold">Cases</h1>
+          <h1 className="font-heading text-2xl font-semibold">Cases</h1>
           <p className="text-sm text-muted-foreground">{status.name}</p>
         </div>
         {cases.length > 0 && <NewCaseDialog>New case</NewCaseDialog>}

@@ -178,9 +178,9 @@ export function CaseDataView({
                   Case Data setting, not page chrome. Never disables the local
                   hover cross-hair (that only ever colors what's already under
                   the pointer); it just stops a hover on one side from
-                  scrolling the other. Yellow on the track, matched to the
-                  hover highlight color itself, so the switch reads as "the
-                  yellow thing" toggle rather than needing its own legend. */}
+                  scrolling the other. Primary green on the track, matched to
+                  the hover highlight color itself, so the switch reads as
+                  "the green thing" toggle rather than needing its own legend. */}
               <ParamLink
                 href={hrefTogglingAutoNav(params)}
                 role="switch"
@@ -193,7 +193,7 @@ export function CaseDataView({
                 <span
                   className={cn(
                     "relative inline-flex h-5 w-9 items-center rounded-full transition-colors",
-                    autoNavOn ? "bg-yellow-400 dark:bg-yellow-500/70" : "bg-muted",
+                    autoNavOn ? "bg-primary" : "bg-muted",
                   )}
                 >
                   <span

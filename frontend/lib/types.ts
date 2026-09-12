@@ -434,6 +434,11 @@ export interface TransactionRow {
   sheet: string;
   source_row: number;
   columns: Record<string, string | number | boolean | null>;
+  // The spreadsheet cell (e.g. "B9") each `columns` entry came from, same
+  // keys as `columns`. `{}` on a row extracted before this existed — the
+  // Auto-Navigate cross-highlight (`transactions-list.tsx`) just has nothing
+  // to send `file-demo-grid.tsx` for that row.
+  cell_addrs: Record<string, string>;
   note: string | null;
 }
 

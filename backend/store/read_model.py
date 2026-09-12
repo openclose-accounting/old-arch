@@ -765,7 +765,8 @@ class PgReadModel:
         both, and the note lookup is the reason this is not just a `Store.read`."""
         row = self._one(
             """
-            select transaction_id, file_id, sheet, source_row, columns, note, edit_log
+            select transaction_id, file_id, sheet, source_row, columns, cell_addrs,
+                   note, edit_log
               from case_all_transactions
              where case_id = %s and transaction_id = %s
             """,
@@ -787,7 +788,7 @@ class PgReadModel:
         carries `file_id` directly now, not a raw filename.
         """
         sql = """
-            select transaction_id, file_id, sheet, source_row, columns, note
+            select transaction_id, file_id, sheet, source_row, columns, cell_addrs, note
               from case_all_transactions
              where case_id = %s
         """
