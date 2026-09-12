@@ -311,4 +311,172 @@ def test_checkout_promotes_only_the_fully_resolved_hypothesis(env):
 
     # The still-open hypothesis is neither discarded nor promoted.
     assert not any(a["append_note_id"] != promoted_id for a in accrued)
-    assert open_note["id"] != resolved_note["id"]
+
+
+# ------------------------------------------------- file profiling / sampling --
+
+def _mark_profiled(store, file_id, *, fid_id="fid-001", sch_id="sch-001"):
+    """Sets `file_profiles`' FK pointers the way `db_runner.run_p1_for_file`
+    would, without running real p1 extraction — enough to exercise the
+    lookup path (`_p1_ids`/`_has_p1_output`) these tests are about."""
+    profile = store.read("file_profiles", case_id=CASE, id=file_id)
+    store.write("file_profiles", {**profile, "p1_1_fidelity_id": fid_id,
+                                  "p1_2_schema_id": sch_id},
+               case_id=CASE, id=file_id, by_entity="system")
+    store.write("p1_1_fidelity", {"id": fid_id, "file_id": file_id, "backend": "ai",
+                                  "payload": {"phase": "1_fidelity", "sheets": {}}},
+               case_id=CASE, by_entity="system")
+    store.write("p1_2_schema", {"id": sch_id, "file_id": file_id, "backend": "ai",
+                                "payload": {"phase": "2_schema", "sheets": []}},
+               case_id=CASE, by_entity="system")
+
+
+def test_has_p1_output_resolves_via_file_profiles_pointer_not_file_id(env):
+    """The bug: `p1_1_fidelity`/`p1_2_schema` are keyed by their OWN generated
+    id (`fid-NNN`/`sch-NNN`), never by `file_id` — looking either up with
+    `id=file_id` directly matches nothing, ever, so a genuinely profiled file
+    used to report `False` forever."""
+    store, repo = env
+    assert VA._has_p1_output(store, CASE, "file-001") is False
+    _mark_profiled(store, "file-001")
+    assert VA._has_p1_output(store, CASE, "file-001") is True
+
+
+def test_get_fidelity_snapshot_refuses_cleanly_when_never_profiled(env):
+    store, repo = env
+    out = VA._get_fidelity_snapshot(store, CASE, "file-001", "Sheet1")
+    assert out == {"refused": "no p1 output for 'file-001'"}
+
+
+def test_get_fidelity_snapshot_samples_real_rows_once_profiled(env):
+    """Reads `case_all_transactions` — the resolved rows `build_rows` already
+    wrote — rather than re-deriving them from the raw p1 payload a second,
+    independent way."""
+    store, repo = env
+    _mark_profiled(store, "file-001")
+    store.write("case_all_transactions", {"records": [
+        {"transaction_id": "a1111111", "file_id": "file-001", "sheet": "Sheet1",
+         "source_row": 3, "columns": {"Amount": 700, "Date": "2026-01-11"}},
+        {"transaction_id": "a2222222", "file_id": "file-001", "sheet": "Sheet1",
+         "source_row": 2, "columns": {"Amount": 500, "Date": "2026-01-10"}},
+        {"transaction_id": "a3333333", "file_id": "file-002", "sheet": "Sheet1",
+         "source_row": 2, "columns": {"Total": 500, "Invoice Date": "2026-01-10"}},
+    ]}, case_id=CASE, by_entity="system")
+
+    out = VA._get_fidelity_snapshot(store, CASE, "file-001", "Sheet1")
+
+    assert "refused" not in out
+    assert out["columns_shown"] == 2
+    assert [r["source_row"] for r in out["rows"]] == [2, 3]  # sorted, not insertion order
+    assert out["rows"][0]["Amount"] == 500
+    assert out["rows"][0]["Date"] == "2026-01-10"
+    # file-002's row never leaks into file-001's snapshot.
+    assert all("Total" not in r for r in out["rows"])
+
+
+def test_get_fidelity_snapshot_from_row_pages_and_caps_at_20(env):
+    store, repo = env
+    _mark_profiled(store, "file-001")
+    store.write("case_all_transactions", {"records": [
+        {"transaction_id": f"a{n:07d}", "file_id": "file-001", "sheet": "Sheet1",
+         "source_row": n, "columns": {"Amount": n}} for n in range(1, 30)]},
+        case_id=CASE, by_entity="system")
+
+    out = VA._get_fidelity_snapshot(store, CASE, "file-001", "Sheet1", from_row=10)
+
+    assert len(out["rows"]) == 20
+    assert out["rows"][0]["source_row"] == 10
+    assert out["rows"][-1]["source_row"] == 29
+
+
+def _write_workbook_bytes(store, file_id: str, blob: bytes = b"not a real xlsx") -> None:
+    import hashlib as _hashlib
+
+    store.ingest_raw("case_workbooks", {
+        "file_id": file_id, "filename": f"{file_id}.xlsx",
+        "content_hash": _hashlib.sha256(blob).hexdigest(), "byte_size": len(blob),
+        "uploaded_at": "2026-01-01T00:00:00+00:00", "content": blob,
+    }, case_id=CASE, id=file_id)
+
+
+def test_ensure_file_profiled_records_a_note_and_blocks_a_same_task_retry(env, monkeypatch):
+    store, repo = env
+    _write_workbook_bytes(store, "file-001")
+
+    import pipeline.db_runner as db_runner
+
+    def _boom(*a, **kw):
+        raise ValueError("corrupt workbook")
+
+    monkeypatch.setattr(db_runner, "run_p1_for_file", _boom)
+
+    failed: set = set()
+    budget = VA.ProfileBudget(limit=5)
+
+    first = VA.ensure_file_profiled(store, CASE, "file-001", budget=budget,
+                                    failed_profiles=failed, by_entity=ENTITY, session=SESSION)
+    assert first["status"] == "extraction_failed"
+    assert "file-001" in failed
+    assert budget.used == 1
+
+    notes = store.read("append_note_accrued", case_id=CASE)
+    assert len(notes) == 1
+    assert notes[0]["type"] == "correction"
+    assert "corrupt workbook" in notes[0]["message"]
+    assert notes[0]["appended_to"] == [{"ref_type": "file", "ref_id": "file-001"}]
+
+    second = VA.ensure_file_profiled(store, CASE, "file-001", budget=budget,
+                                     failed_profiles=failed, by_entity=ENTITY, session=SESSION)
+    assert second["status"] == "already_failed_this_task"
+    assert budget.used == 1  # the refusal did not spend the budget again
+
+
+def test_get_file_profile_reports_when_it_was_last_profiled(env):
+    store, repo = env
+    before = VA._file_profile_detail(store, CASE, "file-001")
+    assert before["profiled_at"] is None
+
+    _mark_profiled(store, "file-001")
+    store.write("p1_1_fidelity", {
+        "id": "fid-001", "file_id": "file-001", "backend": "ai",
+        "created_at": "2026-02-03T04:05:06+00:00",
+        "payload": {"phase": "1_fidelity", "sheets": {}},
+    }, case_id=CASE, by_entity="system")
+
+    after = VA._file_profile_detail(store, CASE, "file-001")
+    assert after["profiled_at"] == "2026-02-03T04:05:06+00:00"
+
+
+def test_task_tools_sizes_the_profile_budget_to_what_this_case_actually_needs(env, monkeypatch):
+    """Not a fixed guess: exactly the files reporting `profiled: false` this
+    case has (both, here), plus one for a stale-file surprise `_files_view`
+    can't see coming — not a hardcoded constant that happens to be smaller
+    than an ordinary case's file count."""
+    store, repo = env
+    _write_workbook_bytes(store, "file-001")
+    _write_workbook_bytes(store, "file-002")
+
+    import pipeline.db_runner as db_runner
+    calls = {"n": 0}
+
+    def _boom(*a, **kw):
+        calls["n"] += 1
+        raise ValueError("still broken")
+
+    monkeypatch.setattr(db_runner, "run_p1_for_file", _boom)
+
+    tools = VA.task_tools(store, repo, CASE, task_id="task-001", session=SESSION,
+                          by_entity=ENTITY, failed_this_task=set())
+
+    # Two DIFFERENT unprofiled files, each a real attempt — budget sized to 2
+    # (not a fixed 2 that happened to already be spent by file-001 alone).
+    r1 = tools["ensure_file_profiled"](file_id="file-001")
+    r2 = tools["ensure_file_profiled"](file_id="file-002")
+    assert r1["status"] == r2["status"] == "extraction_failed"
+    assert calls["n"] == 2
+
+    # A THIRD call, same file again, is refused by the per-file guard —
+    # never even reaches the budget, let alone spends a real attempt.
+    r1_again = tools["ensure_file_profiled"](file_id="file-001")
+    assert r1_again["status"] == "already_failed_this_task"
+    assert calls["n"] == 2

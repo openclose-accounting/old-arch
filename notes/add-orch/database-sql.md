@@ -1193,7 +1193,18 @@ create table case_all_transactions (
 
 -- The unmatched query reads a relationship's files; this keeps its cost to those files.
 create index case_all_transactions_by_file on case_all_transactions (case_id, file_id);
+```
 
+**Also agent-recon's own sample source.** `recon_adapter.py`'s `get-fidelity-snapshot` tool
+(~20 rows of a sheet, for the model to read before writing `propose-relationship`'s params)
+reads `case_all_transactions` filtered to one `(file_id, sheet)`, not the raw
+`p1_1_fidelity`/`p1_2_schema` payload. `columns` is already a name -> value dict per row —
+exactly the shape a sample needs — and it is the SAME resolved data `build_rows` already
+wrote here; re-deriving rows a second, independent way from the raw p1 payload (which this
+tool used to do) is exactly how the two would drift. See "Reading these rows" below for why
+the raw payload is hard to get right a second time.
+
+```sql
 
 -- Which files are reconciled against which, with the params the user approved. Written at
 -- approval, by code, from the `recon_plan` proposal; the definition never changes after.
@@ -2266,6 +2277,37 @@ case-level document spanning every file at once — `1_records.json` is one docu
 so a `file_id` column would be null or a lie and a FK from `file_profiles` could never
 resolve. The p2a2 tables are keyed by `case_id` alone; see the open question at the end of
 this section.
+
+### Reading these rows — the pointer is the only valid path in
+
+All four `p1_*` tables are keyed by their OWN generated id (`fid-NNN`/`sch-NNN`/`res-NNN`/
+`cln-NNN` — `db_runner._store_p1`'s `rid = f"{prefix}-{seq}"`), **never** by `file_id`.
+`file_profiles.p1_1_fidelity_id` etc. are the only pointers to them. Reading, say,
+`p1_1_fidelity` with `id=file_id` directly — instead of resolving
+`file_profiles.p1_1_fidelity_id` first — matches nothing, on either store backend, ever. A
+file whose extraction succeeded perfectly would still report "no p1 output" forever, and
+nothing about that failure looks different from a file that was genuinely never profiled.
+
+🚩 **This was a real, live bug**, found and fixed 2026-09-12: `recon_adapter.py`'s
+`_has_p1_output` and `_get_fidelity_snapshot` both read `id=file_id` straight off the
+artifact, so `get-fidelity-snapshot` could never succeed for any file, regardless of
+profiling status — every sample request refused "no p1 output," permanently. Fixed via one
+shared resolver (`recon_adapter._p1_ids`) both now call first. `db_runner.py`'s own internal
+reads of `p1_3_result`/`p1_4_clean` (`id=f"res-{seq}"`/`id=f"cln-{seq}"`, `_load_p1_outputs`)
+were always correct — the bug was isolated to `recon_adapter.py`, agent-recon's own reader,
+written independently of `db_runner.py`'s established convention, with no test exercising
+either function against realistic data.
+
+Also load-bearing: `store.read(...)` returns the WHOLE row —
+`{"id":, "file_id":, "backend":, "payload": {...}}` — never the phase content by itself. A
+phase's own fields (`"sheets"`, `"phase"`, ...) live one level down, at `row["payload"]`
+(the `payload` column comment above says as much: "`1_fidelity.json`, verbatim"). Confusing
+the two: `row.get("sheets")` where `row["payload"]["sheets"]` was meant. `build_rows` never
+hits this, because it receives the phase dict directly, in-memory, from `db_runner._store_p1`
+(before it's ever wrapped for storage) — anything reading these tables back FROM the store
+has to unwrap `["payload"]` itself. `get-fidelity-snapshot` sidesteps the question entirely
+now (see `case_all_transactions`'s note above) rather than re-deriving rows from this raw
+shape a second time.
 
 
 ### `case_metadata` points at the p2a2 stages

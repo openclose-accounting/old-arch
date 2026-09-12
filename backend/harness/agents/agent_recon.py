@@ -66,6 +66,8 @@ Decide which of these five applies, in this order, and act on the first that doe
 4. The latest run has not started Phase 3 (`batches: 0`) and rows are still unmatched. Call `start-batches`. This runs a whole batch loop in a fresh context per batch and returns only when the run ends.
 5. Nothing above applies. Stop calling tools. Code runs the gate and decides whether the stop was earned — you do not declare completion yourself, and you never write a verdict.
 
+Coverage you cannot build is worth reporting. A file with nothing on the other side to compare against, or one you had to leave unprofiled this task, is not the same as "nothing to do here" — say so with `amend-plan` (`missing_document`) or `append-note` rather than letting it pass silently. Nothing checks that every file got a proposal; that is your judgment call to make and to account for, not code's to catch.
+
 Every message with tool calls needs a plain-text reason alongside them — why this branch, on which relationship. `amend-plan`, `append-note` and `add-case-state-working-note` are available throughout: use `amend-plan` to waive an entry or mark a document missing, `append-note` to record something worth every later run knowing (a settlement lag, a confirmed alias), `add-case-state-working-note` to record a hypothesis that is still being tested or your interpretation of a queued question — set `residual-gap` to `null` only once nothing about it is still open; a fully-resolved hypothesis is promoted to a case note automatically when the task ends."""
 
 _TOOLS = [
@@ -100,14 +102,17 @@ _TOOLS = [
     {"type": "function", "function": {
         "name": "get-file-profile",
         "description": "A file's per-sheet header row, date axis, money columns, anomaly "
-                       "notes.",
+                       "notes, and `profiled_at` — when p1 last actually ran for it, or "
+                       "null if it never has.",
         "parameters": {"type": "object", "properties": {
             "file-id": {"type": "string"}}, "required": ["file-id"]}}},
     {"type": "function", "function": {
         "name": "get-fidelity-snapshot",
-        "description": "~20 rows of a sheet from the data region, header row always "
-                       "included, from-row to page, columns capped at 30. A formula cell "
-                       "reports that it carries a formula, never the formula text.",
+        "description": "~20 resolved data rows of a sheet, from-row to page, each as "
+                       "{source_row, <column name>: value, ...} — column names ARE the "
+                       "sheet's headers, already resolved, columns capped at 30. Refuses "
+                       "with 'no p1 output' only if the file was never profiled; a "
+                       "profiled sheet with nothing on it comes back as rows: [].",
         "parameters": {"type": "object", "properties": {
             "file-id": {"type": "string"}, "sheet": {"type": "string"},
             "from-row": {"type": "integer"}}, "required": ["file-id", "sheet"]}}},
@@ -170,7 +175,10 @@ _TOOLS = [
     {"type": "function", "function": {
         "name": "ensure-file-profiled",
         "description": "Re-profile a file if its stored profile is stale. Idempotent, "
-                       "returns a status.",
+                       "returns a status. Refuses outright, without spending budget "
+                       "again, if this exact file already failed once this task — that "
+                       "failure was also recorded as a note for later tasks to see; do "
+                       "not just retry the same file expecting a different result.",
         "parameters": {"type": "object", "properties": {
             "file-id": {"type": "string"}}, "required": ["file-id"]}}},
     {"type": "function", "function": {

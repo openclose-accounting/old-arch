@@ -96,6 +96,24 @@ def _files_view(store, case_id: str) -> list[dict]:
     return out
 
 
+def _file_profile_detail(store, case_id: str, file_id: str) -> dict:
+    """`get-file-profile`'s tool result: the `file_profiles` row, plus WHEN it
+    was actually last profiled. `file_profiles.uploaded_at` is upload time,
+    not profiling time, and nothing else on that row says when p1 last ran —
+    `p1_1_fidelity.created_at` is the real one. One extra read, only on
+    explicit request (this tool is read-budgeted already), rather than
+    folded into `_files_view`'s per-turn OBSERVE payload."""
+    profile = store.read("file_profiles", case_id=case_id, id=file_id)
+    fid_id, _ = _p1_ids(store, case_id, file_id)
+    profiled_at = None
+    if fid_id:
+        try:
+            profiled_at = store.read("p1_1_fidelity", case_id=case_id, id=fid_id).get("created_at")
+        except NotFound:
+            pass
+    return {**profile, "profiled_at": profiled_at}
+
+
 def _rejected_since_latest_run(repo, case_id: str, rel_id: str, latest: dict | None) -> int:
     """`rejected_pairs` carries no run number of its own — the best signal
     available is its `created_at` against the latest run's, so this is a
@@ -209,39 +227,66 @@ def _query_matches(repo, case_id: str, rel_id: str, *, status=None, review=None,
     return out
 
 
+def _p1_ids(store, case_id: str, file_id: str) -> tuple[str | None, str | None]:
+    """`(p1_1_fidelity_id, p1_2_schema_id)` for this file, or `(None, None)`.
+
+    `p1_1_fidelity`/`p1_2_schema` are keyed by their OWN generated id
+    (`fid-NNN`/`sch-NNN` — `db_runner._store_p1`'s `rid = f"{prefix}-{seq}"`),
+    never by `file_id`. `file_profiles.p1_1_fidelity_id`/`p1_2_schema_id` are
+    the only pointers to them; reading either table with `id=file_id`
+    directly (what both callers below did before this) matches nothing on
+    either store backend, ever — a perfectly profiled file would still
+    report "no p1 output" forever."""
+    try:
+        profile = store.read("file_profiles", case_id=case_id, id=file_id)
+    except NotFound:
+        return None, None
+    return profile.get("p1_1_fidelity_id"), profile.get("p1_2_schema_id")
+
+
 def _get_fidelity_snapshot(store, case_id: str, file_id: str, sheet: str, *,
                           from_row: int = 0) -> dict:
-    """Bounded on both axes (`R-96`): 20 rows from `from_row`, header row
-    always included, columns capped at 30. A formula cell reports that it
-    carries a formula and its number format, never the formula text."""
-    try:
-        fidelity = store.read("p1_1_fidelity", case_id=case_id, id=file_id)
-        schema = store.read("p1_2_schema", case_id=case_id, id=file_id)
-    except NotFound:
+    """~20 sample rows of one sheet, bounded on both axes (`R-96`): 20 rows
+    from `from_row`, columns capped at 30.
+
+    Reads `case_all_transactions`, NOT the raw `p1_1_fidelity`/`p1_2_schema`
+    payload. This used to re-derive rows independently from those two
+    tables' cell/table structure — but that structure is genuinely
+    complicated (a table's `data_rows` is only the FIRST and LAST cell of
+    its range, not a literal row list; hidden rows, blank-row gaps and
+    truncation cutoffs all need resolving on top of that — see
+    `p1-sheet-extractor/docs.md`, several rounds of real fixes), and
+    `pipeline/rows.py::build_rows` already resolves all of it correctly,
+    once, into `case_all_transactions` — one row per resolved transaction,
+    with a `columns` dict of header-name -> value. Reading THAT here, the
+    same table `_relationship_view`/`_check_scope` already read elsewhere in
+    this module, means there is one place that understands p1's raw shape,
+    not two independent readers that can silently drift apart (`params.py`'s
+    own docstring makes the identical argument about a schema kept in two
+    copies).
+
+    Refuses on `no p1 output` only when the file has never been profiled at
+    all (`_has_p1_output`) — a specific, actionable signal telling the model
+    to call `ensure-file-profiled` first. A profiled file whose sheet simply
+    resolved no rows (a header-only sheet, or one p1 could not map any table
+    on) is a different, honest state: `rows: []`, not a refusal.
+    """
+    if not _has_p1_output(store, case_id, file_id):
         return {"refused": f"no p1 output for {file_id!r}"}
-    tables = (schema.get("sheets") or {}).get(sheet) or []
-    cells = (fidelity.get("sheets") or {}).get(sheet) or {}
-    out_rows = []
-    header_row = None
-    seen_rows: set = set()
-    for table in tables:
-        header_cells = list((table.get("ind_var") or {}).get("header_cells") or [])
-        for de in table.get("de_vars") or []:
-            header_cells.extend(de.get("header_cells") or [])
-        if header_cells and header_row is None:
-            header_row = header_cells[0].get("row")
-        data_rows = sorted(set(table.get("data_rows") or []))
-        for row in data_rows:
-            if row < from_row or row in seen_rows:
-                continue
-            if len(out_rows) >= 20:
-                break
-            seen_rows.add(row)
-            out_rows.append(row)
-    columns = sorted({c.get("col") for c in cells.values() if isinstance(c, dict)})[:30] \
-        if isinstance(cells, dict) else []
-    return {"file_id": file_id, "sheet": sheet, "header_row": header_row,
-           "rows": out_rows, "columns_shown": len(columns)}
+    try:
+        txns = store.read("case_all_transactions", case_id=case_id).get("records") or []
+    except NotFound:
+        txns = []
+    sheet_rows = sorted(
+        (t for t in txns if t.get("file_id") == file_id and t.get("sheet") == sheet
+         and (t.get("source_row") or 0) >= from_row),
+        key=lambda t: t.get("source_row") or 0)
+    page = sheet_rows[:20]
+    columns = sorted({c for t in page for c in (t.get("columns") or {}).keys()})[:30]
+    out_rows = [{"source_row": t.get("source_row"),
+                **{c: (t.get("columns") or {}).get(c) for c in columns}} for t in page]
+    return {"file_id": file_id, "sheet": sheet, "rows": out_rows,
+           "columns_shown": len(columns)}
 
 
 class ProfileBudget:
@@ -266,15 +311,19 @@ def _has_p1_output(store, case_id: str, file_id: str) -> bool:
     """Same lookup `_get_fidelity_snapshot` makes before it refuses — reused
     here so "is this file profiled" and "why did that refusal happen" can
     never disagree."""
+    fid_id, sch_id = _p1_ids(store, case_id, file_id)
+    if not fid_id or not sch_id:
+        return False
     try:
-        store.read("p1_1_fidelity", case_id=case_id, id=file_id)
-        store.read("p1_2_schema", case_id=case_id, id=file_id)
+        store.read("p1_1_fidelity", case_id=case_id, id=fid_id)
+        store.read("p1_2_schema", case_id=case_id, id=sch_id)
     except NotFound:
         return False
     return True
 
 
-def ensure_file_profiled(store, case_id: str, file_id: str, *, budget: ProfileBudget) -> dict:
+def ensure_file_profiled(store, case_id: str, file_id: str, *, budget: ProfileBudget,
+                         failed_profiles: set, by_entity: str, session: str) -> dict:
     """A real freshness check, and — when a file has never been profiled or
     its bytes have changed since — actually running Phase 1, instead of only
     reporting that it should be run.
@@ -284,6 +333,15 @@ def ensure_file_profiled(store, case_id: str, file_id: str, *, budget: ProfileBu
     proposal over an unprofiled file could only fail opaquely at
     `get-fidelity-snapshot`, deep into the task's read budget, with nothing
     able to fix it. This is the one place in the loop that can.
+
+    `failed_profiles` is per-task, per-file memory `ProfileBudget` does not
+    have: the budget is a blind counter, so nothing stopped a model from
+    spending its whole pool retrying the one file that will never profile
+    successfully. A file already in this set refuses immediately, without
+    touching the budget again — and the failure that put it there is also
+    written as a durable `append-note` (below), so a LATER task — with no
+    conversation history of this one — still sees "this file already failed
+    profiling" instead of re-discovering it from a blank slate.
     """
     import hashlib
 
@@ -293,6 +351,15 @@ def ensure_file_profiled(store, case_id: str, file_id: str, *, budget: ProfileBu
         profile = store.read("file_profiles", case_id=case_id, id=file_id)
     except NotFound:
         return {"file_id": file_id, "status": "no_such_file", "fresh": False}
+
+    if file_id in failed_profiles:
+        return {"file_id": file_id, "status": "already_failed_this_task", "fresh": False,
+               "note": "extraction already failed once for this file, this task — "
+                       "retrying will not fix a code or data problem by itself. See "
+                       "the append-note that failure wrote (get-working-notes / "
+                       "get-append-note-accrued) and escalate — amend-plan "
+                       "missing_document, or report it — rather than spending more "
+                       "budget on the same file."}
 
     try:
         _, blob = fetch_workbook(store, case_id=case_id, file_id=file_id)
@@ -314,6 +381,12 @@ def ensure_file_profiled(store, case_id: str, file_id: str, *, budget: ProfileBu
     try:
         run_p1_for_file(store, case_id=case_id, file_id=file_id)
     except Exception as e:
+        failed_profiles.add(file_id)
+        _append_note(
+            store, case_id, appended_to=[{"ref_type": "file", "ref_id": file_id}],
+            type="correction",
+            message=f"file-profiling (p1) failed for {file_id}: {type(e).__name__}: {e}",
+            by_entity=by_entity, session=session)
         return {"file_id": file_id, "status": "extraction_failed", "fresh": False,
                "error": f"{type(e).__name__}: {e}"}
 
@@ -392,16 +465,37 @@ def _append_note(store, case_id: str, *, appended_to, type, message,
 
 def task_tools(store, repo, case_id: str, *, task_id: str, session: str, by_entity: str,
               failed_this_task: set, batch_complete_fn=None,
-              profile_budget: ProfileBudget | None = None) -> dict:
+              profile_budget: ProfileBudget | None = None,
+              failed_profiles: set | None = None) -> dict:
     """`{name: callable(**args)}`, snake_case keys — `agent_recon.py` converts
     the model's hyphenated tool names before dispatch, same as `batches.py`
     does for the batch tools.
 
-    `profile_budget` is one pool for the whole task (default: a fresh one),
-    the same shape as `recon_adapter.ProfileBudget` — every file this task
+    `profile_budget` is one pool for the whole task — every file this task
     touches shares it, so a task with several unprofiled files cannot spend
-    the p1 budget of a task that has none."""
-    profile_budget = profile_budget or ProfileBudget()
+    the p1 budget of a task that has none. Sized here, when the caller does
+    not pass one, from what this case actually needs rather than a guessed
+    constant: `ensure_file_profiled` only spends the budget on a file that
+    is not `already_fresh` (`_has_p1_output` is checked BEFORE `budget.spend()`,
+    `recon_adapter.py`'s own `ensure_file_profiled`), so counting today's
+    `profiled: false` files is the exact number of files this task can
+    legitimately need to spend on — not a ceiling that happens to be smaller
+    than an ordinary case's file count. `+ 1` covers the one case that count
+    misses: a file OBSERVE reported `profiled: true` for, that changed since
+    (stale by content hash) and needs a re-profile the flag can't see coming.
+    A genuinely large case is still bounded — every call here also counts
+    against `_MAX_TOOL_CALLS`, same as any other tool call.
+
+    `failed_profiles` is `profile_budget`'s companion, not a duplicate of it:
+    the budget bounds HOW MANY spends a task gets; this bounds WHICH files it
+    is allowed to keep re-spending on. A blind counter cannot tell "four
+    different files, each tried once" from "one broken file, retried four
+    times" — this can, per file, within this task."""
+    if profile_budget is None:
+        needs_profiling = sum(1 for f in _files_view(store, case_id) if not f["profiled"])
+        profile_budget = ProfileBudget(limit=needs_profiling + 1)
+    if failed_profiles is None:
+        failed_profiles = set()
     return {
         # reads
         "get_relationship": lambda relationship_id: repo.get_relationship(case_id, relationship_id),
@@ -413,7 +507,7 @@ def task_tools(store, repo, case_id: str, *, task_id: str, session: str, by_enti
             repo, case_id, relationship_id, status=status, review=review, reason=reason,
             by_entity=by_entity),
         "query_unmatched": lambda relationship_id: repo.unmatched(case_id, relationship_id),
-        "get_file_profile": lambda file_id: store.read("file_profiles", case_id=case_id, id=file_id),
+        "get_file_profile": lambda file_id: _file_profile_detail(store, case_id, file_id),
         "get_fidelity_snapshot": lambda file_id, sheet, from_row=0: _get_fidelity_snapshot(
             store, case_id, file_id, sheet, from_row=from_row),
         "get_working_notes": lambda: repo.get_case_state_working_notes(case_id),
@@ -435,7 +529,8 @@ def task_tools(store, repo, case_id: str, *, task_id: str, session: str, by_enti
             store, repo, case_id, relationship_id, by_entity=by_entity,
             complete_fn=batch_complete_fn),
         "ensure_file_profiled": lambda file_id: ensure_file_profiled(
-            store, case_id, file_id, budget=profile_budget),
+            store, case_id, file_id, budget=profile_budget, failed_profiles=failed_profiles,
+            by_entity=by_entity, session=session),
         "append_note": lambda **kw: _append_note(
             store, case_id, by_entity=by_entity, session=session, **kw),
         "add_case_state_working_note": lambda **kw: _add_case_state_working_note(
