@@ -5,6 +5,8 @@ Mirrors `frontend/lib/api/chat.ts`.
 
 from __future__ import annotations
 
+from typing import Literal
+
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
@@ -46,6 +48,12 @@ class NewTurn(BaseModel):
     #: Set when this turn answers a queued question. That is how an answer is
     #: recorded — `questions` is never mutated to hold it.
     answers_question: str | None = None
+    #: Only meaningful alongside `answers_question` on a `plan_approval` card
+    #: (D4, R-66 — recorded, never inferred from the mere presence of an
+    #: answer). `run.py`'s answer branch reads it back off the turn and acts
+    #: on `"approved"`; `"amended"` is just the text the proposing model reads
+    #: on its next turn.
+    verdict: Literal["approved", "amended"] | None = None
     references: list[Reference] = []
 
 
@@ -93,10 +101,74 @@ def post_turn(
     }
     if body.answers_question:
         row["answers_question"] = body.answers_question
+    payload = {}
     if body.references:
-        row["payload"] = {"references": [r.model_dump() for r in body.references]}
+        payload["references"] = [r.model_dump() for r in body.references]
+    if body.verdict:
+        payload["verdict"] = body.verdict
+    if payload:
+        row["payload"] = payload
 
     # No `handled` field: handled-ness is `handled_by`, written by `claim_turn`.
     # An absent claim IS an unhandled turn, which is what the schema says too.
     t.store.append("turns", row, case_id=case_id, by_entity="human", session=session_id)
     return {"turn_id": turn_id}
+
+
+class MatchReviewAction(BaseModel):
+    action: Literal["accept", "reject"]
+
+
+@router.post("/cases/{case_id}/sessions/{session_id}/matches/{match_id}/review")
+def review_match(
+    case_id: str,
+    session_id: str,
+    match_id: str,
+    body: MatchReviewAction,
+    t: Tenant = TenantDep,
+    actor: str = ActorDep,
+):
+    """Accept or reject one agent-recon match from the review card (T14).
+
+    200, not 202: unlike `post_turn`, there is no model call behind this —
+    `run.trigger()`'s event branch (`_handle_event_turn`) is a database
+    update and, once nothing on the relationship is left pending, closing
+    the review question. Fast enough, and card-click-shaped enough, that
+    the response IS the new state rather than something the client polls
+    `chat/streaming` for.
+    """
+    require_case(t, case_id)
+    if t.read.get_chat(case_id, session_id) is None:
+        raise HTTPException(status_code=404, detail=f"no such session: {session_id!r}")
+
+    from orch import run as orch_run  # noqa: PLC0415 — heavy import, deferred like elsewhere here
+
+    event = "recon_accept" if body.action == "accept" else "recon_reject"
+    turn_id = orch_run.write_turn(
+        t.store, case_id, session=session_id, type_="event", by_entity="human",
+        by_user_id=actor, extra={"event": event, "payload": {"match_id": match_id}})
+    return orch_run.trigger(t.store, case_id, turn_id, session=session_id)
+
+
+@router.post("/cases/{case_id}/relationships/{relationship_id}/flags/{flag_id}/resolve")
+def resolve_ambiguous_flag(
+    case_id: str,
+    relationship_id: str,
+    flag_id: str,
+    t: Tenant = TenantDep,
+    _actor: str = ActorDep,
+):
+    """Resolve one flag (a `case_state_working_notes` entry, `note_type: flag` —
+    T14 item 4; the retired `ambiguous_flags` table folded into it).
+
+    Not a `turns` event: `turn_event` has no member for this (only
+    `plan_accept` / `user_answer` / `recon_accept` / `recon_reject`) because
+    resolving a flag has no downstream effect on a question or a plan phase
+    to trigger — it is a direct `recon_repo` write, same shape as any other
+    plain case-data mutation in this service.
+    """
+    require_case(t, case_id)
+    from store.recon_repo import repo_for  # noqa: PLC0415 — see `post_turn`'s own comment
+
+    repo_for(t.store).resolve_flag(case_id, relationship_id, flag_id)
+    return {"ok": True}

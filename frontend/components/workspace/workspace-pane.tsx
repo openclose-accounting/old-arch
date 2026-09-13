@@ -1,11 +1,13 @@
+import { MatchReviewCard } from "@/components/workspace/match-review-card";
 import { ParamLink } from "@/components/workspace/param-link";
 import { PlanApprovalCard } from "@/components/workspace/plan-approval-card";
+import { QuestionCard } from "@/components/workspace/question-card";
 import { ReconCard } from "@/components/workspace/recon-card";
 import type {
   FindingRow,
   QuestionRow,
   ReconPlanRow,
-  ReconRow,
+  RelationshipRow,
 } from "@/lib/types";
 import {
   hrefForReference,
@@ -40,26 +42,6 @@ function PlanStrip({ plan }: { plan: ReconPlanRow[] }) {
           {n} {phase.replace(/_/g, " ")}
         </span>
       ))}
-    </div>
-  );
-}
-
-/** No answer form, deliberately: an answer is a chat turn with
- *  `answers_question` set, not a mutation on `questions`. The card routes to the
- *  composer instead of duplicating the write path. */
-function QuestionCard({ q }: { q: QuestionRow }) {
-  return (
-    <div className="flex flex-col gap-1.5 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
-      <div className="flex items-center gap-2">
-        <span className="text-xs text-destructive">{q.kind}</span>
-        <span className="text-xs text-muted-foreground">{q.id}</span>
-      </div>
-      <p className="text-sm">{q.question}</p>
-      {q.blocks.length > 0 && (
-        <p className="text-xs text-muted-foreground">
-          blocks {q.blocks.map((b) => b.ref_id).join(", ")}
-        </p>
-      )}
     </div>
   );
 }
@@ -131,7 +113,7 @@ function FindingsFeed({
 
 export function WorkspacePane({
   plan,
-  recons,
+  relationships,
   questions,
   findings,
   params,
@@ -139,7 +121,7 @@ export function WorkspacePane({
   sessionId,
 }: {
   plan: ReconPlanRow[];
-  recons: ReconRow[];
+  relationships: RelationshipRow[];
   questions: QuestionRow[];
   findings: FindingRow[];
   params: QueryParams;
@@ -153,29 +135,32 @@ export function WorkspacePane({
         {questions.length > 0 && (
           <section className="flex flex-col gap-2">
             <h3 className="text-sm font-medium">Waiting on you</h3>
-            {questions.map((q) =>
-              q.kind === "plan_approval" ? (
-                <PlanApprovalCard
-                  key={q.id}
-                  q={q}
-                  caseId={caseId}
-                  sessionId={sessionId}
-                />
-              ) : (
-                <QuestionCard key={q.id} q={q} />
-              ),
-            )}
+            {questions.map((q) => {
+              if (q.kind === "plan_approval") {
+                return (
+                  <PlanApprovalCard key={q.id} q={q} caseId={caseId} sessionId={sessionId} />
+                );
+              }
+              if (q.kind === "match_review") {
+                return (
+                  <MatchReviewCard key={q.id} q={q} caseId={caseId} sessionId={sessionId} />
+                );
+              }
+              return (
+                <QuestionCard key={q.id} q={q} caseId={caseId} sessionId={sessionId} />
+              );
+            })}
           </section>
         )}
 
         <section className="flex flex-col gap-2">
           <h3 className="text-sm font-medium">Reconciliations</h3>
-          {recons.length === 0 ? (
+          {relationships.length === 0 ? (
             <p className="text-xs text-muted-foreground">
               Nothing reconciled yet. Ask in the chat to get started.
             </p>
           ) : (
-            recons.map((r) => <ReconCard key={r.id} row={r} params={params} />)
+            relationships.map((r) => <ReconCard key={r.id} row={r} params={params} />)
           )}
         </section>
 

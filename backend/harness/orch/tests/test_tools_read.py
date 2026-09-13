@@ -6,7 +6,6 @@ Run: `python3 -m pytest backend/harness/orch/tests/test_tools_read.py -q`
 
 from __future__ import annotations
 
-import json
 import sys
 from pathlib import Path
 
@@ -103,91 +102,6 @@ def test_case_overview_has_no_section_argument():
     assert schema["function"]["parameters"]["properties"] == {}
 
 
-def test_get_recon_latest_by_default(env):
-    """R-30: no caller gets a stale result by accident."""
-    store, tools, _, _ = env
-    store.append("recon_data_results", {"attempt": 2, "verdict": "MATCHED", "gate": {}},
-                 case_id=CASE, by_entity="subA-recon", id="recon-004")
-    latest = tools.get_recon("recon-004")
-    assert len(latest["results"]) == 1
-    assert latest["results"][0]["attempt"] == 2
-    assert latest["attempts"] == 2
-
-    full = tools.get_recon("recon-004", include_history=True)
-    assert len(full["results"]) == 2
-    assert [r["attempt"] for r in full["results"]] == [1, 2]
-
-
-def test_query_recons_carries_signed_residuals(pristine):
-    """The directory has to answer a cross-family question on its own.
-
-    `residual_days` says which days are off; netting one family against
-    another is arithmetic on the signed diffs. The real case is the proof:
-    Feb 5 is off by -521 on recon-004, -253 on recon-005 and -962 on
-    recon-006, and those three sum to the -1736 the cross-recon escalated.
-    With days alone that sum is unreachable without fetching every recon in
-    full — which is what the orch was doing instead of noticing.
-    """
-    rows = {r["id"]: r for r in pristine.query_recons()}
-    assert rows, "the directory came back empty"
-
-    for row in rows.values():
-        assert isinstance(row["residuals"], list), row["id"]
-        assert [r["day"] for r in row["residuals"]] == row["residual_days"], row["id"]
-
-    feb5 = sum(r["diff"] for rid in ("recon-004", "recon-005", "recon-006")
-               for r in rows[rid]["residuals"] if r["day"] == "2026-02-05")
-    escalated = next(r["diff"] for r in rows["recon-x01"]["residuals"]
-                     if r["day"] == "2026-02-05")
-    assert feb5 == escalated == -1736.0
-
-
-def test_label_patterns_open_bucket_7(pristine, tmp_path):
-    """`p2a2_5_folded_shape` is written on every pipeline run and, until this
-    tool, read by nothing. A case projected from a legacy tree has no p2a2 row
-    at all, so the empty answer has to be an empty LIST — a raise reads to the
-    model as a broken tool."""
-    assert pristine.query_label_patterns() == []
-
-    payload = json.loads((SRC / "p2a2" / "5_folded_shape.json").read_text())
-    pristine.store.write("p2a2_5_folded_shape", {"id": "fs5-001", "payload": payload},
-                         case_id=CASE, by_entity="system")
-
-    alipay = pristine.query_label_patterns(contains="alipay")
-    assert alipay, "no ALIPAY pattern found"
-    # Case-insensitive on purpose: the same tender is "ALIPAY" in one workbook
-    # and "Alipay+ - Wallet (EDC)" in another, and a case-sensitive filter
-    # would hide exactly the half the orch is looking for.
-    assert all("alipay" in p["template"].lower() for p in alipay)
-    assert any("Alipay+" in p["template"] for p in alipay)
-    # The label structure the orch could not reach before: which file the
-    # column lives in, what it is called there, and what it spans.
-    one = alipay[0]
-    assert one["dims_coverage"]["grain"] == "day"
-    assert one["source_file_name"].endswith(".xlsx")
-
-    by_file = pristine.query_label_patterns(source_file_name=one["source_file_name"], limit=5)
-    assert 0 < len(by_file) <= 5
-
-    # Members only when you ask for ONE pattern — 28 transaction ids per daily
-    # pattern is the point of that query and noise in any listing.
-    assert "member_ids" not in one
-    detail = pristine.query_label_patterns(pattern_id=one["pattern_id"])
-    assert len(detail) == 1 and detail[0]["member_ids"]
-
-
-def test_label_patterns_carry_no_cells(pristine):
-    """Bucket 1 stays quarantined. A pattern is a LABEL and its coverage: a
-    template, samples of it, and the dims it spans. If a value or a cell
-    address ever appears in this payload, the tool is the leak."""
-    payload = json.loads((SRC / "p2a2" / "5_folded_shape.json").read_text())
-    pristine.store.write("p2a2_5_folded_shape", {"id": "fs5-001", "payload": payload},
-                         case_id=CASE, by_entity="system")
-    banned = {"source_cell", "cell", "value", "values", "formula", "source_infile_path"}
-    for row in pristine.query_label_patterns(limit=200):
-        assert not banned & set(row), row
-
-
 def test_open_questions_unfiltered_by_entity(env):
     """A profiler question and an orchestrator question both appear. Filtering
     by entity would strand the profiler's forever."""
@@ -234,17 +148,19 @@ def test_descriptions_carry_no_live_data():
 
 def test_tool_array_is_static_and_deduped():
     names = [s["function"]["name"] for s in read_tool_schemas()]
-    assert len(names) == len(set(names)) == len(READ_TOOL_NAMES) == 23
+    assert len(names) == len(set(names)) == len(READ_TOOL_NAMES) == 22
     assert read_tool_schemas() == read_tool_schemas()
 
 
 def test_catalogue_matches_tools_md():
-    """Exactly the names in tools.md §§ 1-3, no more and no fewer."""
+    """Exactly the value-recon names (T13), no more and no fewer —
+    `query_recons`/`get_recon`/`get_transaction_group`/`query_transaction_groups`
+    read tables T1/T2 removed; `query_relationships`/`get_relationship`/
+    `query_matches` replace them onto `file_relationship`/`recon_data`."""
     assert set(READ_TOOL_NAMES) == {
         "case_overview",
-        "query_recons", "get_recon",
+        "query_relationships", "get_relationship", "query_matches",
         "query_transactions", "get_transaction",
-        "get_transaction_group", "query_transaction_groups",
         "query_files", "get_file_profile", "get_append_notes",
         "get_case_metadata", "get_client_metadata",
         "get_recon_plan", "get_working_notes",
@@ -260,7 +176,7 @@ def test_results_carry_created_at_and_by_entity(env):
     _, tools, _, _ = env
     for rec in (tools.get_file_profile("file-001"),
                 tools.get_question("q-02"),
-                tools.get_recon("recon-004")):
+                tools.get_relationship("relationship-001")):
         assert rec.get("created_at"), rec
         assert rec.get("by_entity"), rec
 
@@ -269,11 +185,29 @@ def test_every_read_appends_to_fetched(env):
     """M-11 — via resolve(), not at the call site."""
     _, tools, st, _ = env
     st.fetched.clear()
-    tools.get_recon("recon-005")
+    tools.get_relationship("relationship-001")
     tools.get_file_profile("file-002")
-    tools.get_recon("recon-005")  # a repeat must not double-count
-    assert st.fetched == [{"ref_type": "recon", "ref_id": "recon-005"},
-                          {"ref_type": "file", "ref_id": "file-002"}]
+    tools.get_relationship("relationship-001")  # a repeat must not double-count
+    assert [(f["ref_type"], f["ref_id"]) for f in st.fetched] == [
+        ("file-relationship", "relationship-001"), ("file", "file-002")]
+    assert all("outcome" in f for f in st.fetched), st.fetched
+
+
+def test_fetched_outcome_tells_success_from_empty_from_error(env):
+    """R-122 — the ledger entry must say what the read found, not just that a
+    read happened, or the model has no way to tell a refusal from an empty
+    result from success without re-fetching to find out."""
+    _, tools, st, _ = env
+    st.fetched.clear()
+    tools.get_file_profile("file-002")
+    outcome = next(f["outcome"] for f in st.fetched if f["ref_id"] == "file-002")
+    assert outcome != "fetched" and "sheet" in outcome
+
+    with pytest.raises(Exception):
+        tools.get_question("no-such-question")
+    assert not any(f["ref_id"] == "no-such-question" for f in st.fetched), (
+        "a failed read must not be recorded as fetched"
+    )
 
 
 def test_resolve_records_value_hash_for_b2(env):
@@ -307,5 +241,5 @@ def test_findings_log_filters_by_ref(env):
 
 
 def test_is_read_tool(env):
-    assert is_read_tool("get_recon")
+    assert is_read_tool("get_relationship")
     assert not is_read_tool("assign_task")

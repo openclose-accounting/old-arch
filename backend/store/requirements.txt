@@ -1,0 +1,4 @@
+jsonschema>=4.18   # store/tests/test_schema_shapes.py — validates table2.md's jsonb_matches_schema
+                    # blocks against example records; jsonb_matches_schema itself is stubbed to
+                    # always-true in the local test Postgres (conftest.py), so this is the only
+                    # place those schemas are actually checked outside real Neon.

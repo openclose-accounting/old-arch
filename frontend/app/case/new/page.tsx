@@ -15,7 +15,7 @@ export default async function NewCasePage() {
         <Link href="/" className="text-sm text-muted-foreground hover:text-foreground">
           ← cases
         </Link>
-        <h1 className="text-2xl font-semibold">New case</h1>
+        <h1 className="font-heading text-2xl font-semibold">New case</h1>
         <p className="text-sm text-muted-foreground">
           Upload the client&apos;s workbooks. We&apos;ll extract them, then you can
           ask about what they contain.

@@ -1,10 +1,9 @@
-import Link from "next/link";
 import { auth } from "@clerk/nextjs/server";
 
 import { CaseCard } from "@/components/dashboard/case-card";
+import { NewCaseDialog } from "@/components/case-new/new-case-dialog";
 import { LandingPage } from "@/components/landing/landing-page";
 import { NoCases } from "@/components/dashboard/no-cases";
-import { Button } from "@/components/ui/button";
 import { listCases } from "@/lib/api/cases";
 import { requireReadyOrganization } from "@/lib/auth/require-organization";
 
@@ -24,17 +23,10 @@ export default async function Dashboard() {
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 p-8">
       <header className="flex items-end justify-between">
         <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold">Cases</h1>
+          <h1 className="font-heading text-2xl font-semibold">Cases</h1>
           <p className="text-sm text-muted-foreground">{status.name}</p>
         </div>
-        {/* nativeButton={false} — see the note in no-cases.tsx. This one is behind
-            `cases.length > 0`, so it had not rendered yet when the warning first
-            appeared in the empty state. */}
-        {cases.length > 0 && (
-          <Button nativeButton={false} render={<Link href="/case/new" />}>
-            New case
-          </Button>
-        )}
+        {cases.length > 0 && <NewCaseDialog>New case</NewCaseDialog>}
       </header>
 
       {cases.length === 0 ? (

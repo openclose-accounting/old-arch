@@ -266,6 +266,11 @@ def assemble(store, state, manifest, extra_defects=()) -> list[dict]:
 
 
 _KIND_OF = {
+    # A relationship, not a single match, is the top-level reconciliation
+    # unit now (T13) — `file-relationship` is what a task's `produced[]`
+    # names (`reAct.md` § 9.7). `recon` (one `recon_data` match) still
+    # resolves the same kind when something references one directly.
+    "file-relationship": "reconciliation",
     "recon": "reconciliation",
     "file": "file_explanation",
     "defect": "defect",
@@ -273,7 +278,6 @@ _KIND_OF = {
     "append-note": "append_note",
     "working-note": "working_note",
     "transaction": "transaction",
-    "transaction-group": "transaction_group",
 }
 
 

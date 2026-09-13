@@ -1,6 +1,13 @@
 1. TPM
 2. delete recon
 3. chat history - is this summarized as planned
+4. how to set plan for user? not exactly plan but some sort of credit allocation system. 
+5. can i give them 1 organization to 1 llm key? 
+
+Bugs ux: 
+1. http://localhost:3000/case/case-001?view=data&file=file-004
+Remove cancel button for data is being processed 
+2. cancel progress. will agent call 
 
 stop agent running
 

@@ -232,7 +232,7 @@ function DemoTable({
                 key={col}
                 className={cn(
                   "border-b border-border bg-muted px-2 py-0.5 text-right text-[10px] font-normal text-muted-foreground/70",
-                  effective?.col === col && "bg-yellow-100 dark:bg-yellow-500/10",
+                  effective?.col === col && "bg-primary/10",
                 )}
               >
                 {columnLetters[col] ?? ""}
@@ -253,7 +253,7 @@ function DemoTable({
                 key={col}
                 className={cn(
                   "border-b border-border px-2 py-1.5 text-right font-medium text-muted-foreground",
-                  effective?.col === col && "bg-yellow-100 dark:bg-yellow-500/10",
+                  effective?.col === col && "bg-primary/10",
                 )}
               >
                 {col}
@@ -275,7 +275,7 @@ function DemoTable({
                 <div
                   className={cn(
                     "sticky left-0 z-10 h-full w-8 border-b border-border/40 bg-muted text-center text-[10px] text-muted-foreground/70",
-                    effective?.row === rowIdx && "bg-yellow-100 dark:bg-yellow-500/10",
+                    effective?.row === rowIdx && "bg-primary/10",
                   )}
                 >
                   {rowNumbers[rowIdx] ?? ""}
@@ -285,7 +285,7 @@ function DemoTable({
                 <div
                   className={cn(
                     "sticky left-8 z-10 h-full border-b border-border/40 bg-background px-2 py-1 text-muted-foreground",
-                    effective?.row === rowIdx && "bg-yellow-100 dark:bg-yellow-500/10",
+                    effective?.row === rowIdx && "bg-primary/10",
                   )}
                 >
                   {row.key ?? "—"}
@@ -304,8 +304,8 @@ function DemoTable({
                     className={cn(
                       "border-b border-border/40 px-2 py-1 text-right tabular-nums transition-colors",
                       isHovered
-                        ? "bg-yellow-300/70 dark:bg-yellow-500/40"
-                        : inCrosshair && "bg-yellow-100 dark:bg-yellow-500/10",
+                        ? "bg-primary/40"
+                        : inCrosshair && "bg-primary/10",
                     )}
                     title={cell?.source_cell ?? undefined}
                   >

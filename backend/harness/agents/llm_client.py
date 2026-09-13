@@ -56,6 +56,7 @@ def set_audit_sink(fn) -> None:
 # the overlapping entries must agree.
 _ENTITY_OF = {
     "agent_recon": "agent-recon",
+    "agent_recon_batch": "agent-recon",
     "suba_tie_ai": "subA-recon",
     "suba_tie": "subA-recon",
     "suba_crosstie": "subA-crosstie",
@@ -87,7 +88,8 @@ def _usage_of(resp) -> dict:
 
 def _log_call(*, case_id: str, actor: str, request: dict, model: str,
               latency_ms: int, usage: dict | None = None,
-              response=None, error: str | None = None) -> None:
+              response=None, error: str | None = None,
+              tags: dict | None = None) -> None:
     """Build the row in the shape `llm_calls` actually has.
 
     It used to be `{ts, actor, request, response, error}` — none of which are
@@ -117,6 +119,7 @@ def _log_call(*, case_id: str, actor: str, request: dict, model: str,
         "response": {"error": error} if error is not None else response,
         "usage": usage or {},
         "latency_ms": latency_ms,
+        **(tags or {}),
     }
     try:
         AUDIT_SINK(row)
@@ -221,7 +224,8 @@ def complete(system: str, user: str, *, case_id: str, actor: str, max_tokens: in
 
 
 def complete_with_tools(messages: list[dict], tools: list[dict], *, case_id: str, actor: str,
-                        max_tokens: int = 2048) -> dict:
+                        max_tokens: int = 2048, temperature: float | None = None,
+                        tags: dict | None = None) -> dict:
     """Multi-turn, tool-calling variant of `complete`. `messages` is the
     FULL conversation so far (system + prior turns + tool results) — the
     caller owns the loop and appends this call's return value plus any tool
@@ -229,9 +233,19 @@ def complete_with_tools(messages: list[dict], tools: list[dict], *, case_id: str
     {"role": "assistant", "content": str|None, "tool_calls": [...]|None} —
     never raises for a model that chose not to call a tool (content-only is
     valid), only for actual call failures (missing SDK/key, network, etc.),
-    exactly like `complete`."""
+    exactly like `complete`.
+
+    `temperature`, when given, is passed straight through to the request —
+    Phase 3 batches (`value_recon/batches.py`) call with `0` so the same
+    batch replays identically (`recon-crux.md` § 5). `tags` is merged into
+    the audit row rather than the request: `relationship_id`/`run`/`batch`
+    are `llm_calls` columns (`table2.md`), not part of what was asked of the
+    model.
+    """
     model = _model()
     request = {"model": model, "max_tokens": max_tokens, "messages": messages, "tools": tools}
+    if temperature is not None:
+        request["temperature"] = temperature
     t0 = time.monotonic()
     try:
         client = _openai_client()
@@ -248,9 +262,9 @@ def complete_with_tools(messages: list[dict], tools: list[dict], *, case_id: str
         }
         _log_call(case_id=case_id, actor=actor, request=request, model=model,
                   latency_ms=int((time.monotonic() - t0) * 1000),
-                  usage=_usage_of(resp), response=turn)
+                  usage=_usage_of(resp), response=turn, tags=tags)
         return turn
     except Exception as e:
         _log_call(case_id=case_id, actor=actor, request=request, model=model,
-                  latency_ms=int((time.monotonic() - t0) * 1000), error=str(e))
+                  latency_ms=int((time.monotonic() - t0) * 1000), error=str(e), tags=tags)
         raise RuntimeError(f"openai call failed: {e}") from e

@@ -148,7 +148,7 @@ Denormalisation is not always wrong. One question decides every case:
 
 ✅ **This is why `orch_findings_log` may carry a headline and `findings.jsonl` may not.** `orch-memory.md`
 `M-22` establishes `orch_findings_log` as a query nobody writes to, so its `headline`
-(`verdict`, `matched`, `lhs_sum`) is regenerated from `recon_data.results` on every read. The same
+(`run`, `exit`, `batches`) is regenerated from `file_relationship.runs` on every read. The same
 fields written into a stored `findings.jsonl` are a second home that can disagree with the first.
 
 **Views, exempt by this test:** `orch_findings_log` entries · `case_overview()` counts ·
@@ -179,7 +179,7 @@ Every place a reference crosses a boundary, its mode, and whether it conforms.
 | -------- | ---- | -------- | ------ |
 | user → orch | PULL | read tool on `turns.jsonl` | ✅ `R-36` — trigger carries `turn-042` |
 | orch → database | PULL | `tools.md § 2` + `fetched[]` ledger | ✅ built |
-| orch → agent-recon | PULL | agent-recon's own read tools | ✅ `tasks[].recon_ids` |
+| orch → agent-recon | PULL | agent-recon's own read tools | ✅ `tasks[].relationship_ids` |
 | agent-recon → subA | PUSH | `assembler.py::assemble_tie_packet` | 🚩 partial — see `R-55` |
 | orch → user | PUSH | `orch_submitTo_user.references[]` + `orch_submitTo_user_assembler_details` | ✅ designed (`database.md` B6) |
 
@@ -204,9 +204,9 @@ the numeric hallucination the subA quarantine exists to prevent (`reAct.md` R-20
 ✅ **#3 / #4 resolved** — the live `orch_gate` manifest now carries ids only, matching the archived
 copy in `orch_state_accrued`, which already got it right. One structure, one shape.
 
-✅ **#5 — `R-43` resolved.** `tasks[]` now carries `recon_ids` as a Reference list (`orch-memory.md` A1).
+✅ **#5 — `R-43` resolved.** `tasks[]` now carries `relationship_ids` as a Reference list (`orch-memory.md` A1).
 Previously: Not "carries a copy" — the task has `gap_id` and `result_ref` but **no field
-naming the recon it is about**. The id is absent, not ignored.
+naming the relationship it is about**. The id is absent, not ignored.
 
 🚩 **#6 is migration debt, not a design question.** It looks like a doc↔code disagreement — `M-08`
 says `orch_findings_log` is *"a view, not a store"*, and the code keeps a denormalised `findings.jsonl` —

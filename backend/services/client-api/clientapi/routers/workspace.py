@@ -15,18 +15,19 @@ router = APIRouter(tags=["workspace"])
 
 @router.get("/cases/{case_id}/workspace")
 def get_workspace(case_id: str, t: Tenant = TenantDep):
-    """`recon_plan` + the `recon_data_report` view in one response — the pane
-    renders both, and splitting them is two round trips for one screen."""
+    """`recon_plan` + the `file_relationship_report` view in one response —
+    the pane renders both, and splitting them is two round trips for one
+    screen."""
     require_case(t, case_id)
-    return t.read.get_workspace(case_id)
+    return t.read.get_relationships(case_id)
 
 
-@router.get("/cases/{case_id}/recons/{recon_id}")
-def get_recon(case_id: str, recon_id: str, t: Tenant = TenantDep):
+@router.get("/cases/{case_id}/relationships/{relationship_id}")
+def get_relationship(case_id: str, relationship_id: str, t: Tenant = TenantDep):
     require_case(t, case_id)
-    detail = t.read.get_recon(case_id, recon_id)
+    detail = t.read.get_relationship(case_id, relationship_id)
     if detail is None:
-        raise HTTPException(status_code=404, detail=f"no such recon: {recon_id!r}")
+        raise HTTPException(status_code=404, detail=f"no such relationship: {relationship_id!r}")
     return detail
 
 

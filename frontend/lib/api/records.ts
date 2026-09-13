@@ -2,7 +2,12 @@
 // the audit trail. Kept in one module because they are the same thing from the
 // UI's side: "show me the record behind this chip".
 
-import type { AuditResponse, TransactionDetail, TransactionsResponse } from "@/lib/types";
+import type {
+  AuditResponse,
+  ReconPlanEntry,
+  TransactionDetail,
+  TransactionsResponse,
+} from "@/lib/types";
 
 import { scopedFetch, scopedFetchOrNull } from "./client";
 
@@ -16,15 +21,24 @@ export async function getTransaction(
 }
 
 /** Every transaction extracted from one file — the Case Data view's transaction
- *  list. Keyed by filename, not `file_id`: `case_all_transactions` carries the
- *  raw `source_file_name` (see the backend's `list_transactions` docstring), and
- *  `CaseFileRow.filename` is already what the caller has in hand. */
+ *  list. Keyed by `file_id`, a `file_ref` (`CaseFileRow.file_id`). */
 export async function listTransactions(
   caseId: string,
-  sourceFileName: string,
+  fileId: string,
 ): Promise<TransactionsResponse> {
   return scopedFetch<TransactionsResponse>(
-    `/cases/${encodeURIComponent(caseId)}/transactions?source_file_name=${encodeURIComponent(sourceFileName)}`,
+    `/cases/${encodeURIComponent(caseId)}/transactions?file_id=${encodeURIComponent(fileId)}`,
+  );
+}
+
+/** One `recon_plan` entry — `plan-approval-card.tsx` (T5) reads a proposed
+ *  step's files and params off it. */
+export async function getPlanEntry(
+  caseId: string,
+  planId: string,
+): Promise<ReconPlanEntry | null> {
+  return scopedFetchOrNull<ReconPlanEntry>(
+    `/cases/${encodeURIComponent(caseId)}/plan/${encodeURIComponent(planId)}`,
   );
 }
 

@@ -16,8 +16,11 @@ export interface Reference {
   ref_id: string;
 }
 
+// `transaction-group` -> `file-relationship` (T13): the value pipeline
+// removed `transaction_group` outright; a task's `produced[]` and a
+// `match_review` question's `blocks[]` both name a relationship instead.
 export type RefType =
-  | "recon" | "recon-plan" | "transaction" | "transaction-group"
+  | "recon" | "recon-plan" | "transaction" | "file-relationship"
   | "working-note" | "append-note" | "defect" | "file" | "column" | "cell"
   | "objective" | "gap" | "task" | "question" | "turn" | "reply"
   | "software-improvement" | "case";
@@ -153,61 +156,138 @@ export type ReconPhase =
   | "proposed" | "confirmed" | "tied" | "tied_with_open_exception"
   | "waived" | "missing_document" | "open_exception";
 
+/** Computed per relationship (`reAct.md` § 9.7), never stored — `recon_verdict`. */
 export type ReconVerdict =
-  | "MATCHED" | "GENUINE_VARIANCE" | "MATCHED_WITH_EXPLANATIONS"
-  | "LABEL_MISMATCH_RESOLVED" | "STRUCTURAL_MISPARSE_RESOLVED"
-  | "TAXONOMY_GAP" | "PARKED" | "BUDGET_EXHAUSTED" | "INVALID_OUTCOME";
+  | "MATCHED" | "MATCHED_WITH_EXPLANATIONS" | "GENUINE_VARIANCE"
+  | "PARKED" | "INVALID_OUTCOME";
 
-/** `recon_plan`. `recon_id` is nullable — a proposed plan can precede any recon. */
+/** `recon_plan`. `file_relationship_id` is nullable — a proposed plan can
+ *  precede any relationship (T13, replacing the pre-value-recon `recon_id`). */
 export interface ReconPlanRow {
   id: string;
-  recon_id: string | null;
+  file_relationship_id: string | null;
   about: string;
   phase: ReconPhase;
 }
 
-export interface Residual {
-  day: string;
-  diff: number;
-}
-
-/** One row of `recon_data` folded with its latest `recon_data_results`, the shape
- *  the `recon_data_report` view produces. */
-export interface ReconRow {
+/** One row of the `file_relationship_report` view, verdict computed alongside
+ *  it (T14, replacing the old `recon_data_report`-shaped `ReconRow`). */
+export interface RelationshipRow {
   id: string;
+  relationship_type: "value";
   about: string | null;
-  recon_type: "primary-recon" | "cross-recon";
-  attempts: number;
-  latest_verdict: ReconVerdict | null;
-  matched: string | null;
-  residual_days: string[];
+  lhs: string[];
+  rhs: string[];
+  phase: ReconPhase | null;
+  runs: number;
+  matched: number;
+  unmatched: { lhs: number; rhs: number };
+  pending_review: number;
+  verdict: ReconVerdict;
 }
 
-export interface ReconDetail extends ReconRow {
-  side_a: unknown;
-  side_b: unknown;
-  lhs_sum: number | null;
-  rhs_sum: number | null;
-  residuals: Residual[];
-  net: Record<string, number> | null;
-  nets_to_zero: boolean | null;
-  gate: { exit: string; checks: Array<{ check: string; result: string; note?: string }> } | null;
+export interface MatchMember {
+  transaction_id: string;
+  side: "lhs" | "rhs";
+}
+
+export interface MatchGateCheck {
+  check: string;
+  result: "pass" | "fail" | "skipped" | "not_applicable" | "blocked";
+  note?: string;
+  errors?: string[];
+}
+
+export interface RelationshipRun {
+  run: number;
+  created_at: string;
+  session_id: string;
+  by_entity: EntityRef;
+  batches: number;
+  gate: { gate_function?: string; exit: string; exit_code?: number;
+    checks: MatchGateCheck[] } | null;
+}
+
+/** `recon_data` — one match agent-recon or a human made, live or undone. */
+export interface ReconMatch {
+  id: string;
+  file_relationship_id: string;
+  status: "live" | "undone";
+  reason: "exact" | "rounding" | "merge-split" | "fee" | "identical";
+  arithmetic_done: { lhs_total: number; rhs_total: number; delta: number };
+  evidence: Array<"amount" | "date" | "name" | "show-only">;
+  confidence: "high" | "medium" | "low" | null;
+  runner_up: { ids: string[]; why: string } | null;
+  review: "pending" | "accepted" | null;
+  run: number | null;
+  created_at: string;
+  by_entity: EntityRef;
+  by_user_id: string | null;
+  reviewed_by_user_id: string | null;
+  members: MatchMember[];
+}
+
+export interface AmbiguousFlag {
+  id: string;
+  transaction_ids: string[];
+  note: string;
+  resolution: string | null;
+  resolved: boolean;
+  created_at: string;
+  by_entity: EntityRef;
+}
+
+/** One `file_relationship` in full (T14) — files, params, every run with its
+ *  gate, its live matches (the review card's data), and its computed verdict. */
+export interface RelationshipDetail {
+  id: string;
+  relationship_type: "value";
+  lhs: { file_id: string; sheets: string[] }[];
+  rhs: { file_id: string; sheets: string[] }[];
+  params: { columns: Record<string, Record<string, string | string[]>>; [k: string]: unknown };
+  created_at: string;
+  by_entity: EntityRef;
+  by_user_id: string | null;
+  runs: RelationshipRun[];
+  matches: ReconMatch[];
+  unmatched: { lhs: number; rhs: number };
+  ambiguous_flags: AmbiguousFlag[];
+  verdict: ReconVerdict;
 }
 
 export interface WorkspaceResponse {
   plan: ReconPlanRow[];
-  recons: ReconRow[];
+  relationships: RelationshipRow[];
 }
 
 // --- workspace: questions & notes -------------------------------------------
 
 export type QuestionStatus = "open" | "answered" | "withdrawn";
 
-/** The structured body of a `plan_approval` question: what agent-recon intends
- *  to run, in order. Present on that kind and null on every other. */
+/** One `recon_plan` entry, verbatim — what `plan-approval-card.tsx` fetches
+ *  per step to show the files on each side and the params. `proposal` is
+ *  set while `phase === "proposed"` and null once approved
+ *  (`file_relationship_id` takes over as the pointer). */
+export interface ReconPlanEntry {
+  id: string;
+  file_relationship_id: string | null;
+  about: string;
+  phase: string;
+  proposal: {
+    relationship_type: "value";
+    lhs: { file_id: string; sheets: string[] }[];
+    rhs: { file_id: string; sheets: string[] }[];
+    params: { columns: Record<string, Record<string, string | string[]>>; [k: string]: unknown };
+  } | null;
+}
+
+/** The structured body of a `plan_approval` question: which `recon_plan`
+ *  entries agent-recon intends to run, in order. Present on that kind and
+ *  null on every other. `plan_id` is a `recon_plan` id (`plan-NN`) — this
+ *  question exists before any `file_relationship` does (T5, D1). */
 export interface ProposedPlan {
   summary: string;
-  steps: { recon_id: string; about: string | null; why: string }[];
+  steps: { plan_id: string; about: string | null; why: string }[];
 }
 
 /** `questions`. Answering is a chat turn with `answers_question` set — never a
@@ -215,13 +295,20 @@ export interface ProposedPlan {
 export interface QuestionRow {
   id: string;
   question: string;
-  kind: "fact" | "decision" | "plan_approval";
+  kind: "fact" | "decision" | "plan_approval" | "match_review";
   status: QuestionStatus;
   asked_at: string | null;
   blocks: Reference[];
   /** Non-null exactly when `kind === "plan_approval"`. */
   proposal: ProposedPlan | null;
-  answer: { text: string; answered_at: string; by_entity: EntityRef } | null;
+  answer: {
+    text: string;
+    answered_at: string;
+    by_entity: EntityRef;
+    /** D4, R-66 — recorded, never inferred. Only meaningful on a
+     *  `plan_approval` answer. */
+    verdict?: "approved" | "amended";
+  } | null;
 }
 
 export interface QuestionsResponse {
@@ -340,21 +427,24 @@ export interface CompactionRow {
 
 // --- transactions -----------------------------------------------------------
 
-/** `case_all_transactions`. */
+/** `case_all_transactions` — one SOURCE ROW of a table p1 mapped (`rows.py`),
+ *  every column of it keyed by its header text. Replaces the old
+ *  one-record-per-cell shape (`value`, `source_cell`, `dims`, `measure`). */
 export interface TransactionRow {
   transaction_id: string;
-  source_file_name: string;
-  source_tab: string;
-  source_cell: string;
-  dims: { period: string; grain: string; outlet: string | null };
-  value: number | null;
-  value_formatted: string | null;
-  measure: string | null;
+  file_id: string;
+  sheet: string;
+  source_row: number;
+  columns: Record<string, string | number | boolean | null>;
+  // The spreadsheet cell (e.g. "B9") each `columns` entry came from, same
+  // keys as `columns`. `{}` on a row extracted before this existed — the
+  // Auto-Navigate cross-highlight (`transactions-list.tsx`) just has nothing
+  // to send `file-demo-grid.tsx` for that row.
+  cell_addrs: Record<string, string>;
   note: string | null;
 }
 
 export interface TransactionDetail extends TransactionRow {
-  dim_flags: string[];
   edit_log: unknown[];
   notes: AppendNoteRow[];
 }

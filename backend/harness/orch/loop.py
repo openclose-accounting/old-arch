@@ -31,6 +31,20 @@ from .tools_read import ReadTools, is_read_tool, read_tool_schemas  # noqa: E402
 _MAX_READS = 40          # R-40 — a FUSE, not an optimiser. Should never bind.
 _MAX_ROUNDS = S.MAX_ROUNDS
 
+# R-123 — a cheaper trip than the fuse: N reads in a row that told the model
+# nothing new (a cache hit, an error, or an empty result) means it is probing
+# for something that is not there, not making progress. Nudge toward writing
+# the gap up before _MAX_READS has to do it the expensive way.
+_STALE_READ_STREAK = 3
+
+
+def _is_stale_read(payload, *, was_cached: bool) -> bool:
+    if was_cached:
+        return True
+    if isinstance(payload, dict) and payload.get("error"):
+        return True
+    return payload in (None, [], {})
+
 
 def all_tool_schemas() -> list[dict]:
     """The static array. Never varies by phase — it is the first prompt-cache
@@ -94,6 +108,7 @@ def run_round(store, state, *, round_no: int, user_query: str, messages: list[di
     tools = all_tool_schemas()
     result = RoundResult(round_no=round_no, reads=0)
     iteration = 0
+    stale_streak = 0
 
     while True:
         iteration += 1
@@ -140,7 +155,12 @@ def run_round(store, state, *, round_no: int, user_query: str, messages: list[di
             for c in calls:
                 name = c["function"]["name"]
                 args = _parse_args(c)
-                if result.reads >= _MAX_READS:
+                # R-121 — a cache hit is served for free: it costs nothing new,
+                # so it must not spend the fuse a second time. Checked BEFORE
+                # the budget test so a repeat read still returns its (already
+                # paid for) result even once `_MAX_READS` is otherwise spent.
+                was_cached = reads_tools.is_cached(name, args)
+                if not was_cached and result.reads >= _MAX_READS:
                     # Exhaustion FORCES COMMIT; it does not abort the round —
                     # aborting throws away reads already paid for. The budget
                     # message is returned AS THE TOOL RESULT.
@@ -151,11 +171,21 @@ def run_round(store, state, *, round_no: int, user_query: str, messages: list[di
                         payload = reads_tools.call(name, args)
                     except Exception as e:
                         payload = {"error": f"{type(e).__name__}: {e}"}
-                    result.reads += 1
+                    if not was_cached:
+                        result.reads += 1
                     activity_feed.log_tool_call(round_no=round_no, name=name, args=args)
                 messages.append(_tool_result_msg(c["id"], name, payload))
+                if _is_stale_read(payload, was_cached=was_cached):
+                    stale_streak += 1
+                else:
+                    stale_streak = 0
             if result.budget_hit:
                 continue  # let the model see the budget error and commit
+            if stale_streak >= _STALE_READ_STREAK:
+                # R-123 — one nudge per streak, not one per iteration after: reset
+                # so a model that heeds it isn't nagged again next iteration.
+                messages.append({"role": "user", "content": prompts.STALE_READS_NOTICE})
+                stale_streak = 0
             continue      # still THINK
 
         # -- first action tool => COMMIT => the round ends.
@@ -205,6 +235,11 @@ def run_round(store, state, *, round_no: int, user_query: str, messages: list[di
 
         if rundir:
             rundir.write(round_no, "commit.json", commit_log)
+        # The commit is the only thing that can make a cached read stale
+        # (`ReadTools._cache`'s own docstring) — clear it here, once, rather
+        # than never invalidating and letting a later round reason from data
+        # this round's action tool just changed.
+        reads_tools.invalidate_cache()
         result.committed = True
         return result
 

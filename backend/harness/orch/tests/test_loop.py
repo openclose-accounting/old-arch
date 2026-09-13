@@ -246,27 +246,27 @@ def test_malformed_action_is_rejected_not_coerced(env):
     assert "error" in actions.dispatch("update_gap", {"gap_id": "gap-01",
                                                       "status": "finished"})
     assert "error" in actions.dispatch("set_objectives", {"objectives": []})
-    # An UNKNOWN gap is still malformed; an empty `recon_ids` is not — see
-    # `test_a_task_may_be_assigned_with_no_recons`.
+    # An UNKNOWN gap is still malformed; an empty `relationship_ids` is not —
+    # see `test_a_task_may_be_assigned_with_no_relationships`.
     assert "error" in actions.dispatch("assign_task", {"gap_id": "gap-99",
-                                                       "recon_ids": ["recon-004"],
+                                                       "relationship_ids": ["relationship-001"],
                                                        "dispatch": "go"})
     assert "error" in actions.dispatch("nonexistent_tool", {})
 
 
-def test_a_task_may_be_assigned_with_no_recons(env):
-    """An empty `recon_ids` is the accurate message on a case nothing has
-    planned yet, not a missing argument: the orch is saying it knows of no
-    recon that serves this gap, and deciding what the gap needs is
-    agent-recon's job (`reAct.md` §14). The guard that rejected this forced the
-    orch to reason about recon coverage before it was allowed to delegate."""
+def test_a_task_may_be_assigned_with_no_relationships(env):
+    """An empty `relationship_ids` is the accurate message on a case nothing
+    has planned yet, not a missing argument: the orch is saying it knows of
+    no relationship that serves this gap, and deciding what the gap needs is
+    agent-recon's job (`reAct.md` §14). The guard that rejected this forced
+    the orch to reason about coverage before it was allowed to delegate."""
     _, st, _, actions, _ = env
-    out = actions.dispatch("assign_task", {"gap_id": "gap-01", "recon_ids": [],
+    out = actions.dispatch("assign_task", {"gap_id": "gap-01", "relationship_ids": [],
                                            "dispatch": "nothing exists yet — work out "
                                                        "what this case needs"})
-    assert out["ok"] and out["recons"] == []
+    assert out["ok"] and out["relationships"] == []
     task = st.tasks[-1]
-    assert task.recon_ids == []
+    assert task.relationship_ids == []
     assert st.gap("gap-01").status == "assigned"
 
 
@@ -286,7 +286,7 @@ def test_plan_only_run_fails_its_queued_tasks(env):
     from orch import run as R
 
     _, st, _, actions, _ = env
-    actions.dispatch("assign_task", {"gap_id": "gap-01", "recon_ids": [],
+    actions.dispatch("assign_task", {"gap_id": "gap-01", "relationship_ids": [],
                                      "dispatch": "work out what this case needs"})
     assert st.tasks[-1].status == "queued"
 
@@ -299,15 +299,16 @@ def test_plan_only_run_fails_its_queued_tasks(env):
     assert any("dispatch was correct" in e for e in task.gate_errors), task.gate_errors
 
 
-def test_assign_task_survives_an_omitted_recon_ids(env):
+def test_assign_task_survives_an_omitted_relationship_ids(env):
     """OMITTED must mean EMPTY, because that is the case the tool exists for.
 
-    `recon_ids` was `required` in the schema and positional in the signature, so on
-    a case nothing had planned yet — the exact situation the empty list is FOR — a
-    model with no ids to send sent none and got
-    `TypeError: ... missing 1 required positional argument: 'recon_ids'` back as a
-    tool RESULT. It read that as "you must create recons before you may delegate",
-    stopped dispatching, and started planning recons itself.
+    `relationship_ids` was `required` in the schema and positional in the
+    signature, so on a case nothing had planned yet — the exact situation the
+    empty list is FOR — a model with no ids to send sent none and got
+    `TypeError: ... missing 1 required positional argument:
+    'relationship_ids'` back as a tool RESULT. It read that as "you must
+    create a relationship before you may delegate", stopped dispatching, and
+    started planning one itself.
 
     case-004 burned 8 rounds and produced no reconciliation this way: four
     assign_task calls, every gap left `queued`, `tasks` empty, `state_hash`
@@ -318,8 +319,8 @@ def test_assign_task_survives_an_omitted_recon_ids(env):
                                            "dispatch": "nothing exists yet — work out "
                                                        "what this case needs"})
     assert "error" not in out, out
-    assert out["ok"] and out["recons"] == []
-    assert st.tasks[-1].recon_ids == []
+    assert out["ok"] and out["relationships"] == []
+    assert st.tasks[-1].relationship_ids == []
     assert st.gap("gap-01").status == "assigned"
 
 
@@ -347,11 +348,12 @@ def test_assign_task_takes_ids_not_definitions(env):
     what is current."""
     _, st, _, actions, _ = env
     out = actions.dispatch("assign_task", {"gap_id": "gap-01",
-                                           "recon_ids": ["recon-004", "recon-005"],
+                                           "relationship_ids": ["relationship-001",
+                                                               "relationship-002"],
                                            "dispatch": "check the swap-netting pairing"})
     t = st.task(out["task"])
-    assert t.recon_ids == [{"ref_type": "recon", "ref_id": "recon-004"},
-                           {"ref_type": "recon", "ref_id": "recon-005"}]
+    assert t.relationship_ids == [{"ref_type": "file-relationship", "ref_id": "relationship-001"},
+                                  {"ref_type": "file-relationship", "ref_id": "relationship-002"}]
     assert st.gap("gap-01").status == "assigned"
     assert not hasattr(t, "result_ref")
 
@@ -370,7 +372,7 @@ def test_tool_array_is_static_across_phases():
     a = L.all_tool_schemas()
     b = L.all_tool_schemas()
     assert a == b
-    assert len(a) == 31, "23 read + 8 action"
+    assert len(a) == 30, "22 read + 8 action"
     names = [s["function"]["name"] for s in a]
     assert len(names) == len(set(names))
 

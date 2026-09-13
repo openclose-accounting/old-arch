@@ -19,7 +19,7 @@ import { getChat } from "@/lib/api/chat";
 import { getFileDemo, listFiles } from "@/lib/api/files";
 import { getAuditTrail, listTransactions, getTransaction } from "@/lib/api/records";
 import {
-  getRecon,
+  getRelationship,
   getWorkspace,
   listFindings,
   listQuestions,
@@ -86,7 +86,7 @@ export default async function CasePage({
     getWorkspace(id),
     listQuestions(id, "open"),
     listFindings(id),
-    sp.recon ? getRecon(id, sp.recon) : Promise.resolve(null),
+    sp.recon ? getRelationship(id, sp.recon) : Promise.resolve(null),
     sp.txn ? getTransaction(id, sp.txn) : Promise.resolve(null),
     auditRef ? getAuditTrail(id, auditRef) : Promise.resolve(null),
   ]);
@@ -112,7 +112,7 @@ export default async function CasePage({
     selectedFile ? getFileDemo(id, selectedFile.file_id) : Promise.resolve(null),
     dataView ? Promise.resolve(null) : sessionId ? getChat(id, sessionId) : Promise.resolve(null),
     dataView && selectedFile
-      ? listTransactions(id, selectedFile.filename)
+      ? listTransactions(id, selectedFile.file_id)
       : Promise.resolve(null),
   ]);
 
@@ -161,6 +161,7 @@ export default async function CasePage({
           />
         ) : (
           <div className="flex flex-1 flex-col overflow-hidden">
+            {/* Portals its toggles into the app header — see `content-toolbar.tsx`. */}
             <ContentToolbar params={sp} />
             <div className={cn("grid flex-1 overflow-hidden", columns)}>
               {filesOpen && (
@@ -176,7 +177,7 @@ export default async function CasePage({
 
               <WorkspacePane
                 plan={workspace.plan}
-                recons={workspace.recons}
+                relationships={workspace.relationships}
                 questions={questions}
                 findings={findings.findings}
                 params={sp}

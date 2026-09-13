@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
-import { Loader2 } from "lucide-react";
+import { Clock, Loader2 } from "lucide-react";
 
 import { sendTurn } from "@/app/case/[id]/actions";
 import { Button } from "@/components/ui/button";
@@ -119,6 +119,57 @@ function ProgressPanel({ progress }: { progress: Progress }) {
   );
 }
 
+// Re-renders `ResponseTimer` once a second while `active`, so its elapsed
+// count ticks — purely a render trigger, it holds no time itself.
+function useTick(active: boolean) {
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    if (!active) return;
+    const interval = setInterval(() => setTick((t) => t + 1), 1000);
+    return () => clearInterval(interval);
+  }, [active]);
+}
+
+// Timed off the turn's own `created_at` — the moment the message was
+// received — not off when this component happened to mount. A page refresh
+// re-fetches the same `chat` and recomputes the same elapsed time, so the
+// clock survives a reload instead of restarting at 0. While `chat.working`
+// it counts up against "now"; once a reply lands, it freezes at
+// `reply.created_at - turn.created_at`, which is fixed forever after.
+function ResponseTimer({ chat }: { chat: ChatResponse | null }) {
+  useTick(!!chat?.working);
+
+  if (!chat) return null;
+  const lastUserTurn = chat.turns.findLast((t) => t.type === "user");
+  if (!lastUserTurn) return null;
+
+  const startedAt = new Date(lastUserTurn.created_at).getTime();
+
+  if (chat.working) {
+    const elapsedSec = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
+    return (
+      <p className="flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
+        <Clock className="size-3" />
+        Responding {elapsedSec}s
+      </p>
+    );
+  }
+
+  const reply = Object.values(chat.replies).find((r) => r.answers_turn === lastUserTurn.turn_id);
+  if (!reply) return null;
+
+  const elapsedSec = Math.max(
+    0,
+    Math.round((new Date(reply.created_at).getTime() - startedAt) / 1000),
+  );
+  return (
+    <p className="flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
+      <Clock className="size-3" />
+      Responded in {elapsedSec}s
+    </p>
+  );
+}
+
 export function ChatPane({
   caseId,
   sessionId,
@@ -230,6 +281,7 @@ export function ChatPane({
 
       <form onSubmit={submit} className="flex flex-col gap-2 border-t border-border p-3">
         {error && <p className="text-xs text-destructive">{error}</p>}
+        {sessionId && <ResponseTimer chat={chat} />}
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}

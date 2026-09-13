@@ -1,41 +1,24 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 
 import { ParamLink } from "@/components/workspace/param-link";
 import type { TransactionRow } from "@/lib/types";
 import { hrefOpeningTxn, type QueryParams } from "@/lib/url";
 import { cn } from "@/lib/utils";
 
-// Every field `case_all_transactions` carries for a row, laid out as columns
-// rather than the single condensed line this used to be — the point of
-// sitting next to "File View" is checking a transaction against the exact
-// cell it came from, which needs the cell reference and every dim on screen
-// at once, not summarized into one line the reader has to parse.
-//
-// Grid rows wrapped in real `<ParamLink>`s, not a `<table>`: an `<a>` cannot
-// legally wrap a `<tr>`, and this app's whole navigation model is real
-// links (`spec2.md` — every sub-surface is a URL), not an onClick handler
-// that happens to call `router.push`.
-const GRID_COLS =
-  "grid-cols-[64px_100px_56px_84px_56px_88px_88px_88px_1fr]";
+// One card per transaction — `case_all_transactions` is now one record per
+// SOURCE ROW (`rows.py`), every column of it in a `columns` dict keyed by
+// its own header text, so there is no fixed set of fields to lay out as a
+// wide grid: two different tables in the same case can carry entirely
+// different columns. Each row's OWN columns render as their own small
+// table instead — literal, and correct across whatever headers a sheet had.
+const HEADER_COLS = "grid-cols-[64px_1fr_72px]";
 
-const HEADERS = [
-  "ID",
-  "Tab",
-  "Cell",
-  "Period",
-  "Grain",
-  "Outlet",
-  "Value",
-  "Measure",
-  "Note",
-];
-
-/** One (sheet, cell) pair — the join key between a transaction and the File
- *  View cell it came from. `source` says which side's mouse is actually on
- *  it, so the OTHER side knows to scroll but this side (already under the
- *  cursor) does not fight the pointer by scrolling itself. */
+/** Cross-highlight with File View (`file-demo-grid.tsx`): `{tab, cell,
+ *  source}` names one spreadsheet cell, and which side's mouse is on it.
+ *  `cell` comes from a transaction row's `cell_addrs[header]` on this side,
+ *  `source_cell` on the grid's. */
 export type CellHover = { tab: string; cell: string; source: "transactions" | "grid" } | null;
 
 export function TransactionsList({
@@ -49,20 +32,6 @@ export function TransactionsList({
   hover: CellHover;
   onHover: (h: { tab: string; cell: string } | null) => void;
 }) {
-  const listRef = useRef<HTMLDivElement>(null);
-
-  // Follows a hover that started in File View: find the row File View just
-  // claimed and bring it on screen. Never runs for a hover that started in
-  // THIS list — the reader's mouse is already on that row, so scrolling it
-  // would move the row out from under the pointer instead of just showing it.
-  useEffect(() => {
-    if (!hover || hover.source !== "grid") return;
-    const key = `${hover.tab}::${hover.cell}`;
-    const rows = listRef.current?.querySelectorAll<HTMLElement>("[data-hover-key]") ?? [];
-    const row = Array.from(rows).find((el) => el.dataset.hoverKey === key);
-    row?.scrollIntoView({ block: "center", behavior: "smooth" });
-  }, [hover]);
-
   if (transactions.length === 0) {
     return (
       <p className="p-3 text-sm text-muted-foreground">
@@ -72,67 +41,109 @@ export function TransactionsList({
   }
 
   return (
-    <div ref={listRef} className="min-w-max">
-      <div
-        className={cn(
-          "sticky top-0 z-10 grid gap-x-2 border-b border-border bg-background px-2 py-1.5 text-[10px] font-medium tracking-wide text-muted-foreground uppercase",
-          GRID_COLS,
-        )}
-      >
-        {HEADERS.map((h) => (
-          <span key={h} className={h === "Value" ? "text-right" : undefined}>
-            {h}
-          </span>
-        ))}
-      </div>
+    <div className="flex flex-col divide-y divide-border">
+      {transactions.map((txn) => (
+        <TransactionCard key={txn.transaction_id} txn={txn} params={params} hover={hover} onHover={onHover} />
+      ))}
+    </div>
+  );
+}
 
-      <div className="flex flex-col divide-y divide-border/60">
-        {transactions.map((txn) => {
-          const isHovered =
-            hover != null && hover.tab === txn.source_tab && hover.cell === txn.source_cell;
+function TransactionCard({
+  txn,
+  params,
+  hover,
+  onHover,
+}: {
+  txn: TransactionRow;
+  params: QueryParams;
+  hover: CellHover;
+  onHover: (h: { tab: string; cell: string } | null) => void;
+}) {
+  const entries = Object.entries(txn.columns);
+  const activeRowRef = useRef<HTMLDivElement | null>(null);
+
+  // Which of THIS row's columns the File View hover lands on — only
+  // searched when the hover came from there and names this transaction's
+  // sheet, and only findable at all for a row built after `cell_addrs`
+  // existed (empty on an older one, so this just never matches).
+  const remoteHeader = useMemo(() => {
+    if (!hover || hover.source !== "grid" || hover.tab !== txn.sheet) return null;
+    for (const [header, addr] of Object.entries(txn.cell_addrs)) {
+      if (addr === hover.cell) return header;
+    }
+    return null;
+  }, [hover, txn]);
+
+  // Only a REMOTE match scrolls — see `file-demo-grid.tsx`'s identical
+  // comment: local hover means the mouse is already here.
+  useEffect(() => {
+    if (remoteHeader) {
+      activeRowRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+  }, [remoteHeader]);
+
+  function onRowEnter(header: string) {
+    const addr = txn.cell_addrs[header];
+    if (addr) onHover({ tab: txn.sheet, cell: addr });
+  }
+
+  return (
+    <div className="flex flex-col gap-1.5 px-2 py-2">
+      <ParamLink
+        href={hrefOpeningTxn(params, txn.transaction_id)}
+        className="flex items-center gap-2 text-xs hover:underline"
+      >
+        <span className="truncate font-mono text-[10px] text-muted-foreground" title={txn.transaction_id}>
+          {txn.transaction_id}
+        </span>
+        <span className="truncate font-medium text-foreground">{txn.sheet}</span>
+        <span className="text-muted-foreground">row {txn.source_row}</span>
+      </ParamLink>
+
+      <div className="min-w-max rounded-md border border-border/60" onMouseLeave={() => onHover(null)}>
+        <div
+          className={cn(
+            "grid gap-x-2 border-b border-border/60 bg-muted/40 px-2 py-1 text-[10px] font-medium tracking-wide text-muted-foreground uppercase",
+            HEADER_COLS,
+          )}
+        >
+          <span>#</span>
+          <span>Column</span>
+          <span className="text-right">Value</span>
+        </div>
+        {entries.map(([header, value], i) => {
+          const isRemoteMatch = header === remoteHeader;
           return (
-            <ParamLink
-              key={txn.transaction_id}
-              href={hrefOpeningTxn(params, txn.transaction_id)}
-              data-hover-key={`${txn.source_tab}::${txn.source_cell}`}
-              onMouseEnter={() =>
-                // Most rows have no `source_cell` at all (p2a2 only keeps a
-                // literal cell ref for some grains, not "day"-level entries)
-                // — those still have to clear whatever was hovered before,
-                // or a stale highlight is left behind on a row this one
-                // cannot link to anything.
-                onHover(txn.source_cell ? { tab: txn.source_tab, cell: txn.source_cell } : null)
-              }
-              onMouseLeave={() => onHover(null)}
+            <div
+              key={header}
+              ref={isRemoteMatch ? activeRowRef : undefined}
+              onMouseEnter={() => onRowEnter(header)}
               className={cn(
-                "grid items-center gap-x-2 px-2 py-1.5 text-xs transition-colors",
-                isHovered
-                  ? "bg-yellow-300/70 dark:bg-yellow-500/40"
-                  : "hover:bg-muted/50",
-                GRID_COLS,
+                "grid items-center gap-x-2 px-2 py-1 text-xs transition-colors",
+                HEADER_COLS,
+                isRemoteMatch
+                  ? "bg-primary/40"
+                  : "hover:bg-primary/40",
               )}
             >
-              <span className="truncate font-mono text-[10px] text-muted-foreground" title={txn.transaction_id}>
-                {txn.transaction_id}
+              <span className="text-muted-foreground">{i + 1}</span>
+              <span className="truncate text-foreground" title={header}>
+                {header}
               </span>
-              <span className="truncate font-medium text-foreground" title={txn.source_tab}>
-                {txn.source_tab}
+              <span className="truncate text-right tabular-nums text-muted-foreground">
+                {value === null || value === undefined ? "—" : String(value)}
               </span>
-              <span className="truncate text-muted-foreground">{txn.source_cell ?? "—"}</span>
-              <span className="truncate text-muted-foreground">{txn.dims.period ?? "—"}</span>
-              <span className="truncate text-muted-foreground">{txn.dims.grain ?? "—"}</span>
-              <span className="truncate text-muted-foreground">{txn.dims.outlet ?? "—"}</span>
-              <span className="truncate text-right tabular-nums text-foreground">
-                {txn.value_formatted ?? (txn.value != null ? txn.value : "—")}
-              </span>
-              <span className="truncate text-muted-foreground">{txn.measure ?? "—"}</span>
-              <span className="truncate text-muted-foreground" title={txn.note ?? undefined}>
-                {txn.note ?? "—"}
-              </span>
-            </ParamLink>
+            </div>
           );
         })}
       </div>
+
+      {txn.note && (
+        <p className="text-xs text-muted-foreground" title={txn.note}>
+          {txn.note}
+        </p>
+      )}
     </div>
   );
 }

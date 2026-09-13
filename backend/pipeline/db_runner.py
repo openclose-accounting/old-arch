@@ -41,8 +41,10 @@ P1_PHASES: dict[str, tuple[str, str]] = {
     "4_clean": ("p1_4_clean", "cln"),
 }
 
-# p2a2 stage -> id prefix. `5_case_all_transactions` is absent on purpose: it is
-# already `case_all_transactions`, one row per transaction.
+# p2a2 stage -> id prefix. `5_case_all_transactions` is absent on purpose: p1's
+# row builder (`rows.py`) is the only writer of `case_all_transactions` now
+# (D1, `notes/todo.md` T3) — p2a2 still computes its own version internally
+# as part of the stage pipeline, but never stores it.
 P2A2_STAGES: dict[str, str] = {
     "0_case": "pc0", "1_records": "pc1", "2_records_dims": "pc2",
     "3_records_values": "pc3v", "3_formula_edges": "pc3e",
@@ -135,18 +137,25 @@ def run_p1_for_file(store, *, case_id: str, file_id: str, backend: str = "ai",
     finally:
         Path(tmp).unlink(missing_ok=True)
 
-    written = _store_p1(store, record, case_id=case_id, file_id=file_id)
+    written, phases = _store_p1(store, record, case_id=case_id, file_id=file_id)
+    n_rows = _replace_file_rows(store, case_id=case_id, file_id=file_id,
+                                fidelity=phases["1_fidelity"], schema=phases["2_schema"])
     return {
         "case_id": case_id, "file_id": file_id, "filename": filename,
         "backend": record["backend"],
         "sheets": [{"sheet": s["sheet"], "status": s.get("status"),
                     "tables": len(s.get("tables") or [])} for s in record["sheets"]],
         "written": written,
+        "transactions": n_rows,
     }
 
 
-def _store_p1(store, record: dict, *, case_id: str, file_id: str) -> dict[str, str]:
-    """The four phase payloads, verbatim, one row each."""
+def _store_p1(store, record: dict, *, case_id: str, file_id: str) -> tuple[dict[str, str], dict]:
+    """The four phase payloads, verbatim, one row each. Returns the written
+    ids alongside the phase payloads themselves — `run_p1_for_file` needs
+    `1_fidelity`/`2_schema` a second time, to build this file's rows
+    (`_replace_file_rows`), and re-reading them back out of the store the
+    caller just wrote them to would be a wasted round trip."""
     from sheet_extractor import pipeline as p1  # noqa: PLC0415
 
     seq = _seq_of(file_id)
@@ -162,7 +171,34 @@ def _store_p1(store, record: dict, *, case_id: str, file_id: str) -> dict[str, s
         written[artifact] = rid
     _link_file(store, case_id=case_id, file_id=file_id, ids=written,
               schema_payload=phases["2_schema"])
-    return written
+    return written, phases
+
+
+def _replace_file_rows(store, *, case_id: str, file_id: str, fidelity: dict,
+                       schema: dict) -> int:
+    """Rebuild this file's transactions and swap them into `case_all_transactions`
+    (D1, `notes/todo.md` T3) — the file boundary p2a2 used to own.
+
+    `case_all_transactions` is a singleton document exploded into rows
+    (`layout.py`'s `explode_key`); `Store.write()` on it is replace-the-whole-
+    case, so a per-file update has to read the case's rows, drop this file's,
+    add the freshly built ones, and write the union back. Not a race-free
+    read-modify-write across concurrent files — the callers here run one file
+    at a time (`run_case`), which is the scope this needs today.
+    """
+    from store.port import NotFound  # noqa: PLC0415
+
+    from . import rows as row_builder  # noqa: PLC0415
+
+    new_rows = row_builder.build_rows(case_id, file_id, fidelity, schema)
+    try:
+        existing = store.read("case_all_transactions", case_id=case_id).get("records") or []
+    except NotFound:
+        existing = []
+    kept = [r for r in existing if r.get("file_id") != file_id]
+    store.write("case_all_transactions", {"records": kept + new_rows},
+               case_id=case_id, by_entity="system")
+    return len(new_rows)
 
 
 def _sheet_names(schema_payload: dict) -> list[str]:
@@ -225,7 +261,15 @@ def _link_file(store, *, case_id: str, file_id: str, ids: dict[str, str],
 
 def run_p2a2_for_case(store, *, case_id: str, case: dict | None = None) -> dict:
     """Read every workbook's p1 output back out of Bucket 7, assemble, and write
-    the nine stage rows plus `case_all_transactions`.
+    the nine Bucket 7 stage rows.
+
+    **Does not touch `case_all_transactions`** (`notes/todo.md` T3, D1):
+    `run_p1_for_file` builds and swaps in each file's rows the moment its p1
+    output exists (`_replace_file_rows`), so by the time p2a2 runs the
+    transactions are already there. p2a2's own `case_all_transactions` (inside
+    `case_prep`, one row per CELL) still gets computed as part of running the
+    stage pipeline — nothing here skips that — it is simply never written; the
+    stored transactions come from p1's row builder exclusively.
 
     `case` is the manifest. When omitted it is read from `p2a2_0_case` if a
     previous run stored it — otherwise the caller must supply it, because p2a2
@@ -249,11 +293,7 @@ def run_p2a2_for_case(store, *, case_id: str, case: dict | None = None) -> dict:
     return {
         "case_id": case_id,
         "files": sorted(p1_outputs),
-        "transactions": len(case_prep.case_all_transactions.get("records", [])),
         "formula_edges": len(case_prep.formula_edges.get("edges", [])),
-        # Non-numeric `value`s nulled on the way in — see `_coerce_values`.
-        # Surfaced here so a caller cannot miss it.
-        "value_nulled": int(written.get("case_all_transactions_value_nulled", 0)),
         "written": written,
     }
 
@@ -262,14 +302,12 @@ def run_p2a2_for_case(store, *, case_id: str, case: dict | None = None) -> dict:
 
 def run_measures_for_case(store, *, case_id: str, complete_fn=None,
                           batch_size: int = 40) -> dict:
-    """Assign `measure` to every label pattern p2a2 folded, then stamp the
-    transactions with it (`pipeline/measures.py`).
+    """Assign `measure` to every label pattern p2a2 folded (`pipeline/measures.py`).
+    **Persists nothing yet** — see that module's note on why the write onto
+    `file_profiles.columns` isn't built.
 
     REAL LLM SPEND, and the only stage besides p1 that has any: one call per
-    `batch_size` patterns, over labels alone. It earns it — `measure` is null
-    on every transaction of every case today, which is what blocks
-    `transaction_group` (a group is transactions grouped BY measure) and what
-    leaves the recon planner with nothing symbolic to plan over.
+    `batch_size` patterns, over labels alone.
 
     Separated from `run_p2a2_for_case` rather than folded into it because p2a2
     is deterministic and this is not: re-running p2a2 must keep producing the
@@ -436,7 +474,13 @@ def _load_p1_outputs(store, *, case_id: str, case: dict) -> dict[str, tuple[dict
 
 
 def _store_p2a2(store, case_prep, stages: dict, *, case: dict, case_id: str) -> dict[str, str]:
-    """The nine stage payloads plus the transactions, then the pointer update.
+    """The nine Bucket 7 stage payloads, then the pointer update.
+
+    **No `case_all_transactions` here** (`notes/todo.md` T3, D1) — see
+    `run_p2a2_for_case`'s docstring. `case_prep.case_all_transactions` (one
+    row per CELL, the old shape) is computed by `run_p2a2` as a side effect of
+    the stage pipeline and simply never written; p1's row builder is the only
+    writer of the transactions now.
 
     Order matters and is not cosmetic: `case_metadata` points at these tables
     and they point back at it, so the rows must exist before the pointers can
@@ -460,42 +504,8 @@ def _store_p2a2(store, case_prep, stages: dict, *, case: dict, case_id: str) -> 
                     case_id=case_id, by_entity="system")
         written[f"p2a2_{stage}"] = rid
 
-    # Not a Bucket 7 row: the transactions are B2, one row per transaction, and
-    # the artifact's `explode_key` turns this one document into N of them.
-    txns, nulled = _coerce_values(case_prep.case_all_transactions)
-    store.write("case_all_transactions", txns, case_id=case_id, by_entity="system")
-    written["case_all_transactions"] = str(len(txns.get("records", [])))
-    if nulled:
-        written["case_all_transactions_value_nulled"] = str(nulled)
-
     _link_case(store, case_id=case_id, ids=written)
     return written
-
-
-def _coerce_values(doc: dict) -> tuple[dict, int]:
-    """`value` is `numeric(18,4)`; p2a2 sometimes puts a string there.
-
-    On chua-a-2026-02, 27 of 4993 records carry a DATE in `value` — e.g.
-    `'2/2/2026'`, with `source_infile_path` `'2/2/2026.1/2/2026'`. Those are
-    date header cells p2a2 classified as transactions. **That is a p2a2 defect,
-    not a schema one**: `value` is a money column and `numeric` is right.
-
-    The row is kept and `value` set null, which loses nothing — the raw string
-    is already in `value_formatted` — and the count is RETURNED, never
-    swallowed. That is `project.py`'s rule applied here: write null, count it,
-    never substitute a plausible value and never drop the row. A silent coerce
-    would make a date and a genuinely blank cell indistinguishable.
-    """
-    records = doc.get("records") or []
-    nulled = 0
-    out = []
-    for rec in records:
-        v = rec.get("value")
-        if v is not None and not isinstance(v, (int, float)):
-            rec = {**rec, "value": None}
-            nulled += 1
-        out.append(rec)
-    return ({**doc, "records": out}, nulled)
 
 
 def _link_case(store, *, case_id: str, ids: dict[str, str]) -> None:

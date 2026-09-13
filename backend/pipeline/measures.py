@@ -261,36 +261,33 @@ def assign_batch(complete_fn, patterns: list[dict], measures: list[dict], *,
 
 
 # ---------------------------------------------------------------- applying --
-
-def apply_assignments(store, case_id: str, assignments: list[dict]) -> int:
-    """Write the labels onto the transactions, by `pattern_id`.
-
-    Rewrites the whole artifact because that is the only shape it has — the
-    exploded write is a delete-and-insert inside one transaction — so the rows
-    are round-tripped rather than rebuilt: `note`, `edit_log` and every other
-    field come back exactly as they were read. Returns rows touched.
-    """
-    by_pattern = {a["pattern_id"]: a for a in assignments}
-    if not by_pattern:
-        return 0
-    doc = store.read("case_all_transactions", case_id=case_id)
-    records = doc.get("records") or []
-    touched = 0
-    for rec in records:
-        got = by_pattern.get(rec.get("pattern_id"))
-        if got is None:
-            continue
-        rec["measure"] = got["measure"]
-        rec["flag_type"] = got["flag_type"]
-        rec["flag_description"] = got["flag_description"]
-        touched += 1
-    store.write("case_all_transactions", {"case_id": case_id, "records": records},
-                case_id=case_id, by_entity="system")
-    return touched
+#
+# There used to be an `apply_assignments()` here that stamped `measure` /
+# `flag_type` / `flag_description` onto `case_all_transactions`, matched by
+# `pattern_id`. `notes/todo.md` T3 (D1) retired that shape: a transaction is
+# now one SOURCE ROW (`transaction_id, file_id, sheet, source_row, columns`,
+# `rows.py`) with no `pattern_id`, `measure` or `flag_type` field to write —
+# stamping it is simply gone, not disabled.
+#
+# T3 says the replacement is "measures stay on `file_profiles.columns`"
+# (`file_profiles_j_columns`: `{column, column_header, measure}`, one entry
+# per spreadsheet column of a file). That is NOT implemented here: a folded
+# `Pattern` (`_PATTERN_FIELDS` above) carries `source_file_name` / `source_tab`
+# but no column letter or address at all — patterns are dimension-shaped, by
+# design, not column-shaped — so there is no column to write the measure
+# against without inventing one. Building that mapping is a real design
+# question (what does a pattern spanning several columns, or a period-block
+# table with no column axis, resolve to?), not a mechanical port, so
+# `assign_measures` below now only labels and validates; it persists nothing.
+# Flagged to the user rather than guessed.
 
 
 def assign_measures(store, *, case_id: str, complete_fn=None, batch_size: int = 40) -> dict:
-    """Label every pattern on the case, then stamp the transactions.
+    """Label every pattern on the case against the registry. **Persists
+    nothing** — see the module note above `apply_assignments` used to sit
+    under. Still real model spend (one call per `batch_size` patterns): this
+    is the assignment step on its own, decoupled from a write path that no
+    longer exists.
 
     `complete_fn` is the seam onto the model — `llm_client.complete_with_tools`
     by default, injected in tests so the boundary is real and exercised rather
@@ -311,7 +308,6 @@ def assign_measures(store, *, case_id: str, complete_fn=None, batch_size: int = 
         accepted += ok
         rejected += bad
 
-    touched = apply_assignments(store, case_id, accepted)
     assigned = [a for a in accepted if a["measure"]]
     return {
         "patterns": len(patterns),
@@ -319,7 +315,7 @@ def assign_measures(store, *, case_id: str, complete_fn=None, batch_size: int = 
         "unassigned": len(accepted) - len(assigned),
         "rejected": rejected,
         "flagged": sorted({a["flag_type"] for a in accepted if a["flag_type"]}),
-        "transactions_labelled": touched,
+        "assignments": accepted,
     }
 
 

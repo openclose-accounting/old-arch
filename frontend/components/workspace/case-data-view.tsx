@@ -87,29 +87,20 @@ export function CaseDataView({
   }, [files, extracting, errors, runExtraction]);
 
   // "Top to bottom based on the file": `case_all_transactions` has no row
-  // ordering of its own — the read model sorts by `(source_tab,
-  // transaction_id)`, and `transaction_id` is a content hash, so that lands
-  // in an order with no relationship to where a row actually sits in the
-  // workbook. Sheet order comes from `demo.sheets`, in the order p1 walked
-  // them (the workbook's own tab order); row order within a sheet comes from
-  // the row number embedded in `source_cell` (e.g. "B12" -> 12) — the closest
-  // thing available to "where this was on the page" without the backend
-  // carrying a row index of its own.
+  // ordering of its own — the read model sorts by `(sheet, transaction_id)`,
+  // and `transaction_id` is a content hash, so that lands in an order with no
+  // relationship to where a row actually sits in the workbook. Sheet order
+  // comes from `demo.sheets`, in the order p1 walked them (the workbook's own
+  // tab order); row order within a sheet is just `source_row` — one data row
+  // is now one real row of the sheet (`rows.py`), not a cell address to
+  // parse a row number back out of.
   const orderedTransactions = useMemo(() => {
     const sheetOrder = new Map((demo?.sheets ?? []).map((s, i) => [s.sheet ?? "", i]));
-    const rowOf = (cell: string | null) => {
-      const n = cell?.match(/\d+/)?.[0];
-      return n ? parseInt(n, 10) : Number.MAX_SAFE_INTEGER;
-    };
-    const colOf = (cell: string | null) => cell?.match(/^[A-Za-z]+/)?.[0] ?? "";
     return [...transactions].sort((a, b) => {
-      const ta = sheetOrder.get(a.source_tab) ?? Number.MAX_SAFE_INTEGER;
-      const tb = sheetOrder.get(b.source_tab) ?? Number.MAX_SAFE_INTEGER;
+      const ta = sheetOrder.get(a.sheet) ?? Number.MAX_SAFE_INTEGER;
+      const tb = sheetOrder.get(b.sheet) ?? Number.MAX_SAFE_INTEGER;
       if (ta !== tb) return ta - tb;
-      const ra = rowOf(a.source_cell);
-      const rb = rowOf(b.source_cell);
-      if (ra !== rb) return ra - rb;
-      return colOf(a.source_cell).localeCompare(colOf(b.source_cell));
+      return a.source_row - b.source_row;
     });
   }, [transactions, demo]);
 
@@ -187,9 +178,9 @@ export function CaseDataView({
                   Case Data setting, not page chrome. Never disables the local
                   hover cross-hair (that only ever colors what's already under
                   the pointer); it just stops a hover on one side from
-                  scrolling the other. Yellow on the track, matched to the
-                  hover highlight color itself, so the switch reads as "the
-                  yellow thing" toggle rather than needing its own legend. */}
+                  scrolling the other. Primary green on the track, matched to
+                  the hover highlight color itself, so the switch reads as
+                  "the green thing" toggle rather than needing its own legend. */}
               <ParamLink
                 href={hrefTogglingAutoNav(params)}
                 role="switch"
@@ -202,7 +193,7 @@ export function CaseDataView({
                 <span
                   className={cn(
                     "relative inline-flex h-5 w-9 items-center rounded-full transition-colors",
-                    autoNavOn ? "bg-yellow-400 dark:bg-yellow-500/70" : "bg-muted",
+                    autoNavOn ? "bg-primary" : "bg-muted",
                   )}
                 >
                   <span

@@ -1,6 +1,6 @@
-"""Regenerate the per-organization migrations from `notes/table2.md`.
+"""Regenerate the per-organization migrations from `notes/add-orch/database-sql.md`.
 
-`table2.md` is the source of truth for the per-organization schema; this script is the
+`database-sql.md` is the source of truth for the per-organization schema; this script is the
 only thing that turns it into applied SQL, so the two cannot drift by hand-editing.
 
     python3 backend/store/migrations/generate_from_table2.py
@@ -18,23 +18,30 @@ against a catalog that already has the function.
 
 from __future__ import annotations
 
+import argparse
 import re
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parents[2]
-SOURCE = REPO_ROOT / "notes" / "add-orch" / "table2.md"
+SOURCE = REPO_ROOT / "notes" / "add-orch" / "database-sql.md"
 OUT_DIR = HERE / "organization"
 
-HEADER = ("-- GENERATED from notes/table2.md by "
+HEADER = ("-- GENERATED from notes/add-orch/database-sql.md by "
           "backend/store/migrations/generate_from_table2.py — do not edit by hand.\n"
-          "-- Edit table2.md and regenerate; it is the source of truth.\n\n")
+          "-- Edit database-sql.md and regenerate; it is the source of truth.\n\n")
 
 
 def main() -> None:
-    blocks = re.findall(r"```sql\n(.*?)```", SOURCE.read_text(), re.DOTALL)
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--source", type=Path, default=SOURCE)
+    parser.add_argument("--out", type=Path, default=OUT_DIR)
+    args = parser.parse_args()
+    source, out_dir = args.source, args.out
+
+    blocks = re.findall(r"```sql\n(.*?)```", source.read_text(), re.DOTALL)
     if not blocks:
-        raise SystemExit(f"no ```sql blocks found in {SOURCE}")
+        raise SystemExit(f"no ```sql blocks found in {source}")
 
     body = "\n\n".join(b.rstrip() for b in blocks) + "\n"
 
@@ -43,13 +50,13 @@ def main() -> None:
     for line in body.splitlines():
         (ext_lines if line.strip().lower().startswith("create extension") else rest_lines).append(line)
     if not ext_lines:
-        raise SystemExit("expected at least one `create extension` line in table2.md")
+        raise SystemExit("expected at least one `create extension` line in database-sql.md")
 
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    (OUT_DIR / "000_extensions.sql").write_text(HEADER + "\n".join(ext_lines) + "\n")
-    (OUT_DIR / "001_init.sql").write_text(HEADER + "\n".join(rest_lines).lstrip("\n") + "\n")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "000_extensions.sql").write_text(HEADER + "\n".join(ext_lines) + "\n")
+    (out_dir / "001_init.sql").write_text(HEADER + "\n".join(rest_lines).lstrip("\n") + "\n")
 
-    print(f"{len(blocks)} sql blocks from {SOURCE.name}")
+    print(f"{len(blocks)} sql blocks from {source.name}")
     print(f"  000_extensions.sql  {len(ext_lines)} statement(s)")
     print(f"  001_init.sql        {len(rest_lines)} lines")
 

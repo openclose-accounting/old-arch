@@ -27,15 +27,15 @@ Quick directory of what lives where, and the **test for placing anything new** �
 the next phase (orch + agents) so artifacts don't land in the wrong bucket.
 
 
-| Bucket                     | Files                                                                                                                                                               | Belongs here when… (placement test)                                                                                         |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| **1 — Case data: raw**     | the 4 workbooks (`input/`)                                                                                                                                          | it's an original source file; the system never writes it                                                                    |
-| **2 — Case data: derived** | `case_metadata` · `client_metadata` · `file_profiles/` · `case_all_transactions` · `file_relationship` · `file_relationship_report` · `file_relationship_run_rows` · `file_relationship_run_combinations` · `recon_data` · `rejected_pairs` · `ambiguous_flags` · `append_note_accrued` | it's a **fact computed from raw**, immutable / append-only, recomputable; never edited in place                             |
-| **3 — Case state**         | `recon_plan` · `case_state_working_notes` · `questions`                                                                                                             | it's **evolving reasoning or status** that changes as the analysis proceeds (a projection, or an append-only reasoning log) |
-| **4 — Session memory**     | `turns` · `session_metadata` · `chat_compaction` · `recon_agent_submitTo_orch` · `orch_state` · `orch_state_accrued`                                                | it's scoped to **this conversation** and irrelevant outside it                                                              |
-| **5 — Audit trail**        | `llm_calls` · `software_improvements`                                                                                                                               | a **raw trace / meta-log not reconstructable** from the other buckets                                                       |
-| **6 — Deliverables**       | `defects` · `orch_submitTo_user` · `orch_submitTo_user_assembler_details`                                                                                           | it's a **human-facing output**, a projection regenerated from the buckets (read-only downstream)                            |
-| **Outside**                | `input/registry` · `input/tie_catalogue`                                                                                                                            | it's standalone / config, not case-scoped                                                                                   |
+| Bucket                     | Files                                                                                                                                                                                                                                                                                   | Belongs here when… (placement test)                                                                                         |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| **1 — Case data: raw**     | the 4 workbooks (`input/`)                                                                                                                                                                                                                                                              | it's an original source file; the system never writes it                                                                    |
+| **2 — Case data: derived** | `case_metadata` · `client_metadata` · `file_profiles/` · `case_all_transactions` · `file_relationship` · `file_relationship_report` · `file_relationship_run_rows` · `file_relationship_run_combinations` · `recon_data` · `rejected_pairs` · `append_note_accrued` | it's a **fact computed from raw**, immutable / append-only, recomputable; never edited in place                             |
+| **3 — Case state**         | `recon_plan` · `case_state_working_notes` · `questions`                                                                                                                                                                                                                                 | it's **evolving reasoning or status** that changes as the analysis proceeds (a projection, or an append-only reasoning log) |
+| **4 — Session memory**     | `turns` · `session_metadata` · `chat_compaction` · `recon_agent_submitTo_orch` · `orch_state` · `orch_state_accrued`                                                                                                                                                                    | it's scoped to **this conversation** and irrelevant outside it                                                              |
+| **5 — Audit trail**        | `llm_calls` · `software_improvements`                                                                                                                                                                                                                                                   | a **raw trace / meta-log not reconstructable** from the other buckets                                                       |
+| **6 — Deliverables**       | `defects` · `orch_submitTo_user` · `orch_submitTo_user_assembler_details`                                                                                                                                                                                                               | it's a **human-facing output**, a projection regenerated from the buckets (read-only downstream)                            |
+| **Outside**                | `input/registry` · `input/tie_catalogue`                                                                                                                                                                                                                                                | it's standalone / config, not case-scoped                                                                                   |
 
 
 **Placing a new artifact — ask in order:**
@@ -198,7 +198,7 @@ Keys:
   `partial_call_log` (only when a budget cap was hit). It records what happened to
   the run — a run that hits a budget cap can write zero matches, and this is the only record of it.
   - The period in play is the case's period. A relationship has no scope of its own.
-  - ✅ **`verdict` is computed, not stored.** From the latest run's `gate.exit` and the relationship's
+  - ✅ `**verdict` is computed, not stored.** From the latest run's `gate.exit` and the relationship's
   live `recon_data` entries (`reAct.md` § 9.7). Stored, it would be a second copy of the matches, and
   stale the moment a user accepts a pending review.
   - `**exit` / `exit_code` enum** — how the worker left the harness. Defined here because it is a
@@ -209,7 +209,7 @@ Keys:
     | 1    | `accepted`                  | gate passed — the outcome stands                                                                                       |
     | 2    | `forced_invalid_outcome`    | the outcome broke the `Outcome` contract → `INVALID_OUTCOME`; fails up to the orch, no local retry (`reAct.md` `R-45`) |
     | 3    | `parked`                    | needs a human before it can continue → becomes a `questions.json` entry                                                |
-    | 4    | `forced_budget_exhausted`   | hit the tool-call cap; fails up to the orch (`reAct.md` `R-45`), carrying `partial_call_log`                            |
+    | 4    | `forced_budget_exhausted`   | hit the tool-call cap; fails up to the orch (`reAct.md` `R-45`), carrying `partial_call_log`                           |
     | 5    | `turn_cap_budget_exhausted` | hit the turn cap — same route as 4                                                                                     |
     | —    | `not_gated`                 | produced by deterministic code, never entered the harness. Nothing for a gate to verify                                |
 
@@ -252,7 +252,7 @@ Keys:
   change and **synthesises no passing check** — a fabricated `reexecution: pass` on a round that was
   never re-executed is exactly the invented audit record the numbers-only-from-code rule exists to
   prevent. The invariant, asserted in CI:
-  > `exit == "not_gated"` ⟺ `checks == []`
+    > `exit == "not_gated"` ⟺ `checks == []`
   - ✅ **Matched and unmatched are not stored here.** Matched = the live `recon_data` entries pointing at
   this relationship. Unmatched = the transactions in its files, minus those. One query, so there is one
   place to update and nothing to drift:
@@ -264,7 +264,8 @@ Keys:
   `file_id` (it does — a transaction is one source row, above), and in the JSON store `recon_data` to be
   one file per relationship, not one per match. In SQL it is the view `file_relationship_unmatched`.
 - ✅ **file_relationship_report.json** — a deterministic (no-LLM) **directory** over `file_relationship`
-+ `recon_plan` + `recon_data`, so you can see every relationship and where it stands without opening
+
+- `recon_plan` + `recon_data`, so you can see every relationship and where it stands without opening
 each one. Regenerated on change. One row per relationship:
   ```jsonc
   // container: SINGLETON — one file per case, regenerated whole
@@ -328,22 +329,15 @@ Keys:
   - ✅ **Accept** sets `review: accepted` and `reviewed_by_user_id`.
   - ✅ **Reject** is one transaction: the entry is deleted and the pair is added to `rejected_pairs`. No
   cleanup job, and nothing else is stored.
-
 - ✅ **rejected_pairs.jsonl** — case data, append-only. One entry per match a user rejected:
-`{ file_relationship_id, lhs: [transaction_ids], rhs: [transaction_ids], created_at, by_entity: "human",
-by_user_id }`. `make-match` refuses any pair on it, so agent-recon does not propose it again.
-- ✅ **ambiguous_flags.json** — case data. Rows agent-recon could not decide between, for the user:
-`{ file_relationship_id, transaction_ids, note, created_at, by_entity, by_user_id }`. Removed when the
-user resolves them.
+`{ file_relationship_id, lhs: [transaction_ids], rhs: [transaction_ids], created_at, by_entity: "human", by_user_id }`. `make-match` refuses any pair on it, so agent-recon does not propose it again.
 - ✅ **file_relationship_run_rows** — case data, one entry per transaction per run, written by code
-as the run goes: `{ file_relationship_id, run, transaction_id, strike, retired, dup_group,
-sum_group }`. `strike` is the offer the row is on (0 before its first batch); `retired` is set after
+as the run goes: `{ file_relationship_id, run, transaction_id, strike, retired, dup_group, sum_group }`. `strike` is the offer the row is on (0 before its first batch); `retired` is set after
 an unmatched strike-3 offer; `dup_group` is its with-duplicates-group id from Phase 1, `sum_group` its
 grouped-row id (`grp-NNN`) from `sum-grouped-by`, each `null` when it has none. Replayed runs read the
 batch state from here.
 - ✅ **file_relationship_run_combinations** — case data, append-only, one entry per pre-prepared a+b=c
-combination: `{ file_relationship_id, run, combination_id, lhs: [transaction_ids], rhs:
-[transaction_ids], total }`. Written once, before the first batch.
+combination: `{ file_relationship_id, run, combination_id, lhs: [transaction_ids], rhs: [transaction_ids], total }`. Written once, before the first batch.
 
 ### Bucket 3 — Case state (evolving; projections over the event log)
 
@@ -393,7 +387,7 @@ types carry `residual_gap` (continuity quality — what is still unexplained).
       { "ref_type": "recon", "ref_id": "recon-004" },
       { "ref_type": "recon", "ref_id": "recon-005" }
     ],
-    "note_type": "hypothesis",                 // hypothesis | user_question
+    "note_type": "hypothesis",                 // hypothesis | user_question | flag
     "note_content": [                          // OBJECT LIST — append more as reasoning continues
       {
         // note_type = hypothesis:
@@ -423,6 +417,13 @@ types carry `residual_gap` (continuity quality — what is still unexplained).
   and the profiler document into `case_state_working_notes`; the orchestrator documents into
   `orch_working_notes`. A hypothesis about the numbers is case knowledge; "why I dispatched task-004"
   is run narrative.
+  - ✅ **`note_type: flag`** — agent-recon hands a group of indistinguishable transactions to a
+  human instead of guessing (replaces the retired `ambiguous_flags` table). `note_content: [{
+  transaction_ids, note, resolution }]` — `resolution: null` while open; resolving it sets
+  `resolution` in place, the one exception to this bucket's append-only convention (mirrors
+  `recon_data` being the one Bucket 2 exception, for the same reason: losing the record on
+  resolve would erase real audit history). `pointed_id` carries the `file-relationship` it was
+  raised against.
   - ✅ **question double-home resolved** by attach-vs-reference: an append-note is *appended
   to* a data item (`appended_to`); a working-note *points at* items (`pointed_id`). A
   volunteered fact about a specific transaction/date → append-note; a question that is part
@@ -452,7 +453,8 @@ it is the canonical one, and the two existing homes become pointers (see "What c
     "blocks": [ { "ref_type": "file-relationship", "ref_id": "relationship-007" } ],
     "answer": null                       // until answered:
     // "answer": { "text": "copy-paste bug — should reference D12/D20",
-    //             "answered_at": "...", "by_entity": "human" }
+    //             "answered_at": "...", "by_entity": "human",
+    //             "verdict": "approved" }              // approved | amended — R-66
   }
   ```
   - **Why Bucket 3** — it is not computed from raw (so not B2) and it **mutates as the analysis
@@ -559,22 +561,18 @@ not only the orchestrator.
   human, and anything scoped to a session already carries the `session_id` that names them.
   Repeating the user on those rows stores one fact twice, in two places nothing keeps in
   step. So the session holds it, and its dependents resolve through it.
-
   **The eight artifacts that therefore do NOT carry a user id** (each one carries
   `session_id` instead): `turns` · `recon_agent_submitTo_orch` · `llm_calls` ·
   `software_improvements` (session-scoped, B4/B5) · `questions` ·
   `case_state_working_notes` (session-stamped, B3) · `append_note_accrued` ·
   `file_relationship.runs[]` (session-stamped, B2).
-
   Everything **without** a `session_id` keeps its own user id beside `by_entity`, because
   there is no session to resolve through: `case_metadata` · `client_metadata` /
   `organization_metadata` · `file_profiles` · `file_relationship` (the definition) · `recon_plan` ·
-  `recon_data` · `rejected_pairs` · `ambiguous_flags` · `defects` · `orch_submitTo_user`, and the
+  `recon_data` · `rejected_pairs` · `defects` · `orch_submitTo_user`, and the
   p1/p2a2 stage artifacts.
-
   `**null` is a real value here**, not a gap to backfill: a session the harness opens for a
   background run has nobody at the keyboard.
-
   ⚠️ The equivalence holds only while a session has one human. A shared or handed-over
   conversation would make every row in it read as the session's owner — that is when the
   per-row field comes back.
@@ -799,8 +797,8 @@ item, tagged by `kind`, covering all query shapes:
   the pair existed, the other did not. The enum row is today's instance; **the fix is the test**,
   run in CI beside `assembler.md` `R-53`'s closure test:
   > every `ref_type` that can appear in `orch_submitTo_user.references[]` has an assembler `kind`
-  Run it and it also settles whether `question` needs a kind of its own — today `user_question`
-  points at a **working-note**, not a question.
+  > Run it and it also settles whether `question` needs a kind of its own — today `user_question`
+  > points at a **working-note**, not a question.
 - (review-status workflow → case state, Bucket 3; deferred.)
 
 ### Outside the buckets (standalone)
@@ -913,10 +911,10 @@ Extend as new artifacts appear.
 place in this architecture:
 
 
-| Legacy id (code)       | Legacy home                      | Canonical here                                                                     |
-| ---------------------- | -------------------------------- | ---------------------------------------------------------------------------------- |
+| Legacy id (code)       | Legacy home                      | Canonical here                                                                           |
+| ---------------------- | -------------------------------- | ---------------------------------------------------------------------------------------- |
 | `tie-NNN` / `xtie-NNN` | `TIE_CATALOG`, `work/tie/*.json` | `file-relationship` — `relationship-NNN` (B2 `file_relationship`, which *replaces* both) |
-| `hyp-<slug>`           | `hypotheses.jsonl`               | `working-note` — `wn-NNN` (B3 `case_state_working_notes`, `note_type: hypothesis`) |
+| `hyp-<slug>`           | `hypotheses.jsonl`               | `working-note` — `wn-NNN` (B3 `case_state_working_notes`, `note_type: hypothesis`)       |
 
 
 The direction matters: a code id with no row here means **the code has not migrated**, and the fix is
@@ -1001,7 +999,7 @@ the text) · `user_input` (a queued question once answered, or volunteered user 
 - **recon_data.review** — `pending` · `accepted` (agent-recon matches only)
 - **recon_data.evidence** — `amount` · `date` · `name` · `show-only`
 - **recon_data.confidence** — `high` · `medium` · `low`
-- **case_state_working_notes.note_type** — `hypothesis` · `user_question`
+- **case_state_working_notes.note_type** — `hypothesis` · `user_question` · `flag`
 - ✅ **question.kind** — `fact` · `decision` · `plan_approval` · `match_review`
 - ✅ **question.status** — `open` · `answered` · `withdrawn`
 - **session.phase** (session_metadata) — `active-last-24-hr` · `inactive` · `deleted`

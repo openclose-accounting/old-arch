@@ -98,9 +98,9 @@ table — a reference the orch is handed with no tool to follow it is a dead poi
 
 | Tool                                                                        | Reaches                              | Bucket |
 | --------------------------------------------------------------------------- | ------------------------------------ | ------ |
-| `query_recons` / `get_recon(id, include_history?)`                          | `recon_data`, `recon_data_report`    | 2      |
+| `query_relationships()` / `get_relationship(id)`                            | `file_relationship`, `file_relationship_report` | 2 |
 | `query_transactions` / `get_transaction(id)`                                | `case_all_transactions`              | 2      |
-| `get_transaction_group(id)` / `query_transaction_groups(measure?, period?)`  | `transaction_group`                  | 2      |
+| `query_matches(relationship_id, status?, review?, reason?, by_entity?)`     | `recon_data`                          | 2      |
 | `query_files()` / `get_file_profile(file_id)`                               | `file_profiles/`                     | 2      |
 | `get_append_notes(ref)`                                                     | `append_note_accrued`                | 2      |
 | `get_case_metadata` / `get_client_metadata`                                 | `case_metadata`, `client_metadata`   | 2      |
@@ -151,7 +151,7 @@ A label is not a spreadsheet, so the tool kept the letter of that sentence while
 A prompt cannot hold a line the tool surface leaves open. The method survives on `ReadTools` as a
 plain read path; it is simply no longer callable by the orchestrator's model.
 
-✅ **Latest-by-default** (`reAct.md` R-30). `recon_data.results[]` is an append-only time series, so a
+✅ **Latest-by-default** (`reAct.md` R-30). `file_relationship.runs[]` is an append-only time series, so a
 read returns its **newest** entry; history is opt-in via `include_history`. No caller gets a stale
 result by accident.
 

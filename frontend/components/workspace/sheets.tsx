@@ -3,7 +3,7 @@ import { ParamLink } from "@/components/workspace/param-link";
 import { VerdictBadge } from "@/components/workspace/recon-card";
 import type {
   AuditRow,
-  ReconDetail,
+  RelationshipDetail,
   TransactionDetail,
 } from "@/lib/types";
 import { hrefOpeningAudit, type QueryParams } from "@/lib/url";
@@ -25,34 +25,36 @@ export function ReconSheet({
   recon,
   params,
 }: {
-  recon: ReconDetail;
+  recon: RelationshipDetail;
   params: QueryParams;
 }) {
+  const latestRun = recon.runs.at(-1) ?? null;
   return (
-    <DetailSheet params={params} title={recon.about ?? recon.id}>
+    <DetailSheet params={params} title={recon.id}>
       <div className="flex items-center gap-2">
-        <VerdictBadge verdict={recon.latest_verdict} />
+        <VerdictBadge verdict={recon.verdict} />
         <span className="text-xs text-muted-foreground">
-          {recon.recon_type} · {recon.attempts} attempt{recon.attempts === 1 ? "" : "s"}
+          {recon.matches.length} match{recon.matches.length === 1 ? "" : "es"} ·{" "}
+          {recon.runs.length} run{recon.runs.length === 1 ? "" : "s"}
         </span>
       </div>
 
       <section>
-        <Row label="matched" value={recon.matched} />
-        <Row label="lhs" value={recon.lhs_sum} />
-        <Row label="rhs" value={recon.rhs_sum} />
-        {recon.nets_to_zero !== null && (
-          <Row label="nets to zero" value={String(recon.nets_to_zero)} />
-        )}
+        <Row label="lhs files" value={recon.lhs.map((f) => f.file_id).join(", ")} />
+        <Row label="rhs files" value={recon.rhs.map((f) => f.file_id).join(", ")} />
+        <Row label="unmatched lhs/rhs" value={`${recon.unmatched.lhs}/${recon.unmatched.rhs}`} />
       </section>
 
-      {recon.residuals.length > 0 && (
+      {recon.matches.length > 0 && (
         <section className="flex flex-col gap-1">
-          <h4 className="text-sm font-medium">Residuals</h4>
-          {recon.residuals.map((r) => (
-            <div key={r.day} className="flex justify-between text-xs">
-              <span className="text-muted-foreground">{r.day}</span>
-              <span className="tabular-nums text-destructive">{r.diff}</span>
+          <h4 className="text-sm font-medium">Matches</h4>
+          {recon.matches.map((m) => (
+            <div key={m.id} className="flex justify-between text-xs">
+              <span className="text-muted-foreground">
+                {m.id} · {m.reason}
+                {m.review === "pending" && " · pending review"}
+              </span>
+              <span className="tabular-nums">{m.arithmetic_done.delta}</span>
             </div>
           ))}
         </section>
@@ -60,10 +62,12 @@ export function ReconSheet({
 
       {/* The gate is written by code, never an LLM — it is the record of what was
           checked, so it is shown verbatim rather than summarised. */}
-      {recon.gate && (
+      {latestRun?.gate && (
         <section className="flex flex-col gap-1">
-          <h4 className="text-sm font-medium">Gate — {recon.gate.exit}</h4>
-          {recon.gate.checks.map((c) => (
+          <h4 className="text-sm font-medium">
+            Gate (run {latestRun.run}) — {latestRun.gate.exit}
+          </h4>
+          {latestRun.gate.checks.map((c) => (
             <div key={c.check} className="flex justify-between gap-2 text-xs">
               <span className="text-muted-foreground">{c.check}</span>
               <span>{c.result}</span>
@@ -73,7 +77,7 @@ export function ReconSheet({
       )}
 
       <ParamLink
-        href={hrefOpeningAudit(params, "recon", recon.id)}
+        href={hrefOpeningAudit(params, "file-relationship", recon.id)}
         className="text-xs text-muted-foreground hover:text-foreground"
       >
         How do we know this? →
@@ -92,18 +96,21 @@ export function TransactionSheet({
   return (
     <DetailSheet params={params} title={`Transaction ${txn.transaction_id}`}>
       <section>
-        <Row label="value" value={txn.value_formatted ?? txn.value} />
-        <Row label="measure" value={txn.measure} />
-        <Row label="period" value={txn.dims.period} />
-        <Row label="grain" value={txn.dims.grain} />
-        <Row label="outlet" value={txn.dims.outlet} />
+        <h4 className="mb-1 text-sm font-medium">Provenance</h4>
+        <Row label="file" value={txn.file_id} />
+        <Row label="sheet" value={txn.sheet} />
+        <Row label="row" value={txn.source_row} />
       </section>
 
-      <section>
-        <h4 className="mb-1 text-sm font-medium">Provenance</h4>
-        <Row label="file" value={txn.source_file_name} />
-        <Row label="sheet" value={txn.source_tab} />
-        <Row label="cell" value={txn.source_cell} />
+      {/* One row of the source table, every column it carried — no fixed set
+          of fields to name here, unlike the old one-value-per-record shape,
+          since a transaction's columns follow whatever the sheet's own
+          header row declared (`rows.py`). */}
+      <section className="flex flex-col gap-0.5">
+        <h4 className="mb-1 text-sm font-medium">Columns</h4>
+        {Object.entries(txn.columns).map(([header, value]) => (
+          <Row key={header} label={header} value={value === null ? null : String(value)} />
+        ))}
       </section>
 
       {txn.notes.length > 0 && (

@@ -46,6 +46,7 @@ from orch.tools_read import ReadTools  # noqa: E402
 from store.json_store import JsonStore  # noqa: E402
 from store.layout import RESET_LEVELS, buckets_for_level  # noqa: E402
 from store.port import NotFound  # noqa: E402
+from store.recon_repo import repo_for  # noqa: E402
 from store.refs import Reference, UnresolvableReference, resolve  # noqa: E402
 
 SESSION = "session-1"
@@ -147,7 +148,7 @@ def ensure_session(store, case_id: str, *, session: str = SESSION,
                 session=session)
 
 
-def write_turn(store, case_id: str, *, text: str, session: str = SESSION,
+def write_turn(store, case_id: str, *, text: str | None = None, session: str = SESSION,
                type_: str = "user", by_entity: str = "human",
                by_user_id: str | None = None, extra: dict | None = None) -> str:
     """`by_user_id` names the human this turn belongs to — and it is recorded on
@@ -158,13 +159,21 @@ def write_turn(store, case_id: str, *, text: str, session: str = SESSION,
     `session_metadata.user_id` copied onto every row with nothing keeping the
     two in step. The argument is kept and forwarded to `ensure_session`, which
     stamps it once when the session is created. Callers get the id from Clerk.
+
+    `text` defaults to `None` and is left OUT of the row entirely in that
+    case — `turns_shape` requires `text is null` on an `event` turn
+    (T14's `recon_accept`/`recon_reject`, carried in `extra={"event":
+    ..., "payload": ...}` instead), and a JSON store still accepted an
+    explicit `None` where Postgres would reject the column outright.
     """
     ensure_session(store, case_id, session=session, user_id=by_user_id)
     turns = store.read("turns", case_id=case_id, session=session)
     turn_id = f"turn-{len(turns) + 1:03d}"
     # No `handled` field: handled-ness is `handled_by`, written by claim_turn.
     # An absent claim is an unhandled turn, which is also what the schema says.
-    row = {"turn_id": turn_id, "type": type_, "text": text, **(extra or {})}
+    row = {"turn_id": turn_id, "type": type_, **(extra or {})}
+    if text is not None:
+        row["text"] = text
     store.append("turns", row, case_id=case_id, by_entity=by_entity, session=session)
     return turn_id
 
@@ -219,6 +228,48 @@ def _is_handled(store, case_id: str, turn_id: str, *, session: str = SESSION) ->
         if t.get("turn_id") == turn_id:
             return t.get("handled_by") is not None
     return False
+
+
+# --------------------------------------------------------------- match review --
+
+def _handle_event_turn(store, case_id: str, turn: dict, turn_id: str, *,
+                       session: str = SESSION) -> dict:
+    """`type: 'event'` turns — `recon_accept` / `recon_reject` from the match
+    review card (T14, `reAct.md` R-119). No orch round: this is a database
+    update and its one side effect (closing the review once nothing on the
+    relationship is left pending), never a model decision.
+    """
+    from store.recon_repo import repo_for  # noqa: PLC0415 — see `open_store`'s own comment
+    import recon_adapter  # noqa: PLC0415 — bare, same reason `run.py` bare-imports llm_client
+
+    event = turn.get("event")
+    match_id = (turn.get("payload") or {}).get("match_id")
+    repo = repo_for(store)
+    session_row = store.read("session_metadata", case_id=case_id, session=session)
+    user_id = session_row.get("user_id")
+
+    match = repo.get_match(case_id, match_id)
+    rel_id = match["file_relationship_id"]
+
+    if event == "recon_accept":
+        repo.accept_match(case_id, match_id, user_id)
+    elif event == "recon_reject":
+        repo.reject_match(case_id, match_id, user_id)
+
+    still_pending = any(m.get("review") == "pending"
+                       for m in repo.live_matches(case_id, rel_id))
+    if not still_pending:
+        q = recon_adapter._open_match_review_for(store, case_id, rel_id)
+        if q is not None:
+            store.write("questions", {
+                **q, "status": "answered",
+                "answer": {"text": "reviewed", "answered_at": _now(),
+                          "by_entity": "human", "by_user_id": user_id},
+            }, case_id=case_id, by_entity="human", id=q["id"])
+        recon_adapter.advance_plan_phases(store, repo, case_id, [rel_id])
+
+    _mark_handled(store, case_id, turn_id, turn_id, session=session)
+    return {"routing": "event", "event": event, "match_id": match_id}
 
 
 # ------------------------------------------------------------------- title --
@@ -284,10 +335,17 @@ def trigger(store, case_id: str, turn_id: str, *, session: str = SESSION,
 
     turn = next(t for t in store.read("turns", case_id=case_id, session=session)
                 if t["turn_id"] == turn_id)
+
+    if turn.get("type") == "event":
+        # A review-card click, not a message — no text to classify, and no
+        # orch round: `_handle_event_turn` is the whole answer (T14).
+        return _handle_event_turn(store, case_id, turn, turn_id, session=session)
+
     text = turn.get("text", "")
 
     routing = intent.classify(store, case_id, text=text,
-                              explicit_question_id=explicit_question_id, session=session)
+                              explicit_question_id=explicit_question_id or turn.get("answers_question"),
+                              session=session)
 
     if routing.intent != "pleasantry":
         _maybe_title_session(store, case_id, session, text)
@@ -328,11 +386,31 @@ def trigger(store, case_id: str, turn_id: str, *, session: str = SESSION,
         # `answered_at` and `by_entity` are REQUIRED by `questions_j_answer`; without
         # them this write was a CheckViolation, so answering a question — the whole
         # point of the `answer` intent — could never have worked against Postgres.
-        store.write("questions", {**q, "status": "answered",
-                                  "answer": {"text": text, "turn_id": turn_id,
-                                             "answered_at": _now(),
-                                             "by_entity": "human"}},
+        #
+        # `verdict` (D4, R-66) comes off the TURN, never inferred from the mere
+        # presence of an answer — `chat.py`'s `post_turn` puts it in `payload`
+        # alongside `references` (an existing, already-used slot on a `type:
+        # 'user'` row; `turns_shape`'s check leaves `payload` unconstrained for
+        # every type, so this needs no schema change). "database-first: triggered
+        # with an id, never with text" is why it has to live there at all — this
+        # function re-reads `turn` by `turn_id` and never sees the original
+        # request.
+        verdict = (turn.get("payload") or {}).get("verdict")
+        answer = {"text": text, "turn_id": turn_id, "answered_at": _now(),
+                  "by_entity": "human"}
+        if verdict:
+            answer["verdict"] = verdict
+        store.write("questions", {**q, "status": "answered", "answer": answer},
                     case_id=case_id, by_entity="human", id=routing.question_id)
+
+        # T5: an `approved` plan_approval writes the relationship(s) it named.
+        if q.get("kind") == "plan_approval" and verdict == "approved":
+            from store.recon_repo import repo_for  # noqa: PLC0415 — see `open_store`'s
+            from value_recon import phase0  # noqa: PLC0415 — own comment on lazy psycopg
+
+            session_row = store.read("session_metadata", case_id=case_id, session=session)
+            phase0.approve(store, repo_for(store), case_id, routing.question_id,
+                           session_row.get("user_id"))
 
     thread = intent.thread_for(store, case_id, routing, turn_id, session=session)
     state = _load_or_create(store, case_id, thread, text, turn_id, session=session)
@@ -466,9 +544,9 @@ def _run_dispatched_tasks(store, state, actions, *, worker) -> None:
     is what marks them returned — the write is the trigger."""
     if worker is None:
         # PLAN-ONLY, and it must be SAID. `worker.py::_build_worker` returns None
-        # when `live_worker` cannot build a CellStore for the case (no workbooks
-        # yet), and `--no-recon` does the same on purpose — both printed a line to
-        # stdout and told the orch nothing. A task then sat `queued` forever and
+        # when the case has no uploaded workbooks yet, and `--no-recon` does the
+        # same on purpose — both printed a line to stdout and told the orch
+        # nothing. A task then sat `queued` forever and
         # its gap came back unresolved, which is INDISTINGUISHABLE from a task that
         # ran and found nothing. The orch read that ambiguity exactly as written:
         # it concluded its own dispatch had been rejected, and went off to plan
@@ -486,24 +564,30 @@ def _run_dispatched_tasks(store, state, actions, *, worker) -> None:
                     "was never executed. Do not re-plan around this: the dispatch "
                     "was correct and nothing below it ran.")
         return
-    import recon_adapter
+    import agent_recon
 
-    # The REAL decider, not `dispatch_as_listed`: on the live path a task is a
-    # scoped sub-goal for agent-recon to think about — which recon first, what
-    # each worker needs told, what the last verdict changes — not a list to
-    # execute in order (`reAct.md` §8.1). `run_task` defaults to the
-    # deterministic one, so this is the line that makes the layer real.
-    decider = recon_adapter.agent_recon_decider()
+    # `repo` needs no CellStore — `worker`'s only remaining job here is the
+    # plan-only gate above (`--no-recon`, or no workbooks yet); agent-recon
+    # reads and writes Bucket 2 directly through `recon_repo`.
+    repo = repo_for(store)
 
     for task in state.tasks:
         if task.status != "queued":
             continue
         task.status = "dispatched"
-        sub = recon_adapter.run_task(store, state.case_id, task,
-                                     session=state.session, worker=worker,
-                                     decider=decider)
-        task.status = "returned" if sub.verdict == "returned" else "failed"
-        task.gate_errors.extend(sub.gate_errors)
+        sub = agent_recon.run_task(
+            store, repo, state.case_id, task_id=task.id, gap_id=task.gap_id,
+            dispatch=task.dispatch,
+            relationship_ids=[r["ref_id"] for r in task.relationship_ids],
+            entity=task.entity, session=state.session)
+        gate_result = sub.gate or {}
+        task.status = "returned" if gate_result.get("passed") else "failed"
+        for check in gate_result.get("checks", []):
+            task.gate_errors.extend(check.get("errors") or [])
+        blocked_on = gate_result.get("blocked_on")
+        if blocked_on:
+            task.gate_errors.append(
+                f"blocked on {blocked_on['ref_type']} {blocked_on['ref_id']}")
 
 
 def _defects(store, state) -> list[dict]:
@@ -592,14 +676,24 @@ def cmd_reset(args) -> int:
 
 
 def _worker(store, args):
-    """`store` is threaded in because the recon worker builds its CellStore
-    from `case_workbooks` — whichever store this run opened is where the
-    workbooks are, so the worker must be built against that one and not a
-    second guess at where the bytes live."""
+    """Whether this case can be dispatched to agent-recon at all — the return
+    value is a truthiness sentinel, nothing more. `_run_dispatched_tasks` only
+    ever tests it `is None`; the real dispatch always goes through
+    `agent_recon.run_task` regardless of what this returns.
+
+    Used to build a whole CellStore-backed worker here (`recon_adapter.
+    live_worker`, generation 2, archived at `archive/backend/agents-legacy-v2/`)
+    just to throw it away as a bool. `store` is threaded in for the same reason
+    that worker was: the check has to run against whichever store this run
+    opened, not a second guess at where the workbook bytes live.
+
+    None on a missing workbook set, deliberately (`worker.py::_build_worker`'s
+    own docstring) — a case someone just opened and has not finished uploading
+    should still run plan-only, not fail."""
     if getattr(args, "no_recon", False):
         return None
-    import recon_adapter
-    return recon_adapter.live_worker(store, args.case)
+    from pipeline.db_runner import list_workbooks  # noqa: PLC0415
+    return True if list_workbooks(store, case_id=args.case) else None
 
 
 def main(argv=None) -> int:

@@ -133,6 +133,7 @@ export function hrefForReference(
   switch (ref.ref_type) {
     case "recon":
     case "recon-plan":
+    case "file-relationship":
       return hrefOpeningRecon(params, ref.ref_id);
     case "transaction":
       return hrefOpeningTxn(params, ref.ref_id);

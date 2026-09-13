@@ -92,7 +92,13 @@ def test_every_pattern_is_asked_about_once(store):
     assert {m["path"] for m in llm.seen[0]["measures"]} >= {"sales.net", "clearing.cash"}
 
 
-def test_assignments_reach_the_transactions(store):
+def test_assignments_are_labelled_but_not_persisted(store):
+    """`notes/todo.md` T3 (D1) retired the per-transaction stamp along with
+    `pattern_id`/`measure` on the new row shape (`rows.py`) — see the module
+    note above where `apply_assignments` used to sit in `measures.py`.
+    `assign_measures` still labels every pattern; it just writes nowhere."""
+    before = store.read("case_all_transactions", case_id=CASE)["records"]
+
     llm = Scripted(lambda payload, turn: [
         {"pattern_id": p["pattern_id"],
          "measure": "clearing.card.visa" if "VISA" in p["template"] else "sales.net",
@@ -102,14 +108,11 @@ def test_assignments_reach_the_transactions(store):
     report = M.assign_measures(store, case_id=CASE, complete_fn=llm, batch_size=400)
 
     assert report["assigned"] == 352 and not report["rejected"]
-    assert report["transactions_labelled"] == 4993
+    labelled = {a["pattern_id"]: a["measure"] for a in report["assignments"]}
+    assert set(labelled.values()) == {"clearing.card.visa", "sales.net"}
 
-    records = store.read("case_all_transactions", case_id=CASE)["records"]
-    assert all(r["measure"] for r in records), "a transaction was left unlabelled"
-    visa = [r for r in records if r["measure"] == "clearing.card.visa"]
-    assert visa and all("VISA" in r["source_infile_path"].upper() for r in visa)
-    # Round-tripped, not rebuilt: the fields nothing here touches survive.
-    assert all("edit_log" in r and "source_cell" in r for r in records)
+    after = store.read("case_all_transactions", case_id=CASE)["records"]
+    assert after == before, "assign_measures must not write case_all_transactions"
 
 
 # ----------------------------------------------------------- the validator
@@ -133,9 +136,7 @@ def test_a_measure_outside_the_registry_is_rejected(store):
     errors = llm.seen[1]["previous_attempt_errors"]
     assert errors and all("registry" in e["error"] for e in errors)
     assert report["assigned"] == 352 and not report["rejected"]
-
-    records = store.read("case_all_transactions", case_id=CASE)["records"]
-    assert {r["measure"] for r in records} == {"sales.net"}
+    assert {a["measure"] for a in report["assignments"]} == {"sales.net"}
 
 
 def test_a_pattern_left_unanswered_comes_back_in_the_re_prompt(store):
@@ -162,8 +163,7 @@ def test_still_invalid_after_one_reprompt_is_dropped_not_stored(store):
     assert len(llm.seen) == 2, "exactly one re-prompt"
     assert report["assigned"] == 0
     assert len(report["rejected"]) == 352
-    records = store.read("case_all_transactions", case_id=CASE)["records"]
-    assert all(r["measure"] is None for r in records)
+    assert report["assignments"] == []
 
 
 def test_unassignable_needs_a_reason(store):
@@ -189,7 +189,7 @@ def test_a_case_with_no_patterns_is_not_an_error(tmp_path):
     report = M.assign_measures(store, case_id=CASE, complete_fn=_never_called,
                                batch_size=40)
     assert report == {"patterns": 0, "assigned": 0, "unassigned": 0, "rejected": [],
-                      "flagged": [], "transactions_labelled": 0}
+                      "flagged": [], "assignments": []}
 
 
 def _never_called(*a, **k):
@@ -201,13 +201,22 @@ def _never_called(*a, **k):
 
 def test_inventory_is_a_shape_not_data(store):
     """What the planner gets to see: which measures each file reports, at what
-    grain, over what periods and outlets. No values, ever."""
-    llm = Scripted(lambda payload, turn: [
-        {"pattern_id": p["pattern_id"],
-         "measure": "clearing.card.visa" if "VISA" in p["template"] else "sales.net",
-         "flag_type": None, "flag_description": None}
-        for p in payload["patterns"]])
-    M.assign_measures(store, case_id=CASE, complete_fn=llm, batch_size=400)
+    grain, over what periods and outlets. No values, ever.
+
+    `case_measure_inventory` reads whatever `measure` a transaction carries.
+    `assign_measures` no longer sets it (`notes/todo.md` T3 — see the module
+    note above where `apply_assignments` used to sit in `measures.py`), so
+    this stamps it directly, the same VISA-vs-not split the scripted model
+    used to answer with (`source_infile_path` is the field the old
+    integration test itself relied on to prove that split held), to exercise
+    the inventory's own shape independent of how a measure gets assigned.
+    """
+    doc = store.read("case_all_transactions", case_id=CASE)
+    for r in doc["records"]:
+        r["measure"] = ("clearing.card.visa"
+                        if "VISA" in (r.get("source_infile_path") or "").upper()
+                        else "sales.net")
+    store.write("case_all_transactions", doc, case_id=CASE, by_entity="system")
 
     inventory = M.case_measure_inventory(store, CASE)
     assert inventory

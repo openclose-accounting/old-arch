@@ -35,6 +35,10 @@ export interface PostTurnInput {
   /** Set when this turn answers a queued question — that is how an answer is
    *  recorded (`turns.answers_question`), not by mutating `questions`. */
   answers_question?: string | null;
+  /** Only meaningful alongside `answers_question` on a `plan_approval` card
+   *  (D4) — Approve sends `"approved"`, Amend sends `"amended"`. Recorded,
+   *  never inferred from the mere presence of an answer (R-66). */
+  verdict?: "approved" | "amended" | null;
   /** Records `@`-mentioned in the composer. */
   references?: Reference[];
 }
@@ -50,6 +54,36 @@ export async function postTurn(
   return scopedFetch<{ turn_id: string }>(
     `/cases/${encodeURIComponent(caseId)}/sessions/${encodeURIComponent(sessionId)}/turns`,
     { method: "POST", body: JSON.stringify(input) },
+  );
+}
+
+/** Accept or reject one agent-recon match from the review card (T14).
+ *  Synchronous (200, not 202) — unlike `postTurn`, nothing here calls a
+ *  model, so there is no reply to poll for; the response IS the new state. */
+export async function reviewMatch(
+  caseId: string,
+  sessionId: string,
+  matchId: string,
+  action: "accept" | "reject",
+): Promise<{ routing: string; event: string; match_id: string }> {
+  return scopedFetch(
+    `/cases/${encodeURIComponent(caseId)}/sessions/${encodeURIComponent(sessionId)}` +
+      `/matches/${encodeURIComponent(matchId)}/review`,
+    { method: "POST", body: JSON.stringify({ action }) },
+  );
+}
+
+/** Resolve one ambiguous-flag entry on a relationship (T14). Not a chat turn
+ *  — there is no question or plan phase behind it to update. */
+export async function resolveAmbiguousFlag(
+  caseId: string,
+  relationshipId: string,
+  id: string,
+): Promise<{ ok: boolean }> {
+  return scopedFetch(
+    `/cases/${encodeURIComponent(caseId)}/relationships/${encodeURIComponent(relationshipId)}` +
+      `/flags/${encodeURIComponent(id)}/resolve`,
+    { method: "POST" },
   );
 }
 

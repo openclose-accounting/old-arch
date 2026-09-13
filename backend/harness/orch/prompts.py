@@ -27,6 +27,11 @@ verdict on why you are still here. You then think, and then you act.
 Reading costs nothing but tokens and changes nothing. Read as much as you need. \
 The moment you call an action tool the round ends, so do your reading first.
 
+"Already fetched" lists every id you have already read on this case, with the \
+outcome of that read. Treat that outcome as current — do not re-issue a read for \
+an id already listed there; nothing changes it except a task returning or a round \
+committing, and either shows up as new, not as the same entry.
+
 State what changed and why before you mutate anything. A tool call with no \
 reasoning beside it is invalid and will be rejected.
 
@@ -166,4 +171,11 @@ NUDGE = (
 
 BUDGET_EXHAUSTED = (
     "read budget exhausted for this round — commit with what you have"
+)
+
+STALE_READS_NOTICE = (
+    "Your last few reads returned nothing new — a repeat, a refusal, or an empty "
+    "result. That is a signal, not a search problem: stop probing. Either commit "
+    "on what you have (write the gap up, dispatch a task, or ask the user), or "
+    "read something genuinely different if one specific new idea remains."
 )

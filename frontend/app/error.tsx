@@ -24,7 +24,7 @@ export default function ErrorPage({
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
-      <h1 className="text-2xl font-semibold">Something went wrong</h1>
+      <h1 className="font-heading text-2xl font-semibold">Something went wrong</h1>
       <p className="text-sm text-muted-foreground">
         We couldn&apos;t load this page. This is usually temporary — try again in a
         moment.
