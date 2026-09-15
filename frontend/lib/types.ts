@@ -170,6 +170,16 @@ export interface ReconPlanRow {
   phase: ReconPhase;
 }
 
+/** DEMO-VIDEO BRANCH ONLY — the real API never sends this. One unmatched
+ *  transaction, structured (not prose) so a card can show its own value
+ *  rather than a formatted sentence. */
+export interface UnmatchedItem {
+  transaction_id: string;
+  date: string;
+  amount: number;
+  description: string;
+}
+
 /** One row of the `file_relationship_report` view, verdict computed alongside
  *  it (T14, replacing the old `recon_data_report`-shaped `ReconRow`). */
 export interface RelationshipRow {
@@ -182,6 +192,13 @@ export interface RelationshipRow {
   runs: number;
   matched: number;
   unmatched: { lhs: number; rhs: number };
+  /** DEMO-VIDEO BRANCH ONLY, optional — see `UnmatchedItem`. Revert alongside
+   *  `lib/demo/mock-workspace.ts`. */
+  unmatched_items?: { lhs: UnmatchedItem[]; rhs: UnmatchedItem[] };
+  /** DEMO-VIDEO BRANCH ONLY, optional — dollar total tied out vs. dollar
+   *  total possible on this relationship, shown alongside the transaction
+   *  count. Revert alongside `lib/demo/mock-workspace.ts`. */
+  value?: { matched: number; total: number };
   pending_review: number;
   verdict: ReconVerdict;
 }
@@ -251,6 +268,14 @@ export interface RelationshipDetail {
   runs: RelationshipRun[];
   matches: ReconMatch[];
   unmatched: { lhs: number; rhs: number };
+  /** DEMO-VIDEO BRANCH ONLY, optional — the real API never sends this; the
+   *  demo fixtures (`lib/demo/mock-workspace.ts`) do, so the sheet can list
+   *  the unmatched lines (each linking to its transaction) instead of just
+   *  their count. Revert alongside that file. */
+  unmatched_items?: { lhs: UnmatchedItem[]; rhs: UnmatchedItem[] };
+  /** DEMO-VIDEO BRANCH ONLY, optional — see `RelationshipRow.value`. Revert
+   *  alongside `lib/demo/mock-workspace.ts`. */
+  value?: { matched: number; total: number };
   ambiguous_flags: AmbiguousFlag[];
   verdict: ReconVerdict;
 }

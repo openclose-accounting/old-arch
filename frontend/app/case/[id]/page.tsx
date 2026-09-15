@@ -15,15 +15,15 @@ import {
 import { WorkspacePane } from "@/components/workspace/workspace-pane";
 import { ApiError } from "@/lib/api/client";
 import { getCase, listSessions } from "@/lib/api/cases";
-import { getChat } from "@/lib/api/chat";
 import { getFileDemo, listFiles } from "@/lib/api/files";
 import { getAuditTrail, listTransactions, getTransaction } from "@/lib/api/records";
 import {
-  getRelationship,
-  getWorkspace,
-  listFindings,
-  listQuestions,
-} from "@/lib/api/workspace";
+  DEMO_RELATIONSHIPS,
+  DEMO_TRANSACTIONS,
+  DEMO_WORKSPACE,
+  demoChat,
+} from "@/lib/demo/mock-workspace";
+import type { QuestionRow } from "@/lib/types";
 import {
   isCaseDataView,
   isChatOpen,
@@ -33,6 +33,15 @@ import {
   type QueryParams,
 } from "@/lib/url";
 import { cn } from "@/lib/utils";
+
+// DEMO-VIDEO BRANCH ONLY: the workspace (recon plan + reconciliations) and chat
+// panes below render hardcoded fixtures from `lib/demo/mock-workspace.ts`
+// instead of the real `getWorkspace` / `listQuestions` / `getChat` /
+// `getRelationship` calls, so a case looks fully reconciled on camera
+// regardless of what's genuinely been uploaded. The Findings feed is dropped
+// from the workspace pane entirely rather than mocked. The file pane stays
+// wired to the real API — uploads there are real. Revert before merging this
+// branch anywhere it isn't just for recording a demo.
 
 // The whole product on one page: file · work · chat, with overlays.
 //
@@ -76,18 +85,23 @@ export default async function CasePage({
     { sessions },
     workspace,
     { questions },
-    findings,
     recon,
     txn,
     audit,
   ] = await Promise.all([
     listFiles(id),
     listSessions(id),
-    getWorkspace(id),
-    listQuestions(id, "open"),
-    listFindings(id),
-    sp.recon ? getRelationship(id, sp.recon) : Promise.resolve(null),
-    sp.txn ? getTransaction(id, sp.txn) : Promise.resolve(null),
+    Promise.resolve(DEMO_WORKSPACE),
+    Promise.resolve({ questions: [] as QuestionRow[] }),
+    Promise.resolve(sp.recon ? (DEMO_RELATIONSHIPS[sp.recon] ?? null) : null),
+    // Demo transaction ids (the unmatched lines in a mocked recon sheet) resolve
+    // from the fixture; any real id (from a genuinely uploaded/extracted file)
+    // still hits the real backend.
+    sp.txn
+      ? DEMO_TRANSACTIONS[sp.txn]
+        ? Promise.resolve(DEMO_TRANSACTIONS[sp.txn])
+        : getTransaction(id, sp.txn)
+      : Promise.resolve(null),
     auditRef ? getAuditTrail(id, auditRef) : Promise.resolve(null),
   ]);
 
@@ -110,7 +124,7 @@ export default async function CasePage({
   // view's `FilePane` shows the raw grid, never the extracted rows.
   const [demo, chat, transactions] = await Promise.all([
     selectedFile ? getFileDemo(id, selectedFile.file_id) : Promise.resolve(null),
-    dataView ? Promise.resolve(null) : sessionId ? getChat(id, sessionId) : Promise.resolve(null),
+    Promise.resolve(dataView ? null : sessionId ? demoChat(sessionId) : null),
     dataView && selectedFile
       ? listTransactions(id, selectedFile.file_id)
       : Promise.resolve(null),
@@ -179,7 +193,6 @@ export default async function CasePage({
                 plan={workspace.plan}
                 relationships={workspace.relationships}
                 questions={questions}
-                findings={findings.findings}
                 params={sp}
                 caseId={id}
                 sessionId={sessionId}

@@ -1,19 +1,9 @@
 import { MatchReviewCard } from "@/components/workspace/match-review-card";
-import { ParamLink } from "@/components/workspace/param-link";
 import { PlanApprovalCard } from "@/components/workspace/plan-approval-card";
 import { QuestionCard } from "@/components/workspace/question-card";
 import { ReconCard } from "@/components/workspace/recon-card";
-import type {
-  FindingRow,
-  QuestionRow,
-  ReconPlanRow,
-  RelationshipRow,
-} from "@/lib/types";
-import {
-  hrefForReference,
-  hrefTogglingFindings,
-  type QueryParams,
-} from "@/lib/url";
+import type { QuestionRow, ReconPlanRow, RelationshipRow } from "@/lib/types";
+import type { QueryParams } from "@/lib/url";
 import { cn } from "@/lib/utils";
 
 // Centre pane — what the system has concluded. Not recon-specific by design,
@@ -46,76 +36,10 @@ function PlanStrip({ plan }: { plan: ReconPlanRow[] }) {
   );
 }
 
-function FindingsFeed({
-  findings,
-  params,
-  open,
-}: {
-  findings: FindingRow[];
-  params: QueryParams;
-  open: boolean;
-}) {
-  const shown = open ? findings : findings.slice(0, 5);
-  return (
-    <section className="flex flex-col gap-2">
-      <div className="flex items-center justify-between">
-        <h3 className="text-sm font-medium">Findings</h3>
-        {findings.length > 5 && (
-          <ParamLink
-            href={hrefTogglingFindings(params)}
-            className="text-xs text-muted-foreground hover:text-foreground"
-          >
-            {open ? "show less" : `show all ${findings.length}`}
-          </ParamLink>
-        )}
-      </div>
-      {findings.length === 0 ? (
-        <p className="text-xs text-muted-foreground">Nothing concluded yet.</p>
-      ) : (
-        <ol className="flex flex-col gap-1.5">
-          {shown.map((f) => {
-            const href = hrefForReference(params, f);
-            const body = (
-              <div className="flex items-baseline gap-2">
-                <span className="text-xs text-muted-foreground tabular-nums">{f.seq}</span>
-                <div className="flex flex-col">
-                  <span className="text-xs">
-                    {f.ref_type} {f.ref_id}
-                    {/* `restates` is factual only — a later reading is not
-                        automatically the right one, so this labels rather than
-                        supersedes. */}
-                    {f.restates !== null && (
-                      <span className="ml-1 text-muted-foreground">
-                        restates #{f.restates}
-                      </span>
-                    )}
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    {Object.entries(f.headline)
-                      .filter(([, v]) => v !== null && v !== undefined)
-                      .map(([k, v]) => `${k}: ${String(v)}`)
-                      .join(" · ")}
-                  </span>
-                </div>
-              </div>
-            );
-            return (
-              <li key={f.seq} className="rounded-md px-1 py-1 hover:bg-muted">
-                {href ? <ParamLink href={href}>{body}</ParamLink> : body}
-              </li>
-            );
-          })}
-        </ol>
-      )}
-    </section>
-  );
-}
-
 export function WorkspacePane({
   plan,
   relationships,
   questions,
-  findings,
   params,
   caseId,
   sessionId,
@@ -123,7 +47,6 @@ export function WorkspacePane({
   plan: ReconPlanRow[];
   relationships: RelationshipRow[];
   questions: QuestionRow[];
-  findings: FindingRow[];
   params: QueryParams;
   caseId: string;
   sessionId: string;
@@ -163,12 +86,6 @@ export function WorkspacePane({
             relationships.map((r) => <ReconCard key={r.id} row={r} params={params} />)
           )}
         </section>
-
-        <FindingsFeed
-          findings={findings}
-          params={params}
-          open={params.findings === "1"}
-        />
       </div>
     </div>
   );

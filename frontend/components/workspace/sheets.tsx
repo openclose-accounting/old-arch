@@ -1,6 +1,7 @@
 import { DetailSheet } from "@/components/shell/detail-sheet";
 import { ParamLink } from "@/components/workspace/param-link";
 import { VerdictBadge } from "@/components/workspace/recon-card";
+import { UnmatchedTransactions } from "@/components/workspace/unmatched-transactions";
 import type {
   AuditRow,
   RelationshipDetail,
@@ -44,6 +45,13 @@ export function ReconSheet({
         <Row label="rhs files" value={recon.rhs.map((f) => f.file_id).join(", ")} />
         <Row label="unmatched lhs/rhs" value={`${recon.unmatched.lhs}/${recon.unmatched.rhs}`} />
       </section>
+
+      {recon.unmatched_items && (recon.unmatched.lhs > 0 || recon.unmatched.rhs > 0) && (
+        <section className="flex flex-col gap-1">
+          <h4 className="text-sm font-medium">Unmatched</h4>
+          <UnmatchedTransactions items={recon.unmatched_items} params={params} />
+        </section>
+      )}
 
       {recon.matches.length > 0 && (
         <section className="flex flex-col gap-1">
