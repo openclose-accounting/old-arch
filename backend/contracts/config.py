@@ -7,9 +7,9 @@ because `backend/contracts/` is what the running services already import.
 
 It used to live under `tests/fixtures/input/`, which is why `POST /cases` was a 501: a
 service cannot read a test fixture directory as its source of truth for what ships to a
-tenant. Moving it was the fix, and this module is the single reader — `seed_dev`,
-`store/project.py` and the case-creation route all come through here rather than each
-joining its own path onto a repo root it computed differently.
+tenant. Moving it was the fix, and this module is the single reader — `seed_dev` and
+the case-creation route both come through here rather than each joining its own path
+onto a repo root it computed differently.
 
 A `tie_catalogue/` of abstract tie types sat beside the registry and was loaded the same
 way. It is gone (`archive/backend/tie-catalogue/`): it was snapshotted into

@@ -81,8 +81,7 @@ _ALL = [
     _spec("case_metadata", 2, "singleton", "b2-derived/case_metadata.json", None, ("system",),
           table="case_metadata", scope=CASE),
     # SHAPE BRIDGE. On disk this is ONE document — `{case_id, records: [...]}`
-    # — and four call sites read it that way (`tools_read.py` ×3,
-    # `project.py`). In Postgres it is one row per transaction, because a
+    # — and `tools_read.py` reads it that way at three call sites. In Postgres it is one row per transaction, because a
     # transactions table that cannot be queried per-row answers nothing
     # (`table2.md` divergence #18). `explode_key` is how `PgStore` bridges the
     # two without either side changing: it writes `records[]` as N rows and

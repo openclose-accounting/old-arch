@@ -84,6 +84,19 @@ class ScriptedOrch:
                                 "evidence": [{"ref_type": "recon", "ref_id": "recon-001"}]}]})]}
 
 
+@pytest.fixture(autouse=True)
+def _no_real_title_call(monkeypatch):
+    """The session titler (`run._maybe_title_session`) calls `complete`, not
+    `complete_with_tools`, and runs on every non-pleasantry `trigger` — so a test
+    that stubs only `complete_with_tools` still made one REAL model call for a
+    title. With no credits that was minutes of 429 backoff before the titler
+    swallowed the failure and the test passed anyway; with credits it was real
+    spend on every `make test`. Autouse, because the failure mode is exactly
+    "a test forgot the titler". Titling has its own tests in
+    `test_session_title.py`."""
+    monkeypatch.setattr(R.llm_client, "complete", lambda *a, **k: "Test session")
+
+
 @pytest.fixture()
 def scripted(monkeypatch):
     stub = ScriptedOrch()

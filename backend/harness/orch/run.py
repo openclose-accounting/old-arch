@@ -371,7 +371,7 @@ def trigger(store, case_id: str, turn_id: str, *, session: str = SESSION,
         store.write("questions", {
             "id": qid, "question": f"Which question does this answer? — {text!r}",
             "status": "open", "kind": "decision", "session_id": session,
-            # `answer: None` — see `project.py`. `{}` fails the domain, which is what
+            # `answer: None`, not `{}` — see `questions_answer_status`. `{}` fails the domain, which is what
             # made the disambiguation branch a CheckViolation every time it fired.
             "asked_at": _now(), "answer": None, "blocks": [],
         }, case_id=case_id, by_entity="intent-classifier", id=qid)

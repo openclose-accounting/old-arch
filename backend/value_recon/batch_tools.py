@@ -52,6 +52,15 @@ def _bare_entity(name: str) -> str:
     return _INSTANCE_SUFFIX.sub("", name)
 
 
+def _repeated(ids: list) -> list[str]:
+    seen, out = set(), []
+    for i in ids:
+        if i in seen and i not in out:
+            out.append(i)
+        seen.add(i)
+    return out
+
+
 _REASONS = frozenset({"exact", "rounding", "merge-split", "fee", "identical"})
 _EVIDENCE_FIELDS = frozenset({"amount", "date", "name", "show-only"})
 _CONFIDENCE = frozenset({"high", "medium", "low"})
@@ -198,6 +207,10 @@ class BatchTools:
         if not_shown:
             return {"refused": f"not shown to you this batch: {', '.join(not_shown)}"}
         real_ids = [tid for i in ids for tid in self._members_of(i)]
+        repeated = _repeated(real_ids)
+        if repeated:
+            return {"refused": f"listed more than once: {', '.join(repeated)} — a set "
+                               f"counts each row once"}
         total = Decimal(0)
         for tid in real_ids:
             amt, _ = self._row_amount_date(tid)
@@ -244,6 +257,33 @@ class BatchTools:
         lhs_real = [tid for i in lhs for tid in self._members_of(i)]
         rhs_real = [tid for i in rhs for tid in self._members_of(i)]
 
+        # 2a. each row once. A repeated id used to be summed twice — 50.00
+        # recorded as 100.00, with the row listed twice as a member — and only
+        # the end-of-run totals check noticed, invalidating the whole run
+        # (`PRD.md` `BAT-3`, `V-06`). The runner-up must also be a DIFFERENT
+        # candidate, not one of the chosen rows.
+        repeated = _repeated(lhs_real + rhs_real)
+        if repeated:
+            return {"refused": f"listed more than once: {', '.join(repeated)} — each row "
+                               f"can be in a match once"}
+        runner_real = [tid for i in runner_up["ids"] for tid in self._members_of(i)]
+        overlap = sorted(set(runner_real) & set(lhs_real + rhs_real))
+        if overlap:
+            return {"refused": f"runner-up names rows that are in the match itself: "
+                               f"{', '.join(overlap)}"}
+        if not lhs_real or not rhs_real:
+            return {"refused": "a match needs at least one row on each side"}
+
+        # 2b. at least one row from THIS batch. Every other id reached the model
+        # through a batch row (as a combination member or in its space), and
+        # the date check below is measured from a batch row's strike — a match
+        # built only from those other ids had no anchor, so that check silently
+        # passed: two rows 145 days apart matched at strike 1 (`PRD.md`
+        # `BAT-2`, `V-07`).
+        if not any(i in self._batch_by_id for i in list(lhs) + list(rhs)):
+            return {"refused": "a match must include at least one row from this batch — "
+                               "the others are here only as that row's candidates"}
+
         # 3. no id already in a live match.
         live = self.repo.live_matches(self.case_id, self.rel_id)
         live_of = {mem["transaction_id"]: m["id"] for m in live for mem in m.get("members") or []}
@@ -287,8 +327,13 @@ class BatchTools:
         # 6. evidence must separate the choice from the runner-up.
         for field in evidence:
             chosen = self._field_values(lhs_real + rhs_real, field)
-            against = self._field_values(runner_up["ids"], field)
-            if chosen and against and (chosen & against):
+            against = self._field_values(runner_real, field)
+            if not chosen:
+                # Nothing to separate WITH — a claim no check could ever fail
+                # (`PRD.md` `BAT-4`).
+                return {"refused": f"evidence names {field!r}, but the chosen rows have "
+                                   f"no value for it"}
+            if against and (chosen & against):
                 return {"refused": f"evidence names {field!r}, which is the same on the "
                                    f"chosen rows and the runner-up"}
 

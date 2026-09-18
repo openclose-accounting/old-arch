@@ -31,8 +31,8 @@ class Workspace:
     """Where pN intermediates live. Injected, never assumed.
 
     These files are inspection artifacts, not the system of record — the
-    canonical artifacts are whatever `store/project.py` projects into a
-    `Store`. Keeping them is what makes a failed stage debuggable.
+    canonical artifacts are the `Store`'s, written by `db_runner.py`. Keeping
+    them is what makes a failed stage debuggable.
     """
 
     cases_root: Path

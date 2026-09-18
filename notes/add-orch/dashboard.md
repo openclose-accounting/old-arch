@@ -136,20 +136,63 @@ Decisions are made and recorded; the code has not caught up. None of these is an
 **Not built at all:** the change feed and its relational store (`R-48`) · the resolver registry
 (`assembler.md` `R-53`) · concurrent dispatch (`R-50/51/52`) · `A1 = fold(A2)` (`M-15`).
 
-🚩 **`recon_data_definition` is written by code and declared nowhere — 78 tests cannot run.** Recorded
-2026-09-17. `store/project.py` (the legacy projection) and `pipeline/db_runner.py` both
-`store.write("recon_data_definition", …)`, but `store/layout.py` has no such artifact — it went away
-with the tie/recon-definition world during the value-recon rewrite. Every write raises
-`UnknownArtifact`, and because the orch test suite's `store` fixture calls `project.run`, **78 of its
-tests error at setup**: `test_loop.py`, `test_observe.py`, `test_tools_read.py`, `test_session_title.py`
-and others. `93 passed, 78 errors` is the state of `backend/harness/orch/tests` on `main`, unchanged by
-anything in the question-relay work (verified by running the suite against a clean tree).
+✅ **The test suite was 9 failed / 108 errors on `main`; it is now 316 passed, 0 failed.** Resolved
+2026-09-18. One root cause: the value-recon rewrite (`3bb610e`) removed `recon_data_definition`,
+`recon_data_results` and `transaction_group` from `store/layout.py`, but the legacy projection
+`store/project.py` still wrote them, and every orch test fixture was that projection. What was done:
 
-The fix is a decision, not a patch: either the legacy projection and `db_runner`'s recon seeding still
-need a home for a recon definition — in which case declare it — or they are dead with the tie
-catalogue (`R-102`) and those write sites should go. Until it is settled, new orch tests have to build
-their store from scratch rather than from `project.run` (`test_match_review.py` and
-`test_question_relay.py` are the pattern).
+- **Removed — tested a superseded concept:** `store/tests/test_project.py` (the projection itself),
+  `pipeline/tests/test_measures.py` (measures/roles, superseded per `agent_recon.py`'s own docstring),
+  five SINOPAY lag tests in `p3-reconciliation/tests/test_pipeline.py` (they import the archived
+  `suba_tie`), nine `run_p3_*` tests in `test_db_runner.py` (the tie seeder; hidden behind the Docker
+  skip, so they would have failed the moment Postgres was available), and `test_acceptance.py` with
+  its golden manifest (tie ids, day residuals, and the archived `recon_adapter.live_worker`).
+- **Kept — tested live behaviour behind a dead fixture:** ~80 orch tests (the R-19 nudge, R-14
+  synthesize gate, OBSERVE cursors, close-out, entry routing, session titling). Their fixture is now
+  `orch/tests/case_seed.py`, a current-world case written through the live writers. About 20 needed a
+  real id or tool name (`recon-004` → `recon-001`, `query_recons` → `query_relationships`).
+- **The stale fixture was hiding live bugs, because it certified readers against a shape no
+  production writer produces.** Fixed, each pinned by a test verified to fail on the old line:
+  - `append_note_accrued` read as `pointed_at` / `note_type` / `note_content` (live: `appended_to`,
+    `type`, `message`) in `tools_read`, `findings.py`, `gate.py` and `run._run_notes`. **Net effect on
+    every real case: the orch-gate's `flags` was always empty, so the reply's "Worth flagging" never
+    reported a data-quality finding (R-15)** — the E22 copy-paste bug included — and `case_overview`,
+    `get_append_notes` and `cell` refs never found a note.
+  - `file_profiles.sheets` read as a dict (it is `text[]`) — **every orch `get_file_profile` raised**,
+    and a `column` ref crashed the resolver.
+  - A working note's `residual_gap` read from the top level (it lives on each `note_content` entry) —
+    every working note reached the orch with `residual_gap: None`.
+  - `test_entry.py` made one **real** model call per `trigger` through the unstubbed session titler —
+    minutes of 429 backoff with no credits, real spend with them. Now stubbed (autouse).
+
+✅ **The dead code is deleted, and `make test` now covers `value_recon`.** 2026-09-18.
+`store/project.py`, `store/fresh_case.py`, `harness/agents/recon_runtime.py`, `pipeline/measures.py`,
+`pipeline/recon_specs.py`, `store/recon_report.py`, `contracts/recon_spec.py`, the
+`tests/fixtures/recon_specs/` pack, and `db_runner.run_p3_for_case` / `run_measures_for_case`. Every
+live importer of each sat inside that same cluster. The `measures` stage is gone from `run_case` and
+`python -m pipeline`: it was **on by default** and persisted nothing, so every `make pipeline` paid for a
+model call with no effect. `tests/fixtures/cases/chua-a-2026-02` stays — the p2a2 tests, `test_db_runner`,
+`test_rows` and `clientapi/resolve.py` still read it.
+
+`backend/value_recon/tests` was not in `make test`; it is now. It took **164s** because two
+`test_phase0.py` tests called the real `run.trigger()` unstubbed and swallowed whatever `drive()` raised
+— it raised only because the model call failed, so with credits it would have run a real, billed orch
+round. Now stubbed at the model boundary: 0.3s. `make test-acceptance` collects nothing and exits 5 until
+a value-recon golden case exists.
+
+✅ **No relationship or match had ever been created on Postgres.** Found 2026-09-18 from the worker log
+(`KeyError: 0` on a plan approval). The application's pools are opened with `row_factory=dict_row`
+(`routing.py`), and `PgReconRepo` read three scalars positionally — `_next_ref` (every relationship and
+match id), `open_run` and `add_combinations` — so every plan approval, run and match crashed. Fixed by
+asking for `tuple_row` explicitly, as `PgStore` already did. Verified on both live organizations: plan-01
+on `case-001` then approved and wrote `relationship-001`, the first relationship either database has held.
+
+🚩 **The Postgres test pool does not match production.** `store/tests/conftest.py` opens its pool with the
+default tuple rows; production uses `dict_row`. That mismatch is exactly what let the bug above pass every
+test. Switching the fixture to `dict_row` is the fix, but those tests need Docker and could not be run
+when this was found, so it is recorded rather than changed blind.
+
+🚩 **Still outside `make test`:** `backend/services/client-api/tests`.
 
 ---
 

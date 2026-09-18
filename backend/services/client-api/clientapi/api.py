@@ -25,9 +25,9 @@ last one with the workspace and chat routers, and nothing but this file imported
 it.
 
 `recon_session.py` has since moved to `backend/harness/agents/legacy_session.py`,
-so no module in this package knows a path any more. Of its three former importers
-only `agents/recon_runtime.py` is left, and only in that module's unreachable
-half: `agents/session_loop.py` is archived, and `agents/llm_client.py` now logs
+so no module in this package knows a path any more. None of its three former
+importers remains: `agents/session_loop.py` is archived, `agents/recon_runtime.py`
+was deleted with the tie world (2026-09-18), and `agents/llm_client.py` logs
 through the Store instead of the `p3/session-N/` tree.
 """
 from __future__ import annotations

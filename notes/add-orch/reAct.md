@@ -172,7 +172,7 @@ the table knows the component (`CLAUDE.md`). Pre-existing LLM-facing names are *
 some cases, already in a live database enum.
 
 The registry is a **map, not a wish list**: every row below except the one marked ⏳ exists in the tree
-today, and `R-134` records one place the doc had drifted ahead of the code.
+today. (`R-134` records one place the doc had drifted ahead of the code; since closed.)
 
 **Frontend** — `frontend/`, and it knows nothing about agents.
 
@@ -253,18 +253,15 @@ today, and `R-134` records one place the doc had drifted ahead of the code.
 | `p1-sheet-extractor` | `services/p1-sheet-extractor/`    | workbook → fidelity and snapshot, the Bucket 1 quarantine  |
 | `p2a2-case-prep`     | `services/p2a2-case-prep/`        | cells → `case_all_transactions`, each row keeping `source_cell` |
 | `p3 profiler_scan`   | `services/p3-reconciliation/`     | `file_profiles` — headers, date axis, money columns        |
-| `recon_specs`        | `pipeline/recon_specs.py`         | where a case's recon specs come from until a planner mints them (`R-134`) |
-| `measures`           | `pipeline/measures.py`            | assigning `measure`, and the inventory a planner plans over |
 
 
-🚩 `**R-134` · The appendix names a component that is not in the tree.** Recorded 2026-09-17 from the
-code. Appendix § 2.2 states that `pipeline/recon_compiler.py` *"is that compilation, and it is code
-with no model in it"*, verified against `case-003`. There is no such file: `backend/pipeline/` holds
-`runner`, `db_runner`, `measures`, `recon_specs`, `rows` and nothing else, and `recon_specs.py`'s own
-docstring says the opposite of the appendix — *"What has NOT been built yet is the thing that should
-author those specs — a planner that reads the measure inventory."* Either the compiler was reverted or
-it was written up before it landed. Until that is settled the registry names what exists, and appendix
-§ 2.2's ✅ BUILT should be read as unverified.
+✅ `**R-134` · Closed: the appendix's recon compiler, and the planner world it belonged to, are gone.**
+Opened 2026-09-17 because appendix § 2.2 called `pipeline/recon_compiler.py` ✅ BUILT and no such file
+existed. Closed 2026-09-18 without deciding whether it was reverted or never landed, because the
+question stopped mattering: `pipeline/recon_specs.py`, `pipeline/measures.py`, `contracts/recon_spec.py`
+and the tie catalogue were all deleted with the tie world. That compiler turned *measures* into cell
+coordinates for a planner, and value-recon has no measures and no planner — agent-recon names files and
+columns directly (`recon-crux.md` Phase 0). Appendix § 2.2 is history, not a spec.
 
 **Store** — `backend/store/`. Nothing bypasses it (§ 2.1).
 
@@ -2473,7 +2470,6 @@ they are indexed in § 16.1. This table is the remaining work.
 | `R-67` | § 10.3       | `gate.blocked_on` must be consumed — a parked task is not an empty one                                                            |
 | `R-131` | § 10.5      | Nothing checks the orch's combine — two gaps merged onto one question, answered once                                              |
 | `R-132` | § 10.5      | `questions.asked_at` is null on every row the orch writes; make it real or drop it                                                |
-| `R-134` | § 0.1       | `pipeline/recon_compiler.py` is cited by the appendix and does not exist in the tree                                              |
 | —      | appendix § 6 | Three defects, all independent of the migration: the `one_sided` denominator, the null case period, the closed measure vocabulary |
 
 
@@ -2595,6 +2591,7 @@ restated. These are **closed**; the open list is the table above.
 | `R-133` | § 10.5         | Agent-recon's re-entry self-check is its existing THINK loop, with one branch made explicit    |
 | `R-135` | § 10.5         | The hand-back waits for the whole set — a counting barrier, the § 2.3 wake guard's shape       |
 | `R-136` | § 10.5         | ONE question per row and per card, never two — refused at `ask_user`, not asked for in a prompt |
+| `R-134` | § 0.1          | The appendix's recon compiler and the measure planner it served are deleted; § 2.2 is history  |
 
 
 ---

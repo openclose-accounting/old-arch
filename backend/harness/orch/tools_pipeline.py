@@ -11,9 +11,8 @@ Three properties that are not conveniences:
 1. **The workspace is a constructor argument.** Same rule as `JsonStore`'s
    root and `PgStore`'s pool. There is no `CASES_ROOT` in this file.
 2. **These write as `system`, never as an agent.** p1/p2a2 output is B1/B2 —
-   `layout.py` allows only `system` there, and the canonical artifacts come
-   from `store/project.py` afterwards, not from the stage directly. An agent
-   *triggering* ingest is not an agent *authoring* case data.
+   `layout.py` allows only `system` there. An agent *triggering* ingest is not
+   an agent *authoring* case data.
 3. **Its own registry.** These tools are NOT in the orchestrator's default set
    — `all_tool_schemas()` in `loop.py` is unchanged. Exposing an expensive,
    externally-side-effecting stage to a model is a decision that should be one
@@ -73,9 +72,8 @@ class PipelineTools:
     """Run ingest stages for one case.
 
     `case` is the parsed manifest (`case.json`); `workspace` is where the pN
-    intermediates land. `store` is optional and unused today — it is the hook
-    for projecting straight into a `Store` once `project.py`'s field mapping
-    is reconciled (see the report on projection-vs-table divergence).
+    intermediates land. `store` is optional and unused — the Store-backed path
+    is `pipeline/db_runner.py`, which this does not call.
     """
 
     def __init__(self, case: dict, *, workspace: Workspace, store=None,

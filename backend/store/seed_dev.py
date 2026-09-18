@@ -120,15 +120,14 @@ def build_case_metadata(case: dict) -> dict:
     """Manifest + registry -> the flat `case_metadata` row.
 
     `measures` is NOT in the manifest — it is
-    snapshotted from the versioned config the manifest names, the same join
-    `store/project.py::_project_metadata` makes. Nothing here is invented: every
-    value traces to a file under `input/`.
+    snapshotted from the versioned config the manifest names. Nothing here is
+    invented: every value traces to a file under `input/`.
 
-    Note the shape difference from project.py: that writes the JsonStore *document*
-    (nested `period`, a `files` list). PgStore maps keys straight to columns and
-    rejects unknown ones, so this is the flat column shape — `period_start`/
-    `period_end`, and no `files` (the file list is a query against `case_workbooks`,
-    which is why the table dropped the column).
+    This is the flat column shape, not a nested document: PgStore maps keys
+    straight to columns and rejects unknown ones, so it is `period_start` /
+    `period_end` rather than a nested `period`, and there is no `files` (the file
+    list is a query against `case_workbooks`, which is why the table dropped the
+    column).
     """
     return {
         "case_id": case["case_id"],

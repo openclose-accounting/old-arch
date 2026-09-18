@@ -234,12 +234,25 @@ def test_approve_is_idempotent(env):
 
 # --------------------------------------------------------- the run.py wiring --
 
-def test_a_scripted_approved_answer_turn_drives_approval_through_run_py(tmp_path):
+def _no_model_past_the_answer_branch(monkeypatch, R):
+    """What these tests assert — the answer branch's writes — all happens inside
+    `run.trigger()` BEFORE `drive()`. They used to call the real `trigger()` with
+    no stub and swallow whatever `drive()` raised; it raised only because the
+    model call failed. That was two REAL model calls per test (the session
+    titler, then the orch loop): ~80s of 429 backoff each with no credits, real
+    spend and a real orch round with them. The blanket `except` would also have
+    hidden a genuine error in the answer branch itself. Stub both, so `trigger()`
+    runs the real answer branch and nothing after it can fail or bill."""
+    monkeypatch.setattr(R.llm_client, "complete", lambda *a, **k: "Test session")
+    monkeypatch.setattr(R, "drive", lambda *a, **k: {"rounds": 0})
+
+
+def test_a_scripted_approved_answer_turn_drives_approval_through_run_py(tmp_path, monkeypatch):
     """Not a reimplementation of the answer branch — this calls the real
-    `run.trigger()`. `drive()` fails downstream (no worker; that machinery
-    is T12/T13) but only AFTER the answer branch's own write, which is what
-    this asserts on."""
+    `run.trigger()`, and asserts on the answer branch's own writes, which land
+    before `drive()` runs."""
     from orch import run as R  # noqa: PLC0415 — needs backend/harness on sys.path
+    _no_model_past_the_answer_branch(monkeypatch, R)
 
     store = JsonStore(tmp_path)
     store.write("case_metadata", CASE_METADATA, case_id=CASE, by_entity="system")
@@ -260,11 +273,8 @@ def test_a_scripted_approved_answer_turn_drives_approval_through_run_py(tmp_path
                            extra={"answers_question": qid,
                                   "payload": {"verdict": "approved"}})
 
-    try:
-        R.trigger(store, CASE, turn_id, session=R.SESSION, explicit_question_id=qid,
-                 worker=None, debug_dir=None)
-    except Exception:
-        pass   # drive() has nothing to dispatch to yet (T12/T13) — expected
+    R.trigger(store, CASE, turn_id, session=R.SESSION, explicit_question_id=qid,
+             worker=None, debug_dir=None)
 
     q = store.read("questions", case_id=CASE, id=qid)
     assert q["answer"]["verdict"] == "approved"
@@ -279,10 +289,11 @@ def test_a_scripted_approved_answer_turn_drives_approval_through_run_py(tmp_path
     assert rel["params"] == PARAMS
 
 
-def test_an_amended_answer_never_calls_approve(tmp_path):
+def test_an_amended_answer_never_calls_approve(tmp_path, monkeypatch):
     """The other branch of D4 — `amended` is just the answer text the
     proposing model reads; the plan stays `proposed`."""
     from orch import run as R  # noqa: PLC0415
+    _no_model_past_the_answer_branch(monkeypatch, R)
 
     store = JsonStore(tmp_path)
     store.write("case_metadata", CASE_METADATA, case_id=CASE, by_entity="system")
@@ -302,11 +313,8 @@ def test_an_amended_answer_never_calls_approve(tmp_path):
     turn_id = R.write_turn(store, CASE, text="Run the debit half first.", session=R.SESSION,
                            extra={"answers_question": qid,
                                   "payload": {"verdict": "amended"}})
-    try:
-        R.trigger(store, CASE, turn_id, session=R.SESSION, explicit_question_id=qid,
-                 worker=None, debug_dir=None)
-    except Exception:
-        pass
+    R.trigger(store, CASE, turn_id, session=R.SESSION, explicit_question_id=qid,
+             worker=None, debug_dir=None)
 
     q = store.read("questions", case_id=CASE, id=qid)
     assert q["answer"]["verdict"] == "amended"

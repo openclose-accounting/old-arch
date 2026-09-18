@@ -50,10 +50,9 @@ def set_audit_sink(fn) -> None:
 
 # `actor` is the calling MODULE; `by_entity` is the domain-checked identity the
 # database accepts (`entity_ref`). They are not the same alphabet, and writing the
-# former into the latter is why every append below used to fail. Same translation
-# `store/project.py::_ENTITY_OF` already does for `produced_by` — kept as a second
-# table only because that one maps pipeline producers and this one maps LLM callers;
-# the overlapping entries must agree.
+# former into the latter is why every append below used to fail. This is the only
+# such table now: the legacy projection kept a second one, for pipeline producers,
+# and went with the tie world (2026-09-18).
 _ENTITY_OF = {
     "agent_recon": "agent-recon",
     "agent_recon_batch": "agent-recon",

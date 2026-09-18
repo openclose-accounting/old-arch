@@ -109,30 +109,35 @@ def test_refuses_with_no_open_run(env):
     assert "refused" in out
 
 
-def test_refuses_a_run_that_already_started_phase_3(env):
+def test_refuses_a_run_that_already_finished(env):
     store, repo, rel_id = env
     run = _open_run(repo, rel_id)
-    repo.set_batches(CASE, rel_id, run, 1)
+    repo.close_run(CASE, rel_id, run, {"exit": "accepted", "checks": []})
     out = batches.start_batches(store, repo, CASE, rel_id, by_entity="agent-recon-001",
                                 complete_fn=StubLLM([]))
-    assert "refused" in out
+    assert "refused" in out and "finished" in out["refused"]
 
 
-def test_refuses_a_relationship_with_no_date_field(env):
+def test_V08_a_relationship_with_no_date_field_is_closed_not_refused(env):
+    """PRD `REL-5` / `GAT-4`: accepted params must be finishable. Phase 3 is not
+    built for a dateless relationship (`Q-3`), so the run closes with that
+    reason on its gate instead of being refused forever."""
     store, repo, rel_id = env
     no_date_params = {**PARAMS, "match-within-delta": {}}
-    repo2 = repo
-    rel_id2 = repo2.create_relationship(CASE, {
+    rel_id2 = repo.create_relationship(CASE, {
         "relationship_type": "value",
         "lhs": [{"file_id": "file-001", "sheets": ["Sheet1"]}],
         "rhs": [{"file_id": "file-002", "sheets": ["Sheet1"]}],
         "params": no_date_params, "by_entity": "system",
     })
-    _open_run(repo2, rel_id2)
-    out = batches.start_batches(store, repo2, CASE, rel_id2, by_entity="agent-recon-001",
+    run = _open_run(repo, rel_id2)
+    out = batches.start_batches(store, repo, CASE, rel_id2, by_entity="agent-recon-001",
                                 complete_fn=StubLLM([]))
-    assert "refused" in out
-    assert "date" in out["refused"]
+    assert out["phase_3"] == "not_applicable"
+    gate = next(r for r in repo.get_relationship(CASE, rel_id2)["runs"] if r["run"] == run)["gate"]
+    assert gate["exit"] == "accepted"
+    assert any(c["check"] == "phase-3" and c["result"] == "not_applicable"
+               for c in gate["checks"])
 
 
 # --------------------------------------------------------------------- runs --

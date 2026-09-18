@@ -41,7 +41,7 @@ from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
 
 import psycopg
-from psycopg.rows import dict_row
+from psycopg.rows import dict_row, tuple_row
 
 from .json_store import JsonStore
 from .layout import spec_for
@@ -148,7 +148,14 @@ class PgReconRepo:
         column: both `relationship-NNN` and `recon-NNN` are text refs matched
         by a domain regex (`table2.md`), so the numbering lives here, inside
         the same transaction as the row it names."""
-        n = conn.execute(
+        # `tuple_row` explicitly, as `PgStore` does for every scalar read. The
+        # application's pools are opened with `row_factory=dict_row`
+        # (`routing.py`), so a bare `conn.execute(...).fetchone()[0]` raised
+        # `KeyError: 0` in production — every relationship and match id this
+        # mints, i.e. every plan approval and every match. The test pool
+        # (`store/tests/conftest.py`) uses the tuple default, which is why no
+        # test saw it.
+        n = conn.cursor(row_factory=tuple_row).execute(
             "select coalesce(max(substring(id from char_length(%s) + 1)::int), 0) + 1 "
             f"from {table} where case_id = %s",
             (prefix, case_id),
@@ -246,7 +253,8 @@ class PgReconRepo:
         end-of-run gate can prove they did not change under it (`PRD.md` `REL-2`)."""
         with self._pool.connection() as conn:
             with conn.transaction():
-                run = conn.execute(
+                # `tuple_row` for the same reason as `_next_ref`.
+                run = conn.cursor(row_factory=tuple_row).execute(
                     "select coalesce(max(run), 0) + 1 from file_relationship_runs "
                     "where case_id = %s and file_relationship_id = %s",
                     (case_id, rel_id),
@@ -311,7 +319,8 @@ class PgReconRepo:
                          combos: list[dict]) -> None:
         with self._pool.connection() as conn:
             with conn.transaction():
-                start = conn.execute(
+                # `tuple_row` for the same reason as `_next_ref`.
+                start = conn.cursor(row_factory=tuple_row).execute(
                     "select coalesce(max(combination_id), 0) "
                     "from file_relationship_run_combinations "
                     "where case_id = %s and file_relationship_id = %s and run = %s",

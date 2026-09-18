@@ -26,7 +26,7 @@ So the manifest is reconstructed here rather than read from a `case.json`:
 
 Reconstruction is sufficient because `db_runner` and `runner.run_p2a2` read only
 `case["case_id"]` and `case["files"]` off the manifest; everything else p2a2 needs
-(period, measures, tie types) it reads from `case_metadata` in the Store.
+(the period) it reads from `case_metadata` in the Store.
 
 `--backend` defaults to `openai`, not `db_runner`'s own `ai` default: this repo's
 .env carries OPENAI_* and no ANTHROPIC_API_KEY, so `ai` would fail on a stock
@@ -48,7 +48,6 @@ if str(_BACKEND) not in sys.path:
 from pipeline.db_runner import (  # noqa: E402
     PipelineIOError,
     run_case,
-    run_measures_for_case,
     run_p1_for_file,
     run_p2a2_for_case,
 )
@@ -124,9 +123,7 @@ def main(argv=None) -> int:
     ap.add_argument("--organization", help="run against this organization's database")
     ap.add_argument("--root", help="run against a JsonStore directory instead")
     ap.add_argument("--case", required=True, help="case_id")
-    ap.add_argument("--stage", default="all", choices=("all", "p1", "p2a2", "measures"),
-                    help="measures assigns `measure` to p2a2's label patterns — one LLM "
-                         "call per batch of patterns, over labels only")
+    ap.add_argument("--stage", default="all", choices=("all", "p1", "p2a2"))
     ap.add_argument("--backend", default="openai", choices=("openai", "ai"),
                     help="p1's extraction backend (default openai — see module docstring)")
     ap.add_argument("--manifest", help="path to a case.json, overriding reconstruction")
@@ -146,8 +143,6 @@ def main(argv=None) -> int:
             n_rows = sum(r.get("transactions", 0) for r in out["p1"])
             print(f"[p1]    {len(out['p1'])} file(s), {n_rows} transaction row(s)")
             _report_p2a2(out["p2a2"])
-            if out.get("measures"):
-                _report_measures(out["measures"])
         elif args.stage == "p1":
             by_name = {store.read("case_workbooks", case_id=args.case, id=fid)["filename"]: fid
                        for fid in store.list_ids("case_workbooks", case_id=args.case)}
@@ -159,28 +154,13 @@ def main(argv=None) -> int:
                 info = run_p1_for_file(store, case_id=args.case, file_id=fid,
                                        backend=args.backend, echo_log=args.echo_log)
                 print(f"[p1]    {entry['file']} — {info['transactions']} transaction row(s)")
-        elif args.stage == "p2a2":
-            _report_p2a2(run_p2a2_for_case(store, case_id=args.case, case=case))
         else:
-            _report_measures(run_measures_for_case(store, case_id=args.case))
+            _report_p2a2(run_p2a2_for_case(store, case_id=args.case, case=case))
     except PipelineIOError as exc:
         # A stage that could not run is a failure, never a plausible empty success.
         print(f"[pipeline] FAILED: {exc}", file=sys.stderr)
         return 1
     return 0
-
-
-def _report_measures(res: dict) -> None:
-    # Labelling only, nothing persisted (`pipeline/measures.py`'s module note
-    # on why `file_profiles.columns` isn't written yet).
-    print(f"[measures] {res['assigned']}/{res['patterns']} pattern(s) assigned")
-    if res.get("flagged"):
-        print(f"[measures] flagged: {', '.join(res['flagged'])}")
-    if res.get("rejected"):
-        # A pattern with no measure is a gap you can see; a wrong one is not.
-        # Never silent.
-        print(f"[measures] WARNING: {len(res['rejected'])} pattern(s) left unassigned "
-              f"after one re-prompt")
 
 
 def _report_p2a2(res: dict) -> None:
