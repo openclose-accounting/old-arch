@@ -136,6 +136,21 @@ Decisions are made and recorded; the code has not caught up. None of these is an
 **Not built at all:** the change feed and its relational store (`R-48`) · the resolver registry
 (`assembler.md` `R-53`) · concurrent dispatch (`R-50/51/52`) · `A1 = fold(A2)` (`M-15`).
 
+🚩 **`recon_data_definition` is written by code and declared nowhere — 78 tests cannot run.** Recorded
+2026-09-17. `store/project.py` (the legacy projection) and `pipeline/db_runner.py` both
+`store.write("recon_data_definition", …)`, but `store/layout.py` has no such artifact — it went away
+with the tie/recon-definition world during the value-recon rewrite. Every write raises
+`UnknownArtifact`, and because the orch test suite's `store` fixture calls `project.run`, **78 of its
+tests error at setup**: `test_loop.py`, `test_observe.py`, `test_tools_read.py`, `test_session_title.py`
+and others. `93 passed, 78 errors` is the state of `backend/harness/orch/tests` on `main`, unchanged by
+anything in the question-relay work (verified by running the suite against a clean tree).
+
+The fix is a decision, not a patch: either the legacy projection and `db_runner`'s recon seeding still
+need a home for a recon definition — in which case declare it — or they are dead with the tie
+catalogue (`R-102`) and those write sites should go. Until it is settled, new orch tests have to build
+their store from scratch rather than from `project.run` (`test_match_review.py` and
+`test_question_relay.py` are the pattern).
+
 ---
 
 ## 3 · Deferred by decision — and what should trigger a revisit

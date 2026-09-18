@@ -83,17 +83,25 @@ def test_flags_come_from_defects_not_gaps():
     """A defect with every gap resolved still populates flags, and the verdict
     is goal_met_with_exceptions (R-15)."""
     r = gate(_state(_gap("gap-01", "resolved", resolved_by=[REC4])),
-             defects=[{"id": "def-002", "text": "SUMMARY!E22 is hardcoded"}])
+             defects=[{"id": "def-002", "message": "SUMMARY!E22 is hardcoded"}])
     assert r.verdict == "goal_met_with_exceptions"
     assert [f["ref_id"] for f in r.manifest.flags] == ["def-002"]
+    # `message` is the `software_defects` column. The gate read `text`/`summary`,
+    # which no live defect has — and this test fed it `text`, so it never noticed.
+    assert r.manifest.flags[0]["text"] == "SUMMARY!E22 is hardcoded"
     assert r.manifest.remaining_require_user_action == ()
 
 
 def test_append_notes_also_flag():
     r = gate(_state(_gap("gap-01", "resolved", resolved_by=[REC4])),
-             notes=[{"append_note_id": "note-004", "note_content": "E22 = '=D5-D21'"}])
+             notes=[{"append_note_id": "note-004", "type": "correction",
+                     "message": "E22 = '=D5-D21'"}])
     assert r.verdict == "goal_met_with_exceptions"
     assert r.manifest.flags[0]["ref_type"] == "append-note"
+    # The live append-note text column is `message`; this used to be fed
+    # `note_content`, the legacy key the gate also read, so both halves agreed on
+    # a shape nothing in production writes.
+    assert r.manifest.flags[0]["text"] == "E22 = '=D5-D21'"
 
 
 def test_converged_when_only_the_user_can_unblock():
@@ -139,7 +147,7 @@ def test_converged_can_carry_all_three_manifest_fields():
     # the only way a *terminal* verdict coexists with a non-empty
     # remaining_require_user_action.
     st._stalled = True
-    r = gate(st, defects=[{"id": "def-002", "text": "E22"}])
+    r = gate(st, defects=[{"id": "def-002", "message": "E22"}])
     assert r.verdict == "converged"
     m = r.manifest
     assert len(m.require_user_action) == 1

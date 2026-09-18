@@ -19,19 +19,19 @@ from orch import state as S  # noqa: E402
 from orch.tools_read import (  # noqa: E402
     READ_TOOL_NAMES, ReadTools, is_read_tool, read_tool_schemas,
 )
-from store import project  # noqa: E402
+from orch.tests.case_seed import seed_case  # noqa: E402
 from store.json_store import JsonStore  # noqa: E402
 from store.refs import REF_TYPES, RESOLVERS, Reference, resolve  # noqa: E402
 
 CASE = "chua-a-2026-02"
-SRC = ROOT / "tests" / "fixtures" / "cases" / CASE
 
 
 @pytest.fixture(scope="module")
 def env(tmp_path_factory):
     root = tmp_path_factory.mktemp("sandbox")
     store = JsonStore(root)
-    rep = project.run(SRC, store, CASE)
+    seed_case(store, CASE)
+    rep = None
     st = S.OrchState(case_id=CASE, session="session-1", answers_turn="turn-001")
     st.objectives = [S.Objective("obj-01", "reconcile the card family")]
     st.orch_plan = [S.Gap("gap-01", "obj-01", "card family")]
@@ -46,7 +46,7 @@ def pristine(tmp_path):
     moves what "latest" means. A directory row folds the LATEST attempt, so
     this one reads the case exactly as projected."""
     store = JsonStore(tmp_path)
-    project.run(SRC, store, CASE)
+    seed_case(store, CASE)
     return ReadTools(store, CASE, session="session-1", thread="turn-001")
 
 
@@ -57,27 +57,24 @@ def test_every_ref_type_has_a_resolver():
     assert not missing, f"no resolver for: {missing}"
 
 
-def test_case_overview_matches_projection(env):
-    store, tools, st, rep = env
+def test_case_overview_counts_the_live_case(env):
+    """The counts, against a case written in the LIVE shapes (`case_seed.py`).
+
+    This replaces `test_case_overview_matches_projection`, which asserted the
+    overview equalled what the legacy `store/project.py` wrote — 7
+    `recon_data_definition` rows, an `ov["recons"]` key. Both went with the
+    value-recon rewrite. The two append-note counts are the ones worth pinning:
+    they read `pointed_at` / `note_type` until 2026-09-18, which no live note
+    has, so on a real case they were always 0 and a flagged file never showed.
+    """
+    _, tools, _, _ = env
     ov = tools.case_overview()
-    assert ov["recons"]["total"] == rep.counts["recon_data_definition"] == 7
-    # NOT `== rep.counts["file_profiles"] == 4` any more: `case_overview()`'s file
-    # count now only counts PREPPED files (`p1_3_result_id is not None`) — a file
-    # still mid-extraction has nothing behind it for the model to read, so it must
-    # not look "available" in chat. `_project_file_profiles` (this fixture's
-    # source) never stamps the p1_*_id pointer columns at all — it reshapes the
-    # legacy profiler output directly, with no p1-stage row to point at — so
-    # every migrated file reads as unprepped here even though the real chua-a
-    # case's files were, in fact, fully extracted. That is fixture-migration debt
-    # in `store/project.py`, not a live-path bug: a case built through the actual
-    # upload/extract route always gets its p1 pointers stamped by `_link_file`.
-    assert ov["files"]["total"] == 0
-    assert rep.counts["file_profiles"] == 4
-    assert ov["transactions"]["rows"] == rep.counts["case_all_transactions"] == 4993
-    assert ov["append_notes"]["total"] == rep.counts["append_note_accrued"] == 6
-    assert ov["questions"]["open"] == 1 and ov["questions"]["answered"] == 1
-    assert ov["defects"]["total"] == 0
-    assert ov["prior_replies"] == 0
+    assert ov["relationships"] == {"total": 1, "by_phase": {"confirmed": 1}}
+    assert ov["files"]["total"] == 3
+    assert ov["files"]["with_append_note"] == 1, "the E22 note is on file-004"
+    assert ov["append_notes"]["corrections"] == 1, "the E22 note is a correction"
+    assert ov["transactions"]["rows"] == 4
+    assert ov["questions"]["answered"] == 1
 
 
 def test_case_overview_is_counts_only(env):
@@ -216,7 +213,8 @@ def test_resolve_records_value_hash_for_b2(env):
     store, _, st, _ = env
     ctx = {"case_id": CASE, "session": "session-1", "thread": "turn-001",
            "state": st, "fetched": []}
-    resolve(Reference("recon", "recon-004"), store=store, ctx=ctx)
+    # `recon` resolves to a MATCH now (`repo.get_match`); recon-001 is seeded.
+    resolve(Reference("recon", "recon-001"), store=store, ctx=ctx)
     resolve(Reference("question", "q-02"), store=store, ctx=ctx)
     b2, b3 = ctx["fetched"]
     assert "value_hash" in b2 and "value" not in b2
@@ -235,8 +233,10 @@ def test_findings_log_filters_by_ref(env):
     """Every reading of one record in order — what makes a disagreement
     inspectable."""
     _, tools, _, _ = env
-    rows = tools.get_findings_log(ref_id="recon-004")
-    assert rows and all(r["ref"]["ref_id"] == "recon-004" for r in rows)
+    # The log's sources are relationship runs, working notes and append notes
+    # (`findings.SOURCES`) — a relationship is what a run finding names.
+    rows = tools.get_findings_log(ref_id="relationship-001")
+    assert rows and all(r["ref"]["ref_id"] == "relationship-001" for r in rows)
     assert [r["seq"] for r in rows] == sorted(r["seq"] for r in rows)
 
 

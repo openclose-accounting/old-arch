@@ -101,7 +101,14 @@ def _describe_action(name: str, args: dict) -> str:
     if name == "cancel_task":
         return args.get("task_id") or "a task"
     if name == "ask_user":
-        return (args.get("text") or "a question").strip()[:140]
+        # One call now mints the whole assembled set (R-128), so the label names
+        # the first question and how many followed it rather than one `text`.
+        qs = args.get("questions") or []
+        first = (qs[0].get("question") if qs and isinstance(qs[0], dict) else "") or ""
+        first = first.strip()[:140]
+        if len(qs) > 1:
+            return f"{first} (+{len(qs) - 1} more)" if first else f"{len(qs)} questions"
+        return first or "a question"
     if name == "submit_to_critic":
         return "a draft reply, for review"
     if name == "synthesize_and_reply":

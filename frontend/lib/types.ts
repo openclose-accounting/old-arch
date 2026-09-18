@@ -297,8 +297,16 @@ export interface QuestionRow {
   question: string;
   kind: "fact" | "decision" | "plan_approval" | "match_review";
   status: QuestionStatus;
+  /** Written `null` by every producer except the intent-classifier's
+   *  disambiguation branch — see `reAct.md` R-132. Order by `created_at`
+   *  (which the API already sorts on), never by this. */
   asked_at: string | null;
   blocks: Reference[];
+  /** R-128/R-135 — the `question_request` working note(s) this question was
+   *  assembled from, and therefore the identity of its SET: every question
+   *  minted by one `ask_user` call shares this value. `null` when the
+   *  orchestrator asked on its own account, which is not part of any set. */
+  raised_by: Reference[] | null;
   /** Non-null exactly when `kind === "plan_approval"`. */
   proposal: ProposedPlan | null;
   answer: {

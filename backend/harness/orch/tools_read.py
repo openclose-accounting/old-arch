@@ -44,7 +44,12 @@ def _summarize_outcome(ref_type: str, result) -> str:
     if result in (None, [], {}):
         return "empty"
     if ref_type == "file":
-        sheets = list((result.get("sheets") or {}).keys())
+        # `file_profiles.sheets` is `text[]` — a LIST of sheet names. This read it
+        # as a dict (`.keys()`), the legacy projection's shape, so on a live case it
+        # raised AttributeError after every successful `get_file_profile` — and since
+        # `_note_fetch` runs inside the read, the orch could never read a file
+        # profile at all. `list()` accepts either shape.
+        sheets = [str(s) for s in (result.get("sheets") or [])]
         return f"{len(sheets)} sheet(s): {', '.join(sheets[:4])}" if sheets else "no sheets"
     if ref_type == "file-relationship":
         return f"phase={result.get('phase')}, {len(result.get('runs') or [])} run(s)"
@@ -154,10 +159,9 @@ class ReadTools:
 
         files = self._prepped_file_ids()
         notes = self._r("append_note_accrued")
-        noted_files = {
-            n.get("pointed_at", {}).get("ref_id", "").split("!")[0]
-            for n in notes if n.get("pointed_at")
-        }
+        # A note attached to a file, a sheet column or a cell all count for that
+        # file: every one of those ref ids starts with the file id.
+        noted_files = {rid.split("!")[0] for n in notes for rid in _appended_to_ids(n)}
         superseded = sum(
             1 for f in files if self._r("file_profiles", id=f).get("superseded_by")
         )
@@ -177,9 +181,11 @@ class ReadTools:
                       "superseded": superseded},
             "questions": {"open": sum(1 for q in questions if q.get("status") == "open"),
                           "answered": sum(1 for q in questions if q.get("status") == "answered")},
+            # `type`, the column (`append_note_type`) — not `note_type`, which is
+            # the WORKING-note column and never exists on an append-note.
             "append_notes": {"total": len(notes),
                              "corrections": sum(1 for n in notes
-                                                if n.get("note_type") == "correction")},
+                                                if n.get("type") == "correction")},
             "defects": {"total": len(self.store.list_ids("defects", case_id=self.case_id))},
             "transactions": {"rows": len(txns),
                              "with_append_note": sum(1 for t in txns if t.get("note"))},
@@ -363,10 +369,13 @@ class ReadTools:
                          note_type: str | None = None) -> list[dict]:
         notes = self._r("append_note_accrued")
         if ref_id:
+            # `startswith`, so a file id also finds notes on its columns and cells.
             notes = [n for n in notes
-                     if (n.get("pointed_at") or {}).get("ref_id", "").startswith(ref_id)]
+                     if any(rid.startswith(ref_id) for rid in _appended_to_ids(n))]
         if note_type:
-            notes = [n for n in notes if n.get("note_type") == note_type]
+            # The ARGUMENT keeps its established LLM-facing name; the COLUMN it
+            # filters is `type` (see `_appended_to_ids`).
+            notes = [n for n in notes if n.get("type") == note_type]
         return notes
 
     @tool("get_case_metadata",
@@ -657,6 +666,23 @@ def _resolve_task(ref, store, ctx):
 # a pointer it cannot use. The resolution is: say what the cell IS (which file,
 # which sheet, which append-notes point at it) without saying what it CONTAINS.
 
+def _appended_to_ids(note: dict) -> list[str]:
+    """The ref ids an append-note is attached to.
+
+    `append_note_accrued.appended_to` is a LIST of references
+    (`append_note_accrued_j_appended_to`), and every live writer —
+    `batch_tools.append_note`, `recon_adapter._append_note`, checkout's
+    promotion — writes it that way. This module used to read a single
+    `pointed_at` dict instead, which is the shape only the legacy
+    `store/project.py` ever produced. There is no `pointed_at` column, so on
+    Postgres that read could never match anything: every filtered lookup came
+    back empty and every append-note count came back zero, silently. The tests
+    did not catch it because their fixture WAS that legacy projection.
+    """
+    return [r.get("ref_id") or "" for r in (note.get("appended_to") or [])
+            if isinstance(r, dict)]
+
+
 def _parse_cell_ref(ref_id: str) -> dict:
     parts = ref_id.split("!")
     return {
@@ -671,8 +697,7 @@ def _parse_cell_ref(ref_id: str) -> dict:
 def _resolve_cell(ref, store, ctx):
     loc = _parse_cell_ref(ref.ref_id)
     t = _tools(store, ctx)
-    notes = [n for n in t.get_append_notes()
-             if (n.get("pointed_at") or {}).get("ref_id") == ref.ref_id]
+    notes = [n for n in t.get_append_notes() if ref.ref_id in _appended_to_ids(n)]
     return {**loc, "append_notes": notes,
             "value": None,
             "note": "cell values are not readable from the orch layer — "
@@ -684,12 +709,17 @@ def _resolve_cell(ref, store, ctx):
 def _resolve_column(ref, store, ctx):
     loc = _parse_cell_ref(ref.ref_id)
     profile = _tools(store, ctx).get_file_profile(loc["file_id"])
-    sheet = (profile.get("sheets") or {}).get(loc["sheet"], {})
+    # Live `file_profiles`: `sheets` is a list of names and `columns` is
+    # `[{column, column_header, measure}]`. It carries NO per-sheet header or
+    # data-row bounds — those are p1 stage output — so this no longer pretends to
+    # report them. It used to index `sheets` as a dict, which raised on every live
+    # profile; `_safe` only catches NotFound, so a `column` reference crashed.
+    col = next((c for c in (profile.get("columns") or [])
+                if isinstance(c, dict) and c.get("column") == loc["cell"]), {})
     return {**loc,
+            "sheet_exists": loc["sheet"] in (profile.get("sheets") or []),
             "is_money_column": loc["cell"] in (profile.get("money_columns") or []),
-            "header_row": sheet.get("header_row"),
-            "data_row_start": sheet.get("data_row_start"),
-            "data_row_end": sheet.get("data_row_end"),
+            "column_header": col.get("column_header"),
             "value": None}
 
 

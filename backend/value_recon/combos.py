@@ -10,6 +10,22 @@ that search, run once from each side.
 `prepare()` is pure — it returns combos, it does not store them. Storage is
 `repo.add_combinations(case_id, rel_id, run, combos)`, the caller's job
 (`start-batches`, T9) once it has a `run` to attach them to.
+
+**Bounded, and it degrades rather than dies** (`notes/PRD.md` `BAT-10`, `DUP-6`).
+Three rules, each added after the 2026-09-17 diagnosis (`V-02`, `V-16`):
+
+- A zero-cent amount is never a target and never a pool member. Adding 0 to a
+  set does not change its sum, so every subset of zero rows "sums" to any zero
+  target — `recon-crux.md` § 2.2's degenerate class, excluded outright rather
+  than tolerated. 30 zero rows a side used to raise `ComboSearchTooLarge` and
+  strand the whole run.
+- A search that outgrows its budget drops THAT ROW's combinations and is
+  reported in `truncated`; every other row is still searched. It used to raise
+  out of `prepare` and take the run down with it.
+- Each target row keeps at most `_MAX_COMBOS_PER_ROW` sets — fewest members
+  first, then nearest in date, then by id — and reports how many it dropped.
+  60 rows a side of round amounts produced 225,260 sets (13,948 for one row),
+  every one of which a batch would have injected into its prompt.
 """
 
 from __future__ import annotations
@@ -26,6 +42,11 @@ from .space import space
 # "large enough to notice, small enough to never hit on real data" — see
 # ComboSearchTooLarge.
 _MAX_STATES = 200_000
+
+# How many sets one target row keeps, simplest first. More than this is not
+# more help to the model — it is the same few amounts in a different order —
+# and `test-sum` still checks any set the model wants to propose itself.
+_MAX_COMBOS_PER_ROW = 25
 
 
 class ComboSearchTooLarge(Exception):
@@ -86,13 +107,25 @@ def _subset_sums(cents_by_id: dict[str, int], target: int, tol: int) -> list[lis
 
 def prepare(rows_by_side: dict[str, list[dict]], params: dict) -> list[dict]:
     """`[{"lhs": [id, ...], "rhs": [id, ...], "total": float}, ...]` — every
-    a+b=c set found from either side, deduplicated. Run once per side: for
-    each row on that side, its strike-3 space on the OTHER side is the pool
-    subset sums are searched over.
+    a+b=c set kept from either side. See `prepare_with_report` for what was
+    dropped and why."""
+    return prepare_with_report(rows_by_side, params)["combos"]
+
+
+def prepare_with_report(rows_by_side: dict[str, list[dict]], params: dict) -> dict:
+    """`{"combos": [...], "truncated": {id: reason}, "capped": {id: n_dropped}}`.
+
+    Run once per side: for each row on that side, its strike-3 space on the
+    OTHER side is the pool subset sums are searched over. `truncated` names the
+    rows whose search outgrew `_MAX_STATES` (no sets kept for them); `capped`
+    names the rows that found more than `_MAX_COMBOS_PER_ROW` sets, and how many
+    were dropped. Both are reported upward, never silent (`PRD.md` `PR-11`).
     """
     sac = params["sum-and-compare"]
     seen: set[tuple] = set()
     combos: list[dict] = []
+    truncated: dict[str, str] = {}
+    capped: dict[str, int] = {}
 
     for side, other in (("lhs", "rhs"), ("rhs", "lhs")):
         pool = rows_by_side.get(other) or []
@@ -101,11 +134,16 @@ def prepare(rows_by_side: dict[str, list[dict]], params: dict) -> list[dict]:
             t_amount = params_mod.amount(t, params)
             if t_amount is None:
                 continue
+            target = _cents(t_amount)
+            if target == 0:
+                continue   # zero is not a target: every zero subset would "match" it
             result = space(t, 3, pool, params, live_matches=[])
             if isinstance(result, dict):   # {"refused": "row has no date"}
                 continue
+            t_date = params_mod.date(t, params)
 
             cents_by_id: dict[str, int] = {}
+            dates: dict[str, object] = {}
             for entry in result:
                 cand = by_id.get(entry["transaction_id"])
                 if cand is None:
@@ -113,12 +151,32 @@ def prepare(rows_by_side: dict[str, list[dict]], params: dict) -> list[dict]:
                 amt = params_mod.amount(cand, params)
                 if amt is None:
                     continue
-                cents_by_id[entry["transaction_id"]] = _cents(amt)
+                cents = _cents(amt)
+                if cents == 0:
+                    continue   # a zero member never changes a sum
+                cents_by_id[entry["transaction_id"]] = cents
+                dates[entry["transaction_id"]] = params_mod.date(cand, params)
 
-            target = _cents(t_amount)
             tol = _tolerance_cents(sac, target)
-            for id_set in _subset_sums(cents_by_id, target, tol):
-                ids = tuple(sorted(id_set))
+            try:
+                found = _subset_sums(cents_by_id, target, tol)
+            except ComboSearchTooLarge as e:
+                truncated[t["transaction_id"]] = str(e)
+                continue
+
+            def _distance(ids, _t_date=t_date, _dates=dates):
+                if _t_date is None:
+                    return 0
+                return sum(abs((_dates[i] - _t_date).days) if _dates.get(i) else 10_000
+                           for i in ids)
+
+            ranked = sorted({tuple(sorted(s)) for s in found},
+                            key=lambda ids: (len(ids), _distance(ids), ids))
+            if len(ranked) > _MAX_COMBOS_PER_ROW:
+                capped[t["transaction_id"]] = len(ranked) - _MAX_COMBOS_PER_ROW
+                ranked = ranked[:_MAX_COMBOS_PER_ROW]
+
+            for ids in ranked:
                 key = (side, t["transaction_id"], ids)
                 if key in seen:
                     continue
@@ -131,4 +189,4 @@ def prepare(rows_by_side: dict[str, list[dict]], params: dict) -> list[dict]:
                     "total": float(total),
                 })
 
-    return combos
+    return {"combos": combos, "truncated": truncated, "capped": capped}

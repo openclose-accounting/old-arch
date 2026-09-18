@@ -56,19 +56,20 @@ WRITE_TOOLS = ("propose-relationship", "propose-plan", "amend-plan", "run-rules"
               "add-case-state-working-note")
 TOOL_NAMES = READ_TOOLS + WRITE_TOOLS
 
-_SYSTEM = """You are agent-recon, working the value-reconciliation task loop. The orchestrator handed you ONE gap and a set of relationship ids that may be empty. Every pass you are shown OBSERVE: the requested relationships in full (files, params, phase, latest run, computed verdict, matched/unmatched counts), every plan entry on the case, every file's sheets and header row, the latest plan_approval/match_review question and its answer if any, and every case note. You never see a cell — a relationship names files and columns, never rows.
+_SYSTEM = """You are agent-recon, working the value-reconciliation task loop. The orchestrator handed you ONE gap and a set of relationship ids that may be empty. Every pass you are shown OBSERVE: the requested relationships in full (files, params, phase, latest run, computed verdict, matched/unmatched counts), every plan entry on the case, every file's sheets and header row, the latest plan_approval/match_review question and its answer if any, every question the orchestrator asked on your behalf together with the human's answer verbatim (`questions_answered`), and every case note. You never see a cell — a relationship names files and columns, never rows.
 
-Decide which of these five applies, in this order, and act on the first that does:
+Decide which of these six applies, in this order, and act on the first that does:
 
 1. Nothing proposed yet serves this gap. Check `profiled` on each file in OBSERVE first — `false` means call `ensure-file-profiled` for it before anything else; sampling an unprofiled file only wastes the call. Once profiled, read the file headers (already in OBSERVE) and about 20 sample rows from each side with `get-fidelity-snapshot`, then call `propose-relationship` with the files on each side and the params (which column is which, the deltas, the space bounds). You may propose more than one. If `get-fidelity-snapshot` ever refuses with "no p1 output" anyway — the file changed since OBSERVE was built, or `profiled` was stale — call `ensure-file-profiled` for that file and retry the same sheet; do not stop or report the gap as unreconcilable on the strength of one refusal.
 2. One or more proposals are waiting to be put to the user. Call `propose-plan` with a summary and the steps, and then stop calling tools — the task ends here. The orchestrator mints the card; the answer reaches you next time in OBSERVE's `approval` block. If you already proposed the same set and it is still open or was just answered, call `propose-plan` again with the identical steps to pick up the outcome.
 3. An approved relationship (it has a phase in OBSERVE, not just a proposal) needs a run — it has none yet, a human rejected matches since the latest one, or the latest run failed its gate earlier in this task. Call `run-rules`. It refuses by itself when nothing is actually approved; read the refusal rather than retrying blindly.
 4. The latest run has not started Phase 3 (`batches: 0`) and rows are still unmatched. Call `start-batches`. This runs a whole batch loop in a fresh context per batch and returns only when the run ends.
-5. Nothing above applies. Stop calling tools. Code runs the gate and decides whether the stop was earned — you do not declare completion yourself, and you never write a verdict.
+5. Something here can only be settled by the human and you cannot ask them yourself. Call `add-case-state-working-note` with `note-type: question_request`, the `question` and `why-blocking`, then stop calling tools — the task ends here. The orchestrator authors the wording, splits it if it is really several questions, asks them one at a time, and hands you back every question with its answer in OBSERVE's `questions_answered`. This also covers the case where an answer you were already given did NOT resolve the gap: work out for yourself which answer settles which problem, proceed on whatever it did settle, and raise again NARROWER for what it did not — saying what the answer did settle and what is still open. Nothing maps answers to your problems for you; that judgment is yours.
+6. Nothing above applies. Stop calling tools. Code runs the gate and decides whether the stop was earned — you do not declare completion yourself, and you never write a verdict.
 
 Coverage you cannot build is worth reporting. A file with nothing on the other side to compare against, or one you had to leave unprofiled this task, is not the same as "nothing to do here" — say so with `amend-plan` (`missing_document`) or `append-note` rather than letting it pass silently. Nothing checks that every file got a proposal; that is your judgment call to make and to account for, not code's to catch.
 
-Every message with tool calls needs a plain-text reason alongside them — why this branch, on which relationship. `amend-plan`, `append-note` and `add-case-state-working-note` are available throughout: use `amend-plan` to waive an entry or mark a document missing, `append-note` to record something worth every later run knowing (a settlement lag, a confirmed alias), `add-case-state-working-note` to record a hypothesis that is still being tested or your interpretation of a queued question — set `residual-gap` to `null` only once nothing about it is still open; a fully-resolved hypothesis is promoted to a case note automatically when the task ends."""
+Every message with tool calls needs a plain-text reason alongside them — why this branch, on which relationship. `amend-plan`, `append-note` and `add-case-state-working-note` are available throughout: use `amend-plan` to waive an entry or mark a document missing, `append-note` to record something worth every later run knowing (a settlement lag, a confirmed alias), `add-case-state-working-note` to record a hypothesis that is still being tested, your interpretation of a queued question, or a `question_request` for the human — set `residual-gap` to `null` only once nothing about it is still open; a fully-resolved hypothesis is promoted to a case note automatically when the task ends."""
 
 _TOOLS = [
     {"type": "function", "function": {
@@ -195,14 +196,22 @@ _TOOLS = [
             "required": ["appended-to", "type", "message"]}}},
     {"type": "function", "function": {
         "name": "add-case-state-working-note",
-        "description": "Record case knowledge that may still be open — a hypothesis with "
-                       "its findings and residual gap, or your investigative interpretation "
-                       "of a queued question. Distinct from append-note: this is reasoning, "
-                       "not yet a confirmed fact. Set residual-gap to null only once nothing "
-                       "about it is still open — that is what lets it graduate into a case "
-                       "note when the task ends.",
+        "description": "Record case knowledge that may still be open. Three kinds. "
+                       "`hypothesis` — a hypothesis with its findings and residual gap. "
+                       "`user_question` — your investigative interpretation of a question "
+                       "already queued. `question_request` — something only the human can "
+                       "settle, which you cannot ask yourself: write the question and why "
+                       "it blocks you, and the ORCH will author the wording and ask it. "
+                       "Use question_request when you are genuinely stuck on a fact or a "
+                       "decision, including when an answer you were given did not resolve "
+                       "the gap — in that case ask again, NARROWER, saying what the answer "
+                       "did settle and what it did not. Distinct from append-note: this is "
+                       "reasoning, not yet a confirmed fact. Set residual-gap to null only "
+                       "once nothing about it is still open — that is what lets it graduate "
+                       "into a case note when the task ends.",
         "parameters": {"type": "object", "properties": {
-            "note-type": {"type": "string", "enum": ["hypothesis", "user_question"]},
+            "note-type": {"type": "string",
+                          "enum": ["hypothesis", "user_question", "question_request"]},
             "pointed-id": {"type": "array", "items": {"type": "object", "properties": {
                 "ref_type": {"type": "string"}, "ref_id": {"type": "string"}},
                 "required": ["ref_type", "ref_id"]}},
@@ -210,6 +219,12 @@ _TOOLS = [
             "findings": {"type": "array", "items": {"type": "string"}},
             "question-id": {"type": "string"},
             "interpretation": {"type": "string"},
+            "question": {"type": "string",
+                         "description": "question_request only — what the human must "
+                                        "settle. The orch may reword or split it"},
+            "why-blocking": {"type": "string",
+                             "description": "question_request only — what cannot proceed "
+                                            "until this is answered"},
             "residual-gap": {"type": ["string", "null"]}},
             "required": ["note-type", "residual-gap"]}}},
 ]
@@ -402,7 +417,8 @@ def run_task(store, repo, case_id: str, *, task_id: str, gap_id: str, dispatch: 
                     reobserve=_reobserve, complete_fn=complete_fn)
 
     gate_result = recon_adapter.agent_recon_gate(store, repo, case_id, requested,
-                                                session=session, by_entity=entity)
+                                                session=session, by_entity=entity,
+                                                task_id=task_id)
     recon_adapter.advance_plan_phases(store, repo, case_id, requested)
     promoted_note_ids = recon_adapter.checkout(store, repo, case_id, task_id=task_id,
                                                session=session, by_entity=entity)

@@ -23,11 +23,10 @@ from orch import loop as L, state as S  # noqa: E402
 from orch.activity import ActivityFeed  # noqa: E402
 from orch.tools_action import ACTION_TOOL_NAMES, ActionTools, action_tool_schemas  # noqa: E402
 from orch.tools_read import ReadTools  # noqa: E402
-from store import project  # noqa: E402
+from orch.tests.case_seed import seed_case  # noqa: E402
 from store.json_store import JsonStore  # noqa: E402
 
 CASE = "chua-a-2026-02"
-SRC = ROOT / "tests" / "fixtures" / "cases" / CASE
 
 
 class StubLLM:
@@ -55,7 +54,7 @@ def _turn(content, calls=None):
 @pytest.fixture(scope="module")
 def store(tmp_path_factory):
     s = JsonStore(tmp_path_factory.mktemp("sandbox"))
-    project.run(SRC, s, CASE)
+    seed_case(s, CASE)
     s.append("turns", {"turn_id": "turn-001", "type": "user", "text": "reconcile"},
              case_id=CASE, by_entity="human", session="session-1")
     return s
@@ -100,8 +99,8 @@ def test_bare_tool_call_is_nudged(env, monkeypatch):
 def test_read_tools_stay_in_think(env, monkeypatch):
     turns = [
         _turn("orienting", [_call("case_overview")]),
-        _turn("checking the recons", [_call("query_recons")]),
-        _turn("one in detail", [_call("get_recon", {"id": "recon-004"})]),
+        _turn("checking the relationships", [_call("query_relationships")]),
+        _turn("one in detail", [_call("get_relationship", {"id": "relationship-001"})]),
         _turn("now planning", [_call("set_objectives",
                                      {"objectives": [{"text": "tie the cards"}]})]),
     ]
@@ -150,7 +149,7 @@ def test_nothing_in_think_mutates_state(env, monkeypatch):
     before = st.as_dict()
     turns = [
         _turn("reading", [_call("case_overview")]),
-        _turn("reading more", [_call("query_recons")]),
+        _turn("reading more", [_call("query_relationships")]),
         _turn("acting", [_call("set_objectives", {"objectives": [{"text": "x"}]})]),
     ]
     _run(env, turns, monkeypatch)
@@ -161,8 +160,15 @@ def test_nothing_in_think_mutates_state(env, monkeypatch):
 
 def test_read_budget_forces_commit(env, monkeypatch):
     """At 40 reads the next tool result is the budget error and the round still
-    commits and records. A fuse, not an optimiser."""
-    turns = [_turn(f"read {i}", [_call("query_recons", cid=f"c{i}")]) for i in range(45)]
+    commits and records. A fuse, not an optimiser.
+
+    Every read has DISTINCT arguments. R-121 serves a repeat read from the memo
+    without spending the fuse, so 45 identical calls could never exhaust it —
+    which is the point of R-121, and why this used to ask for one tool 45 times
+    and no longer can. Most of these ids do not exist; an uncached read that
+    errors still spends the budget, exactly as a real runaway would."""
+    turns = [_turn(f"read {i}", [_call("get_question", {"id": f"q-{i:02d}"}, cid=f"c{i}")])
+             for i in range(45)]
     turns.append(_turn("committing", [_call("set_objectives",
                                             {"objectives": [{"text": "x"}]})]))
     res, _ = _run(env, turns, monkeypatch)
@@ -208,11 +214,11 @@ def test_ask_user_does_not_block(env):
     """R-17: a state-setter, not a pause. If you find yourself writing a wait,
     re-read R-17."""
     store, st, _, actions, _ = env
-    out = actions.dispatch("ask_user", {"gap_id": "gap-01",
-                                        "text": "is E22 a real check?",
-                                        "kind": "decision"})
+    # One call mints the whole assembled set now (R-128), one question per entry.
+    out = actions.dispatch("ask_user", {"questions": [
+        {"question": "is E22 a real check?", "kind": "decision", "gap_ids": ["gap-01"]}]})
     assert out["ok"]
-    qid = out["question"]
+    qid, = out["questions"]
     assert st.gap("gap-01").status == "blocked_on_user"
     assert st.gap("gap-01").blocked_on == {"ref_type": "question", "ref_id": qid}
     q = store.read("questions", case_id=CASE, id=qid)
@@ -331,7 +337,7 @@ def test_resolved_gap_needs_evidence(env):
 
     ok = actions.dispatch("update_gap", {
         "gap_id": "gap-01", "status": "resolved",
-        "resolved_by": [{"ref_type": "recon", "ref_id": "recon-004"}]})
+        "resolved_by": [{"ref_type": "recon", "ref_id": "recon-001"}]})
     assert ok["ok"]
 
 

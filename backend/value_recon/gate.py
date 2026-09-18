@@ -4,23 +4,18 @@ Everything re-read from the database at gate time (recon-crux.md § 4,
 reAct.md § 13.3) — never from the batch loop's in-memory state, which is
 exactly what a gate exists to not trust.
 
-**The `params` check, as designed, cannot be built as written — flagged,
-not silently resolved.** `notes/todo.md` T10 says: "`run-rules` computes
-`sha256` of the params ... when it opens the run and passes it to this
-gate; the gate hashes the params stored on the relationship now and
-compares." There is nowhere in `table2.md`'s schema to receive that first
-hash — `file_relationship_runs` has no such column, and `run_rules` (T6)
-and `end_of_run_gate` run in different task-tool calls with no shared
-memory to pass it through informally. `file_relationship.params` is also
-documented as immutable once written (`database.md`), so in the CURRENT
-system the two hashes can only ever be identical, or the run's own
-`repo.get_relationship` call already failed earlier. Implemented here as
-comparing the relationship's current params-hash to itself — an honest
-no-op that satisfies the check's shape (`note` carries both hash values,
-`recon-crux.md` says a gate function is named and auditable) without
-inventing a storage mechanism `table2.md` was not given. Needs one of: a
-`file_relationship_runs` column for the open-time hash, or a decision that
-this check is intentionally inert while params stay immutable.
+**The `params` check compares against the hash taken when the run opened.**
+`run_rules` stores `params_hash(params)` on the run (`file_relationship_runs.
+params_hash`, added 2026-09-18); this gate hashes the relationship's params
+NOW and compares. Before that column existed the check compared the params to
+themselves and could never fail (`notes/PRD.md` `V-14`). A run opened before
+the column existed has no stored hash — the check says so in its `note`
+rather than claiming a comparison it could not make.
+
+**A check may be `skipped` or `not_applicable` without failing the run** —
+`start-batches` records a Phase 3 that could not apply, or a combination
+search that was cut short, as its own check so the reason is on the gate
+rather than lost. Only `fail` fails.
 """
 
 from __future__ import annotations
@@ -37,7 +32,9 @@ _CONFIDENCE = frozenset({"high", "medium", "low"})
 _TOLERANCE = Decimal("0.01")
 
 
-def _params_hash(params: dict) -> str:
+def params_hash(params: dict) -> str:
+    """The one definition of a params block's identity — `run_rules` stores it
+    when a run opens, `_check_params` recomputes it at the end."""
     return hashlib.sha256(json.dumps(params, sort_keys=True, default=str).encode()).hexdigest()
 
 
@@ -156,7 +153,10 @@ def _check_evidence(live: list, txns_by_id: dict, params: dict) -> dict:
         for field in m.get("evidence") or []:
             chosen = _field_values(chosen_ids, field, txns_by_id, params)
             against = _field_values(runner_ids, field, txns_by_id, params)
-            if chosen and against and (chosen & against):
+            if not chosen:
+                errors.append(f"{m['id']}: evidence {field!r} names a field the chosen "
+                              f"rows have no value for")
+            elif against and (chosen & against):
                 errors.append(f"{m['id']}: evidence {field!r} does not separate the chosen "
                               f"rows from the runner-up")
     return {"check": "evidence", "result": "pass" if not errors else "fail",
@@ -200,18 +200,29 @@ def _check_totals(rel: dict, live: list, unmatched: list, txns_by_id: dict, para
                                     "transaction as either live-matched or unmatched"]}
 
 
-def _check_params(params: dict) -> dict:
-    h = _params_hash(params)
-    # See the module docstring: there is no persisted "at run-open" hash to
-    # compare against, so this compares the relationship's current params to
-    # themselves.
-    return {"check": "params", "result": "pass",
-           "note": f"stored={h} now={h}", "errors": []}
+def _check_params(params: dict, stored_hash: str | None) -> dict:
+    now = params_hash(params)
+    if stored_hash is None:
+        return {"check": "params", "result": "pass",
+               "note": f"now={now}; no hash was stored when this run opened (the run "
+                       f"predates file_relationship_runs.params_hash), so there is "
+                       f"nothing to compare against", "errors": []}
+    ok = stored_hash == now
+    return {"check": "params", "result": "pass" if ok else "fail",
+           "note": f"stored={stored_hash} now={now}",
+           "errors": [] if ok else ["the relationship's params changed after this run "
+                                    "opened — its matches were made under different params"]}
 
 
-def end_of_run_gate(store, repo, case_id: str, rel_id: str, run: int) -> dict:
+def end_of_run_gate(store, repo, case_id: str, rel_id: str, run: int, *,
+                    extra_checks: list[dict] | None = None) -> dict:
+    """`extra_checks` are facts about the run the caller knows and this gate
+    cannot re-derive — a Phase 3 that could not apply, a combination search cut
+    short. They land on the gate record beside the seven checks; a `fail` among
+    them fails the run like any other."""
     rel = repo.get_relationship(case_id, rel_id)
     params = rel["params"]
+    this_run = next((r for r in rel.get("runs") or [] if r["run"] == run), {})
     live = repo.live_matches(case_id, rel_id)
     unmatched = repo.unmatched(case_id, rel_id)
     txns_by_id = {t["transaction_id"]: t
@@ -224,9 +235,10 @@ def end_of_run_gate(store, repo, case_id: str, rel_id: str, run: int) -> dict:
         _check_evidence(live, txns_by_id, params),
         _check_one_live_match(live),
         _check_totals(rel, live, unmatched, txns_by_id, params),
-        _check_params(params),
+        _check_params(params, this_run.get("params_hash")),
+        *(extra_checks or []),
     ]
-    passed = all(c["result"] == "pass" for c in checks)
+    passed = all(c["result"] != "fail" for c in checks)
     gate = {
         "gate_function": "value_recon.gate.end_of_run_gate",
         "exit": "accepted" if passed else "forced_invalid_outcome",

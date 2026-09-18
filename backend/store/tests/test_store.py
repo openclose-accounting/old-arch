@@ -147,9 +147,15 @@ def test_record_id_comes_from_the_id_field(store: JsonStore):
 
 
 def test_list_ids_handles_directory_shaped_records(store: JsonStore):
+    """A record whose path is `{id}/<file>.json` has its id as a DIRECTORY, not
+    a filename — `list_ids` must read directory names for it. `recon_data`
+    (`recon_data/{id}/definition.json`) and the four `p1_*` stages are the live
+    artifacts shaped this way. This used to exercise `recon_data_definition`,
+    an alias the value-recon rewrite removed; the code path it covers did not
+    go anywhere."""
     for rid in ("recon-004", "recon-001"):
-        store.write("recon_data_definition", {"id": rid}, case_id=CASE, by_entity="system")
-    assert store.list_ids("recon_data_definition", case_id=CASE) == ["recon-001", "recon-004"]
+        store.write("recon_data", {"id": rid}, case_id=CASE, by_entity="system")
+    assert store.list_ids("recon_data", case_id=CASE) == ["recon-001", "recon-004"]
 
 
 def test_log_and_record_apis_do_not_cross(store: JsonStore):
@@ -161,15 +167,19 @@ def test_log_and_record_apis_do_not_cross(store: JsonStore):
 
 def test_every_artifact_spec_is_wellformed():
     """The registry is transcription, so a transcription slip is what this
-    catches: 44 artifacts, every bucket in 1..7, no duplicate paths.
+    catches: 43 artifacts, every bucket in 1..7, no duplicate paths.
 
     24 before `table2.md` landed, then 30 (`users`,
     `orch_submitTo_user_streamingchunks`, four read-only views; the renames
     `client_metadata` / `recon_data_definition` / `defects` kept the count flat
-    and live on in `DEPRECATED_ALIASES`). Now 44: Bucket 7 added four p1 stage
-    tables, nine p2a2 stage tables, and `case_workbooks`.
+    and live on in `DEPRECATED_ALIASES`). Then 44: Bucket 7 added four p1 stage
+    tables, nine p2a2 stage tables, and `case_workbooks`. Now 43: the
+    value-recon rewrite (`3bb610e`) removed `recon_data_report`,
+    `recon_data_results` and `transaction_group` — `recon_repo` owns what they
+    covered — and added `file_relationship` and its `file_relationship_report`
+    view. The `recon_data_definition` alias went with them.
     """
-    assert len(ARTIFACTS) == 44
+    assert len(ARTIFACTS) == 43
     # 1..7 — `table2.md` added Bucket 7 for pipeline stage output, which is
     # what the program EMITTED rather than what the system CONCLUDED (B2).
     assert all(1 <= s.bucket <= 7 for s in ARTIFACTS.values())

@@ -33,7 +33,11 @@ create type gate_exit as enum (
 -- `blocked` only on the agent-recon-gate, when a plan or a match review is with the user.
 create type check_result as enum ('pass','fail','skipped','not_applicable','blocked');
 
-create type working_note_type as enum ('hypothesis','user_question','flag');
+-- `question_request` is agent-recon raising a question it cannot answer, for the ORCH to author and
+-- ask (`reAct.md` § 10.5 `R-126`). Opposite direction to `user_question`, which carries a
+-- `question_id` and holds an interpretation of a question ALREADY asked — a `question_request`
+-- precedes any question and therefore cannot carry one.
+create type working_note_type as enum ('hypothesis','user_question','flag','question_request');
 
 create type question_kind as enum ('fact','decision','plan_approval','match_review');
 
@@ -484,7 +488,14 @@ create domain case_state_working_notes_j_content as jsonb check (jsonb_matches_s
         "properties": {
           "transaction_ids": { "type": "array", "minItems": 1, "items": { "type": "string" } },
           "note":            { "type": "string" },
-          "resolution":      { "type": ["string","null"] } } }
+          "resolution":      { "type": ["string","null"] } } },
+      { "type": "object",
+        "additionalProperties": false,
+        "required": ["question","why_blocking","residual_gap"],
+        "properties": {
+          "question":     { "type": "string" },
+          "why_blocking": { "type": "string" },
+          "residual_gap": { "type": ["string","null"] } } }
     ]
   }
 }$json$, value));
@@ -1109,6 +1120,10 @@ create table file_relationship_runs (
   gate                 file_relationship_runs_j_gate,
   -- set only when a budget cap was hit
   partial_call_log     file_relationship_runs_j_partial_call_log,
+  -- sha256 of the relationship's params when the run opened (`value_recon.gate.params_hash`).
+  -- The end-of-run gate recomputes it, which is what lets "params unchanged since approval"
+  -- (recon-crux § 4 check 7) actually fail. Null only on runs opened before 2026-09-18.
+  params_hash          text,
   primary key (case_id, file_relationship_id, run),
   foreign key (case_id, file_relationship_id) references file_relationship(case_id, id) on delete cascade,
   constraint file_relationship_runs_run     check (run >= 1),
@@ -1338,8 +1353,15 @@ create table questions (
   question   text             not null,
   kind       question_kind    not null,
   status     question_status  not null,
-  asked_at   timestamptz,                 -- null while queued but not yet surfaced
+  asked_at   timestamptz,                 -- 🚩 R-132 (2026-09-17): says "null while queued but not
+                                         -- yet surfaced"; no producer ever sets it except the
+                                         -- intent-classifier. Order questions by created_at
   blocks     j_reference_list not null,
+  -- R-128/R-135: the raise this question was assembled from; null when the orch asked on its
+  -- own account. Rows minted by one `ask_user` call share one value, and that shared value IS
+  -- the set — no separate set id, because the raise is the only honest name for the group.
+  -- Two consumers: the lightning round counts the set, and the hand-back waits on it.
+  raised_by  j_reference_list,
   -- the plan, on a `plan_approval` question and no other kind
   proposal   questions_j_proposal,
   answer     questions_j_answer,

@@ -81,7 +81,7 @@ class ReconRepo(Protocol):
     def list_relationships(self, case_id: str) -> list[dict]: ...
 
     def open_run(self, case_id: str, rel_id: str, *, session_id: str,
-                 by_entity: str) -> int: ...
+                 by_entity: str, params_hash: str | None = None) -> int: ...
 
     def set_batches(self, case_id: str, rel_id: str, run: int, n: int) -> None: ...
 
@@ -206,7 +206,7 @@ class PgReconRepo:
                 raise NotFound(f"file_relationship {id} not found")
             runs = conn.cursor(row_factory=dict_row).execute(
                 "select run, created_at, session_id, by_entity, batches, gate, "
-                "       partial_call_log "
+                "       partial_call_log, params_hash "
                 "from file_relationship_runs "
                 "where case_id = %s and file_relationship_id = %s order by run",
                 (case_id, id),
@@ -232,6 +232,7 @@ class PgReconRepo:
                 "session_id": r["session_id"], "by_entity": r["by_entity"],
                 "batches": r["batches"], "gate": r["gate"],
                 "partial_call_log": r["partial_call_log"],
+                "params_hash": r.get("params_hash"),
             })
         for row in rows:
             row["runs"] = by_rel.get(row["id"], [])
@@ -240,7 +241,9 @@ class PgReconRepo:
     # ---- runs ------------------------------------------------------------
 
     def open_run(self, case_id: str, rel_id: str, *, session_id: str,
-                 by_entity: str) -> int:
+                 by_entity: str, params_hash: str | None = None) -> int:
+        """`params_hash` is the relationship's params as this run starts, so the
+        end-of-run gate can prove they did not change under it (`PRD.md` `REL-2`)."""
         with self._pool.connection() as conn:
             with conn.transaction():
                 run = conn.execute(
@@ -251,9 +254,9 @@ class PgReconRepo:
                 conn.execute(
                     "insert into file_relationship_runs "
                     "(case_id, file_relationship_id, run, created_at, session_id, "
-                    " by_entity, batches, gate) "
-                    "values (%s,%s,%s,%s,%s,%s,0,null)",
-                    (case_id, rel_id, run, _pg_now(), session_id, by_entity),
+                    " by_entity, batches, gate, params_hash) "
+                    "values (%s,%s,%s,%s,%s,%s,0,null,%s)",
+                    (case_id, rel_id, run, _pg_now(), session_id, by_entity, params_hash),
                 )
         return run
 
@@ -672,7 +675,7 @@ class JsonReconRepo:
     # ---- runs --------------------------------------------------------
 
     def open_run(self, case_id: str, rel_id: str, *, session_id: str,
-                 by_entity: str) -> int:
+                 by_entity: str, params_hash: str | None = None) -> int:
         with self._case_lock(case_id):
             path = self._doc_path(case_id, rel_id)
             doc = self._read_doc(path)
@@ -680,6 +683,7 @@ class JsonReconRepo:
             doc["runs"].append({
                 "run": run, "created_at": _now_iso(), "session_id": session_id,
                 "by_entity": by_entity, "batches": 0, "gate": None,
+                "params_hash": params_hash,
             })
             self._write_doc(path, doc)
         return run

@@ -27,6 +27,7 @@ import datetime as _dt
 from dataclasses import dataclass, field as _field
 from decimal import Decimal
 
+from . import gate as gate_mod
 from . import params as params_mod
 
 
@@ -118,12 +119,26 @@ def _apply_grouping(rows: list, sgb: dict, next_id: int) -> tuple[list, int]:
     field = sgb["field"]
     level = sgb.get("level")
     groups: dict[tuple, list] = {}
+    out: list[RowView] = []
     for row in rows:
         raw = row.fields.get(field)
-        key_val = _date_or_month(raw)[:7] if level == "month" else raw
+        if level == "month":
+            # `_date_or_month` gives a `date` for a day-level value and a
+            # "YYYY-MM" string for one already at month level — both fold to
+            # "YYYY-MM". It used to slice the result directly, which raised
+            # TypeError on every day-level date: the whole day -> month case
+            # (`PRD.md` `V-04`). A value that is not a date at all cannot be
+            # placed in a month, so it stays its own row rather than being
+            # folded into a `None` bucket with every other unreadable date.
+            parsed = _date_or_month(raw)
+            if parsed is None:
+                out.append(row)
+                continue
+            key_val = parsed if isinstance(parsed, str) else parsed.strftime("%Y-%m")
+        else:
+            key_val = raw
         groups.setdefault((key_val, row.exact_key), []).append(row)
 
-    out: list[RowView] = []
     n = next_id
     for (key_val, exact_key), members in groups.items():
         if len(members) < 2:
@@ -178,10 +193,24 @@ def _within_delta_fields(a: RowView, b: RowView, wd: dict) -> bool:
     return True
 
 
-def _candidates(lhs_rows: list, rhs_rows: list, params: dict) -> dict:
+def _pair_key(a: RowView, b: RowView) -> tuple:
+    """`(sorted lhs ids, sorted rhs ids)` — the same identity `rejected_pairs`
+    and `batch_tools.make_match` use for a pair."""
+    lhs, rhs = (a, b) if a.side == "lhs" else (b, a)
+    return (tuple(sorted(lhs.members)), tuple(sorted(rhs.members)))
+
+
+def _candidates(lhs_rows: list, rhs_rows: list, params: dict,
+                rejected: frozenset = frozenset()) -> dict:
     """Every eligible row's candidate list, id -> `[RowView, ...]`. Built
     fully before anything is matched (recon-crux: "candidates are counted
-    before anything is matched, so any order gives the same result")."""
+    before anything is matched, so any order gives the same result").
+
+    A pair on `rejected` is not a candidate at all — not merely skipped at
+    match time — so a row whose only other candidate is a rejected one is
+    still counted correctly (`PRD.md` `RUL-4`, `V-03`: Phase 2 used to
+    re-create a pair the user had rejected, as a `system` match nobody would
+    ever review)."""
     sac = params["sum-and-compare"]
     wd = params.get("match-within-delta") or {}
     eligible_lhs = [r for r in lhs_rows if r.dup_group is None]
@@ -196,6 +225,8 @@ def _candidates(lhs_rows: list, rhs_rows: list, params: dict) -> dict:
             if not params_mod.within(a.amount, b.amount, sac["delta-type"], sac["delta-range"]):
                 continue
             if not _within_delta_fields(a, b, wd):
+                continue
+            if rejected and _pair_key(a, b) in rejected:
                 continue
             cands[a.id].append(b)
             cands[b.id].append(a)
@@ -225,7 +256,21 @@ def run_rules(store, repo, case_id: str, rel_id: str, *, session: str,
     rel = repo.get_relationship(case_id, rel_id)
     params = rel["params"]
 
-    run = repo.open_run(case_id, rel_id, session_id=session, by_entity="system")
+    # A run still open is unfinished work, not a reason to start another one:
+    # a second `run-rules` used to open run N+1 with `gate: None` on top of it,
+    # and the task gate then failed "no finished run" on a relationship that
+    # was fine (`PRD.md` `AGT-4`, `V-11`).
+    runs = rel.get("runs") or []
+    latest = max(runs, key=lambda r: r["run"]) if runs else None
+    if latest is not None and latest.get("gate") is None:
+        if latest.get("batches"):
+            return {"refused": f"run {latest['run']} was interrupted during Phase 3 — "
+                               f"call start-batches to resume it"}
+        return {"refused": f"run {latest['run']} is still open — call start-batches to "
+                           f"finish it before starting another"}
+
+    run = repo.open_run(case_id, rel_id, session_id=session, by_entity="system",
+                        params_hash=gate_mod.params_hash(params))
 
     unmatched = repo.unmatched(case_id, rel_id)
     all_txns = (store.read("case_all_transactions", case_id=case_id).get("records") or [])
@@ -253,7 +298,10 @@ def run_rules(store, repo, case_id: str, rel_id: str, *, session: str,
         next_id = _mark_duplicates(rows_by_side[side], next_id)
     dup_groups = next_id - 1
 
-    cands = _candidates(rows_by_side["lhs"], rows_by_side["rhs"], params)
+    rejected = frozenset(
+        (tuple(sorted(rp["lhs"])), tuple(sorted(rp["rhs"])))
+        for rp in repo.rejected_pairs(case_id, rel_id))
+    cands = _candidates(rows_by_side["lhs"], rows_by_side["rhs"], params, rejected)
 
     matched = 0
     for a in rows_by_side["lhs"]:
@@ -291,5 +339,16 @@ def run_rules(store, repo, case_id: str, rel_id: str, *, session: str,
     for u in still_unmatched:
         unmatched_counts[u["side"]] += 1
 
-    return {"run": run, "matched": matched, "unmatched": unmatched_counts,
-            "dup_groups": dup_groups, "sum_groups": sum_groups}
+    out = {"run": run, "matched": matched, "unmatched": unmatched_counts,
+           "dup_groups": dup_groups, "sum_groups": sum_groups}
+
+    # "A run is finished when every row is matched or retired, including a run
+    # whose Phase 2 left nothing unmatched" (`reAct.md` § 9.7). Nothing closed
+    # such a run before — only `start-batches` ever did, and the agent is told
+    # not to call it when nothing is unmatched — so a perfect Phase 2 still
+    # failed the task gate "no finished run" (`PRD.md` `GAT-4`).
+    if not still_unmatched:
+        gate = gate_mod.end_of_run_gate(store, repo, case_id, rel_id, run)
+        repo.close_run(case_id, rel_id, run, gate)
+        out["gate"] = {"exit": gate["exit"]}
+    return out

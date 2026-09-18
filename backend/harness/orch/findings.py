@@ -20,6 +20,29 @@ from store.recon_repo import repo_for
 SOURCES = ("file_relationship.runs", "case_state_working_notes", "append_note_accrued")
 
 
+def _working_note_summary(n: dict) -> dict:
+    """What the orch is shown about one working note: its type, and the LATEST
+    entry's content and `residual_gap`.
+
+    `note_content` is an object LIST, appended to as reasoning continues
+    (`database.md` B3), and `residual_gap` lives on each entry — the Postgres
+    `orch_findings_log` view reads it as `note_content -> -1 -> residual_gap`.
+    This used to read a top-level `residual_gap`, which no live note has, so
+    every working note reached the orch with `residual_gap: None` — including
+    the ones whose whole point is that something is still open.
+    """
+    content = n.get("note_content")
+    latest = content[-1] if isinstance(content, list) and content else (content or {})
+    if not isinstance(latest, dict):
+        latest = {}
+    # One human-readable line per note type; the whole entry stays reachable
+    # through `get_working_notes`.
+    text = (latest.get("hypothesis") or latest.get("question")
+            or latest.get("interpretation") or latest.get("note"))
+    return {"note_type": n.get("note_type"), "content": text,
+            "residual_gap": latest.get("residual_gap")}
+
+
 def build_findings_log(store, case_id: str) -> list[dict]:
     """Build the view. Ordered by `created_at`, then seq assigned at build time.
 
@@ -55,12 +78,7 @@ def build_findings_log(store, case_id: str) -> list[dict]:
                 "created_at": n.get("created_at"),
                 "by_entity": n.get("by_entity"),
                 "source_seq": n.get("seq"),
-                "summary": {
-                    "note_type": n.get("note_type"),
-                    "content": (n.get("note_content") or {}).get("hypothesis")
-                    if isinstance(n.get("note_content"), dict) else n.get("note_content"),
-                    "residual_gap": n.get("residual_gap"),
-                },
+                "summary": _working_note_summary(n),
             })
 
     for n in store.read("append_note_accrued", case_id=case_id):
@@ -70,10 +88,15 @@ def build_findings_log(store, case_id: str) -> list[dict]:
             "created_at": n.get("created_at"),
             "by_entity": n.get("by_entity"),
             "source_seq": n.get("seq"),
+            # The live `append_note_accrued` shape: `type`, `appended_to` (a list of
+            # references) and `message`. The previous keys — `note_type`,
+            # `pointed_at`, `note_content` — were the legacy projection's, and not
+            # one of them exists on a live row, so every append-note finding the
+            # orch saw said a note had landed and nothing about it.
             "summary": {
-                "note_type": n.get("note_type"),
-                "pointed_at": n.get("pointed_at"),
-                "content": n.get("note_content"),
+                "type": n.get("type"),
+                "appended_to": n.get("appended_to") or [],
+                "message": n.get("message"),
             },
         })
 

@@ -152,12 +152,15 @@ def gate(state, *, defects=(), notes=(), resolver=None) -> GateResult:
         else:  # queued | assigned
             remaining.append({"gap": g.id, "why": "no task resolved it"})
 
+    # `message` on both: it is the text column of `software_defects` AND of
+    # `append_note_accrued`. These read `text`/`summary` and `note_content`, none
+    # of which a live row has, so every flag reached the reply with no text.
     flags = [
-        {"ref_type": "defect", "ref_id": d.get("id"), "text": d.get("text") or d.get("summary")}
+        {"ref_type": "defect", "ref_id": d.get("id"), "text": d.get("message")}
         for d in defects
     ] + [
         {"ref_type": "append-note", "ref_id": n.get("append_note_id"),
-         "text": n.get("note_content")}
+         "text": n.get("message")}
         for n in notes
     ]
 

@@ -177,6 +177,52 @@ def _latest_approval(store, case_id: str) -> dict:
     return {"state": state, "question_id": latest["id"], "their_answer": answer.get("text")}
 
 
+def _questions_answered(store, repo, case_id: str, task_id: str) -> list[dict]:
+    """The answered question set(s) this task raised, handed back RAW (`R-130`).
+
+    Two rules in one function, and the second is the load-bearing one.
+
+    **Raw** — `answer` is the human's text exactly as it arrived, and `question`
+    is the orch's wording exactly as it was asked. Nothing is summarised, which
+    is structural rather than instructed: this is code, and code cannot
+    paraphrase.
+
+    **Unmapped** — there is deliberately no field saying which answer settles
+    which problem. `raised_by` names the raise, not the problem inside it.
+    Working that out is agent-recon's own job (`R-133`), and an orch that
+    pre-mapped would be deciding what an answer resolves, which is a judgement
+    about the case and not this layer's to make (§ 14).
+    """
+    mine = {n["id"] for n in repo.get_case_state_working_notes(case_id, task_id=task_id)
+            if n.get("note_type") == "question_request"}
+    if not mine:
+        return []
+    out = []
+    for qid in store.list_ids("questions", case_id=case_id):
+        q = store.read("questions", case_id=case_id, id=qid)
+        raised = {r.get("ref_id") for r in (q.get("raised_by") or [])
+                  if r.get("ref_type") == "working-note"}
+        if not (raised & mine):
+            continue
+        answer = q.get("answer") or {}
+        if q.get("status") != "answered":
+            continue
+        out.append({
+            "question_id": qid,
+            "kind": q.get("kind"),
+            "question": q.get("question"),
+            "answer": answer.get("text"),
+            "verdict": answer.get("verdict"),
+            "answered_at": answer.get("answered_at"),
+            "raised_by": q.get("raised_by") or [],
+            "blocks": q.get("blocks") or [],
+        })
+    # The orch's assembly order, which `questions` ids already carry: one
+    # `ask_user` call mints them in sequence (`R-128`), so q-04 before q-05 is
+    # "a then b" as the orch chose it, not an accident of when rows landed.
+    return sorted(out, key=lambda r: phase0._q_ordinal(r["question_id"]))
+
+
 def observe(store, repo, case_id: str, *, task_id: str, gap_id: str, dispatch: str,
            requested: list[str]) -> dict:
     """`reAct.md` § 9.2. Assembled by code, every pass — no LLM call, no
@@ -197,6 +243,14 @@ def observe(store, repo, case_id: str, *, task_id: str, gap_id: str, dispatch: s
         "plan": plan,
         "files": _files_view(store, case_id),
         "approval": _latest_approval(store, case_id),
+        # MANDATORY, [] when empty — the same rule as `append_notes` (R-106): an
+        # absent block and an empty block must never be confusable.
+        #
+        # NOT the same block as `approval`, and they must not be merged.
+        # `approval` is where THIS TASK'S OWN plan proposal stands — a workflow
+        # position. This is what the human said, verbatim, about the questions
+        # this task raised (R-130).
+        "questions_answered": _questions_answered(store, repo, case_id, task_id),
         "append_notes": notes,
     }
 
@@ -428,16 +482,30 @@ def _add_case_state_working_note(repo, case_id: str, task_id: str, *, note_type:
                                  findings: list[str] | None = None,
                                  question_id: str | None = None,
                                  interpretation: str | None = None,
+                                 question: str | None = None,
+                                 why_blocking: str | None = None,
                                  residual_gap: str | None = None,
                                  by_entity: str, session: str) -> dict:
     """The task tool behind `add-case-state-working-note` (`reAct.md` § 9.5).
     Tags every note with `{ref_type:"task", ref_id:task_id}` so `checkout`
     (below) can find "this task's own notes" without scanning the whole
-    case."""
+    case — and, for a `question_request`, so the hand-back knows which task
+    to redispatch when the answers land (`R-135`).
+    """
     pointed = list(pointed_id or [])
     pointed.append({"ref_type": "task", "ref_id": task_id})
     if note_type == "hypothesis":
         content = {"hypothesis": hypothesis, "findings": findings or [],
+                  "residual_gap": residual_gap}
+    elif note_type == "question_request":
+        # The raise (R-126). It carries no `question_id`, and cannot: it PRECEDES
+        # any question, so there is nothing to point at yet. That is the whole
+        # difference from `user_question`, which is the opposite direction.
+        if not (question or "").strip():
+            raise ValueError("a question_request note needs a `question`")
+        content = {"question": question.strip(),
+                  "why_blocking": (why_blocking or "").strip()
+                                   or "not stated by the agent",
                   "residual_gap": residual_gap}
     else:
         content = {"question_id": question_id, "interpretation": interpretation,
@@ -614,6 +682,30 @@ def _open_plan_approval(store, case_id: str) -> dict | None:
     return open_ones[-1] if open_ones else None
 
 
+def _unasked_question_request(store, repo, case_id: str, task_id: str) -> dict | None:
+    """This task's most recent `question_request` note that the orch has not yet
+    turned into a question (`R-127`).
+
+    "Not yet asked" is decided from the `questions` side: a question carrying this
+    note in `raised_by` means the orch has assembled it. Checked against
+    `raised_by` rather than against anything on the note because the note is
+    append-only and nobody may edit it to mark it consumed — which is also why
+    this is safe to run on every gate pass.
+    """
+    notes = [n for n in repo.get_case_state_working_notes(case_id, task_id=task_id)
+             if n.get("note_type") == "question_request"]
+    if not notes:
+        return None
+    asked: set[str] = set()
+    for qid in store.list_ids("questions", case_id=case_id):
+        q = store.read("questions", case_id=case_id, id=qid)
+        for r in q.get("raised_by") or []:
+            if r.get("ref_type") == "working-note":
+                asked.add(r.get("ref_id"))
+    pending = [n for n in notes if n["id"] not in asked]
+    return pending[-1] if pending else None
+
+
 def _open_match_review_for(store, case_id: str, rel_id: str) -> dict | None:
     for qid in store.list_ids("questions", case_id=case_id):
         q = store.read("questions", case_id=case_id, id=qid)
@@ -650,9 +742,14 @@ def _write_match_review(store, repo, case_id: str, rel_id: str, *, session: str,
 
 
 def agent_recon_gate(store, repo, case_id: str, requested: list[str], *,
-                     session: str, by_entity: str) -> dict:
+                     session: str, by_entity: str, task_id: str | None = None) -> dict:
     """`reAct.md` § 9.7 — code only, run after the task loop stops calling
-    tools. Two named checks (completeness, scope), then the three exits."""
+    tools. Two named checks (completeness, scope), then the three exits.
+
+    `task_id` is what lets the gate see this task's own `question_request` notes
+    (`R-127`). Optional so existing callers and tests keep working; without it
+    the raise check is simply skipped, which is the pre-relay behaviour.
+    """
     completeness_errors: list[str] = []
     scope_errors: list[str] = []
     run_gate_errors: list[str] = []
@@ -678,6 +775,24 @@ def agent_recon_gate(store, repo, case_id: str, requested: list[str], *,
     if open_plan_approval is not None:
         return {"passed": True, "checks": checks,
                "blocked_on": {"ref_type": "question", "ref_id": open_plan_approval["id"]}}
+
+    # A raise the orch has not asked yet (R-127). `blocked_on` names the NOTE, not a
+    # question, because at this point no question exists — the orch authors it. This
+    # is `blocked`, i.e. PASS with a reference (R-98): agent-recon did the only thing
+    # it was permitted to do, and calling that a failure would send the orch off to
+    # re-plan work that is merely waiting on a human.
+    if task_id is not None:
+        raise_note = _unasked_question_request(store, repo, case_id, task_id)
+        if raise_note is not None:
+            content = (raise_note.get("note_content") or [{}])[-1]
+            checks.append({
+                "check": "question raised for the user",
+                "result": "blocked",
+                "note": f"{raise_note['id']}: {content.get('question', '')}",
+                "errors": [],
+            })
+            return {"passed": True, "checks": checks,
+                   "blocked_on": {"ref_type": "working-note", "ref_id": raise_note["id"]}}
 
     for rel_id in requested:
         pending = any(m.get("review") == "pending" for m in repo.live_matches(case_id, rel_id))

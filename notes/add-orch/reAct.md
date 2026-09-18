@@ -5,7 +5,8 @@ phase.
 
 **Scope discipline:**
 
-- **This doc** — the loops (phases, ordering, enforcement, exits) and **what gets injected where**.
+- **This doc** — the loops (phases, ordering, enforcement, exits), **what gets injected where**, and
+  **the component map and registry** (§ 0 · § 0.1) — the one place every component is named.
 - `orch-memory.md` — a straight reference for orch-owned artifacts. Definitions only, no plan.
 - `database.md` — case/session data. Facts live there; never redefined here.
 - `tools.md` — the tool catalogue: every tool the orch can call.
@@ -18,61 +19,267 @@ phase.
 
 ## 0 · The whole system, one picture
 
-Four layers, three boundaries, one direction of travel per boundary. Downstream carries an **id**;
+**One diagram, every component, named.** Five runtime layers over one store. Every box is a
+**named component** — § 0.1 is the registry that says where each one lives and what it owns — and
+every labelled edge is what actually travels across a boundary. Downstream carries an **id**;
 upstream writes a **record**, and that write is the trigger (§ 2.3).
 
 ```mermaid
 flowchart TD
-    U([user])
-    U -->|"turn-042 · text never travels"| DB1[(turns)]
-    DB1 --> IC{{"intent-classifier<br/>answer, new query, or pleasantry?"}}
-    IC -->|new query / answer| ORCH
+    HUMAN([accountant])
 
-    subgraph ORCHL ["ORCH — decomposes and routes. Never touches a number."]
-      ORCH["OBSERVE → THINK → COMMIT → GATE → CLOSE-OUT"]
-      OP["objectives → gaps → tasks"]
-      ORCH --- OP
+    subgraph FRONTEND ["FRONTEND · Next.js — reads the database, never an agent"]
+      CASEPAGE["<b>CasePage</b> — the parent<br/>one page; every pane is a URL param"]
+      WORKSPACEPANE["<b>WorkspacePane</b> — what the system concluded<br/>PlanStrip · ReconCard · FindingsFeed"]
+      QUESTIONSQUEUE["<b>QuestionsQueue</b> — the lightning round<br/>one open question presented at a time"]
+      QUESTIONCARDS["<b>QuestionCard</b> · <b>PlanApprovalCard</b> · <b>MatchReviewCard</b><br/>each writes a turn, never a question row"]
+      CHATPANE["<b>ChatPane</b> — the conversation<br/>composer · reply-chunk polling"]
+      FILEPANE["<b>FilePane</b> · <b>CaseDataView</b><br/>raw grid · TransactionsList"]
+      CASEPAGE --> WORKSPACEPANE
+      CASEPAGE --> CHATPANE
+      CASEPAGE --> FILEPANE
+      WORKSPACEPANE --> QUESTIONSQUEUE
+      QUESTIONSQUEUE --> QUESTIONCARDS
     end
 
-    ORCH -->|"assign_task: gap_id + relationship_ids + dispatch"| AR
-
-    subgraph ARL ["AGENT-RECON — proposes relationships, runs them, makes the matches code could not"]
-      AR["OBSERVE → THINK → ACT → GATE → SUBMIT"]
-      ARP["Phase 0 params · Phase 3 batches"]
-      AR --- ARP
+    subgraph CLIENTAPI ["CLIENT-API · FastAPI — the only door into an organization's database"]
+      ROUTERS["<b>routers</b> — chat · workspace · records<br/>files · cases · members · settings · webhooks"]
+      ROUTINGPY["<b>routing.py</b> — control plane<br/>organization → its own Postgres project (T-01)"]
+      ROUTERS --- ROUTINGPY
     end
 
-    AR -->|"run-rules · make-match"| RJ
-    RJ["<b>code</b> — no model<br/>Phases 1–2 · checks every match · gate"]
-    RJ -->|"matches + recon-job-gate"| AR
+    subgraph ORCHLAYER ["ORCH — decomposes and routes. Never touches a number."]
+      INTENTCLASSIFIER{{"<b>intent-classifier</b><br/>answer · new query · pleasantry · ambiguous"}}
+      ORCHRUN["<b>trigger</b> → <b>drive</b><br/>thread resume · wake guard · no claim"]
+      ORCHOBSERVE["<b>observe</b> — 1 · OBSERVE<br/>code assembles the round, idempotent"]
+      ORCHLOOP["<b>run_round</b> — 2 · THINK ⇄ 3 · COMMIT<br/>reads keep you in THINK; the first action tool ends it"]
+      ORCHREADTOOLS["<b>ReadTools</b> — 23 reads<br/>case_overview first · every read hits fetched[]"]
+      ORCHACTIONTOOLS["<b>ActionTools</b> — 8 effects, zero data<br/>set_objectives · amend_gaps · update_gap<br/>assign_task · cancel_task · ask_user<br/>submit_to_critic · synthesize_and_reply"]
+      ORCHGATE["<b>orch-gate</b> — 4 · GATE, code only<br/>verdict + outstanding manifest"]
+      ORCHCLOSEOUT["<b>closeout</b> — 5 · CLOSE-OUT<br/>draft → critic → assemble → emit"]
+      ORCHSTATE[/"<b>orch_state</b> · <b>orch_state_accrued</b><br/>orch_plan (gaps) · tasks · fetched[] · rounds"/]
+      ORCHRUN --> ORCHOBSERVE --> ORCHLOOP
+      ORCHLOOP --- ORCHREADTOOLS
+      ORCHLOOP --- ORCHACTIONTOOLS
+      ORCHLOOP --> ORCHGATE
+      ORCHGATE -->|"not satisfied"| ORCHOBSERVE
+      ORCHGATE -->|"satisfied"| ORCHCLOSEOUT
+      ORCHLOOP --- ORCHSTATE
+    end
 
-    AR -->|"recon_agent_submitTo_orch<br/>gate + produced[] · no prose"| ORCH
-    ORCH -->|"orch_submitTo_user + assistant turn"| DB2[(replies)]
-    DB2 --> U
+    subgraph AGENTRECONLAYER ["AGENT-RECON — proposes relationships, runs them, makes the matches code could not"]
+      RECONOBSERVE["<b>observe</b> — code, re-run after every write<br/>relationships · plan · files · approval<br/>append-notes · questions_answered[]"]
+      RECONTASKLOOP["<b>agent_recon.run</b> — the task loop<br/>THINK is the only model call"]
+      RECONREADTOOLS["<b>task-loop reads</b> — 9<br/>get-relationship · query-relationships · get-recon-plan<br/>query-matches · query-unmatched · get-file-profile<br/>get-fidelity-snapshot · get-working-notes · get-append-note-accrued"]
+      RECONWRITETOOLS["<b>task-loop writes</b> — 8<br/>propose-relationship · propose-plan · amend-plan<br/>run-rules · start-batches · ensure-file-profiled<br/>append-note · add-case-state-working-note"]
+      RECONGATE["<b>agent-recon-gate</b> — code only<br/>returned · blocked · failed"]
+      RECONCHECKOUT["<b>checkout</b> — promote on residual_gap: null<br/>then write recon_agent_submitTo_orch"]
+      RECONOBSERVE --> RECONTASKLOOP
+      RECONTASKLOOP --- RECONREADTOOLS
+      RECONTASKLOOP --- RECONWRITETOOLS
+      RECONWRITETOOLS -->|"every write re-observes"| RECONOBSERVE
+      RECONTASKLOOP -->|"stops calling tools"| RECONGATE --> RECONCHECKOUT
+    end
 
-    CS[("case data — the one source of truth<br/>transactions · profiles · relationships · matches · notes")]
-    ORCH -.->|pull| CS
-    AR -.->|pull| CS
-    RJ -.->|"read + write matches"| CS
+    subgraph VALUERECON ["VALUE-RECON · code — no model outside the batch loop"]
+      PHASE0["<b>phase0</b> — approve a proposal<br/>writes file_relationship from the plan entry"]
+      RULES["<b>rules</b> — grouping · Phase 1 duplicates · Phase 2<br/>every Phase 2 match written as system"]
+      COMBOS["<b>combos</b> · <b>space</b><br/>a+b=c candidates · the strike ladder"]
+      BATCHLOOP["<b>batches</b> — Phase 3, the batch loop<br/>one batch per fresh context, 20 rows a side"]
+      BATCHTOOLS["<b>BatchTools</b> — 4 reads, 4 writes<br/>plusminus-range · get-row · lookup-name · test-sum<br/>make-match · undo-match · flag-ambiguous · append-note"]
+      RECONJOBGATE["<b>recon-job-gate</b> — twice<br/>on each make-match, then re-summed at end of run"]
+      VERDICT["<b>verdict</b> — computed, never stored<br/>INVALID_OUTCOME · PARKED · GENUINE_VARIANCE<br/>MATCHED_WITH_EXPLANATIONS · MATCHED"]
+      RULES --> BATCHLOOP
+      COMBOS --> BATCHLOOP
+      BATCHLOOP --- BATCHTOOLS
+      BATCHTOOLS --> RECONJOBGATE
+      RECONJOBGATE --> VERDICT
+    end
 
-    style ORCH fill:#E5EBF4,stroke:#27508C,stroke-width:2px,color:#161C26
-    style AR fill:#E5EBF4,stroke:#27508C,stroke-width:2px,color:#161C26
-    style RJ fill:#E4EFE8,stroke:#1E6E4B,stroke-width:2px,color:#161C26
-    style IC fill:#FFFFFF,stroke:#5A6675,color:#161C26
-    style CS fill:#F6E7DF,stroke:#A8492A,color:#161C26
-    style OP fill:#FFFFFF,stroke:#5A6675,color:#161C26
-    style ARP fill:#FFFFFF,stroke:#5A6675,color:#161C26
-    style U fill:#FFFFFF,stroke:#5A6675,color:#161C26
-    style DB1 fill:#FFFFFF,stroke:#5A6675,color:#161C26
-    style DB2 fill:#FFFFFF,stroke:#5A6675,color:#161C26
+    subgraph INGEST ["INGESTION · code — runs before any recon exists"]
+      P1["<b>p1-sheet-extractor</b><br/>workbook → fidelity + snapshot (Bucket 1)"]
+      P2A2["<b>p2a2-case-prep</b><br/>cells → case_all_transactions, with source_cell"]
+      P3PROFILER["<b>p3 profiler_scan</b> / build_profiles<br/>file_profiles: headers, date axis, money columns"]
+      P1 --> P2A2 --> P3PROFILER
+    end
+
+    subgraph STORELAYER ["STORE — the one source of truth; nothing bypasses it"]
+      PGSTORE["<b>PgStore</b> / <b>JsonStore</b><br/>write · append · read, by case and id"]
+      READMODEL["<b>ReadModel</b><br/>list_questions · orch_findings_log · audit trail"]
+      RECONREPOMOD["<b>recon_repo</b><br/>live matches · unmatched · run rows · flags"]
+      CASEDB[("B1 quarantine · B2 case data · B3 case state<br/>B4 conversation · B5 llm_calls · B6 deliverables")]
+      CHANGEFEED{{"<b>change feed</b> — typed events<br/>record ~20/run · chunk ~200/reply"}}
+      PGSTORE --> CASEDB
+      READMODEL --> CASEDB
+      RECONREPOMOD --> CASEDB
+      CASEDB --> CHANGEFEED
+    end
+
+    HUMAN -->|"types · clicks a card"| CASEPAGE
+    CASEPAGE -->|"one read per pane, over HTTP"| ROUTERS
+    QUESTIONCARDS -->|"POST turn: text + answers_question"| ROUTERS
+    ROUTERS -->|"every write, database-first"| PGSTORE
+    ROUTERS -->|"every read"| READMODEL
+    CHANGEFEED -.->|"record + chunk, case-scoped"| CASEPAGE
+
+    PGSTORE -->|"an unhandled turn is the work queue"| INTENTCLASSIFIER
+    INTENTCLASSIFIER -->|"new query / answer · turn-042, never the text"| ORCHRUN
+    ORCHACTIONTOOLS -->|"assign_task: gap_id + relationship_ids + dispatch<br/>on redispatch, OBSERVE also carries the answered set"| RECONOBSERVE
+    ORCHACTIONTOOLS -->|"ask_user: the assembled set — one question per row"| PGSTORE
+    RECONWRITETOOLS -->|"run-rules · start-batches — a function call, no trigger"| RULES
+    RECONCHECKOUT -->|"recon_agent_submitTo_orch: gate + produced[] + questions_requested[]"| PGSTORE
+    PGSTORE -.->|"the write is the trigger"| ORCHRUN
+    ORCHCLOSEOUT -->|"orch_submitTo_user + an assistant turn"| PGSTORE
+    RECONWRITETOOLS -.->|"question_request note — agent-recon never speaks to the user"| ORCHREADTOOLS
+    ORCHREADTOOLS -.->|"pull"| READMODEL
+    RECONREADTOOLS -.->|"pull"| RECONREPOMOD
+    BATCHTOOLS -.->|"read + write matches"| RECONREPOMOD
+    P3PROFILER -.->|"profiles · transactions"| PGSTORE
+    PHASE0 -.->|"on an approved plan_approval answer"| PGSTORE
+
+    classDef model fill:#E5EBF4,stroke:#27508C,stroke-width:2px,color:#161C26
+    classDef code fill:#E4EFE8,stroke:#1E6E4B,stroke-width:2px,color:#161C26
+    classDef data fill:#F6E7DF,stroke:#A8492A,color:#161C26
+    classDef plain fill:#FFFFFF,stroke:#5A6675,color:#161C26
+    class ORCHLOOP,RECONTASKLOOP,BATCHLOOP model
+    class ORCHOBSERVE,ORCHGATE,ORCHCLOSEOUT,ORCHRUN,RECONOBSERVE,RECONGATE,RECONCHECKOUT,PHASE0,RULES,COMBOS,RECONJOBGATE,VERDICT,P1,P2A2,P3PROFILER code
+    class CASEDB,PGSTORE,READMODEL,RECONREPOMOD,ORCHSTATE,CHANGEFEED data
+    class HUMAN,CASEPAGE,WORKSPACEPANE,QUESTIONSQUEUE,QUESTIONCARDS,CHATPANE,FILEPANE,ROUTERS,ROUTINGPY,INTENTCLASSIFIER,ORCHREADTOOLS,ORCHACTIONTOOLS,RECONREADTOOLS,RECONWRITETOOLS,BATCHTOOLS plain
 ```
 
-
+**How to read it.** Solid edges are control — something is asked for, or handed over. Dotted edges
+are resolution — a component pulling a record it was given a pointer to, or the change feed pushing
+one out. The three model loops are blue, code is green, the store and its projections are orange.
+There is no edge from any agent to the frontend and none between the two agents: every such line
+goes through the store, which is § 2.1 made visible.
 
 **What each layer may decide** (§ 14 in full): the orch decomposes and routes but never judges a
 number; agent-recon proposes which files to reconcile and makes the matches code could not, each
 checked by code and reviewed by the user; code runs Phases 1–2 and every check. **Only code
 produces a verdict**, at every level.
+
+---
+
+## 0.1 · Component registry
+
+✅ `**R-124` · Every component has one name, and the name mirrors the artifact it owns.** The picture
+used to be four *layers* while the code had become a few dozen *components*, so nothing said which box
+a defect belonged to — and a question about, say, where question-ordering lives had no answer shorter
+than a grep. This registry is the join: one row per component, its home in the tree, and the one thing
+it owns. The naming rule is the project's own — spell the artifact out in full, so a reader who knows
+the table knows the component (`CLAUDE.md`). Pre-existing LLM-facing names are **not** retrofitted:
+`assign_task`, `ask_user`, `make-match` and the three gates keep the names already documented and, in
+some cases, already in a live database enum.
+
+The registry is a **map, not a wish list**: every row below except the one marked ⏳ exists in the tree
+today, and `R-134` records one place the doc had drifted ahead of the code.
+
+**Frontend** — `frontend/`, and it knows nothing about agents.
+
+
+| Component            | Home                                                | Owns                                                                        |
+| -------------------- | --------------------------------------------------- | --------------------------------------------------------------------------- |
+| `CasePage`           | `app/case/[id]/page.tsx`                            | the two fetch waves and which panes exist; every pane is a URL param        |
+| `WorkspacePane`      | `components/workspace/workspace-pane.tsx`           | the centre pane — what the system has concluded                             |
+| `QuestionsQueue`     | `components/workspace/questions-queue.tsx` ⏳        | the **lightning round**: which single open question is answerable (`R-129`) |
+| `QuestionCard`       | `components/workspace/question-card.tsx`            | **one** question and its answer box — never two (`R-136`)                   |
+| `PlanApprovalCard`   | `components/workspace/plan-approval-card.tsx`       | one `plan_approval` question — approve, or amend in free text               |
+| `MatchReviewCard`    | `components/workspace/match-review-card.tsx`        | one `match_review` question — accept / reject per match                     |
+| `ReconCard`          | `components/workspace/recon-card.tsx`               | one `file_relationship` row, where it stands                                |
+| `ChatPane`           | `components/workspace/chat-pane.tsx`                | the composer, and polling `reply_chunks[]` while a reply is open            |
+| `FilePane`           | `components/workspace/file-pane.tsx`                | the raw grid of the selected file                                           |
+| `CaseDataView`       | `components/workspace/case-data-view.tsx`           | the extracted rows — `TransactionsList`, not the grid                       |
+
+
+**Client-api** — `backend/services/client-api/`. The only door into an organization's database.
+
+
+| Component    | Home                    | Owns                                                                          |
+| ------------ | ----------------------- | ----------------------------------------------------------------------------- |
+| `routers`    | `clientapi/routers/`    | one module per surface; `chat.post_turn` is the only writer of a `turns` row   |
+| `routing.py` | `backend/store/routing.py` | organization → its own Postgres project, credentials by reference (`T-01`) |
+
+
+**Orch** — `backend/harness/orch/`. Five phases per round (§ 3).
+
+
+| Component        | Home              | Owns                                                                      |
+| ---------------- | ----------------- | ------------------------------------------------------------------------- |
+| `intent-classifier` | `intent.py`    | *answer, new ask, pleasantry or ambiguous* — code first, LLM only if code cannot (`R-72`) |
+| `trigger` / `drive` | `run.py`       | the wake, the thread it belongs to, and marking the turn handled          |
+| `observe`        | `observe.py`      | Phase 1 — the round's input, assembled by code (`R-02`)                   |
+| `run_round`      | `loop.py`         | Phases 2–3 — THINK ⇄ read tools, and the transition COMMIT makes (`R-78`) |
+| `ReadTools`      | `tools_read.py`   | every read, its memo, and the `fetched[]` ledger entry (`R-121`, `R-122`) |
+| `ActionTools`    | `tools_action.py` | the 8 effects, and the dispatch-layer refusals that enforce phase order   |
+| `orch-gate`      | `gate.py`         | Phase 4 — the verdict and the outstanding manifest (`R-08`)               |
+| `closeout`       | `closeout.py`     | Phase 5 — draft, critic, assemble, emit (`R-12`)                          |
+| `orch_findings_log` | `findings.py`  | the append-only view over three sources, and `restates` (`R-31`)          |
+| `orch_state`     | `state.py`        | the structure `goal_met(state)` reads; the model never sees it (`R-79`)   |
+| `worker`         | `worker.py`       | draining unhandled turns across cases                                     |
+
+
+**Agent-recon** — `backend/harness/agents/`. Two loops (§ 9).
+
+
+| Component            | Home                                  | Owns                                                                  |
+| -------------------- | ------------------------------------- | --------------------------------------------------------------------- |
+| `observe`            | `recon_adapter.py::observe`           | the task's whole view, re-assembled after every write (`R-94`)        |
+| `agent_recon.run`    | `agent_recon.py`                      | the task loop, its two read pools and its tool-call cap               |
+| `task_tools`         | `recon_adapter.py::task_tools`        | the 9 reads and 8 writes of the task loop (§ 9.5)                     |
+| `agent-recon-gate`   | `recon_adapter.py::agent_recon_gate`  | returned · blocked · failed, and the `blocked_on` reference (`R-98`)  |
+| `checkout`           | `recon_adapter.py::checkout`          | promotion on `residual_gap: null`, then the submission (`R-120`)      |
+
+
+**Value-recon** — `backend/value_recon/`. Code, except the batch loop's own model call.
+
+
+| Component          | Home             | Owns                                                                      |
+| ------------------ | ---------------- | ------------------------------------------------------------------------- |
+| `phase0`           | `phase0.py`      | approving a proposal into a `file_relationship`, and the params it carries |
+| `rules`            | `rules.py`       | grouping, Phase 1 duplicates, Phase 2 rule matching                       |
+| `combos` · `space` | `combos.py` · `space.py` | the pre-prepared a+b=c list, and each row's strike range          |
+| `batches`          | `batches.py`     | Phase 3 — one batch per fresh context, and the run's end condition        |
+| `BatchTools`       | `batch_tools.py` | the 4 reads and 4 writes a batch may call, and every `make-match` refusal |
+| `recon-job-gate`   | `gate.py`        | the per-write check, and the end-of-run re-sum from the source rows       |
+| `verdict`          | `verdict.py`     | the relationship's verdict, computed and never stored (§ 9.7)             |
+| `replay`           | `replay.py`      | the dry-run flip rate — monitoring, never a gate                          |
+
+
+**Ingestion** — `backend/services/`, plus `backend/pipeline/`. Runs before any recon exists.
+
+
+| Component            | Home                              | Owns                                                       |
+| -------------------- | --------------------------------- | ---------------------------------------------------------- |
+| `p1-sheet-extractor` | `services/p1-sheet-extractor/`    | workbook → fidelity and snapshot, the Bucket 1 quarantine  |
+| `p2a2-case-prep`     | `services/p2a2-case-prep/`        | cells → `case_all_transactions`, each row keeping `source_cell` |
+| `p3 profiler_scan`   | `services/p3-reconciliation/`     | `file_profiles` — headers, date axis, money columns        |
+| `recon_specs`        | `pipeline/recon_specs.py`         | where a case's recon specs come from until a planner mints them (`R-134`) |
+| `measures`           | `pipeline/measures.py`            | assigning `measure`, and the inventory a planner plans over |
+
+
+🚩 `**R-134` · The appendix names a component that is not in the tree.** Recorded 2026-09-17 from the
+code. Appendix § 2.2 states that `pipeline/recon_compiler.py` *"is that compilation, and it is code
+with no model in it"*, verified against `case-003`. There is no such file: `backend/pipeline/` holds
+`runner`, `db_runner`, `measures`, `recon_specs`, `rows` and nothing else, and `recon_specs.py`'s own
+docstring says the opposite of the appendix — *"What has NOT been built yet is the thing that should
+author those specs — a planner that reads the measure inventory."* Either the compiler was reverted or
+it was written up before it landed. Until that is settled the registry names what exists, and appendix
+§ 2.2's ✅ BUILT should be read as unverified.
+
+**Store** — `backend/store/`. Nothing bypasses it (§ 2.1).
+
+
+| Component     | Home             | Owns                                                                  |
+| ------------- | ---------------- | --------------------------------------------------------------------- |
+| `PgStore`     | `pg_store.py`    | write · append · read against an organization's Postgres              |
+| `JsonStore`   | `json_store.py`  | the same port over files, for tests and dev parity                    |
+| `ReadModel`   | `read_model.py`  | the read-side queries and views — `list_questions`, the audit trail   |
+| `recon_repo`  | `recon_repo.py`  | live matches, unmatched rows, run rows, flags                         |
+| `refs`        | `refs.py`        | the `ref_type` enum, closed against the resolver set (`assembler.md`) |
+
+---
+
+## 0.2 · Hot vs tools, and the bucket vocabulary
 
 Every phase section splits two ways:
 
@@ -795,7 +1002,7 @@ These fetch nothing; they are effects. Full catalogue: `tools.md` § 4.
 | Group            | Calls                                                                                            | Mutates                                     |
 | ---------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------- |
 | **progress**     | `set_objectives`, `amend_gaps`, `update_gap`, `assign_task`, `cancel_task`, `orch_working_notes` | `orch_state.json` (`orch-memory.md` § A1)   |
-| **conversation** | `ask_user`                                                                                       | `questions` (`database.md` B3), `orch_plan` |
+| **conversation** | `ask_user(raised_by[], questions[])` — mints the whole assembled set (§ 10.5 `R-128`)          | `questions` (`database.md` B3), `orch_plan` |
 
 
 ---
@@ -1023,14 +1230,19 @@ have a route. `recon_plan.phase` already had `waived` / `tied_with_open_exceptio
 database-first (§ 2.1) applied to questions. The full cycle:
 
 ```
-ask_user  ──▶ writes questions.json (B3) + marks the gap blocked_on_user
+ask_user  ──▶ writes one questions row PER QUESTION (B3, one question each — R-136)
+              + marks every gap named blocked_on_user
               │
-              └──▶ frontend reads questions.json, shows the question
+              └──▶ QuestionsQueue reads questions.json, shows ONE open question
                       │
                       user answers ──▶ written to turns.jsonl + questions.answer
                                           │
                                           └──▶ trigger(turn-NNN) ──▶ orch starts again
 ```
+
+**Where the question came from is § 10.5.** This section is the *asking*; the relay that carries a
+question up from agent-recon, combines it, presents it one at a time and hands the answer back
+verbatim is its own contact point (`R-125`–`R-136`).
 
 The orch that starts again is **not a fresh run** — `answers_turn` still points at the original query,
 so `orch_state.json` is found and the thread **resumes** with its plan and evidence intact
@@ -1194,6 +1406,11 @@ Assembled by code from the task and the database. It costs no tool call and no r
 
   "approval": { "state": "none",                             // none | awaiting | approved | amended
                 "question_id": null, "their_answer": null },
+  "questions_answered": [ … ],                               // MANDATORY, [] when empty · § 10.5 R-130
+                                                             // the WHOLE assembled set, in the orch's
+                                                             // order: each question with its answer,
+                                                             // verbatim and UNMAPPED — agent-recon
+                                                             // works out what answers what
   "append_notes": [ … ]                                      // MANDATORY, [] when empty (R-106)
 }
 ```
@@ -1201,6 +1418,13 @@ Assembled by code from the task and the database. It costs no tool call and no r
 `relationships` holds the requested ones in full. `plan` lists every plan entry on the case, so
 agent-recon sees what is already proposed or approved before it proposes anything. `files` gives the
 header row of every sheet; the sample rows Phase 0 needs are a read (`get-fidelity-snapshot`).
+
+`approval` and `questions_answered` are **not** the same block and must not be merged. `approval` is
+the state of *this task's own plan proposal* — a workflow position (`none` → `awaiting` → `approved`).
+`questions_answered` is the assembled question set the orch asked on this task's behalf, handed back
+whole once every question in it is closed (§ 10.5 `R-135`), carrying the human's words unedited and
+with no mapping from answer to problem (`R-130`). One is where the task stands; the other is what the
+human said.
 
 ✅ `**R-94` · OBSERVE is inside the loop.** It is re-assembled after every write. Seeing the state of
 the case must never compete with acting on it, and must never depend on the model remembering to look.
@@ -1217,18 +1441,20 @@ flowchart TD
     IN([task from orch: a gap, plus relationship_ids that may be empty])
     IN --> OB
 
-    OB["<b>1 · OBSERVE</b> — code, every pass<br/>relationships · plan · files · approval · append-notes"]
+    OB["<b>1 · OBSERVE</b> — code, every pass<br/>relationships · plan · files · approval<br/>append-notes · questions_answered[]"]
     OB --> TH{"<b>2 · THINK</b><br/>what does this gap still need?"}
 
     TH -->|"nothing proposed serves the gap"| P0["<b>Phase 0</b><br/>get-fidelity-snapshot · get-file-profile<br/>propose-relationship"]
     TH -->|"proposals wait on the user"| ASK["propose-plan → park"]
     TH -->|"an approved relationship needs a run"| RR["<b>run-rules</b> — code<br/>grouping · Phase 1 · Phase 2"]
     TH -->|"the run's Phase 3 has not started"| SB["<b>start-batches</b><br/>batch loop, § 9.4"]
+    TH -->|"an answer arrived and still does not resolve the gap"| RQ["<b>add-case-state-working-note</b><br/>note_type question_request, narrower · § 10.5"]
     TH -->|"nothing left to do"| STOP([stop calling tools])
 
     P0 --> W
     RR --> W
     SB --> W
+    RQ --> W
     W["<b>3 · WRITE</b> — code, § 9.6"] --> OB
 
     ASK --> PARK([task ENDS · orch mints the card · a later task resumes])
@@ -1247,6 +1473,7 @@ flowchart TD
     style GATE fill:#E4EFE8,stroke:#1E6E4B,color:#161C26
     style SUB fill:#E4EFE8,stroke:#1E6E4B,color:#161C26
     style ASK fill:#F6E7DF,stroke:#A8492A,color:#161C26
+    style RQ fill:#F6E7DF,stroke:#A8492A,color:#161C26
     style PARK fill:#F6E7DF,stroke:#A8492A,color:#161C26
     style IN fill:#FFFFFF,stroke:#5A6675,color:#161C26
     style STOP fill:#FFFFFF,stroke:#5A6675,color:#161C26
@@ -1266,11 +1493,16 @@ The branches:
   in this task is not re-run by it; the task fails up (`R-45`).
 4. **The latest run has not started Phase 3** (`batches: 0`) and rows are still unmatched →
   `start-batches`.
-5. **Nothing left to do** → stop calling tools. Code runs the gate. If agent-recon matches wait on
-  review, the task exits **blocked** (§ 9.7).
+5. **An answer arrived and still does not resolve the gap** → `add-case-state-working-note` with
+  `note_type: question_request` and a **narrower** question, naming what the answer did settle and
+  what it did not (§ 10.5 `R-133`). This is the branch that used to have no name: without it the only
+  move left was to fail, which reads to the orch as a broken task rather than a still-open question.
+6. **Nothing left to do** → stop calling tools. Code runs the gate. If agent-recon matches wait on
+  review, or it raised a question, the task exits **blocked** (§ 9.7).
 
-✅ `**R-95` · In the task loop THINK is the only model call**, and only one branch leaves the loop with
-a question. The other model calls are the Phase 3 batches, each in its own context (§ 9.4). The model
+✅ `**R-95` · In the task loop THINK is the only model call**, and now two branches leave the loop with
+a question — `propose-plan` and a `question_request` note. Neither is a second model call; both are
+writes the same THINK turn makes. The other model calls are the Phase 3 batches, each in its own context (§ 9.4). The model
 never declares completion — it stops calling tools, and code decides whether the stop was earned
 (§ 9.7).
 
@@ -1375,7 +1607,7 @@ Two sets. The task loop never sees the batch tools, and a batch sees only the ba
 | `start-batches`        | Refused unless the latest run has not started Phase 3. Runs the batch loop (§ 9.4) and returns when the run ends                                                                                                                                         |
 | `ensure-file-profiled` | Re-profile a stale file. Idempotent, own budget, returns a status                                                                                                                                                                                       |
 | `append-note`          | Record a finding against a file, column, relationship or transaction so it survives the run                                                                                                                                                             |
-| `add-case-state-working-note` | Records case knowledge into `case_state_working_notes` — a hypothesis with its findings and residual gap, or investigative interpretation on a queued question                                                                                   |
+| `add-case-state-working-note` | Records case knowledge into `case_state_working_notes` — a hypothesis with its findings and residual gap, investigative interpretation on a queued question, or a `question_request`: a question for the human that agent-recon cannot answer itself (§ 10.5 `R-126`) |
 
 
 #### Batch — read
@@ -1453,7 +1685,7 @@ context are outside both.
 | `undo-match`                        | the entry's `status` → `undone`                                                                           | —                           |
 | `flag-ambiguous`                    | a `case_state_working_notes` entry (`note_type: flag`)                                                    | the agent-recon instance    |
 | `append-note`                       | `append_note_accrued`, and the inline note on the target                                                  | the agent-recon instance    |
-| `add-case-state-working-note`       | a `case_state_working_notes` entry (`note_type: hypothesis` or `user_question`)                           | the agent-recon instance    |
+| `add-case-state-working-note`       | a `case_state_working_notes` entry (`note_type: hypothesis`, `user_question` or `question_request`)       | the agent-recon instance    |
 | each batch closes                   | strikes and retired rows in `file_relationship_run_rows`                                                  | `system`                    |
 | the user accepts a match (§ 10.2)   | the entry's `review` → `accepted`, `reviewed_by_user_id` set                                              | —                           |
 | the user rejects a match (§ 10.2)   | one transaction: the entry is deleted, the pair added to `rejected_pairs`                                 | `human`                     |
@@ -1486,7 +1718,7 @@ reporting the truth, and grinding would become the correct strategy. This single
 | Exit         | Condition                                                                    | `gate.passed`             |
 | ------------ | ---------------------------------------------------------------------------- | ------------------------- |
 | **returned** | every requested relationship has a finished run, and no match waits on review | `true`                    |
-| **blocked**  | a plan is with the user, or agent-recon matches wait on user review          | `true`, plus `blocked_on` |
+| **blocked**  | a plan is with the user, agent-recon matches wait on user review, or the task raised a `question_request` (§ 10.5 `R-127`) | `true`, plus `blocked_on` |
 | **failed**   | a requested relationship's run failed its gate                               | `false`, with `errors`    |
 
 
@@ -1534,7 +1766,7 @@ only one in the task loop.
 
 ## 10 · Orch ⇄ Agent-Recon — every contact point
 
-Four contact points, two of which route through the user. Each is listed as the **exact** payload
+Five contact points, three of which route through the user. Each is listed as the **exact** payload
 each side reads or writes, so the two ends can be checked against each other and against the code.
 
 Ids used below: `task_ref`, `relationship_ref`, `recon_plan_ref`, `gap_ref`, `question_ref` are the domains in
@@ -1690,6 +1922,357 @@ three-gate chain depends on.
 
 ✅ **Fail up, do not retry locally** (`R-45`). The orch needs to know *why* before it re-plans, so
 the reason travels with the task rather than being absorbed one level down.
+
+---
+
+### 10.5 · Question relay — agent-recon raises, the orch combines, the human answers one at a time
+
+The fifth contact point, and the newest. § 10.2 covers questions the **workflow** generates — a plan
+to approve, matches to review — both minted from a state agent-recon reached, and both carrying their
+own explicit affordance. What had no route at all is a question agent-recon discovers **while
+reasoning**: *"is `SUMMARY!E22` a real check or a copy-paste bug?"* Agent-recon cannot call `ask_user`
+— it is an orch-only tool (`tools.md` § 4) — and until now its only outlet was a hypothesis note whose
+`residual_gap` the orch had to happen to notice and re-phrase in its own words.
+
+Two halves of this were already true and are worth separating from what is new. **Agent-recon already
+cannot speak to the user**, by construction, so the orch was always going to be the one choosing the
+wording — that is not a change, it is the existing invariant this relay finally uses. And **agent-recon
+already re-reasons over an answer**: an unblocked gap redispatches, the answer is hot in OBSERVE, and
+if it still is not enough the task fails again saying why. What is new is that neither step had a name,
+a record, or a shape — so both were invisible to anything that wanted to check them.
+
+✅ `**R-125` · The relay is five steps, every one of them a database write, and no hop carries prose
+across a layer.**
+
+```
+1  RAISE      agent-recon hits a question it cannot answer and asks the orch to ask it:
+              add-case-state-working-note, note_type question_request
+              → the agent-recon-gate exits blocked_on the NOTE (no question exists yet)
+
+2  ASSEMBLE   the orch AUTHORS the questions from the raise — splitting anything
+              compound, merging gaps that share a blocker — and mints the whole set in
+              ONE ask_user call. EXACTLY ONE QUESTION PER ROW, per card (R-136)
+
+3  PRESENT    QuestionsQueue gives them to the human ONE BY ONE — a lightning round:
+              one card, one question, one answer. The next appears only once it is answered
+
+4  HAND BACK  when the whole set is closed (R-135), the orch redispatches the raising task
+              and OBSERVE carries the set back RAW: every question with its answer,
+              the orch's wording and the human's words, unedited and UNMAPPED
+
+5  SELF-CHECK agent-recon re-enters OBSERVE and works out for itself which answer settles
+              which problem → it proceeds, or raises again, narrower
+```
+
+Every hop is a database write, so the relay inherits § 2.1 whole: the frontend reads `questions` and
+knows nothing about either agent, and neither agent talks to the other. The shape to hold onto is that
+the **orch owns the wording and the ordering; agent-recon owns the meaning.** The orch decides what is
+asked, one question at a time, and in what order; it never decides what an answer resolves.
+
+#### The raise — a new `note_type`, not a new table
+
+✅ `**R-126` · `case_state_working_notes.note_type` gains `question_request`, and that is the whole
+mechanism.** The table is already case-scoped, already append-only, already written by every entity,
+and already one of the three sources of `orch_findings_log` — so a raise reaches the orch **hot** on
+its next round (`R-29`) with no new plumbing, no new tool, and no new column. The existing write tool
+`add-case-state-working-note` already mirrors the table name, so nothing is renamed either.
+
+```jsonc
+{ "id": "wn-014", "by_entity": "agent-recon-001",
+  "pointed_id": [ { "ref_type": "file-relationship", "ref_id": "relationship-007" },
+                  { "ref_type": "task",              "ref_id": "task-004" } ],
+  "note_type": "question_request",
+  "note_content": [
+    { "question":     "Is SUMMARY!E22 a real check or a copy-paste bug?",
+      "why_blocking": "E22 is the only target for the Amex leg; if it is a bug the leg has no target",
+      "residual_gap": "relationship-007 cannot run until this is settled" } ] }
+```
+
+`note_content` is an object list, so **one raise may carry several questions or issues** — agent-recon
+writes what it is stuck on, not a tidy questionnaire, and reshaping that into answerable units is the
+orch's job (`R-128`), not agent-recon's. `pointed_id` carries the `task` that raised it, which is what
+the hand-back routes back to (`R-135`).
+
+Why `question_request` and not the existing `user_question`: they are opposite directions. A
+`user_question` note carries `question_id` and holds agent-recon's *interpretation of a question
+already asked* (`database.md` B3). A `question_request` **precedes** any question and therefore cannot
+carry a `question_id` — there is nothing to point at yet. Two names because they are two facts.
+
+✅ `**R-127` · The gate exits `blocked` on the note, because the question does not exist yet.** § 9.7's
+`blocked` exit needs a `blocked_on` reference, and at raise time the only durable record is the note.
+So `blocked_on: {ref_type: "working-note", ref_id: "wn-014"}`, which the orch resolves with
+`get_working_notes`. This keeps `R-98` intact — a parked task is reported as **pass with a reference**,
+never as a failure — and it keeps `R-67`'s rule unbroken: the reference must be consumed, and now
+there is a third kind of thing it can name.
+
+#### The assembly — the orch authors the questions, exactly one per card
+
+✅ `**R-136` · ONE QUESTION PER CARD. Never two.** This is the invariant the rest of the assembly
+serves, so it is stated first and stated hard: a `questions` row holds **exactly one question**, and a
+card puts **exactly one question** to the human. Not two in one row. Not *"is E22 a real check, and if
+it is a bug should the leg target D12/D20?"* — that is **two** questions and therefore two rows, two
+cards, two answers.
+
+Why it is an invariant and not a preference: a compound question has no single answer, so every
+downstream mechanism that assumes one answer per question breaks quietly. *"No, use D12/D20"* folds
+into one `questions.answer` that satisfies `questions_answer_status`, marks the row `answered`,
+unblocks every gap in `gap_ids[]` and closes the set (`R-135`) — while having addressed one half of
+what was asked. Nothing in the schema, the gate or the barrier can tell; the only thing that notices
+is agent-recon's self-check (`R-133`), one whole round later. A half-answered question that reports
+itself as answered is the same failure class as the original *answered-too-early* bug, one level down.
+
+Two consequences at the edges, so the rule is not misread:
+
+- `**plan_approval` and `match_review` already comply and are not exceptions.** A plan approval is one
+  question (*approve this plan?*) about an ordered list of steps; a match review is one question
+  (*are these matches right?*) carrying many accept/reject actions. Many *actions* is not many
+  questions — what the rule forbids is two things to **answer in prose**.
+- **A card is not a form.** If the human needs to supply three facts, that is three cards in the
+  lightning round, not one card with three boxes. The queue exists precisely so that costs nothing.
+
+✅ **Enforcement is a refusal at the tool, not a line in the prompt.** `ask_user` rejects a compound
+`question` at the moment of writing rather than a round later
+(`tools_action._compound_question`). **Two arms, because one was not enough** — and the case that
+proved it was this section's own example. *"Is E22 a real check, and should the leg target D12/D20?"*
+carries **one** question mark and is two questions, so the first draft of this rule ("refuse more than
+one `?`, no false positives, done") would have waved through the exact sentence written above it to
+illustrate the violation. The test caught it; the doc had been wrong for an hour.
+
+1. **More than one `?`** — catches *"A? And B?"*.
+2. **A conjunction followed by the head of a second interrogative clause** — `and should`, `and did`,
+  `and what`. This is **asymmetric between `and` and `or`, deliberately**: `or` usually joins
+  alternatives *inside* one question (*"is this a check or is it a bug?"* is one question), so `or`
+  counts only before an interrogative word (*"or what should we do?"*), never before a bare auxiliary.
+
+It is still **not** a proof, and the aim is not to make it one. A compound phrased around both signals
+gets through, which is why the tool description carries the rule in words as well. The bar the second
+arm has to clear is **no false positives on well-formed input** — a guard that makes the orch write
+worse questions to get past it would be worse than none — so the cases that must pass are pinned in
+`test_question_relay.py`: *"…check or a copy-paste bug?"*, *"…or is it a bug?"*, *"the total of cash
+and card takings"*. A guard that catches most of it in code still beats one that catches all of it in
+prose, which is to say none of it.
+
+✅ `**R-128` · Given that, the orch's job on a raise is **normalisation**: it authors the questions.**
+A raise is whatever agent-recon happened to be stuck on, which is not usually shaped like a question —
+it can bundle three separate facts, or three gaps can be stuck on one. Agent-recon's words are input,
+not a draft to forward: the orch writes the question text itself. It reshapes in both directions, and
+they are the same judgement:
+
+- **split** — one raise carrying three independent facts becomes **three** `questions` rows, because
+  `R-136` leaves no other option;
+- **merge** — three gaps waiting on one fact become **one** row naming all three in `gap_ids[]`. Note
+  what merges here: **gaps, never questions.** Merging gaps onto one question is legitimate because
+  one answer genuinely unblocks all three; merging questions onto one card is what `R-136` forbids.
+
+Only the orch can do this, because it is the only layer that sees every gap at once (§ 14), and it is
+worth being exact that this is *authoring the question*, not answering it: the orch decides what is
+asked and in what order, never what the answer is.
+
+✅ **The whole set is minted by ONE `ask_user` call.** The signature was one question per call and one
+gap per question; it becomes one call carrying the assembled set:
+
+```jsonc
+ask_user({
+  // The raise(s) this set answers. [] when the orch asked on its own account.
+  "raised_by": [ { "ref_type": "working-note", "ref_id": "wn-014" } ],
+  "questions": [
+    { "question": "Is SUMMARY!E22 a real check, or a copy-paste bug?",
+      "kind": "fact",     "gap_ids": ["gap-05"] },
+    { "question": "If it is a bug, should the Amex leg target D12/D20 instead?",
+      "kind": "decision", "gap_ids": ["gap-05", "gap-07"] } ] })
+→ { "ok": true, "questions": ["q-04", "q-05"] }
+```
+
+Three reasons it is one call and not N, and only the first is about convenience:
+
+1. **The set needs an identity.** Both the lightning round's depth (*"1 of 3"*) and the hand-back
+  barrier (`R-135`) have to know which rows belong together. Minted one per call, they are only
+  incidentally related and nothing can count them.
+2. **Assembly is one act of judgement.** Split across N calls, a round can end half-assembled — two
+  questions asked, the third never minted, and the human answering into a set that was never whole.
+3. **`question`, not `text`, as the field name.** The column is `questions.question`, and
+  `tools_action.ask_user` carries a comment recording what happened when the argument was spelled
+  `text`: `PgStore` rejected the unknown key, `ask_user` raised `StoreError`, and the whole round went
+  down with it. Mirroring the column removes the trap rather than documenting it (`CLAUDE.md`).
+
+What follows mechanically, all of it on existing machinery: every id in a row's `gap_ids[]` gets
+`status = blocked_on_user` and `blocked_on` pointing at that row's `q-NN`; `require_user_action`
+(`R-82`) still derives from `gap.status`, so every blocked gap appears in the manifest against its own
+question with no change to the gate; and an answer unblocks every gap on its row in one fold, which is
+what `questions` being **case-scoped** was always for (`R-72`).
+
+✅ `**R-135` · The hand-back waits for the whole set, and that barrier is a count, not a timer.** The
+orch redispatches the raising task when **every** question in the set is `answered` or `withdrawn` —
+not after each answer. Redispatching per answer would put agent-recon back into OBSERVE holding one
+third of the story, where its most likely move is to raise again for something the human is about to
+answer anyway; and each redispatch is a task, so per-answer costs N tasks to deliver one set.
+
+It is the **same counting barrier** as the wake guard in § 2.3, in the same shape and for the same
+reason, so it is not new machinery:
+
+```
+on a question in the set being answered:
+    if any question with this raised_by is still open:  exit      # another answer is coming
+    else:                                               redispatch the raising task
+```
+
+Two consequences worth stating. A **withdrawn** question closes the set as surely as an answered one
+(`R-72`, fourth row — abandoning a gap withdraws the question no other live gap blocks on), so a set
+the human never finishes cannot wedge the thread: withdrawal is the release valve. And the barrier is
+**only for relayed sets** — when `raised_by` is `[]` the orch asked on its own account, there is no
+task to hand back to, and the existing unblock-and-continue path (`R-17`) is unchanged.
+
+✅ **`questions.raised_by[]` — a `j_reference_list`, nullable.** An earlier draft of this section
+specced this column and **rejected** it, on the grounds that routing already resolved through the
+note's `pointed_id` and the question's `blocks` pointing at the same durable record. That reasoning
+does not survive the set: *"pass it back to the sub-agent that asked"* and *"wait until the set is
+closed"* both need the set to have a name, and the raise is the only honest name for it. Reversed, and
+deliberately: it is one nullable column on one table, over the `j_reference_list` domain that already
+exists, and it has two real consumers rather than a hypothetical parser.
+
+🚩 `**R-131` · Nothing checks the merge, and the residual hole is narrower than it was.** The orch can
+still put two gaps on one question when they do not actually share a blocker, and the human's single
+answer then unblocks a gap it never addressed. No gate catches it: `require_user_action` derives from
+`gap.status`, and the status is exactly what the bad merge set. Two things bound the damage. The
+wrongly-unblocked gap goes back to agent-recon, which self-checks (`R-133`) and raises again, so the
+error is recoverable rather than silent. And with `raised_by` now stored, a check becomes *possible*
+for the first time — refuse a merge whose gaps trace to disjoint raises — which is worth recording as
+available, not as built.
+
+#### The presentation — one question at a time, and only the ambiguous ones
+
+✅ `**R-129` · `QuestionsQueue`: the assembled set is given to the human one at a time, and the next
+question appears only once the current one is answered.** A lightning round — a, then b, then c. One
+card on screen, holding one question (`R-136`), taking one answer. Today
+`WorkspacePane` maps over every open question and renders them all at once, so three boxes compete for
+one answer — and a human who types into the shared composer instead of a card hands the
+`intent-classifier` a message it must bind to one of three open questions. `intent.py` already handles
+that correctly by **asking which**, which is the right behaviour and a bad experience.
+
+Serialising removes the ambiguity rather than handling it better: if only one question is ever
+answerable, there is no *"which of three does this answer"* left to get wrong, even from the plain
+composer. And it is the honest shape for what the orch just did — it assembled an ordered set, so
+presenting them as an ordered sequence is the set rendered, not a UI flourish laid over it.
+
+It is **frontend-only**: no schema change and no backend change. `ReadModel.list_questions` already
+returns `order by created_at, id`, so the queue is that list filtered to `open`, at index 0. Because
+the whole set arrives in one `ask_user` call (`R-128`), `created_at` ordering is the orch's assembly
+order — so *"a then b then c"* is the sequence the orch chose, not an accident of when rows landed.
+
+The queue shows its own depth — *"1 of 3"* — so the human can see the round is finite, and answering
+one reveals the next immediately from the already-fetched list. Nothing is submitted until the last
+one, so there is no half-answered state to design for: each answer is its own `turns` row and its own
+fold onto its own `questions` row, and `R-135`'s barrier is what notices the set is finished.
+
+**`plan_approval` and `match_review` stay outside the queue.** They are not part of any assembled set
+— nothing raises them, the workflow mints them one per event — and their answers cannot be misbound in
+the first place: a `PlanApprovalCard` answers with an explicit verdict against a named plan and a
+`MatchReviewCard` with accept/reject against a named match id (both write `answers_question`, and a
+review also writes a `recon_accept` / `recon_reject` turn event naming the match). Putting them in the
+queue would buy no clarity and would hold a one-word fact hostage behind a twelve-match review. So:
+**an assembled set serialises; `plan_approval` and `match_review` render alongside it.** If that turns
+out to be the wrong call it is a one-line change to the filter, and nothing else moves.
+
+🚩 `**R-132` · `questions.asked_at` is null on every row the orch writes, so the queue must order by
+`created_at`.** Recorded 2026-09-17 from the code. `asked_at` is documented as *"null while queued but
+not yet surfaced to the human"* (`database.md` B3, `001_init.sql`), and **nothing ever sets it**:
+`tools_action.ask_user`, `phase0`'s plan-approval mint and `recon_adapter._write_match_review` all
+write `"asked_at": None`, and the only writer that fills it is the `intent-classifier`'s
+disambiguation branch (`run.py`). So `asked_at` currently means *"minted by the intent-classifier"*,
+which is not what it says. `created_at` is `not null` and already the ordering key in
+`ReadModel.list_questions`, so the queue is correct as long as it does not reach for `asked_at`.
+Either make `asked_at` real (set it when the queue first presents the question — which is what would
+make *"surfaced"* true) or drop the column; do not leave it half-written.
+
+#### The hand-back — the raw set, through OBSERVE, unmapped
+
+✅ `**R-130` · The whole set goes back RAW: every question with its answer, the orch's wording and the
+human's words, unedited — and with no mapping from answer to problem.** Two separate rules in one
+decision, and the second is the load-bearing one.
+
+**Raw** means nothing is summarised at any hop. **Unmapped** means the orch does not annotate which
+answer settles which raise, even though it could guess: working that out is the whole of step 5, and
+it belongs to the layer that raised the questions and knows what it was stuck on. An orch that
+pre-mapped would be deciding what an answer resolves, which is a judgement about the case — exactly
+what § 14 keeps out of this layer. So the hand-back is deliberately dumb: here is what you asked, here
+is what they said, you tell me.
+
+✅ **The delivery route is OBSERVE, not the `dispatch` string.** This replaces the obvious-looking fix, which was to tell the orch to quote the
+answers verbatim when it redispatches. That fix was wrong twice: the orch writes `dispatch` as free
+text so the instruction is only as good as the model's compliance, and `assign_task`'s own schema
+already says the opposite in as many words — *"your reasoning for this task — new guidance, not a copy
+of anything you read."* Adding "except quote the answers exactly" to a field documented as *not a
+copy* is a contradiction the model gets to resolve however it likes — and it would put a whole
+question set into a free-text field, where its structure is gone and nothing can check it arrived.
+
+OBSERVE is assembled **by code** and re-assembled after every write (`R-94`), so delivering the set
+there makes both properties structural rather than instructed — code cannot paraphrase and has nothing
+to map with. § 9.2 gains one mandatory block, named for the field that already carries this fact on
+`chat_compaction`:
+
+```jsonc
+"questions_answered": [            // MANDATORY, [] when empty — same rule as append_notes (R-106)
+                                   // THE WHOLE SET, in the order the orch assembled it
+  { "question_id": "q-04",
+    "kind":        "fact",
+    "question":    "Is SUMMARY!E22 a real check, or a copy-paste bug?",   // as the ORCH worded it
+    "answer":      "copy-paste bug — should reference D12/D20",           // VERBATIM, never summarised
+    "verdict":     null,                                                  // approved | amended on plan_approval
+    "answered_at": "2026-09-17T22:50:33Z",
+    "raised_by":   [ { "ref_type": "working-note", "ref_id": "wn-014" } ], // which raise this set answers
+    "blocks":      [ { "ref_type": "file-relationship", "ref_id": "relationship-007" } ] },
+
+  { "question_id": "q-05",
+    "kind":        "decision",
+    "question":    "If it is a bug, should the Amex leg target D12/D20 instead?",
+    "answer":      "yes, D12 and D20",
+    "verdict":     null,
+    "answered_at": "2026-09-17T22:51:10Z",
+    "raised_by":   [ { "ref_type": "working-note", "ref_id": "wn-014" } ],
+    "blocks":      [ { "ref_type": "file-relationship", "ref_id": "relationship-007" } ] } ]
+```
+
+Notice what is **not** in that block: no field saying *"q-04 answers your E22 problem."* `raised_by`
+names the raise, not the problem inside it — agent-recon reads its own note and decides.
+
+`question` is the orch's wording and `answer` is the human's, and keeping both is what makes the
+self-check possible at all: agent-recon can see that the question it caused is not quite the question
+it raised, which is the single most useful thing to know when an answer does not land. Nothing is
+paraphrased at any hop — `R-100`'s rule that no prose crosses a layer boundary is unaffected, because
+this is not one layer's thoughts reaching another, it is a **record** being resolved by the code that
+assembles the consumer's input.
+
+#### The self-check — agent-recon works out what answers what
+
+✅ `**R-133` · Agent-recon re-enters OBSERVE and decides for itself which answer settles which problem.
+That is its existing THINK loop, with one branch made explicit.** The step the hand-back deliberately
+does not do (`R-130`) is this step, and it lands in the one place designed for it: OBSERVE is inside
+the loop (`R-94`), so the set is simply part of what the task sees on its next pass, alongside its own
+`question_request` notes, the relationships, the plan and the append-notes. Matching one against the
+other is reasoning about the case, which is what this layer is for.
+
+Three outcomes, and the loop already has a branch for each of the first two:
+
+1. **An answer resolves the gap** → carry on down § 9.3: `propose-relationship`, `run-rules`,
+  `start-batches`. Nothing special happens; a resolved blocker is just a gap that can now proceed.
+2. **An answer resolves *part* of it** → proceed on the part that is settled and raise on the rest.
+  These are not exclusive in one pass, which is why the branch list is a list and not a switch.
+3. **An answer does not resolve it** → the case that had no name. The model's only move used to be to
+  fail, which reads to the orch as a broken task rather than a still-open question. Now:
+
+> **An answer arrived and does not resolve the gap** → `add-case-state-working-note`, `note_type
+> question_request`, with a question **narrower than the last one**, naming what the answer did settle
+> and what it did not.
+
+Three things this costs nothing on. It is **not a second model call** — `R-95` still holds, THINK is
+the only model call in the task loop, and the self-check is that same call reading a bigger OBSERVE.
+It is **not a new tool** — the same write, the same note type. And it **cannot loop forever**: the
+task's tool-call cap bounds it, and every raise is an append-only note, so a model re-asking the same
+question is visible in the note history rather than invisible inside a retry.
+
+The symmetry with `R-105` is exact and deliberate: there, the model decides whether a user's amendment
+settled a plan; here, whether a user's answer settled a gap. Both refuse to put a parser in the seat
+where judgement belongs.
 
 ---
 
@@ -1888,6 +2471,9 @@ they are indexed in § 16.1. This table is the remaining work.
 | `R-65` | § 9.2        | `case_period` must reach OBSERVE and every batch                                                                                  |
 | `R-66` | § 10.2       | The answer records its own verdict; approval must not be inferred                                                                 |
 | `R-67` | § 10.3       | `gate.blocked_on` must be consumed — a parked task is not an empty one                                                            |
+| `R-131` | § 10.5      | Nothing checks the orch's combine — two gaps merged onto one question, answered once                                              |
+| `R-132` | § 10.5      | `questions.asked_at` is null on every row the orch writes; make it real or drop it                                                |
+| `R-134` | § 0.1       | `pipeline/recon_compiler.py` is cited by the appendix and does not exist in the tree                                              |
 | —      | appendix § 6 | Three defects, all independent of the migration: the `one_sided` denominator, the null case period, the closed measure vocabulary |
 
 
@@ -1999,6 +2585,16 @@ restated. These are **closed**; the open list is the table above.
 | `R-121` | § 4.2          | A cache hit does not spend the read fuse — code-level, not prompt-level                        |
 | `R-122` | § 4.1          | The retrieval ledger carries the read's outcome, not just that it happened — amends R-27       |
 | `R-123` | § 4.2          | N consecutive stale (cached/errored/empty) reads force a notice, below the `_MAX_READS` fuse   |
+| `R-124` | § 0.1          | Every component has one name, and the name mirrors the artifact it owns                       |
+| `R-125` | § 10.5         | The question relay is five writes, and no hop carries prose across a layer                    |
+| `R-126` | § 10.5         | `case_state_working_notes.note_type` gains `question_request` — no new table, no new tool      |
+| `R-127` | § 10.5         | The agent-recon-gate exits `blocked` on the NOTE, because the question does not exist yet      |
+| `R-128` | § 10.5         | `ask_user(gap_ids[])` — one question may block several gaps; the orch may also split one raise  |
+| `R-129` | § 10.5         | `QuestionsQueue` serialises free-text questions only; cards with their own affordance stay out  |
+| `R-130` | § 10.5         | The answer reaches agent-recon verbatim through OBSERVE, never through the dispatch prose       |
+| `R-133` | § 10.5         | Agent-recon's re-entry self-check is its existing THINK loop, with one branch made explicit    |
+| `R-135` | § 10.5         | The hand-back waits for the whole set — a counting barrier, the § 2.3 wake guard's shape       |
+| `R-136` | § 10.5         | ONE question per row and per card, never two — refused at `ask_user`, not asked for in a prompt |
 
 
 ---

@@ -16,11 +16,10 @@ sys.path.insert(0, str(ROOT / "backend" / "harness"))
 
 from orch import findings, observe as O, state as S  # noqa: E402
 from orch.gate import gate  # noqa: E402
-from store import project  # noqa: E402
+from orch.tests.case_seed import seed_case  # noqa: E402
 from store.json_store import JsonStore  # noqa: E402
 
 CASE = "chua-a-2026-02"
-SRC = ROOT / "tests" / "fixtures" / "cases" / CASE
 SYSTEM = "you are the orchestrator"
 
 
@@ -28,7 +27,7 @@ SYSTEM = "you are the orchestrator"
 def store(tmp_path_factory):
     root = tmp_path_factory.mktemp("sandbox")
     s = JsonStore(root)
-    project.run(SRC, s, CASE)
+    seed_case(s, CASE)
     s.append("turns", {"turn_id": "turn-001", "type": "user",
                        "text": "reconcile the card family for February"},
              case_id=CASE, by_entity="human", session="session-1")
@@ -62,8 +61,12 @@ def test_round1_contains_no_case_data(store):
                      user_query="reconcile the card family for February",
                      system_prompt=SYSTEM)
     blob = " ".join(m["content"] for m in msgs)
-    for leak in ("recon-004", "recon-x01", "file-001", "SUMMARY", "E22",
-                 "chua-a-Sales-Summary", "27993", "MATCHED"):
+    # Names that EXIST in the seeded case (`case_seed.py`), so this can fail.
+    # It used to list `recon-004`, `recon-x01` and `27993`, which the current
+    # fixture cannot contain — a leak check for strings that cannot appear passes
+    # whatever round 1 does.
+    for leak in ("relationship-001", "recon-001", "t-a1", "file-001", "hlb-feb.xlsx",
+                 "SUMMARY", "E22", "MATCHED"):
         assert leak not in blob, f"round 1 leaked case data: {leak}"
     assert "case_overview" in blob, "round 1 must point at the orientation tool"
 
@@ -103,19 +106,46 @@ def test_findings_log_is_a_view_over_three_sources(store):
     assert [e["seq"] for e in entries] == list(range(1, len(entries) + 1))
 
 
-def test_restates_is_set_for_repeat_ref(store):
-    """Two results for recon-004 => the later entry carries restates pointing at
-    the earlier seq, and NEITHER is marked superseded."""
-    store.append("recon_data_results",
-                 {"attempt": 2, "verdict": "MATCHED", "gate": {},
-                  "created_at": "2099-01-01T00:00:00+00:00"},
-                 case_id=CASE, by_entity="subA-recon", id="recon-004")
+def test_findings_summaries_read_the_live_shapes(store):
+    """What the orch is shown about an append-note and a working note.
+
+    Both summaries read keys only the legacy projection wrote. An append-note
+    finding read `note_type` / `pointed_at` / `note_content` (live: `type`,
+    `appended_to`, `message`), so the orch learned a note had landed and nothing
+    about it. A working-note finding read a top-level `residual_gap`, which lives
+    on each `note_content` entry — so every note, including the ones whose point
+    is that something is still open, reached the orch with `residual_gap: None`.
+    """
     entries = findings.build_findings_log(store, CASE)
-    r4 = [e for e in entries if e["ref"]["ref_id"] == "recon-004"]
-    assert len(r4) == 2
-    assert "restates" not in r4[0]
-    assert r4[1]["restates"] == r4[0]["seq"]
-    assert not any("superseded" in str(e) for e in r4)
+    note = next(e for e in entries if e["source"] == "append_note_accrued")
+    assert note["summary"]["type"] == "correction"
+    assert "E22" in note["summary"]["message"]
+    assert note["summary"]["appended_to"] == [
+        {"ref_type": "cell", "ref_id": "file-004!SUMMARY!E22"}]
+
+    wn = next(e for e in entries if e["source"] == "case_state_working_notes")
+    assert wn["summary"]["note_type"] == "hypothesis"
+    assert wn["summary"]["residual_gap"] == "only two rows seen so far"
+    assert wn["summary"]["content"] == "HLB settles invoices on the same day"
+
+
+def test_restates_is_set_for_repeat_ref(store):
+    """R-31. Two runs on relationship-001 => the later entry carries `restates`
+    pointing at the earlier seq, and NEITHER is marked superseded.
+
+    A second RUN is what a repeat reading of one relationship is in the value
+    pipeline; this used to append a second `recon_data_results` row by
+    `subA-recon`, and both the artifact and the entity are gone."""
+    from store.recon_repo import JsonReconRepo
+    repo = JsonReconRepo(store.root)
+    run = repo.open_run(CASE, "relationship-001", session_id="session-1", by_entity="system")
+    repo.close_run(CASE, "relationship-001", run, {"exit": "accepted", "checks": []})
+    entries = findings.build_findings_log(store, CASE)
+    runs = [e for e in entries if e["ref"]["ref_id"] == "relationship-001"]
+    assert len(runs) == 2
+    assert "restates" not in runs[0]
+    assert runs[1]["restates"] == runs[0]["seq"]
+    assert not any("superseded" in str(e) for e in runs)
 
 
 def test_cursor_survives_view_rebuild(store):
@@ -177,16 +207,20 @@ def test_compaction_re_resolves_open_questions(store):
 
 
 def test_returned_task_result_is_hot_but_headline_only(store):
-    """R-29: the result is hot; day_grid and cell_refs stay behind get_recon."""
+    """R-29: the result is HOT; its granularity is cold. The headline — run,
+    exit, batches — is injected; the matches themselves stay behind
+    `get_relationship` / `query_matches`."""
     st = _state()
     st.tasks = [S.Task("task-001", "gap-01", 1,
-                       recon_ids=[{"ref_type": "recon", "ref_id": "recon-004"}],
+                       relationship_ids=[{"ref_type": "file-relationship",
+                                          "ref_id": "relationship-001"}],
                        status="returned")]
     body = O.observe(store, st, round_no=2, user_query="q",
                      system_prompt=SYSTEM)[0]["content"]
     assert "Task task-001 returned" in body
-    assert "day_grid" not in body
-    assert "cell_refs" not in body
+    assert "relationship-001" in body, "the run headline is hot"
+    for detail in ("recon-001", "recon-002", "t-a1", "t-b1"):
+        assert detail not in body, f"match detail leaked into OBSERVE: {detail}"
 
 
 def test_observe_makes_no_llm_call():

@@ -29,9 +29,11 @@ test:
 	@python3 -m pytest backend/pipeline/tests -q
 	@python3 -m pytest backend/harness/orch/tests -q -m "not acceptance"
 
-# Real OpenAI spend — one full turn against the golden case, asserted against
-# tests/fixtures/golden/chua-a-2026-02/expected_manifest.json (agent-task.md ⑩.3).
-# Deliberately excluded from `make test`.
+# Real OpenAI spend, deliberately excluded from `make test`. There is currently NO
+# acceptance test: the old one (a golden-case run against chua-a's tie ids and day
+# residuals, via the archived `recon_adapter.live_worker`) was removed 2026-09-18
+# with the tie world. Until a value-recon golden case is re-derived, this target
+# collects nothing and pytest exits 5 — a loud "no tests ran", on purpose.
 test-acceptance:
 	@python3 -m pytest backend/harness/orch/tests -q -m acceptance
 

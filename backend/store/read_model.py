@@ -715,7 +715,7 @@ class PgReadModel:
         which it wants — the workspace shows open, the audit sheet shows both."""
         sql = """
             select id, question, kind::text as kind, status::text as status,
-                   asked_at, blocks, proposal, answer, created_at, by_entity
+                   asked_at, blocks, raised_by, proposal, answer, created_at, by_entity
               from questions
              where case_id = %s
         """

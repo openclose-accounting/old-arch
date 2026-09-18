@@ -19,18 +19,19 @@ from orch import closeout as C, state as S  # noqa: E402
 from orch.gate import Manifest, gate  # noqa: E402
 from orch.tools_action import ActionTools  # noqa: E402
 from orch.tools_read import ReadTools  # noqa: E402
-from store import project  # noqa: E402
+from orch.tests.case_seed import seed_case  # noqa: E402
 from store.json_store import JsonStore  # noqa: E402
 
 CASE = "chua-a-2026-02"
-SRC = ROOT / "tests" / "fixtures" / "cases" / CASE
-REC4 = {"ref_type": "recon", "ref_id": "recon-004"}
+# A `recon` ref resolves to a MATCH (`repo.get_match`); recon-001 and recon-002
+# are the two matches `case_seed.py` writes on relationship-001.
+RECON_001 = {"ref_type": "recon", "ref_id": "recon-001"}
 
 
 @pytest.fixture(scope="module")
 def base(tmp_path_factory):
     s = JsonStore(tmp_path_factory.mktemp("sandbox"))
-    project.run(SRC, s, CASE)
+    seed_case(s, CASE)
     return s
 
 
@@ -45,7 +46,7 @@ def env(base, tmp_path):
                      user_intent="reconcile the card family for February")
     st.objectives = [S.Objective("obj-01", "reconcile the card family")]
     g = S.Gap("gap-01", "obj-01", "card family tie", status="resolved")
-    g.resolved_by = [REC4]
+    g.resolved_by = [RECON_001]
     st.orch_plan = [g]
     store.append("turns", {"turn_id": "turn-001", "type": "user", "text": "reconcile"},
                  case_id=CASE, by_entity="human", session="session-1")
@@ -56,7 +57,7 @@ def env(base, tmp_path):
 
 
 DRAFT = {"draft_reply": "The card family ties for February except Feb 5 and Feb 11.",
-         "claims": [{"text": "the card family ties except Feb 5/11", "evidence": [REC4]}]}
+         "claims": [{"text": "the card family ties except Feb 5/11", "evidence": [RECON_001]}]}
 
 
 def _stub_critic(monkeypatch, passed, unsupported=(), unresponsive=False, reason="x"):
@@ -146,13 +147,13 @@ def test_references_are_code_assembled(env):
 def test_references_are_stable(env):
     store, st, _, _ = env
     st.orch_plan.append(S.Gap("gap-02", "obj-01", "second", status="resolved"))
-    st.orch_plan[1].resolved_by = [{"ref_type": "recon", "ref_id": "recon-005"},
+    st.orch_plan[1].resolved_by = [{"ref_type": "recon", "ref_id": "recon-002"},
                                    {"ref_type": "file", "ref_id": "file-001"}]
     a = C.assemble(store, st, Manifest())
     b = C.assemble(store, st, Manifest())
     assert a == b
     # ref_type order follows REF_TYPES; ref_id sorts within it.
-    assert [r["ref_id"] for r in a] == ["recon-004", "recon-005", "file-001"]
+    assert [r["ref_id"] for r in a] == ["recon-001", "recon-002", "file-001"]
 
 
 def test_blocked_question_is_cited(env):
@@ -167,11 +168,16 @@ def test_defect_written_before_assemble(env):
     """A flag with no prior defect record ends with BOTH the record written and
     the reference resolving."""
     store, st, _, _ = env
+    # The LIVE append-note shape: `appended_to` is a list of references and the
+    # text is `message`. This used to read `pointed_at` / `note_content`, the
+    # legacy projection's keys, which is how the same dead shape in `gate.py` and
+    # `run._run_notes` went unnoticed.
     notes = store.read("append_note_accrued", case_id=CASE)
-    e22 = next(n for n in notes if n["pointed_at"]["ref_id"].endswith("!E22"))
+    e22 = next(n for n in notes
+               if any(r["ref_id"].endswith("!E22") for r in n["appended_to"]))
     manifest = Manifest(flags=({"ref_type": "append-note",
                                 "ref_id": e22["append_note_id"],
-                                "text": e22["note_content"]},))
+                                "text": e22["message"]},))
     assert store.list_ids("defects", case_id=CASE) == []
     defects = C.write_missing_defects(store, st, manifest)
     assert defects, "no defect record was written for the flag"
@@ -204,12 +210,12 @@ def test_all_three_records_written_and_turn_is_last(env, monkeypatch):
     assert reply_id == "reply-001"
     reply = store.read("orch_submitTo_user", case_id=CASE, id=reply_id)
     assert reply["answers_turn"] == "turn-001"
-    assert reply["references"] == [REC4]
+    assert reply["references"] == [RECON_001]
     assert "critic_checked" not in reply
 
     details = store.read("orch_submitTo_user_assembler_details", case_id=CASE, id=reply_id)
     assert details["assembled"][0]["kind"] == "reconciliation"
-    assert details["assembled"][0]["ref"] == REC4
+    assert details["assembled"][0]["ref"] == RECON_001
 
     turns = store.read("turns", case_id=CASE, session="session-1")
     assert turns[-1]["type"] == "assistant"

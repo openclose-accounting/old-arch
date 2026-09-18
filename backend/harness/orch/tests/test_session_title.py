@@ -23,17 +23,16 @@ sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT / "backend" / "harness"))
 
 from orch import intent, run as R  # noqa: E402
-from store import project  # noqa: E402
+from orch.tests.case_seed import seed_case  # noqa: E402
 from store.json_store import JsonStore  # noqa: E402
 
 CASE = "chua-a-2026-02"
-SRC = ROOT / "tests" / "fixtures" / "cases" / CASE
 
 
 @pytest.fixture(scope="module")
 def base(tmp_path_factory):
     s = JsonStore(tmp_path_factory.mktemp("sandbox"))
-    project.run(SRC, s, CASE)
+    seed_case(s, CASE)
     return s
 
 

@@ -19,17 +19,16 @@ sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT / "backend" / "harness"))
 
 from orch import intent, run as R, state as S  # noqa: E402
-from store import project  # noqa: E402
+from orch.tests.case_seed import seed_case  # noqa: E402
 from store.json_store import JsonStore  # noqa: E402
 
 CASE = "chua-a-2026-02"
-SRC = ROOT / "tests" / "fixtures" / "cases" / CASE
 
 
 @pytest.fixture(scope="module")
 def base(tmp_path_factory):
     s = JsonStore(tmp_path_factory.mktemp("sandbox"))
-    project.run(SRC, s, CASE)
+    seed_case(s, CASE)
     return s
 
 
@@ -74,15 +73,15 @@ class ScriptedOrch:
                     "tool_calls": [_tool("amend_gaps", {"add": [
                         {"objective_id": "obj-01", "description": "card family tie"}]})]}
         if self.n == 3:
-            return {"role": "assistant", "content": "recon-004 settles it.",
+            return {"role": "assistant", "content": "recon-001 settles it.",
                     "tool_calls": [_tool("update_gap", {
                         "gap_id": "gap-01", "status": "resolved",
-                        "resolved_by": [{"ref_type": "recon", "ref_id": "recon-004"}]})]}
+                        "resolved_by": [{"ref_type": "recon", "ref_id": "recon-001"}]})]}
         return {"role": "assistant", "content": "Drafting.",
                 "tool_calls": [_tool("submit_to_critic", {
                     "draft_reply": "The card family ties for February except Feb 5 and Feb 11.",
                     "claims": [{"text": "the cards tie except Feb 5/11",
-                                "evidence": [{"ref_type": "recon", "ref_id": "recon-004"}]}]})]}
+                                "evidence": [{"ref_type": "recon", "ref_id": "recon-001"}]}]})]}
 
 
 @pytest.fixture()
@@ -195,7 +194,7 @@ def test_answer_resumes_thread(store, monkeypatch):
                      user_intent="reconcile the card family")
     st.objectives = [S.Objective("obj-01", "reconcile")]
     g = S.Gap("gap-01", "obj-01", "card family", status="resolved")
-    g.resolved_by = [{"ref_type": "recon", "ref_id": "recon-004"}]
+    g.resolved_by = [{"ref_type": "recon", "ref_id": "recon-001"}]
     g2 = S.Gap("gap-02", "obj-01", "the E22 question", status="blocked_on_user")
     g2.blocked_on = {"ref_type": "question", "ref_id": "q-02"}
     st.orch_plan = [g, g2]
@@ -218,7 +217,7 @@ def test_answer_resumes_thread(store, monkeypatch):
     assert threads == ["turn-001"], f"a second thread was created: {threads}"
 
     back = S.load(store, CASE, R.SESSION, "turn-001")
-    assert back.gap("gap-01").resolved_by == [{"ref_type": "recon", "ref_id": "recon-004"}]
+    assert back.gap("gap-01").resolved_by == [{"ref_type": "recon", "ref_id": "recon-001"}]
     assert back.gap("gap-02").status != "blocked_on_user", "the answer must unblock the gap"
     assert back.user_intent == "reconcile the card family", "the original ask survives"
     assert any(r["ref_id"] == turn_id for r in back.resumed_by)
@@ -316,6 +315,20 @@ def test_audit_sink_never_breaks_a_call(store):
     R.llm_client._log_call(case_id=CASE, actor="orchestrator", request={},
                            model="gpt-4.1", latency_ms=1, response="ok")
     R.llm_client.set_audit_sink(None)
+
+
+def test_correction_notes_reach_the_gate_as_flags(store):
+    """R-15 — a data-quality correction blocks nothing but must be reported.
+
+    `_run_notes` is what feeds the orch-gate's `flags`, and so the reply's "Worth
+    flagging" section. It selected on `note_type`, a key no live append-note has
+    (the column is `type`), so on every real case it returned nothing and the
+    E22 copy-paste bug — the example R-15 was written for — was never flagged.
+    """
+    st = S.OrchState(case_id=CASE, session="session-1", answers_turn="turn-001")
+    notes = R._run_notes(store, st)
+    assert [n["append_note_id"] for n in notes] == ["note-001"]
+    assert "E22" in notes[0]["message"]
 
 
 def test_reset_levels_are_nested(store):

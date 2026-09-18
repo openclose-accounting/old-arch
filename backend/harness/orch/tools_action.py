@@ -17,8 +17,47 @@ the original bug:
 
 from __future__ import annotations
 
+import re
+
 from .state import GAP_STATUSES, Gap, Objective, Task
 from store.refs import REF_TYPES
+
+# R-136 — the second arm of the one-question-per-card guard.
+#
+# Counting '?' alone is not enough, and the case that proves it is the example the
+# design doc itself uses: "Is E22 a real check, and should the leg target D12/D20?"
+# is two questions carrying ONE question mark. So a conjunction followed by the head
+# of a second interrogative clause is the other signal.
+#
+# Asymmetric between `and` and `or`, deliberately. "and should", "and is", "and what"
+# join two questions. But "or" usually joins ALTERNATIVES INSIDE one question — "is
+# this a check or is it a bug?" is one question — so `or` only counts when it is
+# followed by an interrogative word ("or what should we do?"), never a bare auxiliary.
+_AUX = ("is", "are", "was", "were", "do", "does", "did", "can", "could", "should",
+        "shall", "will", "would", "has", "have", "had", "if")
+_WH = ("what", "which", "who", "whose", "when", "where", "why", "how", "whether")
+_COMPOUND_RE = re.compile(
+    r"\band\s+(?:" + "|".join(_AUX + _WH) + r")\b"
+    r"|\bor\s+(?:" + "|".join(_WH) + r")\b",
+    re.IGNORECASE,
+)
+
+
+def _compound_question(text: str) -> str | None:
+    """Why this is more than one question, or None if it reads as one.
+
+    Not a proof, and not meant to be: a compound phrased without either signal
+    ("tell me whether E22 is a check and which cells the leg should target" — caught
+    by `and which`, but its cousins are not) still gets through, which is why
+    `ask_user`'s description carries the rule in words too. A guard that catches most
+    of it in code beats one that catches all of it in prose, which is to say none.
+    """
+    if text.count("?") > 1:
+        return f"it carries {text.count('?')} question marks"
+    hit = _COMPOUND_RE.search(text)
+    if hit:
+        return f"{hit.group(0).strip()!r} starts a second question"
+    return None
 
 _REGISTRY: dict[str, dict] = {}
 
@@ -244,44 +283,121 @@ class ActionTools:
     # ------------------------------------------------------------ user + end
 
     @tool("ask_user",
-          "Queue a question for the user and mark the gap as blocked on it. This does "
-          "NOT pause the run — you continue to close-out and the question is delivered "
-          "with your reply. Ask only what genuinely blocks the work; something merely "
-          "worth reporting is a flag, not a question. `plan_approval` and `match_review` "
-          "are minted by agent-recon itself, not by you — pass one of those kinds only "
-          "to RE-ask an existing one (e.g. after a round where nothing changed), never "
-          "to create a new plan or review card yourself.",
-          {"gap_id": {"type": "string"},
-           "text": {"type": "string"},
-           "kind": {"type": "string",
-                    "enum": ["fact", "decision", "plan_approval", "match_review"]}},
-          ["gap_id", "text", "kind"])
-    def ask_user(self, gap_id: str, text: str, kind: str) -> dict:
-        if kind not in ("fact", "decision", "plan_approval", "match_review"):
-            raise ToolError("kind must be fact, decision, plan_approval or match_review")
-        g = self.state.gap(gap_id)
-        existing = self.store.list_ids("questions", case_id=self.state.case_id)
-        qid = f"q-{len(existing) + 1:02d}"
-        while qid in existing:
-            qid = f"q-{int(qid.split('-')[1]) + 1:02d}"
-        self.store.write("questions", {
-            # `question`, not `text` — that is the COLUMN name (`questions.question`).
-            # PgStore rejects unknown keys, so the old spelling made `ask_user` raise
-            # StoreError and take the whole round down with it. Nothing reads a
-            # question's body under either name (`answer.text` is a different, nested
-            # field), so this is purely the write side.
-            "id": qid, "question": text, "status": "open", "kind": kind,
-            # NULL, not `{}`. `questions_answer_status` is
-            # `(status = 'answered') = (answer is not null)`, so an open question that
-            # carried an empty object would claim to be answered by an answer with no
-            # text in it. The column is nullable exactly so "not answered" has a
-            # representation.
-            "session_id": self.session, "asked_at": None, "answer": None,
-            "blocks": [{"ref_type": "gap", "ref_id": gap_id}],
-        }, case_id=self.state.case_id, by_entity="orchestrator", id=qid)
-        g.status = "blocked_on_user"
-        g.blocked_on = {"ref_type": "question", "ref_id": qid}
-        return {"ok": True, "question": qid, "note": "the run continues; you are not paused"}
+          "Put the assembled set of questions to the user. ONE QUESTION PER ENTRY — "
+          "never two in one (R-136): 'is E22 a real check, and should the leg target "
+          "D12/D20?' is TWO questions and must be two entries. A question carrying more "
+          "than one '?' is refused. You AUTHOR these questions: when agent-recon raised "
+          "them (a question_request working note) its words are input, not a draft to "
+          "forward — split anything compound, and name the note(s) in `raised_by` so the "
+          "answers travel back to the task that asked. Pass the WHOLE set in one call: "
+          "the set is what the user's lightning round counts and what the hand-back "
+          "waits on, and rows minted one per call are not a set. This does NOT pause the "
+          "run — you continue to close-out and the questions are delivered with your "
+          "reply. Ask only what genuinely blocks the work; something merely worth "
+          "reporting is a flag, not a question. `plan_approval` and `match_review` are "
+          "minted by agent-recon itself, not by you — pass one of those kinds only to "
+          "RE-ask an existing one (e.g. after a round where nothing changed), never to "
+          "create a new plan or review card yourself.",
+          {"questions": {"type": "array", "minItems": 1, "items": {
+              "type": "object",
+              "properties": {
+                  "question": {"type": "string",
+                               "description": "EXACTLY ONE question. Two questions are "
+                                              "two entries in this array"},
+                  "kind": {"type": "string",
+                           "enum": ["fact", "decision", "plan_approval", "match_review"]},
+                  "gap_ids": {"type": "array", "items": {"type": "string"},
+                              "description": "every gap this ONE question unblocks — "
+                                             "several gaps may wait on one fact"}},
+              "required": ["question", "kind", "gap_ids"]}},
+           "raised_by": {"type": "array", "items": {
+               "type": "object",
+               "properties": {"ref_type": {"type": "string", "enum": list(REF_TYPES)},
+                              "ref_id": {"type": "string"}},
+               "required": ["ref_type", "ref_id"]},
+               "description": "the question_request working note(s) this set answers. "
+                              "Omit when you are asking on your own account"}},
+          ["questions"])
+    def ask_user(self, questions: list[dict], raised_by: list[dict] | None = None) -> dict:
+        """Mints the whole assembled set in one call (R-128).
+
+        The signature was `(gap_id, text, kind)` — one question, one gap. Both
+        halves were wrong. One gap per question made *"these three gaps all wait
+        on one fact"* inexpressible; one question per call left the rows of a set
+        only incidentally related, so nothing could count them, which is what
+        both the lightning round's depth and the R-135 hand-back barrier need.
+        """
+        if not questions:
+            raise ToolError("ask_user needs at least one question")
+        raised = list(raised_by or [])
+
+        # Validate the WHOLE set before writing any of it. A set is one act of
+        # assembly (R-128); half-writing it would leave the user answering into a
+        # set that was never whole, which is the exact failure the single call
+        # exists to prevent.
+        for i, q in enumerate(questions):
+            text = (q.get("question") or "").strip()
+            kind = q.get("kind")
+            if not text:
+                raise ToolError(f"questions[{i}] has no question text")
+            if kind not in ("fact", "decision", "plan_approval", "match_review"):
+                raise ToolError(f"questions[{i}].kind must be fact, decision, "
+                                f"plan_approval or match_review")
+            # R-136, enforced here rather than asked for in the prompt.
+            why = _compound_question(text)
+            if why is not None:
+                raise ToolError(
+                    f"questions[{i}] holds more than one question — {why}: {text!r}. "
+                    f"One question per entry: split it into separate entries in this "
+                    f"same call, or rephrase it as a single question"
+                )
+            if not q.get("gap_ids"):
+                raise ToolError(f"questions[{i}] names no gap_ids; a question that "
+                                f"blocks nothing is a flag, not a question")
+            for gid in q["gap_ids"]:
+                # KeyError on an unknown gap, which `dispatch` returns as a tool
+                # result. Raised here, in the pre-pass, so an unknown gap in the
+                # third question cannot leave the first two already written.
+                self.state.gap(gid)
+
+        existing = list(self.store.list_ids("questions", case_id=self.state.case_id))
+        minted: list[str] = []
+        for q in questions:
+            qid = f"q-{len(existing) + 1:02d}"
+            while qid in existing:
+                qid = f"q-{int(qid.split('-')[1]) + 1:02d}"
+            existing.append(qid)
+            self.store.write("questions", {
+                # `question`, not `text` — that is the COLUMN name (`questions.question`).
+                # PgStore rejects unknown keys, so the old spelling made `ask_user` raise
+                # StoreError and take the whole round down with it. Nothing reads a
+                # question's body under either name (`answer.text` is a different, nested
+                # field), so this is purely the write side.
+                "id": qid, "question": q["question"].strip(), "status": "open",
+                "kind": q["kind"],
+                # NULL, not `{}`. `questions_answer_status` is
+                # `(status = 'answered') = (answer is not null)`, so an open question that
+                # carried an empty object would claim to be answered by an answer with no
+                # text in it. The column is nullable exactly so "not answered" has a
+                # representation.
+                "session_id": self.session, "asked_at": None, "answer": None,
+                "blocks": [{"ref_type": "gap", "ref_id": gid} for gid in q["gap_ids"]],
+                # The shared value IS the set (R-135) — no separate set id, because the
+                # raise is the only honest name for the group. NULL, not [], when the
+                # orch asked on its own account: `[]` would claim assembly from an empty
+                # set of raises.
+                "raised_by": raised or None,
+            }, case_id=self.state.case_id, by_entity="orchestrator", id=qid)
+            for gid in q["gap_ids"]:
+                g = self.state.gap(gid)
+                g.status = "blocked_on_user"
+                g.blocked_on = {"ref_type": "question", "ref_id": qid}
+            minted.append(qid)
+
+        return {"ok": True, "questions": minted,
+                "note": "the run continues; you are not paused. The user answers these "
+                        "one at a time, and the set is handed back whole once every one "
+                        "of them is closed"}
 
     @tool("submit_to_critic",
           "Submit your drafted reply for the verify pass. Call this only in close-out, "

@@ -387,7 +387,7 @@ types carry `residual_gap` (continuity quality — what is still unexplained).
       { "ref_type": "recon", "ref_id": "recon-004" },
       { "ref_type": "recon", "ref_id": "recon-005" }
     ],
-    "note_type": "hypothesis",                 // hypothesis | user_question | flag
+    "note_type": "hypothesis",                 // hypothesis | user_question | flag | question_request
     "note_content": [                          // OBJECT LIST — append more as reasoning continues
       {
         // note_type = hypothesis:
@@ -424,6 +424,14 @@ types carry `residual_gap` (continuity quality — what is still unexplained).
   `recon_data` being the one Bucket 2 exception, for the same reason: losing the record on
   resolve would erase real audit history). `pointed_id` carries the `file-relationship` it was
   raised against.
+  - ⏳ **`note_type: question_request`** — agent-recon raises a question it cannot answer itself, for
+  the orch to word and ask (`reAct.md` § 10.5 `R-126`). `note_content: [{ question, why_blocking,
+  residual_gap }]`, `pointed_id` carrying the `file-relationship` or `recon-plan` entry it blocks plus
+  the `task` that raised it. **Not the same as `user_question`, and the difference is direction:** a
+  `user_question` note carries `question_id` and holds agent-recon's interpretation of a question
+  *already asked*; a `question_request` **precedes** any question and therefore cannot carry a
+  `question_id` — there is nothing to point at yet. Needs `question_request` added to the
+  `working_note_type` enum and a fourth variant on `case_state_working_notes_j_content`.
   - ✅ **question double-home resolved** by attach-vs-reference: an append-note is *appended
   to* a data item (`appended_to`); a working-note *points at* items (`pointed_id`). A
   volunteered fact about a specific transaction/date → append-note; a question that is part
@@ -440,17 +448,26 @@ it is the canonical one, and the two existing homes become pointers (see "What c
     "created_at": "2026-07-26T...",
     "by_entity": "agent-recon",          // Entity enum — WHO raised it
     "session_id": "session-11",          // where it was raised
+    // EXACTLY ONE question — never two in one row (`reAct.md` R-136). `ask_user` refuses
+    // a value carrying more than one `?`, because a compound question folds two things
+    // into one `answer` and reports itself answered having addressed one of them.
     "question": "Is SUMMARY!E22 a real check or a copy-paste bug?",
     "kind": "fact",                      // fact | decision | plan_approval | match_review
     "proposal": null,                    // { summary, steps[] } on plan_approval only
     "status": "open",                    // open | answered | withdrawn
-    "asked_at": null,                    // null while queued but not yet surfaced to the human
+    "asked_at": null,                    // 🚩 R-132 — SAYS "null while queued but not yet surfaced to
+    //                                    the human"; nothing ever sets it. See the note below
     // ✅ What is held up — References to DURABLE records only. A `gap` ref was removed:
     //    questions is case-scoped and outlives sessions, while a gap lives in the
     //    orch's thread-scoped, round-overwritten state. A later query decomposes into
     //    different gaps, so the pointer would dangle and mean nothing. The file relationship
     //    is the durable thing a question actually blocks.
     "blocks": [ { "ref_type": "file-relationship", "ref_id": "relationship-007" } ],
+    // ⏳ R-128/R-135 — which RAISE this question was assembled from; null when the orch
+    //    asked on its own account. It is what gives an assembled SET its identity, and
+    //    therefore what the lightning round counts and the hand-back barrier waits on.
+    //    An earlier draft rejected this column; the set is why it is back.
+    "raised_by": [ { "ref_type": "working-note", "ref_id": "wn-014" } ],
     "answer": null                       // until answered:
     // "answer": { "text": "copy-paste bug — should reference D12/D20",
     //             "answered_at": "...", "by_entity": "human",
@@ -463,8 +480,23 @@ it is the canonical one, and the two existing homes become pointers (see "What c
   - `by_entity` records **who asked**, so questions from the profiler, agent-recon and the
   orchestrator pool in one place rather than one store per entity. The only query that matters —
   *what is outstanding on this case* — is then a single filtered read, not a union across entities.
+  - 🚩 `**asked_at` is written `null` by every producer** (recorded 2026-09-17, `reAct.md` `R-132`).
+  `tools_action.ask_user`, `value_recon.phase0`'s plan-approval mint and
+  `recon_adapter._write_match_review` all write `None`; the only writer that fills it is the
+  `intent-classifier`'s disambiguation branch in `orch/run.py`. So in practice the column means
+  *"minted by the intent-classifier"*, not *"surfaced to the human"*. Anything ordering questions must
+  use `created_at`, which is `not null` and already the sort key in `ReadModel.list_questions`. Fix by
+  setting `asked_at` when the question is first **presented** (which is what would make the comment
+  true — `QuestionsQueue` is the natural place) or by dropping the column; leaving it half-written is
+  the one option that keeps costing.
+  - ⏳ **`raised_by` and the assembled set** (`reAct.md` § 10.5). Several rows minted by one
+  `ask_user` call share one `raised_by`, and that shared value **is** the set — there is no separate
+  set id, because the raise is the only honest name for the group. Two consumers: `QuestionsQueue`
+  counts the set to show its depth, and the orch redispatches the raising task only once every
+  question sharing that `raised_by` is `answered` or `withdrawn` (`R-135`).
   - `withdrawn` mirrors a gap's `abandoned`: a re-plan can make a question moot without it ever
-  being answered.
+  being answered — and it is also what releases an assembled set the human never finished, so an
+  unfinished lightning round cannot wedge the thread.
   - `kind: decision` covers "treat this as waived?" — `recon_plan.phase` already has `waived` /
   `tied_with_open_exception`, so decisions are real and need a route.
   - `kind: plan_approval` carries the plan in `proposal` and `blocks` the `recon-plan` entries it
@@ -999,7 +1031,7 @@ the text) · `user_input` (a queued question once answered, or volunteered user 
 - **recon_data.review** — `pending` · `accepted` (agent-recon matches only)
 - **recon_data.evidence** — `amount` · `date` · `name` · `show-only`
 - **recon_data.confidence** — `high` · `medium` · `low`
-- **case_state_working_notes.note_type** — `hypothesis` · `user_question` · `flag`
+- **case_state_working_notes.note_type** — `hypothesis` · `user_question` · `flag` · ⏳ `question_request` (`reAct.md` `R-126`)
 - ✅ **question.kind** — `fact` · `decision` · `plan_approval` · `match_review`
 - ✅ **question.status** — `open` · `answered` · `withdrawn`
 - **session.phase** (session_metadata) — `active-last-24-hr` · `inactive` · `deleted`

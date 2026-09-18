@@ -186,9 +186,44 @@ larger than the set of things that can be read.
 | `update_gap`           | set `status` / `resolved_by` / `blocked_on`                                          | `orch_state.json` → `orch_plan`    |
 | `assign_task`          | dispatch agent-recon for a scoped task                                              | `orch_state.json` → `tasks`        |
 | `cancel_task`          | supersede a queued/assigned task after a re-plan                                    | `orch_state.json` → `tasks`        |
-| `ask_user`             | queue a question, mark the gap blocked *(state-setter, not a pause — `reAct.md` R-17)* | `questions` (B3) + `orch_plan`  |
+| `ask_user`             | mint the whole assembled set — **one question per row**, every gap named blocked *(state-setter, not a pause — `reAct.md` R-17, R-128, R-136)* | `questions` (B3) + `orch_plan`  |
 | `submit_to_critic`     | the verify-phase gate                                                               | —                                  |
 | `synthesize_and_reply` | terminal; **code-gated** (`reAct.md` R-14)                                           | `orch_submitTo_user` (B6)                  |
+
+---
+
+✅ **One question per row, and the tool refuses more** (`reAct.md` `R-136`). A `questions` row holds
+exactly one question and a card puts exactly one question to the human — *"is E22 a real check, and if
+it is a bug should the leg target D12/D20?"* is two questions and therefore two rows. `ask_user`
+**refuses** a compound question on two signals (`_compound_question`): more than one `?`, or a
+conjunction followed by a second interrogative clause (`and should`, `and what`). `or` is treated
+differently from `and` on purpose — it usually joins alternatives inside one question — so it only
+counts before an interrogative word. Not a proof; the description carries the rule in words too. See
+`reAct.md` `R-136` for why counting `?` alone was not enough.
+
+✅ **`ask_user(raised_by[], questions[])` mints the whole set in one call** (`reAct.md` `R-128`). The
+orch **authors** the questions rather than forwarding agent-recon's wording: a raise is whatever the
+agent was stuck on, and reshaping it into single questions is this layer's job. That runs both ways —
+**split** a raise carrying three independent facts into three rows (`R-136` leaves no other option),
+**merge** three gaps waiting on one fact into one row naming all three in `gap_ids[]`. What merges is
+**gaps, never questions**: one answer genuinely unblocks three gaps, whereas two questions on one card
+is the thing `R-136` forbids. Same judgement either way, and it is the orch's because it is the only
+layer that sees every gap at once.
+
+One call rather than N because the set needs an **identity**: the lightning round's depth and the
+hand-back barrier (`reAct.md` `R-135`) both have to know which rows belong together, and rows minted
+one per call are only incidentally related. Per row, every id in `gap_ids[]` gets
+`status = blocked_on_user` and `blocked_on` pointing at that row's `q-NN`; `require_user_action` still
+derives from `gap.status` (`reAct.md` `R-82`), so the gate needs no change.
+
+The field is `question`, not `text` — it mirrors the `questions.question` column, which is what stops
+the failure `tools_action.ask_user` already carries a comment about (`PgStore` rejects the unknown key,
+and the round goes down with it).
+
+✅ **`ask_user` is the only way anything reaches the user, and agent-recon does not have it.** A question
+agent-recon discovers while reasoning travels up as a `case_state_working_notes` entry with `note_type:
+question_request`, and the orch decides the wording (`reAct.md` § 10.5). This is a capability boundary,
+not a convention: there is no tool on agent-recon's surface that writes a `questions` row.
 
 ---
 

@@ -1,7 +1,5 @@
-import { MatchReviewCard } from "@/components/workspace/match-review-card";
 import { ParamLink } from "@/components/workspace/param-link";
-import { PlanApprovalCard } from "@/components/workspace/plan-approval-card";
-import { QuestionCard } from "@/components/workspace/question-card";
+import { QuestionsQueue } from "@/components/workspace/questions-queue";
 import { ReconCard } from "@/components/workspace/recon-card";
 import type {
   FindingRow,
@@ -132,26 +130,10 @@ export function WorkspacePane({
     <div className="flex h-full flex-col overflow-hidden">
       <PlanStrip plan={plan} />
       <div className="flex-1 space-y-6 overflow-auto p-4">
-        {questions.length > 0 && (
-          <section className="flex flex-col gap-2">
-            <h3 className="text-sm font-medium">Waiting on you</h3>
-            {questions.map((q) => {
-              if (q.kind === "plan_approval") {
-                return (
-                  <PlanApprovalCard key={q.id} q={q} caseId={caseId} sessionId={sessionId} />
-                );
-              }
-              if (q.kind === "match_review") {
-                return (
-                  <MatchReviewCard key={q.id} q={q} caseId={caseId} sessionId={sessionId} />
-                );
-              }
-              return (
-                <QuestionCard key={q.id} q={q} caseId={caseId} sessionId={sessionId} />
-              );
-            })}
-          </section>
-        )}
+        {/* One question at a time — the lightning round (R-129). This used to map
+            over every open question and render them all at once, which is what
+            made three boxes compete for one answer. */}
+        <QuestionsQueue questions={questions} caseId={caseId} sessionId={sessionId} />
 
         <section className="flex flex-col gap-2">
           <h3 className="text-sm font-medium">Reconciliations</h3>

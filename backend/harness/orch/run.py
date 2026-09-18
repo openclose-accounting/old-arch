@@ -412,6 +412,20 @@ def trigger(store, case_id: str, turn_id: str, *, session: str = SESSION,
             phase0.approve(store, repo_for(store), case_id, routing.question_id,
                            session_row.get("user_id"))
 
+        # R-135 — the hand-back barrier. An assembled SET goes back to the raising
+        # task whole, not one answer at a time, so an answer that leaves siblings
+        # open records itself and exits without running a round. Another answer is
+        # coming, and it is that one that wakes the orch.
+        #
+        # A COUNT, not a timer: no TTL, no clock, the same shape as § 2.3's wake
+        # guard. `withdrawn` closes a question as surely as `answered` does, which
+        # is what stops a lightning round the human never finished from wedging the
+        # thread.
+        if _set_still_open(store, case_id, q):
+            _mark_handled(store, case_id, turn_id, turn_id, session=session)
+            return {"routing": routing.intent, "answered": routing.question_id,
+                    "awaiting": "the rest of the question set", "rounds": 0}
+
     thread = intent.thread_for(store, case_id, routing, turn_id, session=session)
     state = _load_or_create(store, case_id, thread, text, turn_id, session=session)
     # Re-wired now that the thread is known: a RESUMED thread is named after the
@@ -423,6 +437,30 @@ def trigger(store, case_id: str, turn_id: str, *, session: str = SESSION,
                    worker=worker, max_rounds=max_rounds, debug_dir=debug_dir)
     _mark_handled(store, case_id, turn_id, thread, session=session)
     return {"routing": routing.intent, "thread": thread, **result}
+
+
+def _set_still_open(store, case_id: str, answered_q: dict) -> bool:
+    """Does the question just answered have siblings still waiting (`R-135`)?
+
+    The set is every question sharing a `raised_by` — that shared value IS the
+    set, with no separate set id, because the raise is the only honest name for
+    the group. A question with no `raised_by` is not part of a set at all: the
+    orch asked it on its own account, there is no task to hand back to, and the
+    existing unblock-and-continue path (`R-17`) is unchanged.
+    """
+    raised = {r.get("ref_id") for r in (answered_q.get("raised_by") or [])
+              if r.get("ref_type") == "working-note"}
+    if not raised:
+        return False
+    for qid in store.list_ids("questions", case_id=case_id):
+        if qid == answered_q.get("id"):
+            continue
+        q = store.read("questions", case_id=case_id, id=qid)
+        siblings = {r.get("ref_id") for r in (q.get("raised_by") or [])
+                    if r.get("ref_type") == "working-note"}
+        if siblings & raised and q.get("status") == "open":
+            return True
+    return False
 
 
 def _thread_query(store, case_id: str, state, text: str) -> str:
@@ -597,9 +635,16 @@ def _defects(store, state) -> list[dict]:
 
 def _run_notes(store, state) -> list[dict]:
     """Flags come from append-notes of type `correction` — a data-quality
-    defect blocks nothing but must be reported (R-15)."""
+    defect blocks nothing but must be reported (R-15).
+
+    `type`, the `append_note_accrued` column. This read `note_type` — the
+    legacy projection's key, and the WORKING-note column — which no live
+    append-note carries, so on a real case it returned nothing, the orch-gate's
+    `flags` was always empty, and the reply's "Worth flagging" section never
+    reported a data-quality finding.
+    """
     return [n for n in store.read("append_note_accrued", case_id=state.case_id)
-            if n.get("note_type") == "correction"]
+            if n.get("type") == "correction"]
 
 
 def _resolver(store, state):

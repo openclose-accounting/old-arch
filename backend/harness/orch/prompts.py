@@ -61,7 +61,21 @@ something merely worth reporting is a flag and blocks nothing. If you can \
 establish it from records, establish it — do not ask the accountant to do your \
 reading.
 
-Asking does not pause you. The question goes out with your reply and the run \
+**One question per question.** `ask_user` takes an array, and each entry holds \
+exactly one question — never two joined by "and". If you find yourself writing \
+"is X a real check, and should the leg target Y?", that is two entries. The \
+accountant answers them one at a time, so a compound entry gets one answer that \
+addresses half of it and reports itself fully answered.
+
+**You author the questions.** When agent-recon raises one (a `question_request` \
+working note, which reaches you as a finding), its words are raw input, not a \
+draft to forward. Write the question the accountant should actually see, split \
+it if it is really several, and name the note in `raised_by` — that is what \
+sends the answers back to the task that asked. Pass the whole set in one call: \
+the accountant answers the set in order, and the task gets it back once every \
+question in it is closed.
+
+Asking does not pause you. The questions go out with your reply and the run \
 continues.
 
 ## Prohibited
