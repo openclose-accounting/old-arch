@@ -59,6 +59,28 @@ def _now() -> _dt.datetime:
     return _dt.datetime.now(_dt.timezone.utc)
 
 
+def _parse_timestamp(value: Any) -> _dt.datetime | None:
+    if value is None:
+        return None
+    if isinstance(value, _dt.datetime):
+        return value if value.tzinfo else value.replace(tzinfo=_dt.timezone.utc)
+    try:
+        parsed = _dt.datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=_dt.timezone.utc)
+
+
+def _expired(value: Any) -> bool:
+    parsed = _parse_timestamp(value)
+    return parsed is None or parsed <= _now()
+
+
+def _due(value: Any) -> bool:
+    parsed = _parse_timestamp(value)
+    return parsed is None or parsed <= _now()
+
+
 def _jsonb(value: Any) -> Jsonb:
     """`default=str`, exactly as `JsonStore` serialises.
 
@@ -570,7 +592,7 @@ class PgStore:
     # ------------------------------------------------------------ claim/reset --
 
     def claim_turn(self, *, case_id: str, session: str, turn_id: str,
-                   by_thread: str) -> bool:
+                   by_thread: str, lease_seconds: int = 300) -> bool:
         """One conditional UPDATE. See `port.Store.claim_turn`.
 
         `where handled_by is null` IS the compare-and-set: the loser's update
@@ -581,11 +603,14 @@ class PgStore:
         table = self._table(spec)
         idc = sql.Identifier(spec.id_column)
         with self._pool.connection() as conn:
+            now = _now()
+            cutoff = now - _dt.timedelta(seconds=max(0, lease_seconds))
             cur = conn.execute(
                 sql.SQL("update {t} set handled_by = %s, handled_at = %s "
                         "where case_id = %s and session_id = %s and {id} = %s "
-                        "and handled_by is null").format(t=sql.Identifier(table), id=idc),
-                (by_thread, _now(), case_id, session, turn_id),
+                        "and (handled_by is null or handled_at < %s)").format(
+                            t=sql.Identifier(table), id=idc),
+                (by_thread, now, case_id, session, turn_id, cutoff),
             )
             if cur.rowcount:
                 return True
@@ -599,6 +624,101 @@ class PgStore:
         if present is None:
             raise NotFound(f"turn {turn_id!r} not found in {session} of case {case_id!r}")
         return False
+
+    def create_workflow_job(self, *, case_id: str, record: dict,
+                            by_entity: str = "system") -> bool:
+        """Insert a job once; the database owns the idempotency race."""
+        spec = self._spec("workflow_jobs")
+        self._check_writable(spec, by_entity)
+        job_id = str(record.get("job_id") or "")
+        idem = str(record.get("idempotency_key") or "")
+        if not job_id or not idem:
+            raise ValueError("workflow jobs require job_id and idempotency_key")
+        scope = self._scope(spec, case_id=case_id, session=None, thread=None)
+        row = dict(record)
+        row.update(scope)
+        row[spec.id_column] = job_id
+        row.setdefault("by_entity", by_entity)
+        row = self._stamp(self._table(spec), row, spec, by_entity)
+        values = self._adapt(self._table(spec), row)
+        cols = list(values)
+        q = sql.SQL("insert into {t} ({c}) values ({v}) on conflict (case_id, idempotency_key) do nothing").format(
+            t=sql.Identifier(self._table(spec)),
+            c=sql.SQL(", ").join(sql.Identifier(c) for c in cols),
+            v=sql.SQL(", ").join(sql.Placeholder() for _ in cols),
+        )
+        with self._pool.connection() as conn:
+            cur = conn.execute(q, list(values.values()))
+            created = bool(cur.rowcount)
+        if created:
+            self._notify("workflow_jobs", None, case_id=case_id, thread=None)
+        return created
+
+    def claim_workflow_job(self, *, case_id: str, job_id: str,
+                           lease_owner: str, lease_seconds: int = 300) -> bool:
+        """Lock, inspect, and claim a queued or expired job in one transaction."""
+        table = self._table(self._spec("workflow_jobs"))
+        with self._pool.connection() as conn:
+            with conn.transaction():
+                row = conn.cursor(row_factory=dict_row).execute(
+                    sql.SQL("select status, next_retry_at, lease_expires_at, attempt_count "
+                            "from {t} where case_id = %s and job_id = %s for update").format(
+                        t=sql.Identifier(table)),
+                    (case_id, job_id),
+                ).fetchone()
+                if row is None:
+                    raise NotFound(f"workflow job {job_id!r} not found")
+                status = row["status"]
+                eligible = status in {"queued", "retryable_failure"}
+                expired = status in {"claimed", "running"} and _expired(row["lease_expires_at"])
+                if not (eligible or expired):
+                    return False
+                if status == "retryable_failure" and not _due(row["next_retry_at"]):
+                    return False
+                now = _now()
+                conn.execute(
+                    sql.SQL("update {t} set status = %s, lease_owner = %s, "
+                            "lease_expires_at = %s, attempt_count = %s, updated_at = %s "
+                            "where case_id = %s and job_id = %s").format(t=sql.Identifier(table)),
+                    ("claimed", lease_owner,
+                     (now + _dt.timedelta(seconds=max(1, lease_seconds))).isoformat(),
+                     int(row["attempt_count"] or 0) + 1, now,
+                     case_id, job_id),
+                )
+                return True
+
+    def update_workflow_job(self, *, case_id: str, job_id: str,
+                            patch: dict, lease_owner: str | None = None) -> bool:
+        allowed = {"status", "phase", "lease_owner", "lease_expires_at", "next_retry_at",
+                   "error_code", "result_reference", "parameters"}
+        unknown = set(patch) - allowed
+        if unknown:
+            raise ValueError(f"unknown workflow job fields: {', '.join(sorted(unknown))}")
+        if not patch:
+            return True
+        table = self._table(self._spec("workflow_jobs"))
+        values = self._adapt(table, dict(patch))
+        assignments = [sql.SQL("{} = %s").format(sql.Identifier(k)) for k in values]
+        where = "case_id = %s and job_id = %s"
+        params = list(values.values()) + [case_id, job_id]
+        if lease_owner is not None:
+            where += " and lease_owner = %s"
+            params.append(lease_owner)
+        with self._pool.connection() as conn:
+            cur = conn.execute(
+                sql.SQL("update {t} set {a}, updated_at = %s where {w}").format(
+                    t=sql.Identifier(table), a=sql.SQL(", ").join(assignments), w=sql.SQL(where)),
+                params[:-2] + [_now(), *params[-2:]] if lease_owner is None
+                else params[:-3] + [_now(), *params[-3:]],
+            )
+            if cur.rowcount == 0:
+                present = conn.execute(
+                    sql.SQL("select 1 from {t} where case_id = %s and job_id = %s").format(
+                        t=sql.Identifier(table)), (case_id, job_id)).fetchone()
+                if present is None:
+                    raise NotFound(f"workflow job {job_id!r} not found")
+                return False
+            return True
 
     def _reset_tables(self, buckets: frozenset[int]) -> set[str]:
         """The case-scoped tables those buckets own.

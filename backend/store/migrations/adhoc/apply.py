@@ -16,7 +16,6 @@ the databases the application itself can reach, and no others.
 from __future__ import annotations
 
 import argparse
-import os
 import sys
 from pathlib import Path
 
@@ -25,17 +24,7 @@ sys.path.insert(0, str(REPO / "backend"))
 
 from store.provision_organization import control_dsn  # noqa: E402
 from store.routing import Router  # noqa: E402
-
-
-def _load_env() -> None:
-    path = REPO / ".env"
-    if not path.exists():
-        return
-    for line in path.read_text().splitlines():
-        line = line.strip()
-        if line and not line.startswith("#") and "=" in line:
-            k, v = line.split("=", 1)
-            os.environ.setdefault(k.strip(), v.strip())
+from contracts.config import load_repo_env  # noqa: E402
 
 
 def main(argv=None) -> int:
@@ -44,7 +33,7 @@ def main(argv=None) -> int:
     ap.add_argument("--file", required=True, type=Path)
     args = ap.parse_args(argv)
 
-    _load_env()
+    load_repo_env(REPO / ".env")
     sql = args.file.read_text()
     store = Router(control_dsn()).store_for(args.organization)
     # The file carries its own begin/commit; a failure anywhere rolls back the lot.

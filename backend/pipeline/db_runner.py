@@ -1,7 +1,7 @@
 """db_runner.py — the pipeline with the database on both ends.
 
-`runner.py` runs the stages against a `Workspace` (a directory). This runs the
-same stage functions against a `Store`: the workbook is **fetched from
+`stages.py` runs the pure stages in memory. This runs them against a `Store`:
+the workbook is **fetched from
 `case_workbooks`**, p1 and p2a2 run in memory, and every artifact is **written
 back to its Bucket 7 table**. No `cases/<id>/p1/` directory is involved at any
 point, which is what lets a worker on another machine run a case.
@@ -30,7 +30,7 @@ import tempfile
 from pathlib import Path
 from typing import Any, Callable
 
-from .runner import p1_pair, run_p1, run_p2a2
+from .stages import p1_pair, run_p1, run_p2a2
 
 # p1 phase -> (artifact, id prefix). The four numbered phases `table2.md`
 # Bucket 7 keeps; `5_llm_in`/`5_llm_out` are deliberately not stored.
@@ -111,7 +111,7 @@ def list_workbooks(store, *, case_id: str) -> list[str]:
 
 # ---------------------------------------------------------------------- p1 --
 
-def run_p1_for_file(store, *, case_id: str, file_id: str, backend: str = "ai",
+def run_p1_for_file(store, *, case_id: str, file_id: str, backend: str = "openai",
                     sheets: list[str] | None = None, echo_log: bool = False,
                     cancel_check: Callable[[], bool] | None = None) -> dict:
     """Fetch one workbook from the database, extract it, write the four phase
@@ -379,7 +379,7 @@ def _link_case(store, *, case_id: str, ids: dict[str, str]) -> None:
 
 # ------------------------------------------------------------- the whole run --
 
-def run_case(store, *, case_id: str, case: dict, backend: str = "ai",
+def run_case(store, *, case_id: str, case: dict, backend: str = "openai",
              echo_log: bool = False) -> dict:
     """Every workbook through p1, then p2a2 — database in, database out.
 

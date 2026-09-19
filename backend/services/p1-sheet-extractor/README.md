@@ -23,19 +23,17 @@ never emits a value.
 
 ## Quick start
 
-Full-pipeline running (config file, `make run`, etc.) now lives at the repo
-root — see [`../../run-config.txt`](../../run-config.txt) and
-[`../../Makefile`](../../Makefile). To run p1 in isolation instead:
+The live database pipeline is `python -m pipeline` or `make pipeline`. To run
+P1 in isolation instead:
 
 ```bash
 pip install -r requirements.txt
 cp ../../.env.example ../../.env   # then paste your API key into .env
-python run.py mike-a.xlsx --backend openai   # bare filename resolves against repo-root input/
+python run.py mike-a.xlsx                    # bare filename resolves against repo-root input/
 python run.py --list                         # show tests/output/r_* result folders
 ```
 
-Every run calls an LLM (`--backend ai` or `--backend openai`) — there is no
-no-API-key path. Results land in
+Every run calls the OpenAI provider — there is no no-API-key path. Results land in
 `tests/output/r_<file-stem>/{1_fidelity,2_schema,3_result,4_clean}.json`.
 
 See [`docs/p1-sheet-extractor/p1-task.md`](../../docs/p1-sheet-extractor/p1-task.md) for status.

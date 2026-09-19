@@ -549,7 +549,9 @@ class PgReconRepo:
     def rejected_pairs(self, case_id: str, rel_id: str) -> list[dict]:
         with self._pool.connection() as conn:
             return conn.cursor(row_factory=dict_row).execute(
-                "select * from rejected_pairs "
+                "select case_id, file_relationship_id, seq, "
+                "array_to_json(lhs) as lhs, array_to_json(rhs) as rhs, "
+                "created_at, by_entity, by_user_id from rejected_pairs "
                 "where case_id = %s and file_relationship_id = %s order by seq",
                 (case_id, rel_id),
             ).fetchall()

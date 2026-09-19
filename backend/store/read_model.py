@@ -339,7 +339,9 @@ class PgReadModel:
         return self._all(
             """
             select file_id, key, filename, outlet, uploaded_at, superseded_by, sheets,
-                   (p1_3_result_id is not null) as prepped
+                   source_type, processing_status,
+                   (p1_3_result_id is not null
+                    or (source_type = 'pdf' and processing_status = 'imported')) as prepped
               from file_profiles
              where case_id = %s
              order by file_id

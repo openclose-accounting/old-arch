@@ -45,6 +45,17 @@ def _tool(name, args):
             "function": {"name": name, "arguments": json.dumps(args)}}
 
 
+def test_conclude_turn_rejects_unknown_outcome_before_writing():
+    class NoWriteStore:
+        def claim_turn(self, **_kwargs):
+            pytest.fail("invalid turn outcome must be rejected before the store write")
+
+    with pytest.raises(ValueError, match="unknown turn outcome"):
+        R._conclude_turn(
+            NoWriteStore(), CASE, "turn-001", thread="turn-001", outcome="unknown",
+        )
+
+
 class ScriptedOrch:
     """A minimal but complete run: orient, plan, resolve, draft."""
 

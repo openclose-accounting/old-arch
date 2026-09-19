@@ -88,11 +88,23 @@ export interface CaseFileRow {
   superseded_by: string | null;
   sheets: string[];
   prepped: boolean;
+  /** Spreadsheet or immutable document import. Historical rows may omit it. */
+  source_type?: "spreadsheet" | "pdf";
+  /** Durable import state, when the backend has created the new projection. */
+  processing_status?: "queued" | "processing" | "imported" | "failed" | string;
+  canonical_document_id?: string | null;
 }
 
 /** What `POST /cases/:id/files` echoes back — the ids it minted, so the caller can
  *  kick extraction per file without re-listing. */
 export interface UploadedFile {
+  file_id: string;
+  filename: string;
+  byte_size: number;
+}
+
+export interface UploadedDocument {
+  document_id: string;
   file_id: string;
   filename: string;
   byte_size: number;

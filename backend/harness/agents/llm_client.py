@@ -1,8 +1,7 @@
 """llm_client.py — the one shared LLM call wrapper for backend/harness/agents/*.
-Uses the OpenAI SDK: this repo's .env carries OPENAI_API_KEY / OPENAI_BASE_URL
-/ OPENAI_MODEL, not Anthropic credentials, and the OpenAI client reads all
-three from the environment automatically (no explicit key/base_url plumbing
-needed here). agent_intent.py and agent_chat.py both call through `complete`;
+Uses the OpenAI SDK. The API key is secret configuration; the endpoint and model
+are code-owned defaults shared with spreadsheet schema inference. agent_intent.py
+and agent_chat.py both call through `complete`;
 suba_tie_ai.py and agent_recon.wake() call through `complete_with_tools` —
 any future sub-agent that gains a real LLM call should too, rather than
 starting a second log or a second client construction.
@@ -33,7 +32,15 @@ import time
 from contextvars import ContextVar
 from pathlib import Path
 
-_ENV_LOADED = False
+from contracts.config import (
+    OPENAI_BACKOFF_BASE_SECONDS,
+    OPENAI_BACKOFF_CAP_SECONDS,
+    OPENAI_BASE_URL,
+    OPENAI_MODEL,
+    OPENAI_RETRIES,
+    OPENAI_TIMEOUT_SECONDS,
+    load_repo_env,
+)
 
 # The ONE destination for the audit row, set by the orch harness (`run.py`'s
 # `_wire_audit_sink`) so calls land in Bucket 5 of whichever Store is open.
@@ -201,39 +208,21 @@ def _log_call(*, case_id: str, actor: str, request: dict, model: str,
                   f"logged: {type(e).__name__}: {e}", flush=True)
 
 
-def _load_env() -> None:
-    """Same tiny loader every other subproject carries (e.g.
-    p1-sheet-extractor/sheet_extractor/env.py) — no python-dotenv in this repo.
-    setdefault so a real env var always wins over .env."""
-    global _ENV_LOADED
-    if _ENV_LOADED:
-        return
-    _ENV_LOADED = True
-    env_path = Path(__file__).resolve().parents[3] / ".env"
-    if not env_path.exists():
-        return
-    for raw in env_path.read_text().splitlines():
-        line = raw.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        key, _, val = line.partition("=")
-        os.environ.setdefault(key.strip(), val.strip().strip('"').strip("'"))
-
-
 def _model() -> str:
-    return os.environ.get("OPENAI_MODEL", "gpt-4o-mini")
+    return OPENAI_MODEL
 
 
 def _openai_client():
-    _load_env()
+    load_repo_env(Path(__file__).resolve().parents[3] / ".env")
     try:
         import openai
     except ImportError as e:  # pragma: no cover
         raise RuntimeError("openai SDK not installed. `pip install openai`.") from e
-    return openai.OpenAI()  # reads OPENAI_API_KEY / OPENAI_BASE_URL
-
-
-_MAX_RETRIES = 5  # transient-error backoff only — never a second (mock) code path
+    return openai.OpenAI(
+        api_key=os.environ.get("OPENAI_API_KEY"),
+        base_url=OPENAI_BASE_URL,
+        timeout=OPENAI_TIMEOUT_SECONDS,
+    )
 
 
 def _create_with_retry(client, request: dict):
@@ -246,12 +235,9 @@ def _create_with_retry(client, request: dict):
     an edge case worth crashing the whole turn over."""
     import openai
 
-    # Every model call in the codebase comes through here, so this one check is
-    # what makes Stop hard: a stopped turn cannot spend another token, whichever
-    # loop — or no loop at all — the call came from.
-    check_stop()
-    delay = 1.0
-    for attempt in range(_MAX_RETRIES + 1):
+    delay = OPENAI_BACKOFF_BASE_SECONDS
+    for attempt in range(OPENAI_RETRIES + 1):
+        check_stop()
         try:
             return client.chat.completions.create(**request)
         except (openai.RateLimitError, openai.InternalServerError, openai.APIConnectionError) as e:
@@ -263,7 +249,7 @@ def _create_with_retry(client, request: dict):
             # whole queue unresponsive for minutes per turn. Fail at once instead.
             if getattr(e, "type", None) == "insufficient_quota":
                 raise
-            if attempt >= _MAX_RETRIES:
+            if attempt >= OPENAI_RETRIES:
                 raise
             wait = delay
             retry_after = getattr(getattr(e, "response", None), "headers", {}).get("retry-after") \
@@ -274,7 +260,7 @@ def _create_with_retry(client, request: dict):
                 except ValueError:
                     pass
             time.sleep(wait)
-            delay = min(delay * 2, 30.0)
+            delay = min(delay * 2, OPENAI_BACKOFF_CAP_SECONDS)
     raise AssertionError("unreachable")  # pragma: no cover
 
 

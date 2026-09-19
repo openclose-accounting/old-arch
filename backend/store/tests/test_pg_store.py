@@ -13,6 +13,7 @@ on a machine without it. `PGSTORE_TEST_DSN` overrides and skips the container.
 from __future__ import annotations
 
 import sys
+import json
 from pathlib import Path
 
 import pytest
@@ -26,6 +27,7 @@ from store.layout import ARTIFACTS  # noqa: E402
 from store.pg_store import PgStore  # noqa: E402
 from store.port import BucketViolation, NotFound, StoreError, UnknownArtifact  # noqa: E402
 from store.refs import Reference  # noqa: E402
+from harness.orch.jobs import claim_job, ensure_job, fail_job  # noqa: E402
 
 # `dsn` and `pool` come from conftest.py — test_parity.py shares them.
 CASE = "case-01"
@@ -38,6 +40,7 @@ def store(pool) -> PgStore:
     s.write("case_metadata", {
         "case_id": CASE, "name": "Case One", "mode": "accounting", "registry_version": "v1",
         "measures": [],
+        "catalogue_version": "none", "tolerance_policies": {}, "tie_types": [],
         "period_start": "2026-01-01", "period_end": "2026-01-31",
     }, case_id=CASE, by_entity="system")
     return s
@@ -90,7 +93,7 @@ def test_none_is_sql_null_not_json_null(store: PgStore):
         "id": "q-01", "kind": "plan_approval", "status": "open",
         "question": "approve this plan?",
         "proposal": {"summary": "tie the card family", "steps": []},
-        "session_id": None, "asked_at": None, "answer": None, "blocks": [],
+            "session_id": "session-1", "asked_at": None, "answer": None, "blocks": [],
     }, case_id=CASE, by_entity="agent-recon", id="q-01")
 
     got = store.read("questions", case_id=CASE, id="q-01")
@@ -110,9 +113,9 @@ def test_an_empty_object_is_not_an_absent_one(store: PgStore):
         store.write("questions", {
             "id": "q-02", "kind": "fact", "status": "open",
             "question": "which outlet?",
-            "session_id": None, "asked_at": None, "answer": {}, "blocks": [],
+                "session_id": "session-1", "asked_at": None, "answer": {}, "blocks": [],
         }, case_id=CASE, by_entity="orchestrator", id="q-02")
-    assert "questions_j_answer" in str(e.value)
+    assert any(name in str(e.value) for name in ("questions_j_answer", "questions_answer_status"))
 
 
 def test_unknown_column_is_loud_not_silent(store: PgStore):
@@ -127,13 +130,13 @@ def test_unknown_column_is_loud_not_silent(store: PgStore):
 
 # ------------------------------------------------------------- the seam bits --
 
-def test_deprecated_alias_resolves_to_the_new_table(store: PgStore):
-    """`recon_data_definition` is the pre-table2.md name for `recon_data`."""
-    store.write("recon_data_definition", {
-        "id": "recon-001", "recon_type": "primary-recon", "about": "cash",
-        "side_a": {}, "side_b": {},
-    }, case_id=CASE, by_entity="system")
-    assert store.list_ids("recon_data", case_id=CASE) == ["recon-001"]
+def test_removed_recon_alias_is_rejected_loudly(store: PgStore):
+    """The superseded pre-table2 name is classified as legacy, not accepted."""
+    with pytest.raises(UnknownArtifact):
+        store.write("recon_data_definition", {
+            "id": "recon-001", "recon_type": "primary-recon", "about": "cash",
+            "side_a": {}, "side_b": {},
+        }, case_id=CASE, by_entity="system")
 
 
 def test_bucket_1_is_writable_by_nobody(store: PgStore):
@@ -171,15 +174,27 @@ def test_scope_is_required_never_silently_dropped(store: PgStore):
 
 
 def _txn(tid: str) -> dict:
-    """A `case_all_transactions` row. `transaction_ref` is 8 hex chars."""
-    return {"transaction_id": tid, "source_file_name": "f.xlsx", "source_tab": "S",
-            "source_infile_path": "S!A1", "source_cell": "A1", "dims": {},
-            "dim_segment_index": 0, "dim_flags": [], "value": 1.5,
-            "measure": "cash", "edit_log": []}
+    """A current source-row transaction. `transaction_id` is 8 hex chars."""
+    source_row = int(tid, 16)
+    return {"transaction_id": tid, "file_id": "file-001", "sheet": "S",
+            "source_row": source_row, "columns": {"amount": "1.5"},
+            "canonical_columns": {"amount": "1.5"},
+            "cell_addrs": {"amount": f"A{source_row}"},
+            "note": None, "edit_log": []}
+
+
+def _profile(store: PgStore) -> None:
+    store.write("file_profiles", {
+        "file_id": "file-001", "key": "f", "filename": "f.xlsx",
+        "content_hash": "hash", "outlet": None, "uploaded_at": "2026-01-01T00:00:00Z",
+        "sheets": ["S"],
+        "money_columns": [], "columns": [],
+    }, case_id=CASE, id="file-001", by_entity="system")
 
 
 def test_explode_key_bridges_document_and_rows(store: PgStore):
     """`case_all_transactions` is one document to callers, N rows to SQL."""
+    _profile(store)
     rows = [_txn(f"0000000{i}") for i in (1, 2, 3)]
     store.write("case_all_transactions", {"case_id": CASE, "records": rows},
                 case_id=CASE, by_entity="system")
@@ -191,12 +206,43 @@ def test_explode_key_bridges_document_and_rows(store: PgStore):
 
 def test_explode_write_replaces_rather_than_accumulates(store: PgStore):
     """It used to be a file; writing a file overwrote it whole."""
+    _profile(store)
     mk = lambda ids: {"case_id": CASE, "records": [_txn(i) for i in ids]}  # noqa: E731
     store.write("case_all_transactions", mk(["00000001", "00000002"]),
                 case_id=CASE, by_entity="system")
     store.write("case_all_transactions", mk(["00000009"]), case_id=CASE, by_entity="system")
     got = store.read("case_all_transactions", case_id=CASE)
     assert [r["transaction_id"] for r in got["records"]] == ["00000009"]
+
+
+def test_workflow_job_is_idempotent_and_recovers_a_stale_lease(store: PgStore):
+    """The durable job CAS works against the real migrated Postgres schema."""
+    first = ensure_job(
+        store, case_id=CASE, kind="pdf_import", phase="queued",
+        idempotency_key="document:pg-doc-001:v1",
+        parameters={"document_id": "pg-doc-001", "file_id": "pg-file-001"},
+    )
+    second = ensure_job(
+        store, case_id=CASE, kind="pdf_import", phase="queued",
+        idempotency_key="document:pg-doc-001:v1",
+        parameters={"document_id": "pg-doc-001", "file_id": "pg-file-001"},
+    )
+    assert first["job_id"] == second["job_id"]
+    assert claim_job(store, case_id=CASE, job_id=first["job_id"], owner="worker-a",
+                     lease_seconds=1)
+    assert not claim_job(store, case_id=CASE, job_id=first["job_id"], owner="worker-b")
+
+    old = "2020-01-01T00:00:00+00:00"
+    assert store.update_workflow_job(
+        case_id=CASE, job_id=first["job_id"],
+        patch={"lease_expires_at": old}, lease_owner="worker-a",
+    )
+    assert claim_job(store, case_id=CASE, job_id=first["job_id"], owner="worker-b")
+    assert fail_job(
+        store, case_id=CASE, job_id=first["job_id"], owner="worker-b",
+        phase="pdf_import", error_code="provider_timeout",
+    ) == "retryable_failure"
+    assert store.read("workflow_jobs", case_id=CASE, id=first["job_id"])["next_retry_at"]
 
 
 # ---------------------------------------------------------------- the logs --
@@ -248,23 +294,24 @@ def test_derived_seq_for_a_ref_keyed_log(store: PgStore):
 
 
 def test_partitioned_log_counts_within_its_partition(store: PgStore):
-    """`recon_data_results.attempt` restarts per recon, not per table."""
-    for rid in ("recon-001", "recon-002"):
-        store.write("recon_data", {
-            "id": rid, "recon_type": "primary-recon", "about": "cash",
-            "side_a": {}, "side_b": {},
-        }, case_id=CASE, by_entity="system")
-    a1 = store.append("recon_data_results", {
-        "session_id": "session-1", "verdict": "MATCHED", "gate": {"exit": "not_gated",
-        "checks": []}}, case_id=CASE, id="recon-001", by_entity="subA-recon")
-    a2 = store.append("recon_data_results", {
-        "session_id": "session-1", "verdict": "MATCHED", "gate": {"exit": "not_gated",
-        "checks": []}}, case_id=CASE, id="recon-001", by_entity="subA-recon")
-    b1 = store.append("recon_data_results", {
-        "session_id": "session-1", "verdict": "MATCHED", "gate": {"exit": "not_gated",
-        "checks": []}}, case_id=CASE, id="recon-002", by_entity="subA-recon")
-    assert (a1, a2) == (1, 2), "attempts increment within one recon"
-    assert b1 == 1, "a different recon starts its own attempt count"
+    """The current partitioned log restarts its round cursor per thread."""
+    from harness.orch import state as orch_state
+
+    _session(store)
+    for thread in ("turn-001", "turn-002"):
+        _thread(store, thread)
+        state = orch_state.OrchState(case_id=CASE, session=SESSION,
+                                     answers_turn=thread, user_intent="test")
+        first = orch_state.append_round(store, state, round_no=1,
+                                        verdict="continue", manifest={},
+                                        tasks_dispatched=[], notes_added=0)
+        second = orch_state.append_round(store, state, round_no=2,
+                                         verdict="continue", manifest={},
+                                         tasks_dispatched=[], notes_added=0)
+        assert first is None and second is None
+        rows = store.read("orch_state_accrued", case_id=CASE,
+                          session=SESSION, thread=thread)
+        assert [row["round"] for row in rows] == [1, 2]
 
 
 def test_log_and_record_apis_do_not_cross(store: PgStore):
@@ -323,18 +370,24 @@ def test_a_table_with_no_session_still_carries_by_user_id(store: PgStore):
     excludes `human` — that is a layout policy, and the constraint under test
     is the database's."""
     store.ingest_raw("users", {"user_id": "usr-001", "clerk_user_id": "user_2abc"})
-    insert = """insert into recon_plan (case_id, id, about, phase, created_at,
-                                        by_entity, by_user_id)
-                values (%s, %s, 'a', 'proposed', now(), 'human', %s)"""
+    insert = """insert into recon_plan
+                (case_id, id, proposal, about, phase, created_at, by_entity, by_user_id)
+                values (%s, %s, %s, 'a', 'proposed', now(), 'human', %s)"""
+    proposal = {
+        "relationship_type": "value",
+        "lhs": [{"file_id": "file-001", "sheets": ["S"]}],
+        "rhs": [{"file_id": "file-002", "sheets": ["S"]}],
+        "params": {},
+    }
     with store._pool.connection() as c:
-        c.execute(insert, (CASE, "plan-01", "usr-001"))
+        c.execute(insert, (CASE, "plan-01", json.dumps(proposal), "usr-001"))
         assert c.execute(
             "select by_user_id from recon_plan where case_id=%s and id='plan-01'", (CASE,)
         ).fetchone() == ("usr-001",)
 
     with pytest.raises(psycopg.errors.CheckViolation):
         with store._pool.connection() as c:
-            c.execute(insert, (CASE, "plan-02", None))
+            c.execute(insert, (CASE, "plan-02", json.dumps(proposal), None))
 
 
 # ------------------------------------------------------------ the case period --
@@ -348,6 +401,7 @@ def test_a_case_can_be_written_with_no_period(pool):
     store.write("case_metadata", {
         "case_id": "case-02", "name": "Case Two", "mode": "accounting", "registry_version": "v1",
         "measures": [],
+        "catalogue_version": "none", "tolerance_policies": {}, "tie_types": [],
     }, case_id="case-02", by_entity="system")
     got = store.read("case_metadata", case_id="case-02")
     assert got["period_start"] is None and got["period_end"] is None
@@ -356,11 +410,12 @@ def test_a_case_can_be_written_with_no_period(pool):
 def test_half_a_period_is_rejected(store: PgStore):
     """`case_metadata_period_pair`. Raw SQL because the point is the database's rule, not
     the Store's — and one bound would otherwise sit there bounding nothing."""
-    insert = """insert into case_metadata (case_id, name, mode, registry_version, measures,
-                    created_at,
-                    by_entity, period_start, period_end)
-                values (%s, 'n', 'accounting', 'v1', '[]', 'v1', '{}', '[]', now(),
-                        'system', %s, %s)"""
+    insert = """insert into case_metadata (
+                    case_id, name, mode, registry_version, measures,
+                    catalogue_version, tolerance_policies, tie_types,
+                    created_at, by_entity, period_start, period_end)
+                values (%s, 'n', 'accounting', 'v1', '[]', 'none', '{}', '[]',
+                        now(), 'system', %s, %s)"""
     for start, end in (("2026-01-01", None), (None, "2026-01-31")):
         with pytest.raises(psycopg.errors.CheckViolation):
             with store._pool.connection() as c:
@@ -373,11 +428,12 @@ def test_a_backwards_period_is_still_rejected(store: PgStore):
     with pytest.raises(psycopg.errors.CheckViolation):
         with store._pool.connection() as c:
             c.execute(
-                """insert into case_metadata (case_id, name, mode, registry_version, measures,
-                       created_at,
-                       by_entity, period_start, period_end)
-                   values ('case-04', 'n', 'accounting', 'v1', '[]', 'v1', '{}', '[]', now(),
-                           'system', '2026-01-31', '2026-01-01')"""
+                """insert into case_metadata (
+                       case_id, name, mode, registry_version, measures,
+                       catalogue_version, tolerance_policies, tie_types,
+                       created_at, by_entity, period_start, period_end)
+                   values ('case-04', 'n', 'accounting', 'v1', '[]', 'none', '{}', '[]',
+                           now(), 'system', '2026-01-31', '2026-01-01')"""
             )
 
 
@@ -517,14 +573,12 @@ def test_reset_state_clears_bucket_3_too(store: PgStore):
     store.write("questions", {"id": "q-01", "session_id": SESSION, "question": "why?",
                               "kind": "fact", "status": "open", "blocks": []},
                 case_id=CASE, by_entity="orchestrator")
-    store.write("recon_data", {"id": "recon-001", "recon_type": "primary-recon",
-                               "about": "cash", "side_a": {}, "side_b": {}},
-                case_id=CASE, by_entity="system")
+    _profile(store)
 
     store.reset(case_id=CASE, level="state")
 
     assert store.list_ids("questions", case_id=CASE) == []
-    assert store.list_ids("recon_data", case_id=CASE) == ["recon-001"], \
+    assert store.list_ids("file_profiles", case_id=CASE) == ["file-001"], \
         "level=state must leave Bucket 2 alone"
 
 

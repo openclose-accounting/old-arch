@@ -179,9 +179,10 @@ def test_every_artifact_spec_is_wellformed():
     covered — and added `file_relationship` and its `file_relationship_report`
     view. The `recon_data_definition` alias went with them. Now 44 again:
     `orch_trace` (B5) — the harness's own observe/read/action/gate/critic/
-    dispatch/emit trace, entity-tagged, beside `llm_calls`.
+    dispatch/emit trace, entity-tagged, beside `llm_calls`. OpenClose adds six
+    source, evidence, row, workflow-job, and sign-off artifacts, bringing the count to 50.
     """
-    assert len(ARTIFACTS) == 44
+    assert len(ARTIFACTS) == 50
     # 1..7 — `table2.md` added Bucket 7 for pipeline stage output, which is
     # what the program EMITTED rather than what the system CONCLUDED (B2).
     assert all(1 <= s.bucket <= 7 for s in ARTIFACTS.values())
@@ -209,13 +210,14 @@ def test_every_artifact_maps_to_a_real_relation():
     that does not exist in the migration is caught here rather than at the
     first query against a live organization."""
     import re
-    sql = (ROOT / "backend" / "store" / "migrations" / "organization"
-           / "001_init.sql").read_text()
+    sql = "\n".join(p.read_text() for p in sorted(
+        (ROOT / "backend" / "store" / "migrations" / "organization").glob("*.sql")))
     # Lowercased on both sides: the DDL writes `orch_submitTo_user` unquoted,
     # and Postgres folds unquoted identifiers, so the real relation name is
     # `orch_submitto_user`. `spec.table` holds what the catalog holds, because
     # `sql.Identifier` quotes it and a quoted camelCase name matches nothing.
-    relations = {r.lower() for r in re.findall(r"^create (?:table|view) (\w+)", sql, re.M)}
+    relations = {r.lower() for r in re.findall(
+        r"^create (?:table|view) (?:if not exists )?(\w+)", sql, re.M)}
     for spec in ARTIFACTS.values():
         if spec.table is None:
             continue  # disk-only, e.g. case_manifest

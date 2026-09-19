@@ -141,7 +141,13 @@ class ReadTools:
         """
         return [
             fid for fid in self.store.list_ids("file_profiles", case_id=self.case_id)
-            if self._r("file_profiles", id=fid).get("p1_3_result_id") is not None
+            if (
+                self._r("file_profiles", id=fid).get("p1_3_result_id") is not None
+                or (
+                    self._r("file_profiles", id=fid).get("source_type") == "pdf"
+                    and self._r("file_profiles", id=fid).get("processing_status") == "imported"
+                )
+            )
         ]
 
     # ================================================================ 1 · nav

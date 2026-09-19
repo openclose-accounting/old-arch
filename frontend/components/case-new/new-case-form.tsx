@@ -108,7 +108,7 @@ export function NewCaseForm() {
             onChange={(e) => setMode(e.target.value as CaseMode)}
           >
             <option value="accounting">accounting</option>
-            <option value="tax">tax</option>
+            <option value="tax">OpenClose reconciliation</option>
           </select>
         </label>
         <label className="flex flex-col gap-1.5">

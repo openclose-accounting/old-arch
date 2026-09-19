@@ -99,9 +99,8 @@ export async function saveProfile(
  *  they belong to no organization. Verified against Clerk's API: one accepted
  *  sign-in, zero memberships, invitation still pending.
  *
- *  Without `NEXT_PUBLIC_APP_URL` there is no absolute URL to build, and Clerk
- *  falls back to its own hosted Account Portal — which does redeem the ticket
- *  correctly, just not on this app. */
+ *  Local development uses `http://localhost:3000`; deployments can provide a
+ *  different public origin when invitations must return to a hosted app. */
 export async function inviteMember(email: string, role: OrgRole): Promise<ActionResult> {
   const ctx = await adminContext();
   if (!ctx.ok) return ctx;
@@ -113,7 +112,9 @@ export async function inviteMember(email: string, role: OrgRole): Promise<Action
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emailAddress))
     return { ok: false, error: `"${emailAddress}" doesn't look like an email address.` };
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL;
+  // Local development has a stable default. Deployments may still override it
+  // through the real environment, but it is not a required secret.
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 
   try {
     const clerk = await clerkClient();

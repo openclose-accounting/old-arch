@@ -6,7 +6,7 @@ import type { CaseDetail } from "@/lib/types";
 import { hrefTogglingNav, type QueryParams } from "@/lib/url";
 
 // No header of its own — portals the nav toggle and period into the app
-// header's `header-case-left` slot (`app/layout.tsx`), right after "Tax
+// header's `header-case-left` slot (`app/layout.tsx`), right after the product
 // audit", so the case view and the app shell share one nav bar instead of
 // stacking two. What used to also live here (the counts, the session
 // switcher, the file/chat pane toggles) moved to `ContentToolbar`. Case id,

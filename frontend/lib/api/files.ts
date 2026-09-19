@@ -3,6 +3,7 @@
 import type {
   CaseFilesResponse,
   FileDemoResponse,
+  UploadedDocument,
   UploadedFile,
 } from "@/lib/types";
 
@@ -34,8 +35,8 @@ export async function getFileDemo(
 export async function uploadFiles(
   caseId: string,
   form: FormData,
-): Promise<{ files: UploadedFile[] }> {
-  return scopedFetch<{ files: UploadedFile[] }>(
+): Promise<{ files: UploadedFile[]; documents?: UploadedDocument[] }> {
+  return scopedFetch<{ files: UploadedFile[]; documents?: UploadedDocument[] }>(
     `/cases/${encodeURIComponent(caseId)}/files`,
     { method: "POST", body: form },
   );

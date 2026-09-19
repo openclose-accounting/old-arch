@@ -260,7 +260,8 @@ def _conclude_turn(store, case_id: str, turn_id: str, *, thread: str, outcome: s
     return from `claim_turn` means another thread claimed it first, which is
     fine — the turn is done either way.
     """
-    assert outcome in TURN_OUTCOMES, outcome
+    if outcome not in TURN_OUTCOMES:
+        raise ValueError(f"unknown turn outcome: {outcome}")
     _claim_turn(store, case_id, turn_id, thread=thread, session=session)
     # Concluded by its own hand: nothing after this is spent on the turn, and a
     # later `check_stop` must not read this conclusion as someone pressing Stop.
@@ -399,7 +400,7 @@ _TITLE_PROMPT = (
 
 def _maybe_title_session(store, case_id: str, session: str, text: str) -> None:
     """Auto-name a session off its first substantive message, the same
-    "first real turn earns a title" pattern Claude/ChatGPT use.
+    "first real turn earns a title" pattern common chat products use.
 
     Gated at the call site on `routing.intent != "pleasantry"`: a "hi" has
     nothing to summarize, and spending a model call (or a rename) on it is
@@ -909,9 +910,27 @@ def _run_dispatched_tasks(store, state, actions, *, worker) -> None:
     # plan-only gate above (`--no-recon`, or no workbooks yet); agent-recon
     # reads and writes Bucket 2 directly through `recon_repo`.
     repo = repo_for(store)
+    from orch.jobs import claim_job, ensure_job, fail_job, succeed_job, wait_for_user
 
     for task in state.tasks:
         if task.status != "queued":
+            continue
+        job = ensure_job(
+            store,
+            case_id=state.case_id,
+            kind="reconciliation",
+            phase="queued",
+            idempotency_key=f"reconciliation:{state.session}:{state.answers_turn}:{task.id}",
+            parameters={
+                "task_id": task.id,
+                "gap_id": task.gap_id,
+                "relationship_ids": [r["ref_id"] for r in task.relationship_ids],
+            },
+        )
+        owner = f"recon:{state.session}:{task.id}"
+        if not claim_job(store, case_id=state.case_id, job_id=job["job_id"], owner=owner):
+            task.status = "failed"
+            task.gate_errors.append("reconciliation workflow job is already owned or complete")
             continue
         task.status = "dispatched"
         dispatch_input = {"task": task.id, "gap_id": task.gap_id,
@@ -921,11 +940,20 @@ def _run_dispatched_tasks(store, state, actions, *, worker) -> None:
                         thread=state.answers_turn, round=state.budget.get("rounds_used"),
                         phase="dispatch", entity="orchestrator", event="assign_task.sent",
                         input=dispatch_input)
-        sub = agent_recon.run_task(
-            store, repo, state.case_id, task_id=task.id, gap_id=task.gap_id,
-            dispatch=task.dispatch,
-            relationship_ids=[r["ref_id"] for r in task.relationship_ids],
-            entity=task.entity, session=state.session)
+        try:
+            sub = agent_recon.run_task(
+                store, repo, state.case_id, task_id=task.id, gap_id=task.gap_id,
+                dispatch=task.dispatch,
+                relationship_ids=[r["ref_id"] for r in task.relationship_ids],
+                entity=task.entity, session=state.session)
+        except Exception as exc:  # noqa: BLE001
+            fail_job(
+                store, case_id=state.case_id, job_id=job["job_id"], owner=owner,
+                phase="reconciliation", error_code=type(exc).__name__,
+            )
+            task.status = "failed"
+            task.gate_errors.append(f"reconciliation execution failed: {type(exc).__name__}")
+            continue
         gate_result = sub.gate or {}
         task.status = "returned" if gate_result.get("passed") else "failed"
         for check in gate_result.get("checks", []):
@@ -940,6 +968,18 @@ def _run_dispatched_tasks(store, state, actions, *, worker) -> None:
                         input=dispatch_input,
                         output={"gate": gate_result, "produced": getattr(sub, "produced", None),
                                "task_status": task.status})
+        if gate_result.get("passed") and blocked_on:
+            wait_for_user(
+                store, case_id=state.case_id, job_id=job["job_id"], owner=owner,
+                phase="waiting_for_user",
+                result_reference=f"{blocked_on['ref_type']}:{blocked_on['ref_id']}",
+            )
+        else:
+            succeed_job(
+                store, case_id=state.case_id, job_id=job["job_id"], owner=owner,
+                phase="reconciliation_complete" if gate_result.get("passed") else "reconciliation_gate_failed",
+                result_reference=f"task:{task.id}",
+            )
 
 
 def _defects(store, state) -> list[dict]:

@@ -13,8 +13,9 @@ conveniences and must survive any rewrite:
    never leave a half-parsed `orch_state.json`, which is the one file the whole
    loop resumes from.
 3. **`append()` allocates `seq` inside the store, under a lock**, held across
-   read-tail → allocate → write. `services/p3-reconciliation/findings_log.py`
-   does `seq = _last_seq() + 1` then `open("a")` with no lock — two appends
+   read-tail → allocate → write. The archived P3 findings logger
+   (`archive/backend/p3-reconciliation-disk/findings_log.py` in the historical
+   implementation) did `seq = _last_seq() + 1` then `open("a")` with no lock — two appends
    read the same tail and collide. That is R-51, and it is nearly free here.
 """
 
@@ -44,6 +45,26 @@ from .refs import Reference
 
 def _now() -> str:
     return _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="milliseconds")
+
+
+def _parse_timestamp(value: str | None) -> _dt.datetime | None:
+    if not value:
+        return None
+    try:
+        parsed = _dt.datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=_dt.timezone.utc)
+
+
+def _timestamp_expired(value: str | None) -> bool:
+    parsed = _parse_timestamp(value)
+    return parsed is None or parsed <= _dt.datetime.now(_dt.timezone.utc)
+
+
+def _timestamp_due(value: str | None) -> bool:
+    parsed = _parse_timestamp(value)
+    return parsed is None or parsed <= _dt.datetime.now(_dt.timezone.utc)
 
 
 # ---------------------------------------------------------------- blobs --
@@ -320,7 +341,7 @@ class JsonStore:
     # ------------------------------------------------------------ claim/reset --
 
     def claim_turn(self, *, case_id: str, session: str, turn_id: str,
-                   by_thread: str) -> bool:
+                   by_thread: str, lease_seconds: int = 300) -> bool:
         """Compare-and-set on `handled_by`. See `port.Store.claim_turn`.
 
         Rewriting the log is the file engine's only way to express an update,
@@ -338,13 +359,104 @@ class JsonStore:
             target = next((r for r in rows if r.get("turn_id") == turn_id), None)
             if target is None:
                 raise NotFound(f"turn {turn_id!r} not found in {session} of case {case_id!r}")
-            if target.get("handled_by"):
+            if target.get("handled_by") and not self._lease_expired(
+                target.get("handled_at"), lease_seconds
+            ):
                 return False
             target["handled_by"] = by_thread
             target["handled_at"] = _now()
             self._atomic_write(
                 path, "\n".join(json.dumps(r, default=str) for r in rows) + "\n")
             return True
+
+    def create_workflow_job(self, *, case_id: str, record: dict,
+                            by_entity: str = "system") -> bool:
+        """Create a job atomically, including its idempotency key.
+
+        The directory lock covers all job ids for a case, so two callers using
+        different deterministic ids cannot bypass the unique idempotency rule.
+        """
+        spec = self._spec("workflow_jobs")
+        self._check_writable(spec, by_entity)
+        job_id = str(record.get("job_id") or "")
+        idem = str(record.get("idempotency_key") or "")
+        if not job_id or not idem:
+            raise ValueError("workflow jobs require job_id and idempotency_key")
+        path = self._path(spec, case_id=case_id, id=job_id, session=None, thread=None)
+        guard = self._lock_for(self._case_root(case_id) / "b4-session" / "workflow_jobs")
+        with guard:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            for existing in path.parent.glob("*.json"):
+                try:
+                    payload = json.loads(existing.read_text())
+                except (OSError, json.JSONDecodeError):
+                    continue
+                if payload.get("idempotency_key") == idem:
+                    return False
+            payload = dict(record)
+            payload.setdefault("created_at", _now())
+            payload["updated_at"] = payload.get("updated_at", payload["created_at"])
+            payload.setdefault("by_entity", by_entity)
+            self._atomic_write(path, json.dumps(payload, indent=2, default=str))
+        self._notify("workflow_jobs", None, case_id=case_id, thread=None)
+        return True
+
+    def claim_workflow_job(self, *, case_id: str, job_id: str,
+                           lease_owner: str, lease_seconds: int = 300) -> bool:
+        spec = self._spec("workflow_jobs")
+        path = self._path(spec, case_id=case_id, id=job_id, session=None, thread=None)
+        with self._lock_for(path):
+            if not path.exists():
+                raise NotFound(f"workflow job {job_id!r} not found")
+            job = json.loads(path.read_text())
+            status = job.get("status")
+            eligible = status in {"queued", "retryable_failure"}
+            expired = status in {"claimed", "running"} and _timestamp_expired(job.get("lease_expires_at"))
+            if not (eligible or expired):
+                return False
+            if status == "retryable_failure" and not _timestamp_due(job.get("next_retry_at")):
+                return False
+            now = _dt.datetime.now(_dt.timezone.utc)
+            job.update({
+                "status": "claimed",
+                "lease_owner": lease_owner,
+                "lease_expires_at": (now + _dt.timedelta(seconds=max(1, lease_seconds))).isoformat(),
+                "attempt_count": int(job.get("attempt_count") or 0) + 1,
+                "updated_at": now.isoformat(),
+            })
+            self._atomic_write(path, json.dumps(job, indent=2, default=str))
+            return True
+
+    def update_workflow_job(self, *, case_id: str, job_id: str,
+                            patch: dict, lease_owner: str | None = None) -> bool:
+        spec = self._spec("workflow_jobs")
+        path = self._path(spec, case_id=case_id, id=job_id, session=None, thread=None)
+        allowed = {"status", "phase", "lease_owner", "lease_expires_at", "next_retry_at",
+                   "error_code", "result_reference", "parameters"}
+        unknown = set(patch) - allowed
+        if unknown:
+            raise ValueError(f"unknown workflow job fields: {', '.join(sorted(unknown))}")
+        with self._lock_for(path):
+            if not path.exists():
+                raise NotFound(f"workflow job {job_id!r} not found")
+            job = json.loads(path.read_text())
+            if lease_owner is not None and job.get("lease_owner") != lease_owner:
+                return False
+            job.update(patch)
+            job["updated_at"] = _now()
+            self._atomic_write(path, json.dumps(job, indent=2, default=str))
+            return True
+
+    @staticmethod
+    def _lease_expired(value: str | None, lease_seconds: int) -> bool:
+        if not value:
+            return True
+        try:
+            claimed_at = _dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
+        except (TypeError, ValueError):
+            return True
+        now = _dt.datetime.now(_dt.timezone.utc)
+        return now - claimed_at >= _dt.timedelta(seconds=max(0, lease_seconds))
 
     @staticmethod
     def _dirs_for(buckets: frozenset[int]) -> set[str]:

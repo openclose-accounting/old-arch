@@ -28,8 +28,9 @@ organization":
     SchemaBehind            -> 503  migration fan-out is mid-flight; serving would be wrong
     SecretMissing           -> 500  ours, not the caller's
 
-There is no default organization and no fallback connection anywhere in this
-module. A missing header is a refusal, never a guess.
+Production has no default organization and no fallback connection. Local
+single-database mode is an explicit development switch, so its synthetic route
+is deliberate and never inferred from a missing header in production.
 
 Why any of these headers can be believed
 ----------------------------------------
@@ -65,33 +66,11 @@ _PATH_READY = False
 
 
 def load_env() -> None:
-    """Export the repo-root .env into the process, once, at import.
+    """Load the repo-root .env through the shared configuration helper."""
+    ensure_store_importable()
+    from contracts.config import load_repo_env
 
-    Not optional, and not a convenience. While this service read case data off
-    disk it needed no credentials at all; now that every route goes through
-    `Router`, it needs `CONTROL_PLANE_DATABASE_URL` to route and the per-organization
-    password to connect. `make client-api` is plain uvicorn and exports neither, so
-    without this EVERY case route answers 500 — "CONTROL_PLANE_DATABASE_URL is not
-    set" from `_control_plane_dsn`, or `SecretMissing` from the secret resolver —
-    which reads like a server fault rather than an unconfigured process.
-
-    Same stdlib loader the rest of the repo carries (`store/seed_dev.py`,
-    `agents/llm_client.py`, `pipeline/__main__.py`, `sheet_extractor/env.py`); no
-    python-dotenv in this repo. `setdefault`, so a real environment variable — a
-    container's injected secret, a test's monkeypatch — always wins over the file.
-    """
-    path = find_repo_root() / ".env"
-    if not path.exists():
-        return
-    for raw in path.read_text().splitlines():
-        line = raw.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        key, _, val = line.partition("=")
-        os.environ.setdefault(key.strip(), val.strip().strip('"').strip("'"))
-
-
-load_env()
+    load_repo_env(find_repo_root() / ".env")
 
 
 def ensure_store_importable() -> None:
@@ -105,6 +84,9 @@ def ensure_store_importable() -> None:
         if backend not in sys.path:
             sys.path.insert(0, backend)
         _PATH_READY = True
+
+
+load_env()
 
 
 # ---------------------------------------------------------------------------
@@ -125,6 +107,30 @@ def _control_plane_dsn() -> str:
     return dsn
 
 
+def _single_database_enabled() -> bool:
+    """Return whether this local process intentionally uses one Postgres database.
+
+    This is an explicit development switch, not an implicit fallback. Production
+    keeps the control-plane organization lookup and fails closed when routing is
+    missing.
+    """
+    return os.environ.get("OPEN_CLOSE_SINGLE_DATABASE") == "1"
+
+
+def _single_database_ref() -> Any:
+    ensure_store_importable()
+    from store.routing import single_database_ref_from_dsn
+
+    organization_id = os.environ.get(
+        "OPEN_CLOSE_DEV_ORGANIZATION_ID", "organization-dev"
+    )
+    return single_database_ref_from_dsn(
+        _control_plane_dsn(),
+        organization_id=organization_id,
+        clerk_organization_id=organization_id,
+    )
+
+
 def router() -> Any:
     """One `Router` per process, created on first use.
 
@@ -140,7 +146,8 @@ def router() -> Any:
             ensure_store_importable()
             from store.routing import Router
 
-            _ROUTER = Router(_control_plane_dsn())
+            route = _single_database_ref() if _single_database_enabled() else None
+            _ROUTER = Router(_control_plane_dsn(), single_database_ref=route)
     return _ROUTER
 
 
@@ -221,7 +228,7 @@ def tenant(
     verification happens there. What makes that safe is `require_internal_caller`:
     only the Next server holds the secret every request must carry.
     """
-    if not x_clerk_organization_id:
+    if not x_clerk_organization_id and not _single_database_enabled():
         raise HTTPException(
             status_code=401,
             detail="no organization in session (X-Clerk-Organization-Id is required)",
@@ -232,7 +239,10 @@ def tenant(
 
     r = router()
     try:
-        ref = r.resolve_organization(x_clerk_organization_id)
+        lookup_id = x_clerk_organization_id or os.environ.get(
+            "OPEN_CLOSE_DEV_ORGANIZATION_ID", "organization-dev"
+        )
+        ref = r.resolve_organization(lookup_id)
     except R.UnknownOrganization:
         raise HTTPException(
             status_code=404,

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import sys
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -102,6 +103,34 @@ def test_header_row_stays_out_of_the_data_rows():
     rows = build_rows(CASE, "file-001", fidelity, schema)
     assert all(r["source_row"] != 7 for r in rows)
     assert {r["source_row"] for r in rows} == set(range(9, 39))
+
+
+def test_exact_projection_has_no_float_authority():
+    cells = {
+        "A1": _cell("Date"), "B1": _cell("Amount"),
+        "A9": _cell("2026-01-01", "date"), "B9": _cell(0.3, "number"),
+    }
+    table = {"ind_var": {"header_cells": ["A1"]},
+             "de_vars": [{"header_cells": ["B1"]}], "data_rows": ["A9"]}
+    row = build_rows("case-x", "file-001", _fidelity("Sheet1", cells),
+                     _schema("Sheet1", [table]))[0]
+    assert isinstance(row["columns"]["Amount"], float)  # legacy UI projection
+    assert row["canonical_columns"]["Amount"] == Decimal("0.3")
+
+
+def test_exact_projection_reads_numeric_text_without_binary_float_round_trip():
+    cells = {
+        "A1": _cell("Date"), "B1": _cell("Amount"),
+        "A9": _cell("2026-01-01", "date"),
+        "B9": _cell("0.10", "text", is_text_number=True),
+    }
+    table = {"ind_var": {"header_cells": ["A1"]},
+             "de_vars": [{"header_cells": ["B1"]}], "data_rows": ["A9"]}
+    row = build_rows("case-x", "file-001", _fidelity("Sheet1", cells),
+                     _schema("Sheet1", [table]))[0]
+    assert row["columns"]["Amount"] == 0.1  # compatibility projection
+    assert row["canonical_columns"]["Amount"] == Decimal("0.10")
+    assert not isinstance(row["canonical_columns"]["Amount"], float)
 
 
 # --------------------------------------------------------- header-naming rules --

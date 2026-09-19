@@ -157,7 +157,10 @@ def resolve(row: dict, field: str, params: dict):
     if spec is None:
         raise KeyError(f"{field!r} has no column mapping for file {row['file_id']!r}")
 
-    cells = row.get("columns") or {}
+    # `canonical_columns` is the exact-value projection created by P1. The
+    # legacy `columns` map remains for compatibility and source display, but
+    # reconciliation must not make financial decisions from its float values.
+    cells = row.get("canonical_columns") or row.get("columns") or {}
     if isinstance(spec, str):
         return cells.get(spec)
 

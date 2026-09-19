@@ -77,7 +77,7 @@ class Store(Protocol):
         ...
 
     def claim_turn(self, *, case_id: str, session: str, turn_id: str,
-                   by_thread: str) -> bool:
+                   by_thread: str, lease_seconds: int = 300) -> bool:
         """Mark a turn handled, and say whether THIS caller is the one that did.
 
         A compare-and-set, not a flag write. The disk original was a
@@ -87,8 +87,25 @@ class Store(Protocol):
         schema to prevent. Returns False when someone else already holds it.
 
         The one mutation in an otherwise append-only log, and it is deliberate:
-        the claim is state about a turn, not another event in the stream.
+        the claim is state about a turn, not another event in the stream. A
+        stale claim may be recovered after ``lease_seconds`` so a worker crash
+        does not strand the turn forever.
         """
+        ...
+
+    def create_workflow_job(self, *, case_id: str, record: dict,
+                            by_entity: str = "system") -> bool:
+        """Insert one workflow job if its idempotent identity is new."""
+        ...
+
+    def claim_workflow_job(self, *, case_id: str, job_id: str,
+                           lease_owner: str, lease_seconds: int = 300) -> bool:
+        """Atomically claim queued/retryable or expired work."""
+        ...
+
+    def update_workflow_job(self, *, case_id: str, job_id: str,
+                            patch: dict, lease_owner: str | None = None) -> bool:
+        """Update a job, optionally only while owned by the lease holder."""
         ...
 
     def reset(self, *, case_id: str, level: str) -> None:

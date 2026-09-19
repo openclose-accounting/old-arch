@@ -36,7 +36,7 @@ class ExtractionCancelled(Exception):
     """
 
 
-def extract_sheet(store: CellStore, *, backend: str = "ai",
+def extract_sheet(store: CellStore, *, backend: str = "openai",
                   logger: RunLog | None = None) -> dict:
     """Run Parts 2+3 on a sheet. Returns the per-sheet artifacts for every phase:
     {sheet, status, summary, schema, tables, reason/error}."""
@@ -72,7 +72,7 @@ def extract_sheet(store: CellStore, *, backend: str = "ai",
     return out
 
 
-def run(path: str, *, backend: str = "ai", sheets: list[str] | None = None,
+def run(path: str, *, backend: str = "openai", sheets: list[str] | None = None,
         echo_log: bool = True, formatted: bool = False,
         cancel_check: Callable[[], bool] | None = None) -> dict:
     """Read a workbook and extract every sheet. **Computes nothing to disk.**
@@ -140,7 +140,7 @@ def run(path: str, *, backend: str = "ai", sheets: list[str] | None = None,
     }
 
 
-def extract_file(path: str, *, backend: str = "ai", sheets: list[str] | None = None,
+def extract_file(path: str, *, backend: str = "openai", sheets: list[str] | None = None,
                  echo_log: bool = True, formatted: bool = False,
                  out_root: Path | None = None,
                  cancel_check: Callable[[], bool] | None = None) -> dict:

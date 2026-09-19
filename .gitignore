@@ -8,7 +8,7 @@ __pycache__/
 
 # Secrets
 .env
-.env.example
+!.env.example
 
 # client-api derived output (regenerable — client-design.md's ownership seam;
 # client/bugs.json and client/exports/ are human-authored state and stay tracked)

@@ -219,6 +219,14 @@ export function FilePane({
               </button>
             </div>
           </div>
+        ) : selected.source_type === "pdf" ? (
+          <div className="flex flex-col gap-2">
+            <p className="text-sm text-muted-foreground">
+              PDF evidence is imported into the OpenClose review workflow. Its
+              source page and token evidence are available to reconciliation
+              and sign-off; it is not rendered as a spreadsheet grid.
+            </p>
+          </div>
         ) : !demo ? (
           // Not an error: p1 has not run over this file (never uploaded through
           // this feature, or a previous attempt was cancelled or failed).

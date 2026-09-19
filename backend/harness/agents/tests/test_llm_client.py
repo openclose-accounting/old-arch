@@ -23,6 +23,11 @@ sys.path.insert(0, str(ROOT / "backend" / "harness" / "agents"))
 import llm_client  # noqa: E402
 
 
+def test_uses_the_canonical_openai_endpoint_and_model():
+    assert llm_client.OPENAI_BASE_URL == "https://api.openai.com/v1"
+    assert llm_client._model() == "gpt-5.6-luna"
+
+
 class _FakeMessage:
     def __init__(self, content=None, tool_calls=None):
         self.content = content
@@ -84,7 +89,10 @@ def test_complete_with_tools_omits_temperature_when_not_given(monkeypatch):
 # ------------------------------------------------ `_create_with_retry` and 429s
 
 def _rate_limit(error_type: str):
-    import httpx
+    try:
+        import httpx2 as httpx
+    except ImportError:
+        import httpx
     import openai
     req = httpx.Request("POST", "https://api.openai.com/v1/chat/completions")
     return openai.RateLimitError(
@@ -133,8 +141,8 @@ def test_a_real_rate_limit_still_backs_off(monkeypatch):
         llm_client._create_with_retry(client, {})
     except openai.RateLimitError:
         pass
-    assert client.calls == llm_client._MAX_RETRIES + 1
-    assert len(slept) == llm_client._MAX_RETRIES
+    assert client.calls == llm_client.OPENAI_RETRIES + 1
+    assert len(slept) == llm_client.OPENAI_RETRIES
 
 
 # ------------------------------------------------------------- check_stop --

@@ -7,8 +7,7 @@ wrote its output to `cases/<id>/`. For p1 + p2a2 against the database, see
 `pipeline.db_runner.run_case`. This script is for running p1 in isolation, with
 explicit args:
 
-    python run.py inbox/myfile.xlsx                 # ai backend (OpenAI; needs OPENAI_API_KEY)
-    python run.py inbox/myfile.xlsx --backend openai
+    python run.py inbox/myfile.xlsx                 # OpenAI; needs OPENAI_API_KEY
     python run.py inbox/myfile.xlsx --sheet "Income"
     python run.py --list                            # show result folders in tests/output/
 
@@ -25,13 +24,17 @@ import json
 import sys
 from pathlib import Path
 
-from sheet_extractor import pipeline
-from sheet_extractor.env import load_env
-
-load_env()  # populate os.environ from the repo-root .env (real env wins)
-
 ROOT = Path(__file__).resolve().parent
 REPO_ROOT = ROOT.parent.parent.parent
+BACKEND = REPO_ROOT / "backend"
+if str(BACKEND) not in sys.path:
+    sys.path.insert(0, str(BACKEND))
+
+from contracts.config import load_repo_env  # noqa: E402
+from sheet_extractor import pipeline  # noqa: E402
+
+load_repo_env(REPO_ROOT / ".env")
+
 INPUT = REPO_ROOT / "tests" / "fixtures" / "input"
 OUTPUT = ROOT / "tests" / "output"
 
@@ -47,9 +50,6 @@ def main(argv=None) -> int:
     ap.add_argument("file", nargs="?", help="path/name of the .xlsx")
     ap.add_argument("--sheet", action="append", dest="sheets",
                     help="sheet name (repeatable); default = all sheets")
-    ap.add_argument("--backend", choices=["ai", "openai", "anthropic"], default="ai",
-                    help="default: ai (Claude API). 'openai' calls any "
-                         "OpenAI-compatible Chat Completions endpoint instead.")
     ap.add_argument("--formatted", action="store_true",
                     help="clean output (Part 4) uses formatted values, e.g. $36,400.40")
     ap.add_argument("--list", action="store_true", help="list result folders in tests/output/")
@@ -62,7 +62,6 @@ def main(argv=None) -> int:
         return 0
 
     file = args.file
-    backend = args.backend
     sheets = args.sheets
 
     if not file:
@@ -72,7 +71,7 @@ def main(argv=None) -> int:
         print(f"file not found: {path}", file=sys.stderr)
         return 2
 
-    record = pipeline.extract_file(str(path), backend=backend, sheets=sheets,
+    record = pipeline.extract_file(str(path), sheets=sheets,
                                    formatted=args.formatted)
 
     print(f"{record['file']}  ({record['backend']} backend)")

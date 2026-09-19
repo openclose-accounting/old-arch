@@ -69,7 +69,7 @@ export function FileUploader({
         ref={input}
         type="file"
         multiple
-        accept=".xlsx,.xls,.csv"
+        accept=".xlsx,.xls,.csv,.pdf"
         className="hidden"
         onChange={(e) => choose(e.target.files)}
       />

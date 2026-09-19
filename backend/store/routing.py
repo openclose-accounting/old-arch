@@ -14,11 +14,10 @@ organization, so no bucket artifact ever carries an organization identifier (`ro
 
 Three rules that must survive any rewrite:
 
-1. **Fail closed** (`routing.md` T-09). Unknown org, suspended organization, or a
-   database not yet `ready` raises. There is no default organization and no fallback
-   connection. The no-fallback rule from `agent-task.md § How to execute`
-   applies here hardest, because the failure mode is serving one organization another
-   organization's data.
+1. **Fail closed** (`routing.md` T-09). In the production path, an unknown org,
+   suspended organization, or database not yet `ready` raises. The only exception is
+   the explicit local `single_database_ref` used by the one-operator development
+   setup; it is never inferred from a missing route.
 2. **Credentials never come from the control plane** (T-03). It stores
    `credential_ref` — the *name* of a secret. The password is resolved
    separately and assembled into a DSN at connect time. A dump of the control
@@ -114,6 +113,42 @@ class OrganizationRef:
     schema_version: str | None
     organization_status: str
     db_status: str
+
+
+def single_database_ref_from_dsn(
+    dsn: str,
+    *,
+    organization_id: str = "organization-dev",
+    clerk_organization_id: str = "organization-dev",
+) -> OrganizationRef:
+    """Build the local-development route when control and tenant data share one DB.
+
+    Production still resolves routes from the control-plane tables. This explicit
+    development-only route exists for the small, single-operator setup where a
+    second Neon project and a provisioning row add ceremony without adding
+    isolation. It reuses the configured database DSN directly, so local mode
+    needs one database credential rather than a second organization password.
+    """
+    values = psycopg.conninfo.conninfo_to_dict(dsn)
+    host = str(values.get("host") or "").split(",", 1)[0]
+    database_name = str(values.get("dbname") or "")
+    role_name = str(values.get("user") or "")
+    if not host or not database_name or not role_name:
+        raise ValueError("single-database mode requires host, dbname, and user in CONTROL_PLANE_DATABASE_URL")
+    return OrganizationRef(
+        organization_id=organization_id,
+        name="OpenClose local development",
+        clerk_organization_id=clerk_organization_id,
+        neon_project_id="single-database-development",
+        region_id="local",
+        host=host,
+        database_name=database_name,
+        role_name=role_name,
+        credential_ref="single-database-dsn",
+        schema_version=None,
+        organization_status="active",
+        db_status="ready",
+    )
 
 
 class SecretResolver(Protocol):
@@ -241,6 +276,7 @@ class Router:
         sslmode: str = "require",
         channel_binding: str = "require",
         organization_ttl: float = 30.0,
+        single_database_ref: OrganizationRef | None = None,
     ) -> None:
         # sslmode/channel_binding are parameters, not constants, because they
         # are a property of the TARGET rather than of routing. Neon requires
@@ -260,6 +296,7 @@ class Router:
         self._required_schema_version = required_schema_version
         self._sslmode = sslmode
         self._channel_binding = channel_binding
+        self._single_database_ref = single_database_ref
 
         # Resolved routes, `cache_key -> (expires_at, OrganizationRef)`.
         #
@@ -327,12 +364,16 @@ class Router:
 
     def resolve_organization(self, clerk_organization_id: str) -> OrganizationRef:
         """Clerk org -> OrganizationRef. Raises `UnknownOrganization` / `OrganizationNotReady`."""
+        if self._single_database_ref is not None:
+            return self._single_database_ref
         return self._lookup(_LOOKUP_BY_ORG, clerk_organization_id,
                             what=f"clerk_organization_id={clerk_organization_id!r}",
                             cache_key=f"clerk:{clerk_organization_id}")
 
     def resolve_organization_by_id(self, organization_id: str) -> OrganizationRef:
         """Same, keyed by `organization_id`. For provisioning and health checks."""
+        if self._single_database_ref is not None:
+            return self._single_database_ref
         return self._lookup(_LOOKUP_BY_ORGANIZATION, organization_id,
                             what=f"organization_id={organization_id!r}",
                             cache_key=f"organization:{organization_id}")
@@ -349,6 +390,9 @@ class Router:
         provisioning organization is not something a background loop should
         be opening connections against.
         """
+        if self._single_database_ref is not None:
+            return [self._single_database_ref.organization_id]
+
         with self._control_pool.connection() as conn:
             rows = conn.execute(
                 "SELECT o.organization_id"
@@ -429,6 +473,8 @@ class Router:
     # -- connect ------------------------------------------------------------
 
     def _dsn_for(self, ref: OrganizationRef) -> str:
+        if self._single_database_ref is not None:
+            return self._control_plane_dsn
         password = self._secret_resolver(ref.credential_ref)
         if not password:
             # Named, never printed. An error carrying the value would put the

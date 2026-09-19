@@ -35,7 +35,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -43,7 +42,7 @@ _HERE = Path(__file__).resolve()
 REPO = _HERE.parents[2]
 sys.path.insert(0, str(REPO / "backend"))
 
-from contracts.config import case_metadata_config  # noqa: E402
+from contracts.config import case_metadata_config, load_repo_env  # noqa: E402
 from store.provision_organization import control_dsn  # noqa: E402
 from store.routing import Router  # noqa: E402
 
@@ -99,19 +98,6 @@ CASES = [
 ]
 
 
-def _load_env() -> None:
-    """Export .env into the process. `routing.env_secret_resolver` reads os.environ,
-    and the org password lives there — a seed that skips this fails on SecretMissing."""
-    path = REPO / ".env"
-    if not path.exists():
-        return
-    for line in path.read_text().splitlines():
-        line = line.strip()
-        if line and not line.startswith("#") and "=" in line:
-            k, v = line.split("=", 1)
-            os.environ.setdefault(k.strip(), v.strip())
-
-
 def _read_json(path: Path) -> dict:
     return json.loads(path.read_text())
 
@@ -157,7 +143,7 @@ def build_case_metadata(case: dict) -> dict:
 
 
 def seed(organization_id: str, *, dry_run: bool = False) -> dict:
-    _load_env()
+    load_repo_env(REPO / ".env")
     from pipeline.db_runner import put_workbook  # noqa: PLC0415 — needs sys.path above
 
     missing = [f for c in CASES for f in c["files"] if not (INPUT / f).exists()]
