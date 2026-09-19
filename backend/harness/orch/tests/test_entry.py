@@ -259,9 +259,83 @@ def test_retrigger_is_idempotent(store, scripted):
     assert R._is_handled(store, CASE, turn_id)
     threads_after_first = store.list_threads(case_id=CASE, session=R.SESSION)
 
-    R.trigger(store, CASE, turn_id)
+    replies_after_first = store.list_ids("orch_submitTo_user", case_id=CASE)
+
+    out = R.trigger(store, CASE, turn_id)
+    assert out["routing"] == "already_handled"
     assert store.list_threads(case_id=CASE, session=R.SESSION) == threads_after_first
-    assert len(store.list_ids("orch_submitTo_user", case_id=CASE)) <= 2
+    assert store.list_ids("orch_submitTo_user", case_id=CASE) == replies_after_first
+
+
+# ---------------------------------------- the turn's terminal point (R-37) --
+
+def test_turn_concludes_the_moment_the_reply_lands(store, scripted, monkeypatch):
+    """The incident: a reply was emitted, then something after it threw
+    (`S.save`), so `drive()` never returned, the claim never ran, and the worker
+    re-closed-out the same already-answered turn every poll. The claim must not
+    depend on anything that runs after the emit."""
+    real_save = R.S.save
+    sent = {"reply": False}
+    real_close_out = R.closeout.close_out
+
+    def close_out(*a, **kw):
+        rid = real_close_out(*a, **kw)
+        sent["reply"] = rid is not None
+        return rid
+
+    def save(st, state):
+        if sent["reply"]:
+            raise RuntimeError("connection dropped")
+        return real_save(st, state)
+
+    monkeypatch.setattr(R.closeout, "close_out", close_out)
+    monkeypatch.setattr(R.S, "save", save)
+    turn_id = R.write_turn(store, CASE, text="reconcile the card family for February")
+    out = R.trigger(store, CASE, turn_id)
+
+    assert out["reply"] == "reply-001"
+    assert R._is_handled(store, CASE, turn_id), "a turn with a reply on disk is done"
+    events = [r["event"] for r in store.read("orch_trace", case_id=CASE, session=R.SESSION)]
+    assert "turn.concluded" in events
+    assert "state.save_failed_after_reply" in events
+
+
+def test_crash_before_any_reply_leaves_the_turn_pending(store, scripted, monkeypatch):
+    """The other half of the contract: nothing reached the user, so the turn
+    must stay claimable and the next trigger resumes it."""
+    def boom(*a, **kw):
+        raise RuntimeError("model call died")
+
+    monkeypatch.setattr(R.closeout, "close_out", boom)
+    turn_id = R.write_turn(store, CASE, text="reconcile the card family for February")
+    with pytest.raises(RuntimeError):
+        R.trigger(store, CASE, turn_id)
+    assert not R._is_handled(store, CASE, turn_id)
+    assert store.list_ids("orch_submitTo_user", case_id=CASE) == []
+
+
+def test_exhausted_budget_with_a_rejected_draft_fails_loudly_and_concludes(store, scripted,
+                                                                         monkeypatch):
+    """Last-chance close-out rejected: there are no rounds left to reopen gaps
+    into. It used to return `reply: None` — silent, or (if anything threw) a
+    turn left pending that re-ran this close-out forever. Now: an honest
+    failure reply, and the turn concludes `failed`."""
+    monkeypatch.setattr(R.closeout, "close_out", lambda *a, **kw: None)
+    turn_id = R.write_turn(store, CASE, text="reconcile the card family for February")
+    out = R.trigger(store, CASE, turn_id, max_rounds=2)
+
+    assert out["reply"] is not None
+    assert "couldn't reach an answer" in store.read(
+        "orch_submitTo_user", case_id=CASE, id=out["reply"])["reply"]
+    assert R._is_handled(store, CASE, turn_id)
+    concluded = [r for r in store.read("orch_trace", case_id=CASE, session=R.SESSION)
+                 if r["event"] == "turn.concluded"]
+    assert [c["output"]["outcome"] for c in concluded] == ["failed"]
+
+    # And a stray re-trigger does not run close-out again.
+    monkeypatch.setattr(R.closeout, "close_out",
+                        lambda *a, **kw: pytest.fail("re-ran a concluded turn"))
+    assert R.trigger(store, CASE, turn_id)["routing"] == "already_handled"
 
 
 def test_llm_calls_land_in_bucket_5(store):
@@ -378,14 +452,89 @@ def test_no_silent_exit(store, scripted):
     saying nothing."""
     turn_id = R.write_turn(store, CASE, text="reconcile")
     out = R.drive(store,
-                  _fresh_state(store, "turn-001"),
+                  _fresh_state(store, "turn-001"), turn_id=turn_id,
                   user_query="reconcile", max_rounds=1)
     assert out["reply"] is not None, "a budget-limited run still has to speak"
+    assert R._is_handled(store, CASE, turn_id)
 
 
 def _fresh_state(store, thread):
     return S.OrchState(case_id=CASE, session=R.SESSION, answers_turn=thread,
                        user_intent="reconcile")
+
+
+def test_stop_concludes_open_turns_immediately(store):
+    """Stop = conclude. No loop has to notice anything: the button's own write
+    is what ends the turn, so the spinner (`handled_by is null`) and the worker's
+    queue (same column) both see it the instant it lands."""
+    turn_id = R.write_turn(store, CASE, text="reconcile")
+    assert R.stop_session(store, CASE, session=R.SESSION) == [turn_id]
+
+    assert R._is_handled(store, CASE, turn_id)
+    replies = store.list_ids("orch_submitTo_user", case_id=CASE)
+    assert [store.read("orch_submitTo_user", case_id=CASE, id=r)["reply"]
+            for r in replies] == [R.STOPPED_REPLY]
+    # A second click has nothing left to stop, and the worker nothing to run.
+    assert R.stop_session(store, CASE, session=R.SESSION) == []
+    assert R.trigger(store, CASE, turn_id)["routing"] == "already_handled"
+
+
+def test_stop_mid_run_spends_nothing_more(store, scripted, monkeypatch):
+    """The live bug: Stop was a note the round loop might read, and a turn
+    crashing BEFORE the loop (it was the intent classifier, every 10s) never
+    read it. Now Stop concludes the turn and the very next model call —
+    wherever it is — refuses to run."""
+    calls = {"after_stop": 0}
+    stopped = {"yes": False}
+    real = scripted.__call__
+
+    def counting(messages, tools, *, case_id, actor, max_tokens=2048):
+        if stopped["yes"]:
+            calls["after_stop"] += 1
+        return real(messages, tools, case_id=case_id, actor=actor, max_tokens=max_tokens)
+
+    turn_id = R.write_turn(store, CASE, text="reconcile the card family for February")
+    # Press Stop from inside the run — after the first orchestrator round's
+    # observe, i.e. with the loop genuinely in flight.
+    real_round = R.L.run_round
+
+    def run_round(*a, **kw):
+        if not stopped["yes"]:
+            R.stop_session(store, CASE, session=R.SESSION)
+            stopped["yes"] = True
+        return real_round(*a, **kw)
+
+    monkeypatch.setattr(R.L, "run_round", run_round)
+    # Route the stubbed model through the real wrapper's check.
+    from orch import closeout, intent, loop
+    guarded = lambda *a, **kw: (R.llm_client.check_stop(), counting(*a, **kw))[1]
+    for mod in (R.llm_client, intent.llm_client, loop.llm_client, closeout.llm_client):
+        monkeypatch.setattr(mod, "complete_with_tools", guarded)
+
+    out = R.trigger(store, CASE, turn_id)
+
+    assert out == {"routing": "stopped"}
+    assert calls["after_stop"] == 0
+    replies = [store.read("orch_submitTo_user", case_id=CASE, id=r)["reply"]
+               for r in store.list_ids("orch_submitTo_user", case_id=CASE)]
+    assert replies == [R.STOPPED_REPLY], "nothing may reach the chat after Stop"
+
+
+def test_stop_requeues_a_task_left_mid_dispatch(store, monkeypatch):
+    """`_run_dispatched_tasks` flips a task to "dispatched" BEFORE calling
+    `agent_recon.run_task` — if the stop lands inside that call, the task must
+    not stay stuck between "queued" (would retry) and "returned"/"failed"
+    (would report an outcome it never reached)."""
+    monkeypatch.setattr(R.llm_client, "check_stop",
+                        lambda *a, **k: (_ for _ in ()).throw(R.llm_client.StopRequested()))
+
+    state = _fresh_state(store, "turn-001")
+    state.tasks.append(S.Task(id="task-01", gap_id="gap-01", round=1, status="dispatched"))
+
+    turn_id = R.write_turn(store, CASE, text="reconcile")
+    with pytest.raises(R.llm_client.StopRequested):
+        R.drive(store, state, turn_id=turn_id, user_query="reconcile", max_rounds=5)
+    assert state.tasks[0].status == "queued"
 
 
 # ------------------------------------------------- C1: which store to use --

@@ -161,12 +161,13 @@ class JsonStore:
         if spec.kind == "log":
             if not path.exists():
                 return []
+            key = spec.seq_column or "seq"
             out = []
             for line in path.read_text().splitlines():
                 if not line.strip():
                     continue
                 entry = json.loads(line)
-                if entry.get("seq", 0) > since:
+                if (entry.get(key) or 0) > since:
                     out.append(entry)
             return out
         if not path.exists():
@@ -289,20 +290,29 @@ class JsonStore:
 
         # The whole read-tail -> allocate -> write is inside the lock. This is
         # the fix for findings_log.py's collision, and it is why seq is the
-        # store's to assign and never the caller's.
+        # store's to assign and never the caller's — UNLESS the caller already
+        # supplied one, mirroring `PgStore._next_seq`'s own rule (a plain
+        # domain-integer seq_column, e.g. `orch_state_accrued.round`, is
+        # respected as given; only a column with no caller value gets one
+        # allocated). `spec.seq_column` names WHICH key that is — `"seq"` for
+        # every log that predates this, so their behaviour is unchanged; a
+        # different name (`orch_trace.id`) is this table's own real-identity
+        # column, allocated the same way `llm_calls.seq` always has been.
+        key = spec.seq_column or "seq"
         with self._lock_for(path):
             path.parent.mkdir(parents=True, exist_ok=True)
-            last = 0
-            if path.exists():
-                for line in path.read_text().splitlines():
-                    if line.strip():
-                        last = max(last, json.loads(line).get("seq", 0))
-            entry["seq"] = last + 1
+            if entry.get(key) is None:
+                last = 0
+                if path.exists():
+                    for line in path.read_text().splitlines():
+                        if line.strip():
+                            last = max(last, json.loads(line).get(key) or 0)
+                entry[key] = last + 1
             with path.open("a") as f:
                 f.write(json.dumps(entry, default=str) + "\n")
                 f.flush()
                 os.fsync(f.fileno())
-            seq = entry["seq"]
+            seq = entry[key]
 
         self._notify(artifact, None, case_id=case_id, thread=thread)
         return seq

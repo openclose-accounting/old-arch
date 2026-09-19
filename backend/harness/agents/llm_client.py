@@ -30,6 +30,7 @@ from __future__ import annotations
 import datetime as _dt
 import os
 import time
+from contextvars import ContextVar
 from pathlib import Path
 
 _ENV_LOADED = False
@@ -69,6 +70,74 @@ _ENTITY_OF = {
 }
 
 _SINK_BROKEN = False
+
+
+class StopRequested(BaseException):
+    """The turn this code is working for has been concluded by someone else —
+    in practice, the human pressed Stop (`orch.run.stop_session`). Raised by
+    `check_stop`, which runs before EVERY model call (`_create_with_retry`),
+    so once a turn is stopped no further tokens are spent on it.
+
+    A `BaseException`, like `KeyboardInterrupt`, on purpose: the codebase has
+    many `except Exception` blocks that turn a failure into a tool error and
+    carry on (read tools, the session titler, p1 profiling), and a stop must
+    not be one of the things they absorb. It is caught in exactly one place,
+    `orch.run.trigger`.
+
+    Lives here because every loop that can reach a model call already does a
+    bare `import llm_client` (`orch/loop.py`, `agents/agent_recon.py`,
+    `value_recon/batches.py`) — a second import path into `store.*` from
+    `agent_recon.py` or `batches.py` risks the namespace shadowing `run.py`'s
+    sys.path comment warns about (T13).
+    """
+
+
+# The turn the current thread is working for — `(store, case_id, session, turn_id)`,
+# bound by `orch.run.trigger` for exactly the duration of one turn. A ContextVar, so
+# each thread (the embedded worker, a request handler) sees only its own binding.
+_ACTIVE_TURN: ContextVar[tuple | None] = ContextVar("llm_client_active_turn", default=None)
+
+
+def bind_turn(store, case_id: str, session: str, turn_id: str):
+    """Bind the turn this thread's model calls are spent on. Returns the token
+    `unbind_turn` needs."""
+    return _ACTIVE_TURN.set((store, case_id, session, turn_id))
+
+
+def unbind_turn(token=None) -> None:
+    """Release the binding: `token` restores what was there before (the end of
+    `trigger`); no token clears it (the turn concluded itself — nothing after
+    that is spent on it, so a later check must not read its own conclusion as
+    a stop)."""
+    if token is not None:
+        _ACTIVE_TURN.reset(token)
+    else:
+        _ACTIVE_TURN.set(None)
+
+
+def check_stop() -> None:
+    """Raise `StopRequested` if the bound turn is no longer open.
+
+    There is ONE signal for "this turn is over": `turns.handled_by` — the same
+    column the worker queues on and the chat pane's spinner reads. Stop does not
+    leave a note for a loop to maybe notice; it concludes the turn
+    (`orch.run.stop_session`), and every piece of in-flight work finds that out
+    here, before its next model call or user-visible write. The call already in
+    flight when Stop lands finishes (synchronous, non-streaming — see
+    `_create_with_retry`); nothing after it runs.
+
+    No bound turn (direct callers, tests, value_recon's own suite) is a real,
+    silent no-op: there is no turn for a Stop button to have concluded.
+    """
+    bound = _ACTIVE_TURN.get()
+    if bound is None:
+        return
+    store, case_id, session, turn_id = bound
+    for t in store.read("turns", case_id=case_id, session=session):
+        if t.get("turn_id") == turn_id:
+            if t.get("handled_by"):
+                raise StopRequested(f"{case_id}/{session} {turn_id} was stopped")
+            return
 
 
 def _usage_of(resp) -> dict:
@@ -177,11 +246,23 @@ def _create_with_retry(client, request: dict):
     an edge case worth crashing the whole turn over."""
     import openai
 
+    # Every model call in the codebase comes through here, so this one check is
+    # what makes Stop hard: a stopped turn cannot spend another token, whichever
+    # loop — or no loop at all — the call came from.
+    check_stop()
     delay = 1.0
     for attempt in range(_MAX_RETRIES + 1):
         try:
             return client.chat.completions.create(**request)
         except (openai.RateLimitError, openai.InternalServerError, openai.APIConnectionError) as e:
+            # A 429 is two different things. `rate_limit_exceeded` is transient — back
+            # off and it clears. `insufficient_quota` means the account has no credits,
+            # and nothing clears that but billing, so backing off only spends time: it
+            # took ~41s to fail one call, every turn makes at least two, and the worker
+            # drains turns one at a time — so a single out-of-credits account left the
+            # whole queue unresponsive for minutes per turn. Fail at once instead.
+            if getattr(e, "type", None) == "insufficient_quota":
+                raise
             if attempt >= _MAX_RETRIES:
                 raise
             wait = delay

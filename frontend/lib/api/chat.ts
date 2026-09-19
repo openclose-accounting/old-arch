@@ -87,6 +87,22 @@ export async function resolveAmbiguousFlag(
   );
 }
 
+/** Stop = conclude. Every open turn on the session is concluded by this call
+ *  itself — claimed, with a "Stopped." reply — so when it resolves the turn is
+ *  over: `working` is already false, the worker will never re-run it, and any
+ *  work still in flight unwinds before its next model call. `stopped` lists the
+ *  turns this call ended; empty is normal (nothing was running, or a second
+ *  click). */
+export async function stopSession(
+  caseId: string,
+  sessionId: string,
+): Promise<{ ok: boolean; stopped: string[] }> {
+  return scopedFetch<{ ok: boolean; stopped: string[] }>(
+    `/cases/${encodeURIComponent(caseId)}/sessions/${encodeURIComponent(sessionId)}/stop`,
+    { method: "POST" },
+  );
+}
+
 /** A new conversation on the same case. Sessions are containers for Bucket 4;
  *  case state (Bucket 3) outlives all of them. */
 export async function createSession(

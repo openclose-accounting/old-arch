@@ -115,6 +115,32 @@ def post_turn(
     return {"turn_id": turn_id}
 
 
+@router.post("/cases/{case_id}/sessions/{session_id}/stop", status_code=200)
+def stop_session(
+    case_id: str,
+    session_id: str,
+    t: Tenant = TenantDep,
+    _actor: str = ActorDep,
+):
+    """Stop = conclude. Every open turn on the session is concluded by THIS
+    call (`orch.run.stop_session`): claimed, with a "Stopped." reply. When it
+    returns, the spinner is gone, the worker will never pick those turns up
+    again, and any work still in flight for them unwinds before its next
+    model call (`llm_client.check_stop`) — not "at its next checkpoint, if it
+    reaches one".
+
+    Idempotent: nothing open is a normal answer (`stopped: []`) — the turn
+    finished a moment before this landed, or a second click.
+    """
+    require_case(t, case_id)
+    if t.read.get_chat(case_id, session_id) is None:
+        raise HTTPException(status_code=404, detail=f"no such session: {session_id!r}")
+
+    from orch import run as orch_run  # noqa: PLC0415 — heavy import, deferred like elsewhere here
+
+    return {"ok": True, "stopped": orch_run.stop_session(t.store, case_id, session=session_id)}
+
+
 class MatchReviewAction(BaseModel):
     action: Literal["accept", "reject"]
 

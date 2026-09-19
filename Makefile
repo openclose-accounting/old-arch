@@ -69,6 +69,21 @@ client:
 worker:
 	python3 backend/harness/orch/worker.py --organization $(organization)
 
+# The harness's own control-flow trace (`orch_trace`, B5) — one row per
+# observe/read/action/gate/critic/dispatch/emit event, entity-tagged, printed
+# chronologically and grouped by round. thread=<turn-id> narrows to one turn
+# (the usual case — "check what happened on this one exchange"); omit it to
+# print every thread in the session. Defaults to the sandbox (files); pass
+# organization=<org-id> to read a real case off that organization's Postgres
+# instead (the frontend's cases live there, not in sandbox/).
+#   make audit case=case-001 session=session-4 thread=turn-003
+#   make audit case=case-001 session=session-4 organization=org-01 full=1
+audit:
+	@python3 backend/harness/orch/run.py \
+		$(if $(organization),--organization $(organization),--root $(or $(root),sandbox)) \
+		--case $(case) audit --session $(session) \
+		$(if $(thread),--thread $(thread),) $(if $(full),--full,)
+
 # `reset-recon` is gone with the v1 disk session tree it cleared (reset_session.py
 # is now under archive/backend/agents-legacy-v1/). Sessions live in the Store, so
 # resetting one is the live loop's own subcommand — it takes a level, because

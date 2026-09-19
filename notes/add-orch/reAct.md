@@ -215,6 +215,7 @@ today. (`R-134` records one place the doc had drifted ahead of the code; since c
 | `closeout`       | `closeout.py`     | Phase 5 — draft, critic, assemble, emit (`R-12`)                          |
 | `orch_findings_log` | `findings.py`  | the append-only view over three sources, and `restates` (`R-31`)          |
 | `orch_state`     | `state.py`        | the structure `goal_met(state)` reads; the model never sees it (`R-79`)   |
+| `trace`          | `trace.py`        | the `orch_trace` write (B5) — one row per observe/read/action/gate/critic/dispatch/emit event, entity-tagged |
 | `worker`         | `worker.py`       | draining unhandled turns across cases                                     |
 
 
@@ -380,6 +381,24 @@ instead of processing two copies of a message.
 after a crash, the orch finds existing state keyed to that same `answers_turn` and **resumes the
 thread** rather than starting duplicate work (`orch-memory.md` M-03). So the turn can be marked
 handled at close-out rather than at start, and a crash costs a resume, not a dropped query.
+
+🚩 2026-09-18 — **"at close-out" now means "the instant the reply lands", not "when the driver
+returns".** The claim used to run in `trigger()` after `drive()` returned, so any exception between
+`closeout.emit` and that return (it was `S.save` in `_attempt_close_out`) left a turn with a reply on
+disk looking unhandled, and the worker re-closed-out an already-answered turn on every poll
+(`case-001` / `session-5` / `turn-001`, 2026-09-18). The rule now: **the one place `handled_by` is
+set is `run._conclude_turn`, and it runs immediately after the user-visible write** — before
+`S.save` or any other bookkeeping, whose failure after a reply is logged
+(`state.save_failed_after_reply` in `orch_trace`) and not re-raised. `drive()` has exactly two exits,
+both concluding: success (`replied`) and failure (`failed` — the last-chance close-out in
+`_finish_early` was rejected, so an honest "couldn't verify an answer" reply is emitted instead of the
+old silent `reply: None`). An exception before any reply still leaves the turn pending — that is the
+resume this rule exists for. `trigger()` on an already-handled turn is a no-op (`already_handled`).
+Each conclusion is one `turn.concluded` row in `orch_trace` with its outcome. Stop is one more
+conclusion (outcome `stopped`), made by the button itself (`run.stop_session`), not a request for
+the loop to notice — in-flight work discovers it before its next model call (`llm_client.check_stop`)
+and unwinds to `trigger`, the one place `StopRequested` is caught. Still open: retries of
+a turn that crashes the same way every time are unbounded (`PRD.md` `V-05`).
 ✅ `**R-71` · Resolved — no status field.** Both wakes are pushes on database writes (§ 2.3), and the orch
 holds nothing between them, so there is no claim to make and nothing a crash can orphan. A dead
 invocation leaves the work looking exactly like work that never started, and invocation N+1 loads the
@@ -1080,6 +1099,25 @@ original bug was *answered too early*; the opposite failure is *worked and said 
 | `goal_met_with_exceptions` | predicate passed, but items outstanding               | the answer **+ the exceptions**          |
 | `converged`                | rounds produced nothing new, gaps still open          | partial **+ what remains unexplained**   |
 | `budget_hit`               | fuse blew                                             | partial **+ explicit truncation notice** |
+
+
+🚩 2026-09-18 (later) — **superseded: `stopped` is no longer a verdict.** Stop no longer drafts a
+partial reply through the critic — that spent more model calls after the human asked for none, and
+it depended on the loop reaching a checkpoint. Stop now concludes the turn directly
+(`run.stop_session`, outcome `stopped`, a plain "Stopped." reply) and in-flight work unwinds with no
+close-out (§ 2, `R-37`). The paragraph below is the history.
+
+🚩 2026-09-18 — a fifth value, `stopped`, exists but is **not** one of these four and does not
+live in `gate.py`'s own `VERDICTS`: the gate never computes it, because a human clicking Stop is
+not a judgment about the manifest the way the four above are. `orch.run._finish_early` stamps it
+onto an already-computed `GateResult` the same way it stamps the `budget_hit` *fallback* (only
+when the gate itself had no opinion) — triggered by `llm_client.check_stop` raising
+`StopRequested` from `session_stop_requests` (`database-sql.md`), checked at the top of the round
+loop, the THINK loop, agent-recon's task loop, and both of the batch loops. Reply shape: same as
+`budget_hit` — partial **+** whatever the manifest says is outstanding, drafted through the
+ordinary critic path rather than a stub. It never reaches `orch_state_accrued.verdict` (the
+`orch_verdict` enum) for the same reason the `budget_hit` fallback doesn't: neither is ever
+passed to the per-round log write, only to that round's close-out and its returned `dict`.
 
 
 **Axis 2 · outstanding manifest** — *what is unfinished.* Independent of verdict; items co-occur:

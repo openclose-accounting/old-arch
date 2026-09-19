@@ -167,19 +167,21 @@ def test_log_and_record_apis_do_not_cross(store: JsonStore):
 
 def test_every_artifact_spec_is_wellformed():
     """The registry is transcription, so a transcription slip is what this
-    catches: 43 artifacts, every bucket in 1..7, no duplicate paths.
+    catches: 44 artifacts, every bucket in 1..7, no duplicate paths.
 
     24 before `table2.md` landed, then 30 (`users`,
     `orch_submitTo_user_streamingchunks`, four read-only views; the renames
     `client_metadata` / `recon_data_definition` / `defects` kept the count flat
     and live on in `DEPRECATED_ALIASES`). Then 44: Bucket 7 added four p1 stage
-    tables, nine p2a2 stage tables, and `case_workbooks`. Now 43: the
+    tables, nine p2a2 stage tables, and `case_workbooks`. Then 43: the
     value-recon rewrite (`3bb610e`) removed `recon_data_report`,
     `recon_data_results` and `transaction_group` — `recon_repo` owns what they
     covered — and added `file_relationship` and its `file_relationship_report`
-    view. The `recon_data_definition` alias went with them.
+    view. The `recon_data_definition` alias went with them. Now 44 again:
+    `orch_trace` (B5) — the harness's own observe/read/action/gate/critic/
+    dispatch/emit trace, entity-tagged, beside `llm_calls`.
     """
-    assert len(ARTIFACTS) == 43
+    assert len(ARTIFACTS) == 44
     # 1..7 — `table2.md` added Bucket 7 for pipeline stage output, which is
     # what the program EMITTED rather than what the system CONCLUDED (B2).
     assert all(1 <= s.bucket <= 7 for s in ARTIFACTS.values())

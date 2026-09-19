@@ -3,9 +3,9 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
-import { Clock, Loader2 } from "lucide-react";
+import { Clock, Loader2, Square } from "lucide-react";
 
-import { sendTurn } from "@/app/case/[id]/actions";
+import { sendTurn, stopSessionAction } from "@/app/case/[id]/actions";
 import { Button } from "@/components/ui/button";
 import { ParamLink } from "@/components/workspace/param-link";
 import type { ChatResponse, Progress, Reference, TurnRow } from "@/lib/types";
@@ -186,6 +186,12 @@ export function ChatPane({
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  // Separate from `pending` (the composer's own send-in-flight state): the two
+  // buttons are never both actionable at once — Stop only shows while
+  // `chat.working`, by which point any earlier send has already resolved —
+  // but sharing one flag would still disable the wrong button's label while
+  // the other's action is in flight.
+  const [stopping, startStopTransition] = useTransition();
   const bottom = useRef<HTMLDivElement>(null);
 
   useEffect(() => setChat(initial), [initial]);
@@ -243,6 +249,16 @@ export function ChatPane({
     });
   }
 
+  function stop() {
+    if (!sessionId) return;
+    startStopTransition(async () => {
+      const res = await stopSessionAction(caseId, sessionId);
+      if (!res.ok) setError(res.error);
+      // The turn is already concluded server-side; show it now, not a poll later.
+      else router.refresh();
+    });
+  }
+
   const streamingText = chat?.streaming?.done
     ? null
     : chat?.streaming?.chunks.map((c) => c.text).join("");
@@ -281,7 +297,22 @@ export function ChatPane({
 
       <form onSubmit={submit} className="flex flex-col gap-2 border-t border-border p-3">
         {error && <p className="text-xs text-destructive">{error}</p>}
-        {sessionId && <ResponseTimer chat={chat} />}
+        {sessionId && chat?.working && (
+          <div className="flex items-center justify-between gap-2">
+            <ResponseTimer chat={chat} />
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={stop}
+              disabled={stopping}
+            >
+              <Square className="size-3" />
+              {stopping ? "Stopping…" : "Stop"}
+            </Button>
+          </div>
+        )}
+        {sessionId && !chat?.working && <ResponseTimer chat={chat} />}
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}

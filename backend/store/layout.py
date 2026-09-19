@@ -166,6 +166,12 @@ _ALL = [
     # The one artifact whose SQL table has a real `seq bigint identity`.
     _spec("llm_calls", 5, "log", "b5-audit/{session}/llm_calls.jsonl", None, (),
           table="llm_calls", seq_column="seq", scope=SESSION),
+    # The harness's own control-flow trace — `orch/trace.py` is the only writer.
+    # `seq_column="id"`, not `"seq"`: same real-identity mechanism as `llm_calls`
+    # above, named `id` because this log is read back through by id (`make audit`),
+    # not only joined on by a debugging session.
+    _spec("orch_trace", 5, "log", "b5-audit/{session}/orch_trace.jsonl", None, (),
+          table="orch_trace", seq_column="id", scope=SESSION),
     _spec("software_improvements", 5, "log", "b5-audit/{session}/software_improvements.jsonl",
           "id", (),
           table="software_improvements", id_column="improvement_id", scope=SESSION),

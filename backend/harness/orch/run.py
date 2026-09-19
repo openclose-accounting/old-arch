@@ -28,6 +28,7 @@ import datetime as _dt
 import json
 import shutil
 import sys
+import time
 from pathlib import Path
 
 _HERE = Path(__file__).resolve()
@@ -39,6 +40,7 @@ sys.path.insert(0, str(REPO / "backend" / "harness" / "agents"))
 import llm_client  # noqa: E402
 
 from orch import closeout, intent, loop as L, observe as observe_mod, state as S  # noqa: E402
+from orch import trace  # noqa: E402
 from orch.activity import ActivityFeed  # noqa: E402
 from orch.gate import gate  # noqa: E402
 from orch.tools_action import ActionTools  # noqa: E402
@@ -67,8 +69,27 @@ def open_store(args):
     if args.organization:
         from store.onboarding import router  # noqa: PLC0415 — see docstring
 
+        _load_env()
         return router().store_for(args.organization)
     return JsonStore(args.root or DEFAULT_ROOT)
+
+
+def _load_env() -> None:
+    """The repo's `.env` — the organization DB passwords live there. Same stdlib
+    loader `worker.py` and `migrations/adhoc/apply.py` carry (no python-dotenv);
+    without it every `--organization` command failed with `SecretMissing`.
+    `setdefault`, so a variable already exported in the shell wins."""
+    import os  # noqa: PLC0415
+
+    path = REPO / ".env"
+    if not path.exists():
+        return
+    for raw in path.read_text().splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, val = line.partition("=")
+        os.environ.setdefault(key.strip(), val.strip().strip('"').strip("'"))
 
 
 def _now() -> str:
@@ -208,19 +229,105 @@ def _emit_bare_reply(store, case_id: str, turn_id: str, text: str, *,
     return reply_id
 
 
-def _mark_handled(store, case_id: str, turn_id: str, thread: str, *,
-                  session: str = SESSION) -> None:
-    """Claimed AFTER the round completes, not before it starts — that is what
-    makes a re-trigger a resume rather than a no-op over unfinished work
-    (R-37). Claiming on pick-up would serialize two workers over one turn as
-    well, but it would also make a crashed round permanently unresumable, so
-    the timing here is unchanged and only the WRITE became atomic.
+# Outcomes a turn can conclude with. Every one of them means "the user has been
+# answered (or asked) — never run this turn again". A turn that has NOT concluded
+# has, by definition, produced nothing the user can see, so re-triggering it is a
+# resume and never a duplicate.
+TURN_OUTCOMES = ("replied", "failed", "asked", "awaiting", "event", "stopped")
 
-    A False return means another thread claimed it first; the round's own
-    output has already landed either way, so there is nothing to undo.
+_CLAIM_ATTEMPTS = 3
+
+
+def _conclude_turn(store, case_id: str, turn_id: str, *, thread: str, outcome: str,
+                   session: str = SESSION, reply_id: str | None = None,
+                   round: int | None = None) -> None:
+    """THE terminal point of a turn — the only place `handled_by` is set (R-37).
+
+    The rule it enforces: **a turn is done the moment the user has something to
+    read, and not a moment later.** It is called immediately after the reply (or
+    question) is written, before any other bookkeeping, so nothing that runs
+    after an emit can leave a turn that already answered the user looking
+    unhandled. That gap is what made one turn re-close-out every ~40s forever:
+    the claim used to happen only once `drive()` had returned all the way up to
+    `trigger()`, and a failure anywhere after the emit skipped it.
+
+    Claimed AFTER the answer lands, never on pick-up — a crash BEFORE any reply
+    leaves the turn claimable, so the next trigger resumes it (R-37).
+
+    The claim is retried a few times: it is the one write whose failure would
+    turn a finished turn back into a pending one, and the control-plane DB
+    waking from scale-to-zero is a real, transient failure mode here. A False
+    return from `claim_turn` means another thread claimed it first, which is
+    fine — the turn is done either way.
     """
-    store.claim_turn(case_id=case_id, session=session, turn_id=turn_id,
-                     by_thread=thread)
+    assert outcome in TURN_OUTCOMES, outcome
+    _claim_turn(store, case_id, turn_id, thread=thread, session=session)
+    # Concluded by its own hand: nothing after this is spent on the turn, and a
+    # later `check_stop` must not read this conclusion as someone pressing Stop.
+    llm_client.unbind_turn()
+    _trace_concluded(store, case_id, turn_id, thread=thread, session=session,
+                     outcome=outcome, reply_id=reply_id, round=round)
+
+
+def _claim_turn(store, case_id: str, turn_id: str, *, thread: str, session: str) -> bool:
+    """`claim_turn`, retried on a transient failure. True if THIS call claimed it."""
+    for attempt in range(1, _CLAIM_ATTEMPTS + 1):
+        try:
+            return store.claim_turn(case_id=case_id, session=session, turn_id=turn_id,
+                                    by_thread=thread)
+        except NotFound:
+            raise
+        except Exception:  # noqa: BLE001
+            if attempt == _CLAIM_ATTEMPTS:
+                raise
+            time.sleep(attempt)
+    raise AssertionError("unreachable")  # pragma: no cover
+
+
+def _trace_concluded(store, case_id: str, turn_id: str, *, thread: str, session: str,
+                     outcome: str, reply_id: str | None, round: int | None = None) -> None:
+    trace.log_event(store, case_id=case_id, session=session, thread=thread,
+                    round=round, phase="emit", entity="system", event="turn.concluded",
+                    input={"turn_id": turn_id},
+                    output={"outcome": outcome, "reply_id": reply_id})
+
+
+STOPPED_REPLY = "Stopped."
+
+
+def stop_session(store, case_id: str, *, session: str = SESSION) -> list[str]:
+    """The Stop button. Concludes every open user turn on the session, NOW.
+
+    Stop is not a request some loop may or may not get around to reading — it
+    is the same terminal write every other ending uses (`handled_by`), made by
+    the button itself. The moment it lands:
+
+      * the chat pane's spinner stops (it reads `handled_by is null`);
+      * the worker never picks the turn up again (it queues on the same column);
+      * work already in flight for the turn finds it concluded before its next
+        model call or user-visible write (`llm_client.check_stop`, run inside
+        every model call) and unwinds without spending anything more.
+
+    The model call already on the wire when Stop lands finishes — it is
+    synchronous — and whatever it wrote stays written; nothing after it runs.
+
+    A turn that concluded on its own a moment before this landed is left alone
+    (the claim is a compare-and-set, and losing it means it was already
+    answered). Returns the turn ids this call stopped — empty is a normal
+    answer: nothing was running.
+    """
+    stopped = []
+    for t in store.read("turns", case_id=case_id, session=session):
+        if t.get("type") != "user" or t.get("handled_by"):
+            continue
+        turn_id = t["turn_id"]
+        if not _claim_turn(store, case_id, turn_id, thread=turn_id, session=session):
+            continue
+        reply_id = _emit_bare_reply(store, case_id, turn_id, STOPPED_REPLY, session=session)
+        _trace_concluded(store, case_id, turn_id, thread=turn_id, session=session,
+                         outcome="stopped", reply_id=reply_id)
+        stopped.append(turn_id)
+    return stopped
 
 
 def _is_handled(store, case_id: str, turn_id: str, *, session: str = SESSION) -> bool:
@@ -268,7 +375,8 @@ def _handle_event_turn(store, case_id: str, turn: dict, turn_id: str, *,
             }, case_id=case_id, by_entity="human", id=q["id"])
         recon_adapter.advance_plan_phases(store, repo, case_id, [rel_id])
 
-    _mark_handled(store, case_id, turn_id, turn_id, session=session)
+    _conclude_turn(store, case_id, turn_id, thread=turn_id, outcome="event",
+                   session=session)
     return {"routing": "event", "event": event, "match_id": match_id}
 
 
@@ -326,7 +434,32 @@ def trigger(store, case_id: str, turn_id: str, *, session: str = SESSION,
             explicit_question_id: str | None = None,
             worker=None, max_rounds: int = S.MAX_ROUNDS,
             debug_dir: Path | None = None) -> dict:
-    """The whole database-first rule: triggered with an ID, never with text."""
+    """The whole database-first rule: triggered with an ID, never with text.
+
+    Binds `turn_id` as the turn every model call below is spent on, so that
+    `stop_session` concluding it halts everything — the classifier, the rounds,
+    a dispatched recon task, its batches — before the next call
+    (`llm_client.check_stop`). This is the ONE place `StopRequested` is caught:
+    by then the turn is already concluded (Stop did that), so there is nothing
+    to write — only to stop.
+    """
+    token = llm_client.bind_turn(store, case_id, session, turn_id)
+    try:
+        return _route_turn(store, case_id, turn_id, session=session,
+                           explicit_question_id=explicit_question_id, worker=worker,
+                           max_rounds=max_rounds, debug_dir=debug_dir)
+    except llm_client.StopRequested:
+        trace.log_event(store, case_id=case_id, session=session, thread=turn_id,
+                        phase="emit", entity="system", event="turn.stopped_in_flight",
+                        input={"turn_id": turn_id})
+        return {"routing": "stopped"}
+    finally:
+        llm_client.unbind_turn(token)
+
+
+def _route_turn(store, case_id: str, turn_id: str, *, session: str,
+                explicit_question_id: str | None, worker, max_rounds: int,
+                debug_dir: Path | None) -> dict:
     # Wired against the TURN first: intent classification runs before a thread is
     # chosen, and those calls are still worth logging. `thread_for` names a new
     # thread after its originating turn, so this is usually already the final
@@ -335,6 +468,12 @@ def trigger(store, case_id: str, turn_id: str, *, session: str = SESSION,
 
     turn = next(t for t in store.read("turns", case_id=case_id, session=session)
                 if t["turn_id"] == turn_id)
+
+    if turn.get("handled_by"):
+        # Concluded already — the user has their answer. A second trigger (a
+        # retried HTTP call, a CLI re-run, a worker that read the queue just
+        # before the claim landed) must be a no-op, never a second close-out.
+        return {"routing": "already_handled", "handled_by": turn["handled_by"]}
 
     if turn.get("type") == "event":
         # A review-card click, not a message — no text to classify, and no
@@ -356,12 +495,13 @@ def trigger(store, case_id: str, turn_id: str, *, session: str = SESSION,
         # about the case and the critic rejected it as unprompted invention — correctly.
         #
         # The reply carries NO references, and that is the honest encoding: it makes no
-        # claim about the books, so it cites nothing. `_mark_handled` claims the turn
-        # against itself, the same way the ambiguous branch does.
+        # claim about the books, so it cites nothing. The turn concludes against
+        # itself, the same way the ambiguous branch does.
         reply_id = _emit_bare_reply(store, case_id, turn_id,
                                     "Hello — ask me anything about this case.",
                                     session=session)
-        _mark_handled(store, case_id, turn_id, turn_id, session=session)
+        _conclude_turn(store, case_id, turn_id, thread=turn_id, outcome="replied",
+                       session=session, reply_id=reply_id)
         return {"routing": routing.intent, "reply": reply_id, "rounds": 0}
 
     if routing.intent == "ambiguous":
@@ -378,7 +518,8 @@ def trigger(store, case_id: str, turn_id: str, *, session: str = SESSION,
         # No thread was opened — the turn was answered with a question, so it
         # claims itself. Threads are named after their originating turn, which
         # is why a turn id is a valid claimant here.
-        _mark_handled(store, case_id, turn_id, turn_id, session=session)
+        _conclude_turn(store, case_id, turn_id, thread=turn_id, outcome="asked",
+                       session=session)
         return {"routing": routing.intent, "asked": qid}
 
     if routing.intent == "answer" and routing.question_id:
@@ -422,7 +563,8 @@ def trigger(store, case_id: str, turn_id: str, *, session: str = SESSION,
         # is what stops a lightning round the human never finished from wedging the
         # thread.
         if _set_still_open(store, case_id, q):
-            _mark_handled(store, case_id, turn_id, turn_id, session=session)
+            _conclude_turn(store, case_id, turn_id, thread=turn_id, outcome="awaiting",
+                           session=session)
             return {"routing": routing.intent, "answered": routing.question_id,
                     "awaiting": "the rest of the question set", "rounds": 0}
 
@@ -433,9 +575,14 @@ def trigger(store, case_id: str, turn_id: str, *, session: str = SESSION,
     _wire_audit_sink(store, case_id, session=session, thread=thread,
                      round_of=lambda: state.budget.get("rounds_used") or None)
 
-    result = drive(store, state, user_query=_thread_query(store, case_id, state, text),
+    # `drive` concludes the turn itself, at the moment its reply lands — every
+    # return path out of it has already done so (see `_attempt_close_out` and
+    # `_finish_early`). There is deliberately no claim after it here: "drive
+    # returned" is NOT the signal that the user was answered, and treating it as
+    # one is what let a turn with a reply on disk stay pending forever.
+    result = drive(store, state, turn_id=turn_id,
+                   user_query=_thread_query(store, case_id, state, text),
                    worker=worker, max_rounds=max_rounds, debug_dir=debug_dir)
-    _mark_handled(store, case_id, turn_id, thread, session=session)
     return {"routing": routing.intent, "thread": thread, **result}
 
 
@@ -485,9 +632,26 @@ def _load_or_create(store, case_id: str, thread: str, text: str, turn_id: str, *
                        user_intent=text)
 
 
-def drive(store, state, *, user_query: str, worker=None,
+def drive(store, state, *, turn_id: str, user_query: str, worker=None,
           max_rounds: int = S.MAX_ROUNDS, debug_dir: Path | None = None) -> dict:
-    """The five-phase driver. Rounds until the gate routes to close-out."""
+    """The five-phase driver. Rounds until the gate routes to close-out.
+
+    Exactly two ways out, and both CONCLUDE `turn_id` (`_conclude_turn`) before
+    returning:
+
+      * success — a close-out whose critic passes emits a reply; the turn is
+        concluded `replied` right there, and the loop returns immediately. No
+        further round, gate or close-out runs after a reply exists.
+      * failure — the round budget runs out, or the user presses Stop. One last
+        close-out is attempted (`_finish_early`); if its critic also rejects, an
+        honest "could not verify an answer" reply is emitted instead and the
+        turn concludes `failed`. A turn never ends in silence and never ends
+        pending.
+
+    Anything else is an exception, which propagates with the turn still
+    unconcluded — correct, because nothing reached the user, so the next
+    trigger resumes from the durable round log.
+    """
     rundir = L.RunDir(debug_dir, f"{state.answers_turn}-{state.session}")
     reads = ReadTools(store, state.case_id, session=state.session,
                       thread=state.answers_turn, state=state)
@@ -507,73 +671,205 @@ def drive(store, state, *, user_query: str, worker=None,
     # where a prior attempt was interrupted.
     rounds = S.rounds_completed(store, state.case_id, state.session, state.answers_turn)
 
-    while rounds < max_rounds:
-        rounds += 1
-        state.budget["rounds_used"] = rounds
+    try:
+        while rounds < max_rounds:
+            rounds += 1
+            state.budget["rounds_used"] = rounds
+            # Checked before doing any more LLM spend this round — not after
+            # `run_round`, which would mean paying for a round already stopped.
+            # Everything before this point in a resumed thread is durably
+            # committed (`S.save` below, once a round finishes), so there is
+            # nothing to roll back by stopping here instead of mid-round.
+            llm_client.check_stop()
 
-        L.run_round(store, state, round_no=rounds, user_query=user_query,
-                    messages=messages, reads_tools=reads, action_tools=actions,
-                    activity_feed=feed, gate_result=gate_result, rundir=rundir)
+            L.run_round(store, state, round_no=rounds, user_query=user_query,
+                        messages=messages, reads_tools=reads, action_tools=actions,
+                        activity_feed=feed, gate_result=gate_result, rundir=rundir)
 
-        _run_dispatched_tasks(store, state, actions, worker=worker)
-        observe_mod.advance_cursor(store, state)
+            # A stop raised from inside a dispatched recon task (`agent_recon.run`'s
+            # turn loop, or either of `value_recon.batches`' loops) unwinds straight
+            # through this call — nothing here catches it, on purpose.
+            _run_dispatched_tasks(store, state, actions, worker=worker)
+            observe_mod.advance_cursor(store, state)
 
-        state._stalled = S.is_stalled(store, state)
-        gate_result = gate(state, defects=_defects(store, state),
-                           notes=_run_notes(store, state),
-                           resolver=_resolver(store, state))
-        if rundir:
-            rundir.write(rounds, "gate.json", {
-                "verdict": gate_result.verdict,
-                "manifest": gate_result.manifest.as_dict(),
-                "reasons": gate_result.reasons,
-                "errors": gate_result.errors,
-            })
+            state._stalled = S.is_stalled(store, state)
+            gate_result = gate(state, defects=_defects(store, state),
+                               notes=_run_notes(store, state),
+                               resolver=_resolver(store, state))
+            trace.log_event(store, case_id=state.case_id, session=state.session,
+                            thread=state.answers_turn, round=rounds, phase="gate",
+                            entity="system", event="gate.compute",
+                            input={"orch_plan": [{"id": g.id, "status": g.status}
+                                                 for g in state.orch_plan],
+                                   "objectives": [{"id": o.id, "status": state.objective_status(o.id)}
+                                                 for o in state.objectives],
+                                   "budget": dict(state.budget), "stalled": state._stalled},
+                            output={"verdict": gate_result.verdict,
+                                   "manifest": gate_result.manifest.as_dict(),
+                                   "reasons": gate_result.reasons,
+                                   "errors": gate_result.errors})
+            if rundir:
+                rundir.write(rounds, "gate.json", {
+                    "verdict": gate_result.verdict,
+                    "manifest": gate_result.manifest.as_dict(),
+                    "reasons": gate_result.reasons,
+                    "errors": gate_result.errors,
+                })
 
-        S.append_round(store, state, round_no=rounds,
-                       verdict=gate_result.verdict or "continue",
-                       manifest=gate_result.manifest.as_dict(),
-                       tasks_dispatched=actions.dispatched_this_round,
-                       notes_added=len(state.orch_working_notes))
-        actions.dispatched_this_round = []
-        state.last_verdict = {"round": rounds, "verdict": gate_result.verdict}
+            S.append_round(store, state, round_no=rounds,
+                           verdict=gate_result.verdict or "continue",
+                           manifest=gate_result.manifest.as_dict(),
+                           tasks_dispatched=actions.dispatched_this_round,
+                           notes_added=len(state.orch_working_notes))
+            actions.dispatched_this_round = []
+            state.last_verdict = {"round": rounds, "verdict": gate_result.verdict}
+            S.save(store, state)
+
+            if gate_result.should_close:
+                # A critic rejection (R-13) reopens a gap and returns None — it
+                # is NOT a silent exit, it is "back to phase 1": the fuse is
+                # max_rounds, not a critic-local counter, so a rejected attempt
+                # costs a round like any other and the loop continues rather
+                # than returning with no reply. Attempting close-out INSIDE the
+                # round loop (not once, after it) is what makes that possible.
+                reply_id = _attempt_close_out(store, state, gate_result, turn_id=turn_id,
+                                              user_query=user_query, reads=reads,
+                                              actions=actions, messages=messages)
+                if reply_id is not None:
+                    # SUCCESS — already concluded inside `_attempt_close_out`.
+                    return {"rounds": rounds, "verdict": gate_result.verdict, "reply": reply_id,
+                            "manifest": gate_result.manifest.as_dict()}
+                actions.gate_fired = False
+    except llm_client.StopRequested:
+        # The turn was concluded by Stop (`stop_session`). Spend nothing more —
+        # no close-out, no draft, no critic: Stop means the operation ends, not
+        # "wrap up". Only leave the thread's state resumable: a task
+        # `_run_dispatched_tasks` had just marked "dispatched" never got its
+        # `run_task` call back, so it goes back to "queued" rather than stuck
+        # between "queued" (would retry) and "returned"/"failed" (would report
+        # an outcome it never reached). Then unwind to `trigger`.
+        for task in state.tasks:
+            if task.status == "dispatched":
+                task.status = "queued"
         S.save(store, state)
-
-        if gate_result.should_close:
-            # A critic rejection (R-13) reopens a gap and returns None — it
-            # is NOT a silent exit, it is "back to phase 1": the fuse is
-            # max_rounds, not a critic-local counter, so a rejected attempt
-            # costs a round like any other and the loop continues rather
-            # than returning with no reply. Attempting close-out INSIDE the
-            # round loop (not once, after it) is what makes that possible.
-            reply_id = _attempt_close_out(store, state, gate_result, user_query=user_query,
-                                          reads=reads, actions=actions, messages=messages)
-            if reply_id is not None:
-                return {"rounds": rounds, "verdict": gate_result.verdict, "reply": reply_id,
-                        "manifest": gate_result.manifest.as_dict()}
-            actions.gate_fired = False
+        raise
 
     # -- no silent exit: every terminating path emits an orch_submitTo_user.
     #    The loop ran out of rounds (or the last attempt's critic rejection
     #    used up the final round), so the verdict is budget_hit — reporting
     #    None here would say "still going" about a run that has stopped.
+    return _finish_early(store, state, turn_id=turn_id, fallback_verdict="budget_hit",
+                         rounds=rounds, event="gate.compute.exhausted", user_query=user_query,
+                         reads=reads, actions=actions, messages=messages)
+
+
+def _finish_early(store, state, *, turn_id: str, fallback_verdict: str, event: str,
+                  rounds: int, user_query: str, reads, actions, messages) -> dict:
+    """`drive()`'s tail once the rounds run out (`budget_hit`). It needs a gate re-computed against whatever state exists right now
+    (never trust the LAST round's `gate_result` — one more round's worth of
+    reads or tasks may have landed since), and closed out through the ordinary
+    drafting/critic path so the reply looks like any other, not a stub.
+
+    `fallback_verdict` only overrides a gate that came back with no opinion of
+    its own (`replace(computed, verdict=computed.verdict or fallback_verdict)`,
+    unchanged from the original budget_hit-only code) — if the gate, computed
+    fresh against everything committed up to the moment of the stop, already
+    resolved to a real verdict (every gap genuinely closed just as the stop
+    landed), that stands rather than being overwritten.
+
+    `_attempt_close_out` also runs `S.save` — `state.budget`,
+    and `state.last_verdict` still need to land.
+
+    This is the LAST chance, so a critic rejection here is terminal, not
+    "back to phase 1": there are no rounds left to reopen gaps into. It used to
+    return `reply: None`, which either concluded the turn silently or — when
+    anything threw on the way back up — left it pending, so the next trigger
+    found an exhausted thread, skipped the loop, and re-ran this same close-out
+    forever. It now emits a plain failure reply and concludes the turn
+    `failed`."""
+    # The main loop keeps this in step itself; this tail is reached with zero
+    # loop iterations on a resumed, already-exhausted thread, where it would
+    # otherwise carry whatever the last saved snapshot said.
+    state.budget["rounds_used"] = rounds
     state._stalled = True
-    exhausted = gate(state, defects=_defects(store, state),
-                     notes=_run_notes(store, state), resolver=_resolver(store, state))
+    computed = gate(state, defects=_defects(store, state),
+                    notes=_run_notes(store, state), resolver=_resolver(store, state))
     from dataclasses import replace
-    gate_result = replace(exhausted, verdict=exhausted.verdict or "budget_hit")
-    reply_id = _attempt_close_out(store, state, gate_result, user_query=user_query,
-                                  reads=reads, actions=actions, messages=messages)
+    gate_result = replace(computed, verdict=computed.verdict or fallback_verdict)
+    trace.log_event(store, case_id=state.case_id, session=state.session,
+                    thread=state.answers_turn, round=rounds, phase="gate",
+                    entity="system", event=event,
+                    input={"budget": dict(state.budget)},
+                    output={"verdict": gate_result.verdict,
+                           "manifest": gate_result.manifest.as_dict(),
+                           "reasons": gate_result.reasons})
+    reply_id = _attempt_close_out(store, state, gate_result, turn_id=turn_id,
+                                  user_query=user_query, reads=reads,
+                                  actions=actions, messages=messages)
+    if reply_id is None:
+        # FAILURE — terminal. See the docstring. Checked first like any other
+        # user-visible write: a turn stopped meanwhile gets nothing more.
+        llm_client.check_stop()
+        reply_id = _emit_bare_reply(store, state.case_id, state.answers_turn,
+                                    _failure_reply_text(state),
+                                    session=state.session)
+        _conclude_turn(store, state.case_id, turn_id, thread=state.answers_turn,
+                       outcome="failed", session=state.session, reply_id=reply_id,
+                       round=rounds)
     return {"rounds": rounds, "verdict": gate_result.verdict, "reply": reply_id,
             "manifest": gate_result.manifest.as_dict()}
 
 
-def _attempt_close_out(store, state, gate_result, *, user_query, reads, actions, messages):
+def _failure_reply_text(state) -> str:
+    """What the user reads when no draft passed the critic. Plain and specific:
+    why it stopped, and which gaps were still open — never a guess at the
+    answer, because every guess was exactly what the critic just refused."""
+    lines = ["I couldn't reach an answer I could verify before I ran out of rounds "
+             "for this question."]
+    still_open = [g for g in state.orch_plan if g.status not in ("resolved", "abandoned")]
+    if still_open:
+        lines.append("Still open:")
+        lines += [f"- {g.id}: {g.description or '(no description)'}" for g in still_open]
+    lines.append("Send another message to pick this back up.")
+    return "\n".join(lines)
+
+
+def _attempt_close_out(store, state, gate_result, *, turn_id, user_query, reads,
+                       actions, messages):
+    """One draft → critic → emit attempt. Returns the reply_id, or None if the
+    critic rejected (gaps reopened; the caller decides whether that is "another
+    round" or terminal).
+
+    On a reply, the turn is concluded IMMEDIATELY — before `S.save` or anything
+    else — because the reply is what the user sees, and a turn the user has
+    already been answered on must never be re-run. Post-reply bookkeeping that
+    fails is logged and does not propagate: raising it would only report a
+    finished turn as crashed.
+    """
     actions.gate_fired = True
     reply_id = closeout.close_out(store, state, manifest=gate_result.manifest,
                                   user_query=user_query, reads_tools=reads,
                                   action_tools=actions, messages=messages)
-    S.save(store, state)
+    if reply_id is None:
+        # Rejected: the reopened gaps must be durable before the next round, and
+        # a failure here is a genuine crash — nothing was sent, so the turn stays
+        # pending and the next trigger resumes it.
+        S.save(store, state)
+        return None
+
+    _conclude_turn(store, state.case_id, turn_id, thread=state.answers_turn,
+                   outcome="replied", session=state.session, reply_id=reply_id,
+                   round=state.budget.get("rounds_used"))
+    try:
+        S.save(store, state)
+    except Exception as e:  # noqa: BLE001
+        print(f"[run] {state.case_id}/{state.session} {state.answers_turn} — state save "
+              f"failed AFTER {reply_id} was sent (turn already concluded): "
+              f"{type(e).__name__}: {e}", flush=True)
+        trace.log_event(store, case_id=state.case_id, session=state.session,
+                        thread=state.answers_turn, round=state.budget.get("rounds_used"),
+                        phase="emit", entity="system", event="state.save_failed_after_reply",
+                        output={"reply_id": reply_id, "error": f"{type(e).__name__}: {e}"})
     return reply_id
 
 
@@ -601,6 +897,11 @@ def _run_dispatched_tasks(store, state, actions, *, worker) -> None:
                     "recon worker unavailable — this run is plan-only, so the task "
                     "was never executed. Do not re-plan around this: the dispatch "
                     "was correct and nothing below it ran.")
+                trace.log_event(store, case_id=state.case_id, session=state.session,
+                                thread=state.answers_turn, round=state.budget.get("rounds_used"),
+                                phase="dispatch", entity="system", event="worker_unavailable",
+                                input={"task": task.id, "gap_id": task.gap_id},
+                                output={"status": "failed"})
         return
     import agent_recon
 
@@ -613,6 +914,13 @@ def _run_dispatched_tasks(store, state, actions, *, worker) -> None:
         if task.status != "queued":
             continue
         task.status = "dispatched"
+        dispatch_input = {"task": task.id, "gap_id": task.gap_id,
+                          "relationship_ids": [r["ref_id"] for r in task.relationship_ids],
+                          "dispatch": task.dispatch}
+        trace.log_event(store, case_id=state.case_id, session=state.session,
+                        thread=state.answers_turn, round=state.budget.get("rounds_used"),
+                        phase="dispatch", entity="orchestrator", event="assign_task.sent",
+                        input=dispatch_input)
         sub = agent_recon.run_task(
             store, repo, state.case_id, task_id=task.id, gap_id=task.gap_id,
             dispatch=task.dispatch,
@@ -626,6 +934,12 @@ def _run_dispatched_tasks(store, state, actions, *, worker) -> None:
         if blocked_on:
             task.gate_errors.append(
                 f"blocked on {blocked_on['ref_type']} {blocked_on['ref_id']}")
+        trace.log_event(store, case_id=state.case_id, session=state.session,
+                        thread=state.answers_turn, round=state.budget.get("rounds_used"),
+                        phase="dispatch", entity="agent-recon", event="recon_agent_submitTo_orch",
+                        input=dispatch_input,
+                        output={"gate": gate_result, "produced": getattr(sub, "produced", None),
+                               "task_status": task.status})
 
 
 def _defects(store, state) -> list[dict]:
@@ -705,6 +1019,48 @@ def cmd_show(args) -> int:
     return 0
 
 
+def cmd_audit(args) -> int:
+    """`orch_trace` (B5), printed chronologically — one block per event, grouped
+    by round. Reads the whole session's log in one call and filters to one
+    thread in Python rather than pushing `thread` into the store read: both
+    adapters already hand the log back in seq/id order (JsonStore because it is
+    append-only, `PgStore._read_log` via `order by {seq}`), so no re-sort is
+    needed here either way.
+    """
+    store = open_store(args)
+    rows = store.read("orch_trace", case_id=args.case, session=args.session)
+    if args.thread:
+        rows = [r for r in rows if r.get("thread") == args.thread]
+    if not rows:
+        scope = f"case={args.case} session={args.session}"
+        if args.thread:
+            scope += f" thread={args.thread}"
+        print(f"no orch_trace rows for {scope}")
+        return 1
+
+    def _fmt(payload) -> str:
+        text = json.dumps(payload, default=str)
+        return text if args.full or len(text) <= 500 else text[:500] + " …"
+
+    seen_round = False
+    current_round = None
+    for r in rows:
+        if not seen_round or r.get("round") != current_round:
+            current_round = r.get("round")
+            seen_round = True
+            label = f"round {current_round}" if current_round is not None else "(no round)"
+            print(f"\n=== {label} ===")
+        print(f"[{r.get('phase', '?'):<8}] {r.get('by_entity', '?'):<13} {r.get('event', '?')}"
+              f"  (thread={r.get('thread')})")
+        if r.get("input") is not None:
+            print(f"    in:   {_fmt(r['input'])}")
+        if r.get("output") is not None:
+            print(f"    out:  {_fmt(r['output'])}")
+        if r.get("meta"):
+            print(f"    meta: {_fmt(r['meta'])}")
+    return 0
+
+
 def cmd_reset(args) -> int:
     """Three levels, each strictly wider than the last, and NONE of them
     touches b1-raw/ or input/. The levels themselves live in `layout.py`, in
@@ -772,6 +1128,13 @@ def main(argv=None) -> int:
     s = sub.add_parser("show")
     s.add_argument("--thread")
     s.set_defaults(fn=cmd_show)
+
+    au = sub.add_parser("audit", help="print the orch_trace harness log in chronological order")
+    au.add_argument("--session", required=True)
+    au.add_argument("--thread", default=None,
+                    help="one turn (e.g. turn-003); omit to print the whole session, every thread")
+    au.add_argument("--full", action="store_true", help="do not truncate input/output JSON")
+    au.set_defaults(fn=cmd_audit)
 
     r = sub.add_parser("reset")
     # Refuse to run without an explicit level; a bare reset that guesses is how

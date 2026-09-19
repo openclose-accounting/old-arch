@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "agents"))
 
 import llm_client  # noqa: E402
 
-from . import prompts  # noqa: E402
+from . import prompts, trace  # noqa: E402
 from .state import Gap  # noqa: E402
 from .tools_action import action_tool_schemas  # noqa: E402
 from .tools_read import read_tool_schemas  # noqa: E402
@@ -127,18 +127,29 @@ def critic(store, state, draft: dict, *, user_query: str) -> CriticVerdict:
         [prompts.CRITIC_TOOL],
         case_id=state.case_id, actor="critic")
 
+    def _traced(verdict: CriticVerdict) -> CriticVerdict:
+        trace.log_event(store, case_id=state.case_id, session=state.session,
+                        thread=state.answers_turn, round=state.budget.get("rounds_used"),
+                        phase="critic", entity="critic", event="critic.verdict",
+                        input=payload,
+                        output={"passed": verdict.passed,
+                               "unsupported_claims": list(verdict.unsupported_claims),
+                               "unresponsive": verdict.unresponsive,
+                               "reason": verdict.reason})
+        return verdict
+
     for c in turn.get("tool_calls") or []:
         if c["function"]["name"] == "critique":
             args = json.loads(c["function"].get("arguments") or "{}")
-            return CriticVerdict(
+            return _traced(CriticVerdict(
                 passed=bool(args.get("passed")),
                 unsupported_claims=tuple(args.get("unsupported_claims") or ()),
                 unresponsive=bool(args.get("unresponsive")),
                 reason=args.get("reason", ""),
-            )
+            ))
     # No structured verdict is not a pass. Failing open here would let a
     # malformed critic response ship an unchecked reply.
-    return CriticVerdict(False, reason="critic returned no structured verdict")
+    return _traced(CriticVerdict(False, reason="critic returned no structured verdict"))
 
 
 def reopen_gaps(state, verdict: CriticVerdict, draft: dict) -> list[str]:
@@ -340,6 +351,11 @@ def emit(store, state, draft: dict, references: list[dict]) -> str:
         # waiting to be picked up, so there is nothing to claim. Readers ask
         # "is this a user turn without a claim?" — see recon_bridge.get_chat.
     }, case_id=state.case_id, by_entity="orchestrator", session=state.session)
+    trace.log_event(store, case_id=state.case_id, session=state.session,
+                    thread=state.answers_turn, round=state.budget.get("rounds_used"),
+                    phase="emit", entity="orchestrator", event="closeout.emit",
+                    input={"draft_reply": draft.get("draft_reply", "")},
+                    output={"reply_id": reply_id, "references": references})
     return reply_id
 
 
@@ -368,6 +384,11 @@ def close_out(store, state, *, manifest, user_query: str, reads_tools, action_to
                 {"claim_index": int(e.split()[1]), "why": e} for e in resolution_errors),
             reason="; ".join(resolution_errors),
         )
+        trace.log_event(store, case_id=state.case_id, session=state.session,
+                        thread=state.answers_turn, round=state.budget.get("rounds_used"),
+                        phase="critic", entity="system", event="check_evidence_resolves",
+                        input={"draft_reply": draft.get("draft_reply", "")},
+                        output={"passed": False, "resolution_errors": resolution_errors})
     else:
         verdict = critic(store, state, draft, user_query=user_query)
 
@@ -383,6 +404,10 @@ def close_out(store, state, *, manifest, user_query: str, reads_tools, action_to
         reopen_gaps(state, verdict, draft)
         return None
 
+    # The critic's call may have been the one on the wire when Stop landed. A
+    # stopped turn gets no reply after its "Stopped." — checked before the first
+    # write of the emit sequence, not just before the next model call.
+    llm_client.check_stop()
     action_tools.critic_passed = True
     defects = write_missing_defects(store, state, manifest)
     references = assemble(store, state, manifest, extra_defects=defects)

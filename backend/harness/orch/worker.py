@@ -76,7 +76,8 @@ def pending_turns(store, read, case_id: str, session: str) -> list[str]:
 
     `handled_by is null` is the queue — the same column `claim_turn` compare-and-sets,
     so a turn cannot be drained twice and a worker that dies mid-round leaves the turn
-    claimable rather than lost (`_mark_handled` claims AFTER the round, by design).
+    claimable rather than lost (`run._conclude_turn` claims the moment a reply or
+    question lands — never on pick-up — so only a turn that never answered is re-run).
 
     Only `type = 'user'`: the agent's own turns are output, and draining one would
     make the loop answer itself.

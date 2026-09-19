@@ -96,6 +96,30 @@ def _run_task(store, repo, *, relationship_ids, complete_fn, batch_complete_fn=N
         complete_fn=complete_fn, batch_complete_fn=batch_complete_fn)
 
 
+# ------------------------------------------------------------------- stop --
+
+def test_stop_request_raises_before_the_first_turn(env):
+    """`agent_recon.run`'s own turn loop checks `llm_client.check_stop` before
+    calling the model at all — a task dispatched just as a stop landed must
+    not spend even one more turn of its (`_MAX_TURNS`-sized) budget."""
+    store, repo = env
+
+    class Concluded:
+        """The bound turn, already concluded by the Stop button."""
+        def read(self, artifact, **kw):
+            return [{"turn_id": "turn-001", "type": "user", "handled_by": "turn-001"}]
+
+    llm = StubLLM([_turn("should never be reached")])
+    token = VAg.llm_client.bind_turn(Concluded(), CASE, SESSION, "turn-001")
+    try:
+        with pytest.raises(VAg.llm_client.StopRequested):
+            _run_task(store, repo, relationship_ids=[], complete_fn=llm)
+    finally:
+        VAg.llm_client.unbind_turn(token)
+
+    assert llm.calls == 0
+
+
 # ---------------------------------------------------------------- empty task --
 
 def test_empty_relationship_ids_proposes_and_ends_blocked_on_plan_approval(env):
@@ -480,3 +504,21 @@ def test_task_tools_sizes_the_profile_budget_to_what_this_case_actually_needs(en
     r1_again = tools["ensure_file_profiled"](file_id="file-001")
     assert r1_again["status"] == "already_failed_this_task"
     assert calls["n"] == 2
+
+
+def test_start_batches_tool_forwards_this_task_s_session(env, monkeypatch):
+    """`start_batches` scopes its writes and audit rows by `session` — a
+    `session` silently lost between here and there would file a recon batch's
+    work under no conversation at all. Caught by nothing else: every other call this
+    task makes goes through `store`/`repo`, which don't need `session` to
+    work at all, so only this one tool's own plumbing proves it arrives."""
+    store, repo = env
+    captured = {}
+    monkeypatch.setattr(VA, "_start_batches",
+                        lambda *a, **kw: captured.update(kw) or {"ok": True})
+
+    tools = VA.task_tools(store, repo, CASE, task_id="task-001", session=SESSION,
+                          by_entity=ENTITY, failed_this_task=set())
+    tools["start_batches"](relationship_id="relationship-001")
+
+    assert captured["session"] == SESSION

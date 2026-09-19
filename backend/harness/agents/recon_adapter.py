@@ -595,7 +595,7 @@ def task_tools(store, repo, case_id: str, *, task_id: str, session: str, by_enti
             failed_this_task=failed_this_task),
         "start_batches": lambda relationship_id: _start_batches(
             store, repo, case_id, relationship_id, by_entity=by_entity,
-            complete_fn=batch_complete_fn),
+            complete_fn=batch_complete_fn, session=session),
         "ensure_file_profiled": lambda file_id: ensure_file_profiled(
             store, case_id, file_id, budget=profile_budget, failed_profiles=failed_profiles,
             by_entity=by_entity, session=session),

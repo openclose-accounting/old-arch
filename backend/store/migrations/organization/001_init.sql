@@ -69,6 +69,18 @@ create type turn_event as enum (
 -- the other two are set by promotion, which is code triggered by the accept/reject turn.
 create type staging_status as enum ('proposed','accepted','rejected');
 
+-- `orch_trace` (Bucket 5). One label per harness phase — the SAME vocabulary
+-- `activity.py::describe()` already buckets tool calls into (retrieve/plan/dispatch/
+-- ask/reply collapse to `read`/`action` here, since the phase that matters for an
+-- audit is which side of the THINK/COMMIT boundary a call fell on, not which of the
+-- 8 action tools it was — `event` already carries the tool name for that). `gate`,
+-- `critic`, `dispatch` and `emit` have no tool-call shape at all (gate and critic are
+-- pure code/a bare LLM call, dispatch is agent-recon's own return, emit is the write
+-- closeout makes) so they need their own labels rather than being forced into
+-- `read`/`action`.
+create type trace_phase as enum
+  ('observe','think','read','action','gate','dispatch','critic','emit');
+
 create type objective_status as enum ('open','met','blocked');
 
 create type gap_status as enum (
@@ -1120,10 +1132,6 @@ create table file_relationship_runs (
   gate                 file_relationship_runs_j_gate,
   -- set only when a budget cap was hit
   partial_call_log     file_relationship_runs_j_partial_call_log,
-  -- sha256 of the relationship's params when the run opened (`value_recon.gate.params_hash`).
-  -- The end-of-run gate recomputes it, which is what lets "params unchanged since approval"
-  -- (recon-crux § 4 check 7) actually fail. Null only on runs opened before 2026-09-18.
-  params_hash          text,
   primary key (case_id, file_relationship_id, run),
   foreign key (case_id, file_relationship_id) references file_relationship(case_id, id) on delete cascade,
   constraint file_relationship_runs_run     check (run >= 1),
@@ -1466,6 +1474,22 @@ create table turns (
 );
 
 
+-- Presence, not a flag column: `store.request_stop`/`is_stop_requested`/`clear_stop_request`
+-- (the Stop-button plumbing, 2026-09-18) treat one row as "a stop is pending" and its absence
+-- as "no stop is pending" — an INSERT ... ON CONFLICT DO NOTHING can't race a DELETE the way a
+-- read-then-write on a boolean column could. Scoped to `(case_id, session_id)`, not the turn or
+-- thread: `worker.py` drains one turn per session at a time, so that is the whole unit that can
+-- ever be "in flight" to stop, and it is also the unit the chat pane's Stop button acts on.
+create table session_stop_requests (
+  case_id      text          not null,
+  session_id   session_ref   not null,
+  requested_at timestamptz   not null,
+  primary key (case_id, session_id),
+  foreign key (case_id, session_id)
+    references session_metadata(case_id, session_id) on delete cascade
+);
+
+
 -- SINGLETON per session: a read-time projection over `turns`, regenerated whole and
 -- always re-derived from the raw log (never from the previous compaction — recursive
 -- summaries cascade). Not a view: the buckets are LLM-authored prose, which SQL
@@ -1532,6 +1556,57 @@ create table llm_calls (
     references session_metadata(case_id, session_id) on delete cascade,
   constraint llm_calls_batch check (
     (relationship_id is null) = (run is null) and (run is null) = (batch is null))
+);
+
+
+-- The harness's own control-flow trace — one row per OBSERVE/THINK/COMMIT/GATE/
+-- CRITIC/DISPATCH/EMIT event, entity-tagged, so a thread can be replayed step by
+-- step rather than only through the free-text narration `orch_activity` (B4)
+-- renders live and then overwrites. `llm_calls` sits beside it and answers a
+-- different question: `llm_calls` is "what did the model see and say back, verbatim,
+-- for THIS ONE call"; `orch_trace` is "what did the HARNESS do with that call's
+-- result, in order, and what did the pure-code steps (gate, dispatch) decide" — the
+-- gate and dispatch rows here have no `llm_calls` row at all, since neither is a
+-- model call. `thread` is the same correlation key both tables use, so the two are
+-- joinable when you need the raw request/response behind one `read`/`action` row.
+--
+-- `id`, not `seq`: this table is what a case's own audit history is read back
+-- through (`make audit`), not only what a debugging session joins against, so it
+-- gets the same referenceable-row shape every other durable artifact has, rather
+-- than assuming the reader is joining on `(case_id, session_id, seq)` by hand.
+-- Still a REAL identity column, same mechanism as `llm_calls.seq` — the database
+-- allocates it, `PgStore.append` never sets it, and `JsonStore.append` mirrors the
+-- allocation the same way it already does for `seq`.
+create table orch_trace (
+  case_id    text        not null,
+  session_id session_ref not null,
+  id         bigint      generated always as identity,
+  created_at timestamptz not null,
+  -- Same correlation key as `llm_calls.thread` above — the two logs line up on it.
+  thread     turn_ref    not null,
+  -- NULL only for a row that precedes round 1 having a number at all (there is
+  -- none — OBSERVE always carries a round), kept nullable rather than defaulted to
+  -- 0 so "no round" is never confused with "round zero".
+  round      integer,
+  phase      trace_phase not null,
+  by_entity  entity_ref  not null,   -- same column name every other table uses
+  -- The tool name for read/action rows ("get_file_profile", "assign_task"); a
+  -- short fixed label for the phases with no tool ("gate.compute", "critic.verdict",
+  -- "closeout.emit"). Never null: every phase names what it did.
+  event      text        not null,
+  -- What went INTO this step and what came OUT of it — the read tool's args and
+  -- its payload, the gate's plan/budget snapshot and its verdict+manifest, the
+  -- critic's payload and its CriticVerdict. Both nullable: OBSERVE's "input" is
+  -- nothing (it is the round's first event), and a few phases produce no
+  -- meaningful output of their own (an action tool that only errored, say).
+  input      jsonb,
+  output     jsonb,
+  -- Free-form per-phase extras that do not earn their own column: cache_hit on a
+  -- read, latency_ms and token usage on a model-backed phase, an error string.
+  meta       jsonb,
+  primary key (case_id, session_id, id),
+  foreign key (case_id, session_id)
+    references session_metadata(case_id, session_id) on delete cascade
 );
 
 

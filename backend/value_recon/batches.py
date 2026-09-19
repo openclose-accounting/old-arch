@@ -265,11 +265,16 @@ class BatchInterrupted(Exception):
 
 
 def _run_one_batch(case_id: str, tools: BatchTools, hot: dict, *,
-                   rel_id: str, run: int, batch_n: int, complete_fn) -> dict:
+                   rel_id: str, run: int, batch_n: int, complete_fn,
+                   store=None, session: str | None = None) -> dict:
     """One fresh model context. Returns `{"freed", "matches_made",
     "matches_undone", "flagged_ambiguous", "budget_hit"}`. Raises
     `BatchInterrupted` when a model call fails — whatever this batch already
-    wrote stays written (every write is checked and complete on its own)."""
+    wrote stays written (every write is checked and complete on its own).
+
+    Also raises `llm_client.StopRequested`, deliberately NOT caught by the
+    `except Exception` below (see there) — it means the human asked to stop,
+    not that the call failed."""
     messages = [{"role": "system", "content": BATCH_PROMPT},
                {"role": "user", "content": _json.dumps(hot, default=str)}]
     freed: list[dict] = []
@@ -283,11 +288,20 @@ def _run_one_batch(case_id: str, tools: BatchTools, hot: dict, *,
         if turns > _MAX_BATCH_TURNS:
             budget_hit = True
             break
+        # Between turns of the SAME batch, not just between batches — a batch
+        # can run up to `_MAX_BATCH_TURNS` model calls of its own before
+        # `start_batches`'s outer loop ever gets control back.
+        llm_client.check_stop()
         try:
             assistant = complete_fn(messages, _TOOLS, case_id=case_id,
                                     actor="agent_recon_batch", temperature=0,
                                     tags={"relationship_id": rel_id, "run": run,
                                           "batch": batch_n})
+        except llm_client.StopRequested:
+            # Not a failed call — the turn was stopped (`llm_client.check_stop`
+            # runs inside every model call). Unwind as a stop, not as a
+            # `BatchInterrupted` the task would report as an error.
+            raise
         except Exception as e:  # noqa: BLE001 — any failure of the call itself
             raise BatchInterrupted(f"model call failed in batch {batch_n}: "
                                    f"{type(e).__name__}: {e}") from e
@@ -477,6 +491,12 @@ def start_batches(store, repo, case_id: str, rel_id: str, *, by_entity: str,
     interrupted: str | None = None
 
     while order["lhs"] or order["rhs"]:
+        # Before this batch's setup (building `hot`, `BatchTools`) as well as
+        # before spending anything on it — a batch's own writes are only
+        # durable once `_run_one_batch` returns and the bookkeeping below
+        # runs, so stopping here is exactly as clean as `BatchInterrupted`
+        # already leaving the run open mid-batch for a later resume.
+        llm_client.check_stop()
         batch_n += 1
         batch_entries: dict[str, list] = {"lhs": [], "rhs": []}
         for side in ("lhs", "rhs"):
@@ -523,7 +543,8 @@ def start_batches(store, repo, case_id: str, rel_id: str, *, by_entity: str,
 
         try:
             result = _run_one_batch(case_id, tools, hot, rel_id=rel_id, run=run,
-                                    batch_n=batch_n, complete_fn=complete_fn)
+                                    batch_n=batch_n, complete_fn=complete_fn,
+                                    store=store, session=session)
         except BatchInterrupted as e:
             # Leave the run open. This batch's rows keep their persisted strikes
             # (the in-memory increments above are simply not written), so a

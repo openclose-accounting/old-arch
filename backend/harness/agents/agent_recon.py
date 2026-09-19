@@ -274,12 +274,18 @@ def _to_snake(args: dict) -> dict:
     return {k.replace("-", "_"): v for k, v in (args or {}).items()}
 
 
-def run(*, case_id: str, dispatch: dict, tools: dict, reobserve, complete_fn=None) -> TaskRun:
+def run(*, case_id: str, dispatch: dict, tools: dict, reobserve, complete_fn=None,
+       store=None, session: str | None = None) -> TaskRun:
     """The THINK loop. `tools` is `{name: callable(**kwargs)}` with snake_case
     keys (`recon_adapter.task_tools`); `reobserve()` rebuilds OBSERVE from the
     database — called after every write tool (`R-94`), not just some of them,
     since nothing here is exempt the way `ensure_measures_assigned` was in
-    `agent_recon.py`."""
+    `agent_recon.py`.
+
+    `store`/`session` are optional — direct callers (this module's own tests)
+    that never wire a Stop button through have nothing to check against, and
+    `llm_client.check_stop` already treats `session=None` as "nothing to look
+    up" rather than an error."""
     missing = [n.replace("-", "_") for n in TOOL_NAMES if n.replace("-", "_") not in tools]
     if missing:
         raise ValueError(f"agent_recon.run missing tool implementations: {missing}")
@@ -292,6 +298,12 @@ def run(*, case_id: str, dispatch: dict, tools: dict, reobserve, complete_fn=Non
 
     for turn in range(_MAX_TURNS):
         run_state.turns = turn + 1
+        # Between turns, not just between orch rounds one level up — a single
+        # dispatched task can run up to `_MAX_TURNS` of these before the orch
+        # round loop ever gets control back (`run.py`'s `_run_dispatched_tasks`
+        # calls this synchronously), so a stop that only checked there could
+        # wait through the task's ENTIRE remaining budget first.
+        llm_client.check_stop()
         assistant = complete_fn(messages, _TOOLS, case_id=case_id, actor="agent_recon",
                                 max_tokens=1500)
         messages.append(assistant)
@@ -381,6 +393,15 @@ def _invoke(name: str, args: dict, *, tools: dict, run_state: TaskRun) -> dict:
         result = tools[key](**_to_snake(args))
     except TypeError as e:
         return {"error": f"bad arguments for {name}: {e}"}
+    except llm_client.StopRequested:
+        # NOT a tool failure — `start-batches` (the one tool whose call graph
+        # reaches `llm_client.check_stop` itself, via `value_recon.batches`'
+        # two loops) is asking to unwind all the way to `orch.run.drive`'s
+        # `except`, not to report an error back to THIS turn's model context.
+        # Falling through to the generic handler below would turn a stop
+        # request into `{"error": "start-batches failed: ..."}` and the task
+        # loop would just carry on.
+        raise
     except Exception as e:  # a tool implementation failing is news, not a crash
         run_state.errors.append(f"{name}: {e}")
         return {"error": f"{name} failed: {e}"}
@@ -414,7 +435,8 @@ def run_task(store, repo, case_id: str, *, task_id: str, gap_id: str, dispatch: 
                                      batch_complete_fn=batch_complete_fn)
 
     run_state = run(case_id=case_id, dispatch=_reobserve(), tools=tools,
-                    reobserve=_reobserve, complete_fn=complete_fn)
+                    reobserve=_reobserve, complete_fn=complete_fn,
+                    store=store, session=session)
 
     gate_result = recon_adapter.agent_recon_gate(store, repo, case_id, requested,
                                                 session=session, by_entity=entity,

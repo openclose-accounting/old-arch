@@ -146,6 +146,7 @@ class FakeStore:
         return True
 
 
+
 class FakeRef:
     organization_id = "org-1"
     name = "Test Organization"
@@ -213,6 +214,7 @@ def test_every_frontend_path_is_registered():
         "/cases/{case_id}/sessions/{session_id}/chat",
         "/cases/{case_id}/sessions/{session_id}/chat/streaming",
         "/cases/{case_id}/sessions/{session_id}/turns",
+        "/cases/{case_id}/sessions/{session_id}/stop",
         "/cases/{case_id}/files",
         "/cases/{case_id}/files/{file_id}/demo",
         "/cases/{case_id}/workspace",
@@ -371,6 +373,48 @@ def test_post_turn_refuses_without_an_actor(client):
 def test_post_turn_404s_on_unknown_session(client):
     assert client.post("/cases/c1/sessions/session-9/turns",
                        headers=HEADERS, json={"text": "hi"}).status_code == 404
+
+
+@pytest.fixture()
+def orch_run(monkeypatch):
+    """`orch.run`, importable the way `embedded_worker` makes it in the live app
+    (`backend/harness` on the path), with `stop_session` recorded rather than run."""
+    import sys
+    from pathlib import Path
+
+    harness = str(Path(__file__).resolve().parents[3] / "harness")
+    if harness not in sys.path:
+        sys.path.insert(0, harness)
+    from orch import run as R
+
+    calls = []
+
+    def stop_session(store, case_id, *, session):
+        calls.append((case_id, session))
+        return ["turn-003"]
+
+    monkeypatch.setattr(R, "stop_session", stop_session)
+    return calls
+
+
+def test_stop_session_concludes_the_session_s_open_turns(client, orch_run):
+    resp = client.post("/cases/c1/sessions/session-1/stop", headers=HEADERS)
+    assert resp.status_code == 200
+    assert resp.json() == {"ok": True, "stopped": ["turn-003"]}
+    assert orch_run == [("c1", "session-1")]
+
+
+def test_stop_session_refuses_without_an_actor(client):
+    """Same posture as `post_turn`: gated even though nothing here is a case
+    read — stopping someone else's organization's turn is not a read either."""
+    resp = client.post("/cases/c1/sessions/session-1/stop",
+                       headers={"X-Clerk-Organization-Id": ORG})
+    assert resp.status_code == 401
+
+
+def test_stop_session_404s_on_unknown_session(client):
+    assert client.post("/cases/c1/sessions/session-9/stop",
+                       headers=HEADERS).status_code == 404
 
 
 def test_create_session_mints_a_domain_valid_id(client, fake):

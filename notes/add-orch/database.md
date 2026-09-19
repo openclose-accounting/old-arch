@@ -32,8 +32,8 @@ the next phase (orch + agents) so artifacts don't land in the wrong bucket.
 | **1 — Case data: raw**     | the 4 workbooks (`input/`)                                                                                                                                                                                                                                                              | it's an original source file; the system never writes it                                                                    |
 | **2 — Case data: derived** | `case_metadata` · `client_metadata` · `file_profiles/` · `case_all_transactions` · `file_relationship` · `file_relationship_report` · `file_relationship_run_rows` · `file_relationship_run_combinations` · `recon_data` · `rejected_pairs` · `append_note_accrued` | it's a **fact computed from raw**, immutable / append-only, recomputable; never edited in place                             |
 | **3 — Case state**         | `recon_plan` · `case_state_working_notes` · `questions`                                                                                                                                                                                                                                 | it's **evolving reasoning or status** that changes as the analysis proceeds (a projection, or an append-only reasoning log) |
-| **4 — Session memory**     | `turns` · `session_metadata` · `chat_compaction` · `recon_agent_submitTo_orch` · `orch_state` · `orch_state_accrued`                                                                                                                                                                    | it's scoped to **this conversation** and irrelevant outside it                                                              |
-| **5 — Audit trail**        | `llm_calls` · `software_improvements`                                                                                                                                                                                                                                                   | a **raw trace / meta-log not reconstructable** from the other buckets                                                       |
+| **4 — Session memory**     | `turns` · `session_metadata` · `session_stop_requests` · `chat_compaction` · `recon_agent_submitTo_orch` · `orch_state` · `orch_state_accrued`                                                                                                                                                                    | it's scoped to **this conversation** and irrelevant outside it                                                              |
+| **5 — Audit trail**        | `llm_calls` · `orch_trace` · `software_improvements`                                                                                                                                                                                                                                    | a **raw trace / meta-log not reconstructable** from the other buckets                                                       |
 | **6 — Deliverables**       | `defects` · `orch_submitTo_user` · `orch_submitTo_user_assembler_details`                                                                                                                                                                                                               | it's a **human-facing output**, a projection regenerated from the buckets (read-only downstream)                            |
 | **Outside**                | `input/registry` · `input/tie_catalogue`                                                                                                                                                                                                                                                | it's standalone / config, not case-scoped                                                                                   |
 
@@ -588,6 +588,15 @@ not only the orchestrator.
     "user_id": "usr-001"           // WHOSE conversation — see below. null for a harness run
   }
   ```
+- 🚩 2026-09-18 `**session_stop_requests`** — the Stop button. One row means a stop is
+  pending for that `(case_id, session_id)`; no row means it isn't — presence, not a flag,
+  so a click can't race the clear that consumes it into re-creating itself. Written by
+  `POST /cases/{id}/sessions/{id}/stop`, read by `llm_client.check_stop` (raises
+  `StopRequested`) at the top of every loop in the live turn-processing path that can spend
+  another LLM call — `orch.run.drive`'s round loop, `orch.loop.run_round`'s THINK loop,
+  `agent_recon.run`'s task loop, and both of `value_recon.batches`' loops — and cleared by
+  `orch.run.drive` the moment it catches the stop, before drafting the reply. See
+  `database-sql.md` for the DDL and the full unwind story.
   ✅ `**user_id` lives here, and nowhere below it.** An organization has several users, so
   every record has to stay attributable — but a session is *one* conversation with *one*
   human, and anything scoped to a session already carries the `session_id` that names them.

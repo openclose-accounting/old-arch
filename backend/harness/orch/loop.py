@@ -23,6 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "agents"))
 import llm_client  # noqa: E402
 
 from . import observe as observe_mod, prompts, state as S  # noqa: E402
+from . import trace  # noqa: E402
 from .activity import ActivityFeed  # noqa: E402
 from .gate import gate  # noqa: E402
 from .tools_action import ActionTools, action_tool_schemas, is_action_tool  # noqa: E402
@@ -105,6 +106,16 @@ def run_round(store, state, *, round_no: int, user_query: str, messages: list[di
     if rundir:
         rundir.write(round_no, "observe.md", new_msgs[-1]["content"])
 
+    def _trace(*, phase: str, entity: str, event: str, input=None, output=None,
+              meta: dict | None = None) -> None:
+        trace.log_event(store, case_id=state.case_id, session=state.session,
+                        thread=state.answers_turn, round=round_no, phase=phase,
+                        entity=entity, event=event, input=input, output=output, meta=meta)
+
+    _trace(phase="observe", entity="system", event="observe.assemble",
+          input={"gate_verdict": gate_result.verdict if gate_result else None},
+          output={"injected": new_msgs[-1]["content"]})
+
     tools = all_tool_schemas()
     result = RoundResult(round_no=round_no, reads=0)
     iteration = 0
@@ -112,6 +123,12 @@ def run_round(store, state, *, round_no: int, user_query: str, messages: list[di
 
     while True:
         iteration += 1
+        # Between reads, not just between rounds: a THINK phase can run up to
+        # `_MAX_READS` LLM calls before ever reaching a COMMIT that `S.save`
+        # would checkpoint, and none of them mutate state (module docstring),
+        # so there is nothing to lose by stopping here instead of waiting for
+        # the round to finish.
+        llm_client.check_stop()
         turn = llm_client.complete_with_tools(
             messages, tools, case_id=state.case_id, actor="orchestrator")
         if rundir:
@@ -139,6 +156,9 @@ def run_round(store, state, *, round_no: int, user_query: str, messages: list[di
         # folded into `orch_working_notes` until (if) this iteration commits.
         if turn.get("content"):
             activity_feed.log_think(round_no=round_no, content=turn["content"])
+            _trace(phase="think", entity="orchestrator", event="think",
+                  output={"content": turn["content"]},
+                  meta={"had_tool_calls": bool(calls)})
 
         if not calls:
             # Content with no call: the model is thinking out loud. Ask it to act.
@@ -174,6 +194,8 @@ def run_round(store, state, *, round_no: int, user_query: str, messages: list[di
                     if not was_cached:
                         result.reads += 1
                     activity_feed.log_tool_call(round_no=round_no, name=name, args=args)
+                    _trace(phase="read", entity="orchestrator", event=name,
+                          input=args, output=payload, meta={"cache_hit": was_cached})
                 messages.append(_tool_result_msg(c["id"], name, payload))
                 if _is_stale_read(payload, was_cached=was_cached):
                     stale_streak += 1
@@ -194,10 +216,15 @@ def run_round(store, state, *, round_no: int, user_query: str, messages: list[di
             name = c["function"]["name"]
             args = _parse_args(c)
             if is_read_tool(name):
+                was_cached = reads_tools.is_cached(name, args)
                 payload = reads_tools.call(name, args)
+                _trace(phase="read", entity="orchestrator", event=name,
+                      input=args, output=payload, meta={"cache_hit": was_cached})
             else:
                 payload = action_tools.dispatch(name, args)
                 result.actions.append(name)
+                _trace(phase="action", entity="orchestrator", event=name,
+                      input=args, output=payload)
             activity_feed.log_tool_call(round_no=round_no, name=name, args=args)
             commit_log.append({"tool": name, "args": args, "result": payload})
             messages.append(_tool_result_msg(c["id"], name, payload))

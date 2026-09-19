@@ -14,6 +14,7 @@ import {
   postTurn,
   resolveAmbiguousFlag,
   reviewMatch,
+  stopSession,
   type PostTurnInput,
 } from "@/lib/api/chat";
 import {
@@ -59,6 +60,21 @@ export async function sendTurn(
     return { ok: true, data };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Could not send." };
+  }
+}
+
+/** Stop the session's open turn. Synchronous on the backend — the turn is
+ *  concluded (with a "Stopped." reply) by the time this resolves — so the pane
+ *  refreshes straight after rather than waiting for its next poll tick. */
+export async function stopSessionAction(
+  caseId: string,
+  sessionId: string,
+): Promise<ActionResult<null>> {
+  try {
+    await stopSession(caseId, sessionId);
+    return { ok: true, data: null };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Could not stop." };
   }
 }
 

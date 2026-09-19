@@ -233,6 +233,24 @@ where the design says so. No agent can make its own work disappear.
 A model's self-reported confidence is not evidence. What counts is what is measured: the replay flip
 rate, the runner-up margin, and the rate of human rejections (`recon-crux.md` § 5, level 3).
 
+### PR-13 · The orchestrator answers; it never investigates a case itself
+
+The orchestrator exists for one reason: to turn the accountant's question into an answer. It is a
+router, not an analyst. The moment its reasoning needs to know something about the reconciliation
+itself — what relationships exist, whether a file is structured, what an exception actually contains,
+whether a reconciliation is even possible — that is a recon question, and the orchestrator's only
+correct move is to decompose it into a gap and `assign_task` it to agent-recon. Its own read tools
+exist so it knows *what to ask agent-recon* and *how to phrase the answer it gets back* — never to do
+agent-recon's job for it by reading files and relationships to a conclusion on its own.
+
+Why: `PR-3` already says the orchestrator never touches a number; this is the same rule one level up —
+it never touches the *investigation* either. An orchestrator that profiles files and reasons about
+match feasibility itself duplicates agent-recon's job with none of its guarantees: no gate, no
+`recon_agent_submitTo_orch`, no verdict, and an answer built on the model's own read of the data rather
+than a checked one (`ORC-2`, `AGT-1`).
+
+🚩 Violated today. See § 15 `V-19`.
+
 ---
 
 ## 3 · Ingestion — workbooks into rows
@@ -515,6 +533,28 @@ The match-review and plan-approval cards (`harness/orch/run.py` `_handle_event_t
   design.
 - **ORC-7 · Errors the accountant sees are specific enough to act on:** "out of credits", "file
   could not be read", "recon worker unavailable". Never a bare "Error" (`userready.md`). ⏳
+- **ORC-8 · A case question is a dispatch, not a THINK exercise.** Once the orchestrator's reasoning
+  reaches "I need to know something about the reconciliation" — file structure, relationship status,
+  unmatched rows, feasibility — it stops reading and calls `assign_task`. It does not resolve that
+  question itself by continuing to call read tools. (`PR-13`) 🚩 `V-19`.
+- **ORC-9 · Stop ends the turn — it does not ask it to end.** Pressing Stop concludes every open
+  turn on the session itself (`run.stop_session`: claims `handled_by`, posts a "Stopped." reply), so
+  the spinner stops and the worker never re-runs the turn, whatever the in-flight code is doing.
+  In-flight work finds its turn concluded before its next model call (`llm_client.check_stop` runs
+  inside `_create_with_retry`, the one wrapper every call goes through) or its next user-visible
+  write, and unwinds without a close-out; `StopRequested` is a `BaseException` so no
+  `except Exception` can absorb it. The model call already on the wire finishes; what was written
+  stays written. ✅ 2026-09-18 — replaces the first Stop (a `session_stop_requests` flag read at
+  loop checkpoints), which could not stop a turn that crashed before reaching a checkpoint:
+  `case-001`/`session-4`/`turn-003` re-ran its intent classifier every ~10s with Stop pressed
+  (`V-21`).
+- **ORC-10 · A turn is done the moment the accountant has something to read.** Every turn ends at
+  exactly one terminal point, `run._conclude_turn`, which sets `turns.handled_by` immediately after
+  the reply (or question) is written — never after "the driver returned". Outcomes: `replied`,
+  `failed` (no draft passed the critic in the last close-out; an honest "couldn't verify an answer"
+  reply is sent), `asked`, `awaiting`, `event`. A turn that crashes before anything reaches the user
+  stays pending and resumes; a turn that has answered is never run again (`trigger` returns
+  `already_handled`). ✅ 2026-09-18 — fixes `V-20`.
 
 ---
 
@@ -583,6 +623,9 @@ roughly by harm.
 | `V-16` | The combination pre-search spends 38.6 s on 60 rows a side of round amounts before the first batch starts. | `BAT-10` `TST-5` | `value_recon/combos.py` |
 | `V-17` | A second, different plan proposed while a card is open is answered with the first card's id and not asked. It recovers on the next task. | `REL-6` | `value_recon/phase0.py` `propose_plan` |
 | `V-18` | `replay.py` has no caller in the live path, and a replayed batch's `append-note` writes to the real store. | `TST-4` `PR-12` | `value_recon/replay.py` |
+| `V-19` | Asked "what can u do?", the orchestrator spent 8 rounds calling read tools directly — profiling all four files, drilling into `relationship-001`'s unmatched transactions, re-reading the case overview three times — and never called `assign_task`. It answered from its own read of the data instead of routing the recon question to agent-recon. | `PR-13` `ORC-8` `AGT-1` | observed on `case-001` / `session-4` / `thread turn-003` (`orch_activity`); `harness/orch/tools_action.py::assign_task` never invoked in that thread |
+| `V-20` | ✅ fixed 2026-09-18. A reply was emitted, then something after it (`S.save` in `_attempt_close_out`) threw, so `drive()` never returned and `_mark_handled` never ran. The turn stayed `handled_by: NULL` with a valid reply on disk; the worker re-ran close-out on it every poll (4 attempts ~45s apart, the 4th after `reply-013` existed). A last-chance close-out rejected by the critic also returned `reply: None` — silent, or pending forever. | `ORC-3` `ORC-4` `ORC-10` | observed on `case-001` / `session-5` / `turn-001`; fixed in `orch/run.py` (`_conclude_turn`, `_attempt_close_out`, `_finish_early`) |
+| `V-21` | ✅ fixed 2026-09-18. Stop pressed repeatedly; the spinner never cleared. Stop was a `session_stop_requests` row that only the round/task/batch loops read, and this turn crashed in `intent.classify` (API key removed) before reaching any of them — so the row sat unread while the worker re-triggered the turn every ~10s (209 classifier calls in 30 min). Also: on a database missing that table, every run crashed in round 1. | `ORC-9` `ORC-4` | `case-001` / `session-4` / `turn-003`; fixed in `orch/run.py::stop_session`, `llm_client.check_stop` |
 
 
 ---

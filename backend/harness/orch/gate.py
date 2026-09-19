@@ -15,6 +15,15 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 VERDICTS = ("goal_met", "goal_met_with_exceptions", "converged", "budget_hit")
+# `gate()` itself never returns "stopped" — it is not a judgment about the
+# manifest, so it does not belong here or in this function's own tests
+# (`test_gate.py`'s `r.verdict in VERDICTS` checks `gate()`'s raw output
+# only). `orch.run._finish_early` stamps "stopped" onto an already-computed
+# `GateResult` after the fact, the same way it stamps `budget_hit` when the
+# gate had no opinion of its own — a value that, like that fallback
+# `budget_hit` stamping, never reaches `orch_state_accrued.verdict` (the
+# `orch_verdict` enum), because neither is ever passed to `S.append_round`;
+# both only steer that round's close-out draft and its returned `dict`.
 
 
 @dataclass(frozen=True)
