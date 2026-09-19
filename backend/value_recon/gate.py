@@ -25,6 +25,10 @@ import json
 from decimal import Decimal
 
 from . import params as params_mod
+try:
+    from store.port import NotFound
+except ModuleNotFoundError:  # direct service imports in legacy test runners
+    NotFound = type("NotFound", (Exception,), {})
 
 _REASONS = frozenset({"exact", "rounding", "merge-split", "fee", "identical"})
 _EVIDENCE_FIELDS = frozenset({"amount", "date", "name", "show-only"})
@@ -225,8 +229,15 @@ def end_of_run_gate(store, repo, case_id: str, rel_id: str, run: int, *,
     this_run = next((r for r in rel.get("runs") or [] if r["run"] == run), {})
     live = repo.live_matches(case_id, rel_id)
     unmatched = repo.unmatched(case_id, rel_id)
+    try:
+        transaction_envelope = store.read("case_all_transactions", case_id=case_id)
+    except NotFound:
+        # A relationship can be opened before the first extraction completes.
+        # That is an empty evidence set, not a store corruption; the gate then
+        # reports the resulting unmatched/residual state honestly.
+        transaction_envelope = {"records": []}
     txns_by_id = {t["transaction_id"]: t
-                 for t in store.read("case_all_transactions", case_id=case_id).get("records") or []}
+                  for t in transaction_envelope.get("records") or []}
 
     checks = [
         _check_schema(live),

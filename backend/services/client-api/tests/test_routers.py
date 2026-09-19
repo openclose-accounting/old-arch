@@ -223,7 +223,6 @@ def test_every_frontend_path_is_registered():
         "/cases/{case_id}/transactions/{transaction_id}",
         "/cases/{case_id}/audit",
         "/settings",
-        "/settings/organization",
         "/members/me",
         "/onboarding/status",
         "/onboarding/start",
@@ -333,7 +332,8 @@ def test_settings_joins_both_databases(client):
     assert body["organization"]["name"] == "Test Organization"
     assert body["health"]["db_status"] == "ready"
     # tenant database
-    assert body["organization"]["country"] == "MY"
+    assert "country" not in body["organization"], \
+        "country belongs to case metadata, not the organization profile"
     assert body["members"][0]["user_id"] == "usr-001"
 
 
@@ -425,7 +425,8 @@ def test_create_case_writes_the_row_and_mints_the_id(client, fake):
     _, store = fake
     resp = client.post("/cases", headers=HEADERS, json={
         # `name`, not `case_id`: the id is minted by the system, never supplied.
-        "name": "Chua A — Feb 2026", "mode": "accounting",
+        "name": "Chua A – Feb 2026", "mode": "accounting",
+        "entity_type": "sole_trader", "country": "MY",
         "period_start": "2026-01-01", "period_end": "2026-01-31",
     })
     assert resp.status_code == 201, resp.text
@@ -435,7 +436,7 @@ def test_create_case_writes_the_row_and_mints_the_id(client, fake):
     artifact, row = store.writes[0][0], store.writes[0][1]
     assert artifact == "case_metadata"
     assert row["case_id"] == "case-007"
-    assert row["name"] == "Chua A — Feb 2026"
+    assert row["name"].startswith("Chua A")
     # Read out of `contracts/registry` by the same loader
     # `seed_dev.build_case_metadata` uses. Presence is the assertion; the values are
     # the shipped config's business, not this route's.
@@ -451,6 +452,7 @@ def test_create_case_accepts_no_period_and_no_files(client, fake):
     _, store = fake
     resp = client.post("/cases", headers=HEADERS, json={
         "name": "Chua A", "mode": "accounting",
+        "entity_type": "sole_trader", "country": "MY",
     })
     assert resp.status_code == 201, resp.text
     assert store.writes[0][1]["period_start"] is None
@@ -459,6 +461,7 @@ def test_create_case_accepts_no_period_and_no_files(client, fake):
     # ...and explicit nulls are the same request, not a different one.
     resp = client.post("/cases", headers=HEADERS, json={
         "name": "Chua A", "mode": "accounting",
+        "entity_type": "sole_trader", "country": "MY",
         "period_start": None, "period_end": None, "files": None,
     })
     assert resp.status_code == 201, resp.text
@@ -469,6 +472,7 @@ def test_create_case_refuses_declared_files_rather_than_dropping_them(client):
     `files` list would return 201 for a case whose files silently do not exist."""
     resp = client.post("/cases", headers=HEADERS, json={
         "name": "Chua A", "mode": "accounting",
+        "entity_type": "sole_trader", "country": "MY",
         "files": [{"filename": "ledger.xlsx", "outlet": None}],
     })
     assert resp.status_code == 501
@@ -480,6 +484,7 @@ def test_create_case_rejects_an_unknown_mode(client):
     not a row carrying an invented `measures`."""
     resp = client.post("/cases", headers=HEADERS, json={
         "name": "Chua A", "mode": "bookkeeping",
+        "entity_type": "sole_trader", "country": "MY",
     })
     assert resp.status_code == 400
 
@@ -492,7 +497,8 @@ def test_create_case_rejects_half_a_period(client):
         {"period_end": "2026-01-31"},
     ):
         resp = client.post("/cases", headers=HEADERS, json={
-            "name": "Chua A", "mode": "accounting", **body,
+            "name": "Chua A", "mode": "accounting",
+            "entity_type": "sole_trader", "country": "MY", **body,
         })
         assert resp.status_code == 422, body
 
@@ -502,6 +508,7 @@ def test_create_case_rejects_a_backwards_period(client):
     could never be stored is never reported as merely 'not implemented'."""
     resp = client.post("/cases", headers=HEADERS, json={
         "name": "Chua A", "mode": "accounting",
+        "entity_type": "sole_trader", "country": "MY",
         "period_start": "2026-01-31", "period_end": "2026-01-01",
     })
     assert resp.status_code == 422

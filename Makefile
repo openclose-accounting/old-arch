@@ -1,4 +1,4 @@
-.PHONY: test test-acceptance install clean help client-api client-web client seed pipeline worker
+.PHONY: test install clean help client-api client-web client seed pipeline worker
 
 # `run` / `run-file` / `list` are gone with the disk pipeline CLI they drove.
 # The root `run.py`, `run-config.txt` and `client_audit.py` are now under
@@ -23,20 +23,11 @@ pipeline:
 test:
 	@python3 backend/services/p1-sheet-extractor/tests/test_pipeline.py
 	@python3 backend/services/p2a2-case-prep/tests/test_pipeline.py
-	@python3 -m pytest backend/services/p3-reconciliation/tests/ -q
 	@python3 -m pytest backend/harness/agents/tests/ -q
 	@python3 -m pytest backend/store/tests -q
 	@python3 -m pytest backend/pipeline/tests -q
 	@python3 -m pytest backend/value_recon/tests -q
 	@python3 -m pytest backend/harness/orch/tests -q -m "not acceptance"
-
-# Real OpenAI spend, deliberately excluded from `make test`. There is currently NO
-# acceptance test: the old one (a golden-case run against chua-a's tie ids and day
-# residuals, via the archived `recon_adapter.live_worker`) was removed 2026-09-18
-# with the tie world. Until a value-recon golden case is re-derived, this target
-# collects nothing and pytest exits 5 — a loud "no tests ran", on purpose.
-test-acceptance:
-	@python3 -m pytest backend/harness/orch/tests -q -m acceptance
 
 install:
 	@pip install -r backend/services/p1-sheet-extractor/requirements.txt
@@ -77,7 +68,7 @@ worker:
 
 clean:
 	@rm -rf backend/services/p1-sheet-extractor/tests/output/r_* backend/services/p1-sheet-extractor/__pycache__ backend/services/p1-sheet-extractor/*/__pycache__
-	@rm -rf backend/services/p3-reconciliation/__pycache__ backend/services/p3-reconciliation/*/__pycache__ backend/contracts/__pycache__
+	@rm -rf backend/contracts/__pycache__
 	@rm -rf __pycache__
 	@echo "cleaned tests/output + pycache for p1. Nothing else to clean: the"
 	@echo "  historical cases/ tree is now under archive/cases/, and the live"

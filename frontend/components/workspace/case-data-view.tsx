@@ -1,7 +1,7 @@
 "use client";
 
 import { Loader2, PanelLeft, PanelRight } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { FileDemoGrid } from "@/components/files/file-demo-grid";
 import { CaseDataFileList } from "@/components/workspace/case-data-file-list";
@@ -57,7 +57,6 @@ export function CaseDataView({
     confirming,
     deleting,
     deleteError,
-    runExtraction,
     handleUploaded,
     cancelExtracting,
     requestDelete,
@@ -65,26 +64,7 @@ export function CaseDataView({
     confirmDelete,
   } = useFileActions(caseId);
 
-  const isExtracting = selected != null && extracting.has(selected.file_id);
   const failed = selected != null && Boolean(errors[selected.file_id]);
-
-  // Every unprocessed file on the case starts p1 itself, not just whichever
-  // one happens to be selected — this whole screen exists to watch that
-  // processing happen, so a file should not have to be clicked into first.
-  // `attemptedRef` is the one-shot guard: once a file has been handed to
-  // `runExtraction` here it is never re-queued by this effect again, so a
-  // failure (`errors[file_id]` set) does not turn into a retry loop —
-  // `FileExtractButton` on the selected file's own panel is the deliberate
-  // retry for that case.
-  const attemptedRef = useRef<Set<string>>(new Set());
-  useEffect(() => {
-    for (const f of files) {
-      if (f.prepped || extracting.has(f.file_id) || errors[f.file_id]) continue;
-      if (attemptedRef.current.has(f.file_id)) continue;
-      attemptedRef.current.add(f.file_id);
-      runExtraction(f.file_id);
-    }
-  }, [files, extracting, errors, runExtraction]);
 
   // "Top to bottom based on the file": `case_all_transactions` has no row
   // ordering of its own — the read model sorts by `(sheet, transaction_id)`,
@@ -206,10 +186,15 @@ export function CaseDataView({
               </ParamLink>
             </div>
 
-            {!demo && !failed ? (
+            {selected.source_type === "pdf" ? (
+              <div className="p-4 text-sm text-muted-foreground">
+                PDF evidence is being handled by the durable document-import
+                job and will enter the same reconciliation and review boundary.
+              </div>
+            ) : !demo && !failed ? (
               // Covers both "the effect above just kicked it off" and "the
               // `extracting` flag has flipped true" — no visible gap between
-              // them, since `runExtraction` sets that flag synchronously.
+              // them, since the server projection is the durable processing state.
               <div className="flex flex-col gap-2 p-4">
                 <p className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Loader2 className="size-3.5 shrink-0 animate-spin" />

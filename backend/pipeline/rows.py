@@ -42,6 +42,7 @@ from __future__ import annotations
 import datetime as _dt
 import hashlib
 import re
+from decimal import Decimal, InvalidOperation
 
 _ADDR_RE = re.compile(r"^([A-Za-z]+)(\d+)$")
 
@@ -150,6 +151,43 @@ def _cell_value(cell: dict | None):
     return str(value)   # text otherwise (includes `bool`-typed cells)
 
 
+def _canonical_value(value):
+    """Return the exact-value projection without changing legacy `columns`."""
+    if isinstance(value, float):
+        return Decimal(str(value))
+    return value
+
+
+def _canonical_cell_value(cell: dict | None, legacy_value):
+    """Project a cell into the exact canonical boundary.
+
+    The legacy ``columns`` projection intentionally retains its historical
+    Python number types because the reconciliation/UI path still consumes it.
+    Canonical values must not inherit a binary float that was produced while
+    parsing a source string such as ``"0.10"``.  Prefer the original cell
+    text for numeric and text-number cells, and only normalize native workbook
+    floats through ``str`` when the source reader has already supplied a
+    float.  That latter case is still exact for the reader's representation
+    and is marked by the adapter when it crosses into a money field.
+    """
+    if not cell:
+        return _canonical_value(legacy_value)
+    ctype = cell.get("type")
+    raw = cell.get("value")
+    if ctype == "number" or cell.get("is_text_number"):
+        if isinstance(raw, bool) or raw is None:
+            return _canonical_value(legacy_value)
+        if isinstance(raw, Decimal):
+            return raw
+        if isinstance(raw, int):
+            return raw
+        try:
+            return Decimal(str(raw).strip().replace(",", ""))
+        except (InvalidOperation, ValueError):
+            return _canonical_value(legacy_value)
+    return _canonical_value(legacy_value)
+
+
 def _transaction_id(case_id: str, file_id: str, sheet: str, row: int) -> str:
     digest = hashlib.sha256(f"{case_id}|{file_id}|{sheet}|{row}".encode()).hexdigest()
     return digest[:8]
@@ -197,6 +235,7 @@ def build_rows(case_id: str, file_id: str, fidelity: dict, schema: dict) -> list
                 if row in hidden_rows:
                     continue
                 values: dict[str, object] = {}
+                canonical_values: dict[str, object] = {}
                 addrs: dict[str, str] = {}
                 any_populated = False
                 for name, col in columns:
@@ -205,6 +244,7 @@ def build_rows(case_id: str, file_id: str, fidelity: dict, schema: dict) -> list
                     if v is not None:
                         any_populated = True
                     values[name] = v
+                    canonical_values[name] = _canonical_cell_value(cell, v)
                     addrs[name] = f"{col}{row}"
                 if not any_populated:
                     continue
@@ -232,6 +272,7 @@ def build_rows(case_id: str, file_id: str, fidelity: dict, schema: dict) -> list
                     "sheet": sheet,
                     "source_row": row,
                     "columns": values,
+                    "canonical_columns": canonical_values,
                     # One cell address per `columns` key, same column letters
                     # `_table_columns` already resolved for this table — what
                     # `transactions-list.tsx`'s Auto-Navigate cross-highlight

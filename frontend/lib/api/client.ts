@@ -30,10 +30,14 @@ import "server-only";
 
 import { auth } from "@clerk/nextjs/server";
 
+import { developmentOrganizationId, singleDatabaseMode } from "@/lib/local-development";
+
 // 127.0.0.1 rather than "localhost" — Node's fetch resolves "localhost" to ::1
 // first on this machine, which collides with an unrelated process bound on port
 // 8000 over IPv6.
-const API_BASE = process.env.CLIENT_API_BASE ?? "http://127.0.0.1:8000";
+// The local backend address is application configuration, not a secret. Keep it
+// in code so the frontend env file contains credentials only.
+const API_BASE = "http://127.0.0.1:8000";
 
 function apiUrl(path: string): string {
   return `${API_BASE}${path}`;
@@ -79,11 +83,18 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
  *
  *  `routing.md`'s failure mode is serving one organization another's data, and
  *  its answer is to fail closed. This is that rule on the frontend: no resolved
- *  organization, no request — rather than a request that quietly lands wherever
- *  the backend's default is. */
+ *  organization, no request — except for the explicit local single-database
+ *  development mode, which has one named synthetic organization. */
 export async function scopedFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const { orgId, orgRole, userId } = await auth();
-  if (!orgId) throw new ApiError(401, path, "No organization in session.");
+  // Local single-database mode deliberately has no Clerk organization to
+  // provision. It is opt-in and only maps the signed-in local developer to the
+  // one database configured by the backend. Production still requires Clerk's
+  // organization id.
+  const effectiveOrgId =
+    orgId ??
+    (singleDatabaseMode ? developmentOrganizationId : null);
+  if (!effectiveOrgId) throw new ApiError(401, path, "No organization in session.");
 
   const res = await fetch(apiUrl(path), {
     cache: "no-store",
@@ -94,7 +105,7 @@ export async function scopedFetch<T>(path: string, init?: RequestInit): Promise<
       // The organization the backend routes on. A header, not a path segment:
       // `database.md` is tenant-blind by construction, so an organization id
       // must never appear in a case-scoped URL.
-      "X-Clerk-Organization-Id": orgId,
+      "X-Clerk-Organization-Id": effectiveOrgId,
       // Who is acting. Sent on every call rather than only on writes, because
       // the alternative is each write path remembering to add it — and the
       // schema does not treat this as optional: every human-authored table
@@ -105,7 +116,9 @@ export async function scopedFetch<T>(path: string, init?: RequestInit): Promise<
       // boundary, same posture as the two headers above. Sent whenever Clerk
       // has one; most routes ignore it, and the ones that don't (case
       // deletion) already checked it before this call was ever made.
-      ...(orgRole ? { "X-Clerk-Org-Role": orgRole } : {}),
+      ...(orgRole || singleDatabaseMode
+        ? { "X-Clerk-Org-Role": orgRole ?? "org:admin" }
+        : {}),
       // JSON unless the body is multipart. `FormData` must set its own
       // Content-Type, because the header has to carry the generated boundary —
       // overriding it with application/json makes the backend read the parts as

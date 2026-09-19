@@ -202,7 +202,7 @@ class BatchTools:
         # TEMPORARY(value-recon): name matching — alias table not built yet.
         return {"resolved": None, "note": "alias table not built yet"}
 
-    def test_sum(self, *, ids: list, target) -> dict:
+    def test_sum(self, *, ids: list, target=None, target_ref: str | None = None) -> dict:
         not_shown = [i for i in ids if i not in self.shown]
         if not_shown:
             return {"refused": f"not shown to you this batch: {', '.join(not_shown)}"}
@@ -215,7 +215,21 @@ class BatchTools:
         for tid in real_ids:
             amt, _ = self._row_amount_date(tid)
             total += amt or Decimal(0)
-        target_dec = _to_decimal(target) or Decimal(0)
+        if target_ref is not None:
+            prefix = "target-row:"
+            if not target_ref.startswith(prefix):
+                return {"refused": "target_ref must be an opaque target-row reference"}
+            target_id = target_ref[len(prefix):]
+            if target_id not in self.shown:
+                return {"refused": "target_ref names a row not shown this batch"}
+            target_amount, _ = self._row_amount_date(target_id)
+            if target_amount is None:
+                return {"refused": "target_ref row has no authoritative amount"}
+            target_dec = target_amount
+        else:
+            # Direct callers and replay fixtures may still pass a numeric target.
+            # The model-facing tool schema exposes only target_ref.
+            target_dec = _to_decimal(target) or Decimal(0)
         delta = total - target_dec
         sac = self.params["sum-and-compare"]
         within = params_mod.within(total, target_dec, sac["delta-type"], sac["delta-range"])
@@ -319,8 +333,7 @@ class BatchTools:
         delta = lhs_total - rhs_total
         sac = self.params["sum-and-compare"]
         if not params_mod.within(lhs_total, rhs_total, sac["delta-type"], sac["delta-range"]):
-            return {"refused": f"totals differ by more than delta-range: "
-                               f"{lhs_total} vs {rhs_total}"}
+            return {"refused": "totals differ by more than delta-range; code-only validation failed"}
         if reason == "exact" and delta != 0:
             return {"refused": "reason 'exact' requires a difference of 0"}
 

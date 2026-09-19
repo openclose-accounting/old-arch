@@ -252,6 +252,27 @@ _ALL = [
     # arrives through `ingest_raw`, never through an entity's `write()`.
     _spec("case_workbooks", 1, "record", "b1-raw/input/{id}", "file_id", (),
           table="case_workbooks", id_column="file_id", scope=CASE),
+    # PDF/document source bytes use a separate raw artifact.  Keeping them out
+    # of `case_workbooks` preserves the historical workbook contract while
+    # giving Stackifier an immutable, case-scoped source of its own.
+    _spec("case_documents", 1, "record", "b1-raw/documents/{id}", "document_id", (),
+          table="case_documents", id_column="document_id", scope=CASE),
+
+    # --- Canonical evidence boundary ---
+    _spec("evidence_documents", 2, "record", "b2-derived/evidence_documents/{id}.json",
+          "document_id", ("system",), table="evidence_documents", id_column="document_id", scope=CASE),
+    _spec("evidence_items", 2, "record", "b2-derived/evidence_items/{id}.json",
+          "evidence_id", ("system", "human"), table="evidence_items", id_column="evidence_id", scope=CASE),
+    _spec("canonical_rows", 2, "record", "b2-derived/canonical_rows/{id}.json",
+          "row_id", ("system", "human"), table="canonical_rows", id_column="row_id", scope=CASE),
+
+    # --- Durable workflow runtime ---
+    _spec("workflow_jobs", 4, "record", "b4-session/workflow_jobs/{id}.json",
+          "job_id", ("system", "orchestrator"), table="workflow_jobs", id_column="job_id", scope=CASE),
+
+    # --- Durable case deliverable ---
+    _spec("signoff_reports", 6, "record", "b6-deliverables/signoff_reports/{id}.json",
+          "report_id", ("system", "orchestrator", "human"), table="signoff_reports", id_column="report_id", scope=CASE),
 ]
 
 # Read-only views. Registered separately from `_ALL` because they are not

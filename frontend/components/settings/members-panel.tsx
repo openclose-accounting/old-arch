@@ -346,8 +346,6 @@ function Avatar({ member }: { member: OrgMember }) {
     "?";
 
   if (member.imageUrl) {
-    // eslint-disable-next-line @next/next/no-img-element -- Clerk's CDN, not a
-    // configured `next/image` remote pattern; a 28px avatar is not worth one.
     return (
       <img
         src={member.imageUrl}

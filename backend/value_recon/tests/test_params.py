@@ -52,6 +52,17 @@ def test_a_well_formed_block_has_no_errors():
     assert P.validate_params(_base_params(), FILES) == []
 
 
+def test_resolve_prefers_exact_canonical_projection_over_legacy_float_columns():
+    params = _base_params()
+    row = {
+        "file_id": "file-003",
+        "columns": {"Credit": 0.1, "Debit": 0.0, "Date": "2026-01-01"},
+        "canonical_columns": {"Credit": "0.10", "Debit": "0.00",
+                               "Date": "2026-01-01"},
+    }
+    assert P.amount(row, params) == Decimal("0.10")
+
+
 def test_an_unknown_top_level_key_is_refused():
     bad = _base_params()
     bad["not-a-real-key"] = 1

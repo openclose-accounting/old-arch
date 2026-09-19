@@ -39,7 +39,11 @@ from pathlib import Path
 import psycopg
 from psycopg.rows import dict_row
 
+from contracts.config import read_env_file
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(REPO_ROOT / "backend") not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT / "backend"))
 DEFAULT_REGION = "aws-us-east-1"          # routing.md T-07 — worker is co-located
 _ORGANIZATION_ID_RE = re.compile(r"^organization-[a-z0-9][a-z0-9-]{0,40}$")
 
@@ -61,15 +65,7 @@ class ProvisioningError(Exception):
 
 def _load_env() -> dict[str, str]:
     """Read .env without a dependency. Values may contain '=' (DSNs do)."""
-    env: dict[str, str] = {}
-    path = REPO_ROOT / ".env"
-    if path.exists():
-        for line in path.read_text().splitlines():
-            line = line.strip()
-            if line and not line.startswith("#") and "=" in line:
-                k, v = line.split("=", 1)
-                env[k.strip()] = v.strip()
-    return {**env, **os.environ}
+    return {**read_env_file(REPO_ROOT / ".env"), **os.environ}
 
 
 def _control_dsn(env: dict[str, str]) -> str:

@@ -143,12 +143,15 @@ def _seed(store) -> None:
     store.write("case_metadata", {
         "case_id": CASE, "name": "Case One", "mode": "accounting", "registry_version": "v1",
         "measures": [],
+        "catalogue_version": "none", "tolerance_policies": {}, "tie_types": [],
         "period_start": "2026-01-01", "period_end": "2026-01-31",
     }, case_id=CASE, by_entity="system")
-    store.write("recon_data", {
-        "id": "recon-004", "recon_type": "primary-recon", "about": "card family",
-        "side_a": {}, "side_b": {},
-    }, case_id=CASE, by_entity="system")
+    for fid in ("file-001", "file-002"):
+        store.write("file_profiles", {
+            "file_id": fid, "key": fid, "filename": f"{fid}.xlsx",
+            "content_hash": fid, "uploaded_at": "2026-01-01T00:00:00Z",
+            "sheets": ["Sheet1"], "money_columns": [], "columns": [],
+        }, case_id=CASE, id=fid, by_entity="system")
 
 
 @pytest.fixture()
@@ -194,12 +197,12 @@ class _Scripted:
             return {"role": "assistant", "content": "recon-004 settles it.",
                     "tool_calls": [_tool("update_gap", {
                         "gap_id": "gap-01", "status": "resolved",
-                        "resolved_by": [{"ref_type": "recon", "ref_id": "recon-004"}]})]}
+                        "resolved_by": [{"ref_type": "file", "ref_id": "file-001"}]})]}
         return {"role": "assistant", "content": "Drafting.",
                 "tool_calls": [_tool("submit_to_critic", {
                     "draft_reply": "The card family ties for February.",
                     "claims": [{"text": "the cards tie",
-                                "evidence": [{"ref_type": "recon", "ref_id": "recon-004"}]}]})]}
+                                "evidence": [{"ref_type": "file", "ref_id": "file-001"}]}]})]}
 
 
 @pytest.fixture()
@@ -208,6 +211,8 @@ def scripted(monkeypatch):
     stub = _Scripted()
     for mod in (R, intent, loop, closeout):
         monkeypatch.setattr(mod.llm_client, "complete_with_tools", stub)
+    monkeypatch.setattr(R.llm_client, "complete",
+                        lambda *args, **kwargs: "Reconcile Card Family")
     return stub
 
 
@@ -280,7 +285,7 @@ def test_reset_leaves_both_stores_in_the_same_state(stores, scripted):
     assert js_snap["session_metadata"] is None, "the session row goes with the reset"
     for store in (js, pg):
         assert store.read("case_metadata", case_id=CASE)["case_id"] == CASE
-        assert store.list_ids("recon_data", case_id=CASE) == ["recon-004"]
+        assert store.list_ids("recon_data", case_id=CASE) == []
 
 
 def test_orch_state_round_trips_through_both_stores(stores, scripted):

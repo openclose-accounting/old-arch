@@ -24,7 +24,7 @@ session surface that read the harness tree off disk. The frontend replaced that
 last one with the workspace and chat routers, and nothing but this file imported
 it.
 
-`recon_session.py` has since moved to `backend/harness/agents/legacy_session.py`,
+`recon_session.py` is preserved under `archive/backend/agents-legacy-v1/`,
 so no module in this package knows a path any more. None of its three former
 importers remains: `agents/session_loop.py` is archived, `agents/recon_runtime.py`
 was deleted with the tie world (2026-09-18), and `agents/llm_client.py` logs
@@ -52,7 +52,7 @@ async def lifespan(app: FastAPI):
 # `InternalCallerDep` app-wide: every route — onboarding and the webhook
 # included — answers only the Next server. See `deps.require_internal_caller`.
 app = FastAPI(
-    title="tax audit client-api",
+    title="OpenClose client-api",
     lifespan=lifespan,
     dependencies=[deps.InternalCallerDep],
 )

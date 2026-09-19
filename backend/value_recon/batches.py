@@ -70,6 +70,7 @@ from pathlib import Path
 # this module is actually reached through the live orch process (T13).
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "harness" / "agents"))
 import llm_client  # noqa: E402
+import agent_views  # noqa: E402
 
 from . import combos as combos_mod
 from . import params as params_mod
@@ -101,8 +102,8 @@ _TOOLS = [
             "required": ["rows"]}}},
     {"type": "function", "function": {
         "name": "get-row",
-        "description": "Every column of a row you have been shown this batch, not just the "
-                       "declared ones.",
+        "description": "Non-numeric context for a row you have been shown this batch; "
+                       "authoritative amounts stay code-only.",
         "parameters": {"type": "object", "properties": {
             "id": {"type": "string"}}, "required": ["id"]}}},
     {"type": "function", "function": {
@@ -113,11 +114,11 @@ _TOOLS = [
             "name": {"type": "string"}}, "required": ["name"]}}},
     {"type": "function", "function": {
         "name": "test-sum",
-        "description": "Whether a set of ids sums to a target within sum-and-compare's "
-                       "tolerance.",
+        "description": "Whether ids are within tolerance of the code-owned target "
+                       "identified by target_ref; returns only a categorical outcome.",
         "parameters": {"type": "object", "properties": {
             "ids": {"type": "array", "items": {"type": "string"}},
-            "target": {"type": "number"}}, "required": ["ids", "target"]}}},
+            "target_ref": {"type": "string"}}, "required": ["ids", "target_ref"]}}},
     {"type": "function", "function": {
         "name": "make-match",
         "description": "Write a match. Refused when the totals differ by more than "
@@ -184,6 +185,11 @@ def _dispatch(name: str, args: dict, tools: BatchTools) -> tuple[dict, list]:
     if name == "lookup-name":
         return tools.lookup_name(name=args.get("name")), []
     if name == "test-sum":
+        if args.get("target_ref") is not None:
+            return tools.test_sum(ids=args.get("ids") or [], target_ref=args["target_ref"]), []
+        # Replay compatibility for an in-flight older model request. New model
+        # calls cannot use this branch because the public schema exposes only
+        # the opaque target_ref.
         return tools.test_sum(ids=args.get("ids") or [], target=args.get("target")), []
     if name == "make-match":
         result = tools.make_match(
@@ -240,11 +246,16 @@ def _case_notes(store, case_id: str, rel: dict) -> list[dict]:
 
 
 def _row_hot(txn: dict, params: dict) -> dict:
-    """Declared columns only (`reAct.md` § 9.4): the amount, every
+    """Declared columns only (`reAct.md` § 9.4): amount presence, every
     `match-exactly` field, the date field, the name (raw; `resolved` is
     always null — TEMPORARY(value-recon): name matching), every `show-only`
     field."""
-    out: dict = {"amount": float(params_mod.amount(txn, params) or 0)}
+    # Numeric values stay in the code-owned matcher. The model receives only
+    # the fact that a declared amount exists; candidate combinations and the
+    # write-time validator use the authoritative value internally.
+    out: dict = {"amount": {"present": params_mod.amount(txn, params) is not None,
+                             "kind": "numeric", "authority": "code_only"},
+                 "comparison_ref": f"target-row:{txn['transaction_id']}"}
     for field in params.get("match-exactly") or []:
         out[field] = params_mod.resolve(txn, field, params)
     date_field = params_mod._date_field(params)
@@ -271,7 +282,7 @@ def _run_one_batch(case_id: str, tools: BatchTools, hot: dict, *,
     `BatchInterrupted` when a model call fails — whatever this batch already
     wrote stays written (every write is checked and complete on its own)."""
     messages = [{"role": "system", "content": BATCH_PROMPT},
-               {"role": "user", "content": _json.dumps(hot, default=str)}]
+               {"role": "user", "content": _json.dumps(agent_views.payload_for_agent(hot), default=str)}]
     freed: list[dict] = []
     counts = {"matches_made": 0, "matches_undone": 0, "flagged_ambiguous": 0}
     used = 0
@@ -326,8 +337,9 @@ def _run_one_batch(case_id: str, tools: BatchTools, hot: dict, *,
                     counts["matches_undone"] += 1
                 elif name == "flag-ambiguous" and "id" in result:
                     counts["flagged_ambiguous"] += 1
+            visible_result = agent_views.tool_result_for_agent(name, result)
             messages.append({"role": "tool", "tool_call_id": call["id"],
-                             "content": _json.dumps(result, default=str)})
+                             "content": _json.dumps(visible_result, default=str)})
         if budget_hit:
             break
 
@@ -505,10 +517,19 @@ def start_batches(store, repo, case_id: str, rel_id: str, *, by_entity: str,
                 entry = {"id": r["id"], "side": side, "strike": r["strike"]}
                 entry.update(_row_hot(txn, params))
                 batch_hot.append(entry)
+        agent_combinations = []
+        for combo in batch_combos:
+            visible_combo = dict(combo)
+            target_ids = combo.get("lhs") if len(combo.get("lhs") or []) == 1 else None
+            if target_ids is None and len(combo.get("rhs") or []) == 1:
+                target_ids = combo.get("rhs")
+            if target_ids:
+                visible_combo["target_ref"] = f"target-row:{target_ids[0]}"
+            agent_combinations.append(visible_combo)
         hot = {
             "batch": batch_hot,
             "params": params,
-            "combinations": batch_combos,
+            "combinations": agent_combinations,
             "case_notes": _case_notes(store, case_id, rel),
             "period": _case_period(store, case_id),
         }

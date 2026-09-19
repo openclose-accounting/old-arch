@@ -52,6 +52,7 @@ PARAMS = {
 CASE_METADATA = {
     "name": "Case One", "mode": "accounting", "registry_version": "v1",
     "measures": [], "period_start": "2026-01-01", "period_end": "2026-01-31",
+    "catalogue_version": "none", "tolerance_policies": {}, "tie_types": [],
 }
 
 
@@ -59,6 +60,7 @@ def _seed_pg_files(pg: PgStore) -> None:
     for fid in ("file-001", "file-002"):
         pg.write("file_profiles", {
             "file_id": fid, "key": fid, "filename": f"{fid}.xlsx", "content_hash": "h",
+            "uploaded_at": "2026-01-01T00:00:00Z",
             "sheets": ["Sheet1"], "money_columns": [], "columns": [],
         }, case_id=CASE, by_entity="system")
 

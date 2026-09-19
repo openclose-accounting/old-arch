@@ -24,7 +24,9 @@ case per interval the cost is not the thing worth optimising first.
 from __future__ import annotations
 
 import argparse
+import datetime as _dt
 import json
+import os
 import sys
 import threading
 import traceback
@@ -41,25 +43,12 @@ REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / "backend"))
 sys.path.insert(0, str(REPO / "backend" / "harness"))
 sys.path.insert(0, str(REPO / "backend" / "harness" / "agents"))
+sys.path.insert(0, str(REPO / "backend" / "services" / "client-api"))
 
 from orch.run import _worker, trigger  # noqa: E402
-from store.provision_organization import control_dsn  # noqa: E402
-from store.routing import Router  # noqa: E402
-
-
-def _load_env() -> None:
-    """Same stdlib loader the rest of the repo carries — no python-dotenv here."""
-    import os  # noqa: PLC0415
-
-    path = REPO / ".env"
-    if not path.exists():
-        return
-    for raw in path.read_text().splitlines():
-        line = raw.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        key, _, val = line.partition("=")
-        os.environ.setdefault(key.strip(), val.strip().strip('"').strip("'"))
+from clientapi import deps as client_api_deps  # noqa: E402
+from orch.lease import TURN_LEASE_SECONDS, lease_expired  # noqa: E402
+from orch.jobs import claim_job, fail_job, succeed_job  # noqa: E402
 
 
 class _WorkerArgs:
@@ -74,18 +63,165 @@ class _WorkerArgs:
 def pending_turns(store, read, case_id: str, session: str) -> list[str]:
     """Unhandled `user` turns on this case's session, oldest first.
 
-    `handled_by is null` is the queue — the same column `claim_turn` compare-and-sets,
-    so a turn cannot be drained twice and a worker that dies mid-round leaves the turn
-    claimable rather than lost (`_mark_handled` claims AFTER the round, by design).
+    An unclaimed turn is queued. A stale claim is queued again so a worker
+    restart can recover it. The final compare-and-set still happens inside
+    `trigger`, so two workers cannot both enter model work.
 
     Only `type = 'user'`: the agent's own turns are output, and draining one would
     make the loop answer itself.
     """
     rows = store.read("turns", case_id=case_id, session=session)
-    return [
-        r["turn_id"] for r in rows
-        if r.get("type") == "user" and not r.get("handled_by")
-    ]
+    out = []
+    for row in rows:
+        if row.get("type") != "user":
+            continue
+        if not row.get("handled_by"):
+            out.append(row["turn_id"])
+            continue
+        if lease_expired(row.get("handled_at"), TURN_LEASE_SECONDS):
+            out.append(row["turn_id"])
+    return out
+
+
+def pending_workflow_jobs(store, case_id: str) -> list[dict]:
+    """Return durable jobs this worker can recover, oldest first."""
+    out = []
+    for job_id in store.list_ids("workflow_jobs", case_id=case_id):
+        job = store.read("workflow_jobs", case_id=case_id, id=job_id)
+        status = job.get("status")
+        if status in {"queued", "retryable_failure"}:
+            retry_at = job.get("next_retry_at")
+            if retry_at:
+                try:
+                    if _dt.datetime.fromisoformat(str(retry_at).replace("Z", "+00:00")) > _dt.datetime.now(_dt.timezone.utc):
+                        continue
+                except ValueError:
+                    pass
+            out.append(job)
+        elif status in {"claimed", "running"} and lease_expired(job.get("lease_expires_at"), 0):
+            out.append(job)
+    return sorted(out, key=lambda item: item.get("created_at") or "")
+
+
+def drain_workflow_jobs(store, read, case_id: str, *, verbose: bool = True) -> int:
+    """Run recoverable import jobs through the same durable ledger as HTTP."""
+    handled = 0
+    for job in pending_workflow_jobs(store, case_id):
+        job_id = job["job_id"]
+        kind = job.get("kind")
+        if kind == "spreadsheet_extraction":
+            try:
+                from document_import.service import extract_spreadsheet  # noqa: PLC0415
+
+                file_id = (job.get("parameters") or {}).get("file_id")
+                if not file_id:
+                    raise ValueError("spreadsheet job has no file_id")
+                # The import service owns the job claim and spreadsheet/P2A2
+                # work. The worker only discovers durable jobs and invokes it.
+                extract_spreadsheet(store, read, case_id=case_id, file_id=file_id)
+                handled += 1
+            except Exception:  # noqa: BLE001
+                if verbose:
+                    print(f"[worker] {case_id}/{job_id} spreadsheet job failed", flush=True)
+                    traceback.print_exc()
+            continue
+        if kind == "pdf_import":
+            owner = f"workflow-worker:{threading.get_ident()}"
+            if not claim_job(store, case_id=case_id, job_id=job_id, owner=owner):
+                continue
+            try:
+                from document_import.service import import_pdf  # noqa: PLC0415
+                params = job.get("parameters") or {}
+                result = import_pdf(
+                    store, case_id=case_id,
+                    document_id=str(params["document_id"]),
+                    file_id=str(params["file_id"]),
+                    profile=str(params.get("profile") or "bank_statement"),
+                    processing_run_id=job_id,
+                )
+                succeed_job(
+                    store, case_id=case_id, job_id=job_id, owner=owner,
+                    phase="pdf_imported", result_reference=f"document:{params['document_id']}",
+                )
+                handled += 1
+                if verbose:
+                    print(f"[worker] {case_id}/{job_id} PDF imported: {json.dumps(result)[:300]}", flush=True)
+            except Exception as exc:  # noqa: BLE001
+                fail_job(
+                    store, case_id=case_id, job_id=job_id, owner=owner,
+                    phase="pdf_import", error_code=type(exc).__name__,
+                )
+                if verbose:
+                    print(f"[worker] {case_id}/{job_id} PDF job failed", flush=True)
+                    traceback.print_exc()
+            continue
+        if kind == "export":
+            owner = f"workflow-worker:{threading.get_ident()}"
+            if not claim_job(store, case_id=case_id, job_id=job_id, owner=owner):
+                continue
+            try:
+                from signoff.report import build_signoff_report  # noqa: PLC0415
+                payload = build_signoff_report(store, read, case_id=case_id)
+                succeed_job(
+                    store, case_id=case_id, job_id=job_id, owner=owner,
+                    phase="signoff_ready", result_reference="signoff:signoff-current",
+                )
+                handled += 1
+                if verbose:
+                    print(f"[worker] {case_id}/{job_id} sign-off rebuilt: {json.dumps(payload)[:300]}", flush=True)
+            except Exception as exc:  # noqa: BLE001
+                fail_job(
+                    store, case_id=case_id, job_id=job_id, owner=owner,
+                    phase="export", error_code=type(exc).__name__,
+                )
+                if verbose:
+                    print(f"[worker] {case_id}/{job_id} export job failed", flush=True)
+                    traceback.print_exc()
+            continue
+        if kind == "review":
+            owner = f"workflow-worker:{threading.get_ident()}"
+            if not claim_job(store, case_id=case_id, job_id=job_id, owner=owner):
+                continue
+            try:
+                from orch.run import write_turn  # noqa: PLC0415
+                params = job.get("parameters") or {}
+                session_id = str(params["session_id"])
+                match_id = str(params["match_id"])
+                action = str(params["action"])
+                event = "recon_accept" if action == "accept" else "recon_reject"
+                turns = store.read("turns", case_id=case_id, session=session_id)
+                existing = next(
+                    (turn for turn in turns
+                     if turn.get("type") == "event"
+                     and turn.get("event") == event
+                     and (turn.get("payload") or {}).get("match_id") == match_id),
+                    None,
+                )
+                if existing is None:
+                    turn_id = write_turn(
+                        store, case_id, session=session_id, type_="event",
+                        by_entity="human", by_user_id=params.get("actor"),
+                        extra={"event": event, "payload": {"match_id": match_id}},
+                    )
+                else:
+                    turn_id = existing["turn_id"]
+                if not existing or not existing.get("handled_by"):
+                    trigger(store, case_id, turn_id, session=session_id)
+                succeed_job(
+                    store, case_id=case_id, job_id=job_id, owner=owner,
+                    phase="review_applied", result_reference=f"turn:{turn_id}",
+                )
+                handled += 1
+            except Exception as exc:  # noqa: BLE001
+                fail_job(
+                    store, case_id=case_id, job_id=job_id, owner=owner,
+                    phase="review", error_code=type(exc).__name__,
+                )
+                if verbose:
+                    print(f"[worker] {case_id}/{job_id} review job failed", flush=True)
+                    traceback.print_exc()
+            continue
+    return handled
 
 
 def _build_worker(store, case_id: str, *, no_recon: bool = False):
@@ -125,7 +261,7 @@ def drain_case(store, read, case_id: str, *, verbose: bool = True,
     rows — draining only one session would leave every later conversation on
     the case permanently unanswered.
     """
-    handled = 0
+    handled = drain_workflow_jobs(store, read, case_id, verbose=verbose)
     for sess in read.list_sessions(case_id):
         session_id = sess["session_id"]
         for turn_id in pending_turns(store, read, case_id, session_id):
@@ -148,7 +284,7 @@ def drain_case(store, read, case_id: str, *, verbose: bool = True,
     return handled
 
 
-def run_loop(router: Router, *, organizations: list[str] | None, case: str | None,
+def run_loop(router, *, organizations: list[str] | None, case: str | None,
              interval: float, no_recon: bool, once: bool = False,
              stop_event: threading.Event | None = None, verbose: bool = True) -> None:
     """The poll loop itself, factored out of `main()` so an embedded caller can
@@ -204,9 +340,8 @@ def main(argv=None) -> int:
         prog="worker.py",
         description="Drain unanswered chat turns. REAL LLM SPEND per turn.",
     )
-    ap.add_argument("--organization", required=True,
-                    help="the tenant database to drain (no default: a guess here "
-                         "writes agent output into the wrong tenant)")
+    ap.add_argument("--organization", default=None,
+                    help="tenant to drain; optional in explicit local single-database mode")
     ap.add_argument("--case", default=None,
                     help="only this case (default: every case in the organization)")
     ap.add_argument("--once", action="store_true",
@@ -217,14 +352,21 @@ def main(argv=None) -> int:
                     help="plan only; never dispatch recon work")
     args = ap.parse_args(argv)
 
-    _load_env()
-    router = Router(control_dsn())
+    router = client_api_deps.router()
+    if args.organization:
+        organizations = [args.organization]
+    elif os.environ.get("OPEN_CLOSE_SINGLE_DATABASE") == "1":
+        organizations = [
+            os.environ.get("OPEN_CLOSE_DEV_ORGANIZATION_ID", "organization-dev")
+        ]
+    else:
+        ap.error("--organization is required outside local single-database mode")
 
-    print(f"[worker] draining {args.organization}"
+    print(f"[worker] draining {organizations[0]}"
           f"{' case ' + args.case if args.case else ''}"
           f"{' once' if args.once else f' every {args.interval}s'}", flush=True)
 
-    run_loop(router, organizations=[args.organization], case=args.case,
+    run_loop(router, organizations=organizations, case=args.case,
              interval=args.interval, no_recon=args.no_recon, once=args.once)
     return 0
 

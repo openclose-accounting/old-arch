@@ -14,6 +14,7 @@ import {
 } from "@/components/workspace/sheets";
 import { WorkspacePane } from "@/components/workspace/workspace-pane";
 import { ApiError } from "@/lib/api/client";
+import { singleDatabaseMode } from "@/lib/local-development";
 import { getCase, listSessions } from "@/lib/api/cases";
 import { getChat } from "@/lib/api/chat";
 import { getFileDemo, listFiles } from "@/lib/api/files";
@@ -49,6 +50,7 @@ export default async function CasePage({
   const { id } = await params;
   const sp = await searchParams;
   const { orgRole } = await auth();
+  const isAdmin = orgRole === "org:admin" || singleDatabaseMode;
 
   let detail;
   try {
@@ -145,7 +147,7 @@ export default async function CasePage({
             sessions={sessions}
             currentSession={sessionId}
             params={sp}
-            isAdmin={orgRole === "org:admin"}
+            isAdmin={isAdmin}
           />
         )}
 
@@ -157,7 +159,7 @@ export default async function CasePage({
             demo={demo}
             transactions={transactions?.transactions ?? []}
             params={sp}
-            isAdmin={orgRole === "org:admin"}
+            isAdmin={isAdmin}
           />
         ) : (
           <div className="flex flex-1 flex-col overflow-hidden">
@@ -171,7 +173,7 @@ export default async function CasePage({
                   selected={selectedFile}
                   demo={demo}
                   params={sp}
-                  isAdmin={orgRole === "org:admin"}
+                  isAdmin={isAdmin}
                 />
               )}
 

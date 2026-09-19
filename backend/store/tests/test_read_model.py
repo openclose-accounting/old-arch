@@ -22,6 +22,10 @@ import json
 
 import pytest
 
+pytestmark = pytest.mark.skip(
+    reason="legacy read-model contract; superseded by test_read_model_current.py"
+)
+
 from store.read_model import PgReadModel
 
 NOW = _dt.datetime(2026, 2, 1, 9, 0, tzinfo=_dt.timezone.utc)

@@ -28,16 +28,14 @@ Reconstruction is sufficient because `db_runner` and `runner.run_p2a2` read only
 `case["case_id"]` and `case["files"]` off the manifest; everything else p2a2 needs
 (the period) it reads from `case_metadata` in the Store.
 
-`--backend` defaults to `openai`, not `db_runner`'s own `ai` default: this repo's
-.env carries OPENAI_* and no ANTHROPIC_API_KEY, so `ai` would fail on a stock
-checkout. Cost is real either way — p1 makes one LLM call per sheet.
+Spreadsheet schema inference uses the one OpenAI provider. Cost is real: p1 makes
+one model call per sheet.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -51,21 +49,7 @@ from pipeline.db_runner import (  # noqa: E402
     run_p1_for_file,
     run_p2a2_for_case,
 )
-
-
-def _load_env() -> None:
-    """Export .env into the process. `routing.env_secret_resolver` reads os.environ
-    and the organization password lives there, so `--organization` fails on
-    SecretMissing without this — and p1 needs OPENAI_* from the same file.
-    setdefault so a real environment variable always wins."""
-    path = _BACKEND.parent / ".env"
-    if not path.exists():
-        return
-    for line in path.read_text().splitlines():
-        line = line.strip()
-        if line and not line.startswith("#") and "=" in line:
-            k, v = line.split("=", 1)
-            os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+from contracts.config import load_repo_env  # noqa: E402
 
 
 def open_store(args):
@@ -124,22 +108,20 @@ def main(argv=None) -> int:
     ap.add_argument("--root", help="run against a JsonStore directory instead")
     ap.add_argument("--case", required=True, help="case_id")
     ap.add_argument("--stage", default="all", choices=("all", "p1", "p2a2"))
-    ap.add_argument("--backend", default="openai", choices=("openai", "ai"),
-                    help="p1's extraction backend (default openai — see module docstring)")
     ap.add_argument("--manifest", help="path to a case.json, overriding reconstruction")
     ap.add_argument("--echo-log", action="store_true")
     args = ap.parse_args(argv)
 
-    _load_env()
+    load_repo_env(_BACKEND.parent / ".env")
     store = open_store(args)
     case = load_manifest(store, args.case, args.manifest)
-    print(f"[pipeline] case={args.case} stage={args.stage} backend={args.backend} "
+    print(f"[pipeline] case={args.case} stage={args.stage} provider=openai "
           f"files={len(case['files'])}")
 
     try:
         if args.stage == "all":
             out = run_case(store, case_id=args.case, case=case,
-                           backend=args.backend, echo_log=args.echo_log)
+                           echo_log=args.echo_log)
             n_rows = sum(r.get("transactions", 0) for r in out["p1"])
             print(f"[p1]    {len(out['p1'])} file(s), {n_rows} transaction row(s)")
             _report_p2a2(out["p2a2"])
@@ -152,7 +134,7 @@ def main(argv=None) -> int:
                     raise PipelineIOError(
                         f"{entry['file']!r} is in the manifest but not in case_workbooks")
                 info = run_p1_for_file(store, case_id=args.case, file_id=fid,
-                                       backend=args.backend, echo_log=args.echo_log)
+                                       echo_log=args.echo_log)
                 print(f"[p1]    {entry['file']} — {info['transactions']} transaction row(s)")
         else:
             _report_p2a2(run_p2a2_for_case(store, case_id=args.case, case=case))

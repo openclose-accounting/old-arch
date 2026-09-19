@@ -30,7 +30,7 @@ const ubuntu = Ubuntu({
 
 export const metadata: Metadata = {
   title: COMPANY_NAME,
-  description: "Audit UI for the tax pipeline",
+  description: "Evidence-first reconciliation workspace",
 };
 
 export default function RootLayout({

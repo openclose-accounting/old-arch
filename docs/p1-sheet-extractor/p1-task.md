@@ -53,8 +53,7 @@ p1 in isolation instead:
 cd backend/services/p1-sheet-extractor
 pip install -r requirements.txt
 # API keys live in the repo-root .env (shared with p3) — see /Users/shannon.chu/Code/tax/.env.example
-python run.py mike-a.xlsx --backend openai        # bare filename resolves against tests/fixtures/input/
-python run.py mike-a.xlsx --backend ai            # Claude API instead
+python run.py mike-a.xlsx                          # OpenAI; resolves against tests/fixtures/input/
 python run.py mike-a.xlsx --sheet "Income"        # one sheet only (repeatable flag)
 python run.py --list                              # show existing tests/output/r_* result folders
 python tests/test_pipeline.py                     # run the test suite (or: python -m pytest)
@@ -316,8 +315,7 @@ OPENAI_MODEL=gpt-4.1
 ```
 
 ```bash
-python run.py mike-a.xlsx --backend openai   # real runs this session used this backend
-python run.py mike-a.xlsx --backend ai       # Anthropic
+python run.py mike-a.xlsx                    # the only active provider is OpenAI
 ```
 
 Every run needs one of these two keys — p1 always calls an LLM (a full-sheet

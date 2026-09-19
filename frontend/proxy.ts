@@ -22,7 +22,7 @@ export default clerkMiddleware(
   },
   // Same pair as `ClerkProvider` in `app/layout.tsx`: `auth.protect()` would
   // otherwise redirect to Clerk's hosted Account Portal.
-  { signInUrl: "/sign-in", signUpUrl: "/sign-up" },
+  { signInUrl: "/sign-in", signUpUrl: "/sign-up", debug: true },
 );
 
 export const config = {

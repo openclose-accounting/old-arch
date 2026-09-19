@@ -210,14 +210,10 @@ def _emit_bare_reply(store, case_id: str, turn_id: str, text: str, *,
 
 def _mark_handled(store, case_id: str, turn_id: str, thread: str, *,
                   session: str = SESSION) -> None:
-    """Claimed AFTER the round completes, not before it starts — that is what
-    makes a re-trigger a resume rather than a no-op over unfinished work
-    (R-37). Claiming on pick-up would serialize two workers over one turn as
-    well, but it would also make a crashed round permanently unresumable, so
-    the timing here is unchanged and only the WRITE became atomic.
-
-    A False return means another thread claimed it first; the round's own
-    output has already landed either way, so there is nothing to undo.
+    """Retain the completed-turn marker for compatibility with old callers.
+    The lease is acquired before work and a stale lease can be recovered.
+    This final call retains the existing durable handled-by marker for older
+    stores and callers. It is normally a no-op for the current lease owner.
     """
     store.claim_turn(case_id=case_id, session=session, turn_id=turn_id,
                      by_thread=thread)
@@ -291,7 +287,7 @@ _TITLE_PROMPT = (
 
 def _maybe_title_session(store, case_id: str, session: str, text: str) -> None:
     """Auto-name a session off its first substantive message, the same
-    "first real turn earns a title" pattern Claude/ChatGPT use.
+    "first real turn earns a title" pattern common chat products use.
 
     Gated at the call site on `routing.intent != "pleasantry"`: a "hi" has
     nothing to summarize, and spending a model call (or a rename) on it is
@@ -327,14 +323,21 @@ def trigger(store, case_id: str, turn_id: str, *, session: str = SESSION,
             worker=None, max_rounds: int = S.MAX_ROUNDS,
             debug_dir: Path | None = None) -> dict:
     """The whole database-first rule: triggered with an ID, never with text."""
+    turn = next(t for t in store.read("turns", case_id=case_id, session=session)
+                if t["turn_id"] == turn_id)
+    # Claim before intent classification, title generation, or any model call.
+    # A second worker returns immediately; an abandoned claim becomes eligible
+    # again after the store's lease. This is the durable boundary, not a
+    # process-local lock.
+    if not store.claim_turn(case_id=case_id, session=session, turn_id=turn_id,
+                            by_thread=turn_id):
+        return {"routing": "already_claimed", "turn_id": turn_id}
+
     # Wired against the TURN first: intent classification runs before a thread is
     # chosen, and those calls are still worth logging. `thread_for` names a new
     # thread after its originating turn, so this is usually already the final
     # answer; the re-wire below covers the resumed-thread case where it is not.
     _wire_audit_sink(store, case_id, session=session, thread=turn_id)
-
-    turn = next(t for t in store.read("turns", case_id=case_id, session=session)
-                if t["turn_id"] == turn_id)
 
     if turn.get("type") == "event":
         # A review-card click, not a message — no text to classify, and no
@@ -608,16 +611,43 @@ def _run_dispatched_tasks(store, state, actions, *, worker) -> None:
     # plan-only gate above (`--no-recon`, or no workbooks yet); agent-recon
     # reads and writes Bucket 2 directly through `recon_repo`.
     repo = repo_for(store)
+    from orch.jobs import claim_job, ensure_job, fail_job, succeed_job, wait_for_user
 
     for task in state.tasks:
         if task.status != "queued":
             continue
+        job = ensure_job(
+            store,
+            case_id=state.case_id,
+            kind="reconciliation",
+            phase="queued",
+            idempotency_key=f"reconciliation:{state.session}:{state.answers_turn}:{task.id}",
+            parameters={
+                "task_id": task.id,
+                "gap_id": task.gap_id,
+                "relationship_ids": [r["ref_id"] for r in task.relationship_ids],
+            },
+        )
+        owner = f"recon:{state.session}:{task.id}"
+        if not claim_job(store, case_id=state.case_id, job_id=job["job_id"], owner=owner):
+            task.status = "failed"
+            task.gate_errors.append("reconciliation workflow job is already owned or complete")
+            continue
         task.status = "dispatched"
-        sub = agent_recon.run_task(
-            store, repo, state.case_id, task_id=task.id, gap_id=task.gap_id,
-            dispatch=task.dispatch,
-            relationship_ids=[r["ref_id"] for r in task.relationship_ids],
-            entity=task.entity, session=state.session)
+        try:
+            sub = agent_recon.run_task(
+                store, repo, state.case_id, task_id=task.id, gap_id=task.gap_id,
+                dispatch=task.dispatch,
+                relationship_ids=[r["ref_id"] for r in task.relationship_ids],
+                entity=task.entity, session=state.session)
+        except Exception as exc:  # noqa: BLE001
+            fail_job(
+                store, case_id=state.case_id, job_id=job["job_id"], owner=owner,
+                phase="reconciliation", error_code=type(exc).__name__,
+            )
+            task.status = "failed"
+            task.gate_errors.append(f"reconciliation execution failed: {type(exc).__name__}")
+            continue
         gate_result = sub.gate or {}
         task.status = "returned" if gate_result.get("passed") else "failed"
         for check in gate_result.get("checks", []):
@@ -626,6 +656,18 @@ def _run_dispatched_tasks(store, state, actions, *, worker) -> None:
         if blocked_on:
             task.gate_errors.append(
                 f"blocked on {blocked_on['ref_type']} {blocked_on['ref_id']}")
+        if gate_result.get("passed") and blocked_on:
+            wait_for_user(
+                store, case_id=state.case_id, job_id=job["job_id"], owner=owner,
+                phase="waiting_for_user",
+                result_reference=f"{blocked_on['ref_type']}:{blocked_on['ref_id']}",
+            )
+        else:
+            succeed_job(
+                store, case_id=state.case_id, job_id=job["job_id"], owner=owner,
+                phase="reconciliation_complete" if gate_result.get("passed") else "reconciliation_gate_failed",
+                result_reference=f"task:{task.id}",
+            )
 
 
 def _defects(store, state) -> list[dict]:

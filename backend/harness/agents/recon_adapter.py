@@ -90,7 +90,14 @@ def _files_view(store, case_id: str) -> list[dict]:
             for r in rows:
                 headers.update((r.get("columns") or {}).keys())
             sheets.append({"sheet": sheet, "rows": len(rows), "headers": sorted(headers)})
-        profiled = bool(profile.get("p1_1_fidelity_id") and profile.get("p1_2_schema_id"))
+        profiled = bool(
+            (profile.get("p1_1_fidelity_id") and profile.get("p1_2_schema_id"))
+            or (
+                profile.get("source_type") == "pdf"
+                and profile.get("processing_status") == "imported"
+                and profile.get("canonical_document_id")
+            )
+        )
         out.append({"file_id": fid, "name": profile.get("filename"), "profiled": profiled,
                    "sheets": sheets})
     return out
@@ -365,7 +372,14 @@ def _has_p1_output(store, case_id: str, file_id: str) -> bool:
     """Same lookup `_get_fidelity_snapshot` makes before it refuses — reused
     here so "is this file profiled" and "why did that refusal happen" can
     never disagree."""
-    fid_id, sch_id = _p1_ids(store, case_id, file_id)
+    profile = store.read("file_profiles", case_id=case_id, id=file_id)
+    if (
+        profile.get("source_type") == "pdf"
+        and profile.get("processing_status") == "imported"
+        and profile.get("canonical_document_id")
+    ):
+        return True
+    fid_id, sch_id = profile.get("p1_1_fidelity_id"), profile.get("p1_2_schema_id")
     if not fid_id or not sch_id:
         return False
     try:
@@ -405,6 +419,16 @@ def ensure_file_profiled(store, case_id: str, file_id: str, *, budget: ProfileBu
         profile = store.read("file_profiles", case_id=case_id, id=file_id)
     except NotFound:
         return {"file_id": file_id, "status": "no_such_file", "fresh": False}
+
+    if profile.get("source_type") == "pdf":
+        fresh = profile.get("processing_status") == "imported" and bool(
+            profile.get("canonical_document_id")
+        )
+        return {
+            "file_id": file_id,
+            "status": "already_fresh" if fresh else "document_not_ready",
+            "fresh": fresh,
+        }
 
     if file_id in failed_profiles:
         return {"file_id": file_id, "status": "already_failed_this_task", "fresh": False,
@@ -453,26 +477,37 @@ def ensure_file_profiled(store, case_id: str, file_id: str, *, budget: ProfileBu
 
 
 def _amend_plan(store, case_id: str, entries: list[dict], *, by_entity: str) -> dict:
+    """Attach agent rationale without allowing an agent decision.
+
+    Plan approval, waiver, and missing-document states are human decisions.
+    The old adapter accepted all four phases and therefore let a model mutate
+    coverage policy directly.  Keep the tool for backward-compatible prompts,
+    but make state transitions an explicit refusal; a caller can still attach
+    rationale without changing the phase.
+    """
     applied, refused = [], []
-    _ALLOWED = {"proposed", "confirmed", "waived", "missing_document"}
     for e in entries or []:
         pid = e.get("plan_id") or e.get("recon_id")
         phase = e.get("phase")
-        if phase is not None and phase not in _ALLOWED:
-            refused.append({"plan_id": pid, "reason": f"phase {phase!r} not allowed here"})
-            continue
         try:
             entry = store.read("recon_plan", case_id=case_id, id=pid)
         except NotFound:
             refused.append({"plan_id": pid, "reason": "no such plan entry"})
             continue
-        if phase is not None:
-            entry["phase"] = phase
+        if phase is not None and phase != entry.get("phase"):
+            refused.append({
+                "plan_id": pid,
+                "reason": "human_review_required: agent cannot change plan phase",
+                "requested_phase": phase,
+            })
+            continue
         if e.get("rationale") is not None:
             entry["rationale"] = e["rationale"]
-        store.write("recon_plan", entry, case_id=case_id, id=pid,
-                   by_entity=batch_tools_mod._bare_entity(by_entity))
-        applied.append(pid)
+            store.write("recon_plan", entry, case_id=case_id, id=pid,
+                        by_entity=batch_tools_mod._bare_entity(by_entity))
+            applied.append(pid)
+        elif phase is not None:
+            refused.append({"plan_id": pid, "reason": "no rationale supplied"})
     return {"applied": applied, "refused": refused}
 
 

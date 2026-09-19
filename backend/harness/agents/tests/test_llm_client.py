@@ -21,6 +21,11 @@ sys.path.insert(0, str(ROOT / "backend" / "harness" / "agents"))
 import llm_client  # noqa: E402
 
 
+def test_uses_the_canonical_openai_endpoint_and_model():
+    assert llm_client.OPENAI_BASE_URL == "https://api.openai.com/v1"
+    assert llm_client._model() == "gpt-5.6-luna"
+
+
 class _FakeMessage:
     def __init__(self, content=None, tool_calls=None):
         self.content = content

@@ -1,0 +1,190 @@
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+import hashlib
+import subprocess
+import sys
+import time
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[4]
+sys.path.insert(0, str(ROOT / "backend"))
+sys.path.insert(0, str(ROOT / "backend" / "harness"))
+
+from orch.jobs import cancel_job, claim_job, ensure_job, fail_job, succeed_job  # noqa: E402
+from store.json_store import JsonStore
+
+
+def test_jobs_are_idempotent_and_restart_safe(tmp_path):
+    store = JsonStore(tmp_path)
+    first = ensure_job(
+        store, case_id="case-1", kind="spreadsheet_extraction", phase="queued",
+        idempotency_key="file:file-1:v1", parameters={"file_id": "file-1"},
+    )
+    second = ensure_job(
+        store, case_id="case-1", kind="spreadsheet_extraction", phase="queued",
+        idempotency_key="file:file-1:v1", parameters={"file_id": "file-1"},
+    )
+    assert first["job_id"] == second["job_id"]
+    assert first["status"] == "queued"
+
+    assert claim_job(store, case_id="case-1", job_id=first["job_id"], owner="worker-a")
+    assert not claim_job(store, case_id="case-1", job_id=first["job_id"], owner="worker-b")
+
+    # A fresh Store instance represents a process restart; the lease remains
+    # durable and a later worker can recover it once it expires.
+    restarted = JsonStore(tmp_path)
+    old = (datetime.now(timezone.utc) - timedelta(seconds=1)).isoformat()
+    assert restarted.update_workflow_job(
+        case_id="case-1", job_id=first["job_id"],
+        patch={"lease_expires_at": old}, lease_owner="worker-a",
+    )
+    assert claim_job(restarted, case_id="case-1", job_id=first["job_id"], owner="worker-b")
+
+
+def test_retries_are_bounded_and_success_clears_lease(tmp_path):
+    store = JsonStore(tmp_path)
+    job = ensure_job(
+        store, case_id="case-1", kind="pdf_import", phase="queued",
+        idempotency_key="doc:doc-1:v1", parameters={"document_id": "doc-1"},
+    )
+    assert claim_job(store, case_id="case-1", job_id=job["job_id"], owner="worker")
+    assert fail_job(
+        store, case_id="case-1", job_id=job["job_id"], owner="worker",
+        phase="extract", error_code="provider_timeout",
+    ) == "retryable_failure"
+    current = store.read("workflow_jobs", case_id="case-1", id=job["job_id"])
+    assert current["attempt_count"] == 1
+    assert current["next_retry_at"]
+
+    # Force the retry window open and exhaust the bounded policy.
+    store.update_workflow_job(
+        case_id="case-1", job_id=job["job_id"],
+        patch={"next_retry_at": None},
+    )
+    assert claim_job(store, case_id="case-1", job_id=job["job_id"], owner="worker")
+    assert succeed_job(
+        store, case_id="case-1", job_id=job["job_id"], owner="worker",
+        phase="complete", result_reference="evidence:doc-1",
+    )
+    done = store.read("workflow_jobs", case_id="case-1", id=job["job_id"])
+    assert done["status"] == "succeeded"
+    assert done["lease_owner"] is None
+
+
+def test_job_recovery_crosses_a_real_process_boundary(tmp_path):
+    """A second interpreter can recover a lease left by a dead worker."""
+    backend = str(ROOT / "backend")
+    harness = str(ROOT / "backend" / "harness")
+    first = r'''
+import sys
+sys.path[:0] = [sys.argv[2], sys.argv[3]]
+from orch.jobs import claim_job, ensure_job
+from store.json_store import JsonStore
+store = JsonStore(sys.argv[1])
+job = ensure_job(store, case_id="case-process", kind="pdf_import", phase="queued",
+                 idempotency_key="doc:restart", parameters={"document_id": "doc-1"})
+assert claim_job(store, case_id="case-process", job_id=job["job_id"],
+                 owner="dead-worker", lease_seconds=1)
+print(job["job_id"])
+'''
+    created = subprocess.run(
+        [sys.executable, "-c", first, str(tmp_path), backend, harness],
+        check=True, capture_output=True, text=True,
+    )
+    job_id = created.stdout.strip()
+    time.sleep(1.1)
+    second = r'''
+import sys
+sys.path[:0] = [sys.argv[2], sys.argv[3]]
+from orch.jobs import claim_job
+from store.json_store import JsonStore
+store = JsonStore(sys.argv[1])
+assert claim_job(store, case_id="case-process", job_id=sys.argv[4],
+                 owner="replacement-worker")
+'''
+    subprocess.run(
+        [sys.executable, "-c", second, str(tmp_path), backend, harness, job_id],
+        check=True,
+    )
+
+
+def test_terminal_failure_stops_retrying(tmp_path):
+    store = JsonStore(tmp_path)
+    job = ensure_job(
+        store, case_id="case-1", kind="export", phase="queued",
+        idempotency_key="export:terminal", parameters={},
+    )
+    for attempt in range(3):
+        assert claim_job(store, case_id="case-1", job_id=job["job_id"], owner=f"w-{attempt}")
+        status = fail_job(
+            store, case_id="case-1", job_id=job["job_id"], owner=f"w-{attempt}",
+            phase="export", error_code="broken_report",
+            retryable=True,
+        )
+        assert status == ("terminal_failure" if attempt == 2 else "retryable_failure")
+        if attempt < 2:
+            store.update_workflow_job(
+                case_id="case-1", job_id=job["job_id"],
+                patch={"next_retry_at": None},
+            )
+    assert not claim_job(store, case_id="case-1", job_id=job["job_id"], owner="late-worker")
+
+
+def test_cancel_is_durable_but_cannot_rewrite_a_terminal_job(tmp_path):
+    store = JsonStore(tmp_path)
+    job = ensure_job(
+        store, case_id="case-1", kind="spreadsheet_extraction", phase="queued",
+        idempotency_key="spreadsheet:file-1:v1", parameters={"file_id": "file-1"},
+    )
+    assert cancel_job(store, case_id="case-1", job_id=job["job_id"])
+    assert store.read("workflow_jobs", case_id="case-1", id=job["job_id"])["status"] == "canceled"
+    assert not cancel_job(store, case_id="case-1", job_id=job["job_id"])
+
+    done = ensure_job(
+        store, case_id="case-1", kind="export", phase="queued",
+        idempotency_key="export:done", parameters={},
+    )
+    assert claim_job(store, case_id="case-1", job_id=done["job_id"], owner="worker")
+    assert succeed_job(store, case_id="case-1", job_id=done["job_id"], owner="worker",
+                       phase="complete")
+    assert not cancel_job(store, case_id="case-1", job_id=done["job_id"])
+
+
+def test_pdf_job_reaches_canonical_and_reconciliation_boundaries(tmp_path):
+    """The durable worker path, not just the adapter, completes a PDF import."""
+    fitz = pytest.importorskip("fitz")
+    from harness.orch.worker import drain_workflow_jobs
+
+    pdf_path = tmp_path / "statement.pdf"
+    pdf = fitz.open()
+    page = pdf.new_page()
+    page.insert_text((72, 72), "2026-02-01 CARD SETTLEMENT RM 100.10 RM 100.10")
+    pdf.save(pdf_path)
+    pdf.close()
+    content = pdf_path.read_bytes()
+    store = JsonStore(tmp_path / "case-store")
+    store.ingest_raw("case_documents", {
+        "document_id": "doc-001", "filename": pdf_path.name,
+        "source_type": "pdf", "content_hash": hashlib.sha256(content).hexdigest(),
+        "byte_size": len(content), "uploaded_at": "2026-09-19T00:00:00+00:00",
+        "content": content,
+    }, case_id="case-1", id="doc-001")
+    job = ensure_job(
+        store, case_id="case-1", kind="pdf_import", phase="queued",
+        idempotency_key="document:doc-001:v1",
+        parameters={"document_id": "doc-001", "file_id": "file-001",
+                    "profile": "bank_statement"},
+    )
+
+    assert drain_workflow_jobs(store, SimpleNamespace(), "case-1", verbose=False) == 1
+    done = store.read("workflow_jobs", case_id="case-1", id=job["job_id"])
+    assert done["status"] == "succeeded"
+    assert store.read("evidence_documents", case_id="case-1", id="doc-001")["status"] == "accepted"
+    assert store.list_ids("evidence_items", case_id="case-1")
+    assert store.list_ids("canonical_rows", case_id="case-1")
+    transactions = store.read("case_all_transactions", case_id="case-1")["records"]
+    assert transactions and transactions[0]["file_id"] == "file-001"

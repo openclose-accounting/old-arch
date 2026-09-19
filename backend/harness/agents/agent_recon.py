@@ -32,6 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import llm_client  # noqa: E402
 import recon_adapter  # noqa: E402
+import agent_views  # noqa: E402
 
 _MAX_TOOL_CALLS = 48
 _WRAP_UP_MARGIN = 4
@@ -67,9 +68,9 @@ Decide which of these six applies, in this order, and act on the first that does
 5. Something here can only be settled by the human and you cannot ask them yourself. Call `add-case-state-working-note` with `note-type: question_request`, the `question` and `why-blocking`, then stop calling tools — the task ends here. The orchestrator authors the wording, splits it if it is really several questions, asks them one at a time, and hands you back every question with its answer in OBSERVE's `questions_answered`. This also covers the case where an answer you were already given did NOT resolve the gap: work out for yourself which answer settles which problem, proceed on whatever it did settle, and raise again NARROWER for what it did not — saying what the answer did settle and what is still open. Nothing maps answers to your problems for you; that judgment is yours.
 6. Nothing above applies. Stop calling tools. Code runs the gate and decides whether the stop was earned — you do not declare completion yourself, and you never write a verdict.
 
-Coverage you cannot build is worth reporting. A file with nothing on the other side to compare against, or one you had to leave unprofiled this task, is not the same as "nothing to do here" — say so with `amend-plan` (`missing_document`) or `append-note` rather than letting it pass silently. Nothing checks that every file got a proposal; that is your judgment call to make and to account for, not code's to catch.
+Coverage you cannot build is worth reporting. A file with nothing on the other side to compare against, or one you had to leave unprofiled this task, is not the same as "nothing to do here" — record the rationale with `amend-plan` or `append-note` and request human review rather than silently changing coverage. The agent may never confirm, waive, or mark a document missing by itself. Nothing checks that every file got a proposal; that is your judgment call to make and to account for, not code's to catch.
 
-Every message with tool calls needs a plain-text reason alongside them — why this branch, on which relationship. `amend-plan`, `append-note` and `add-case-state-working-note` are available throughout: use `amend-plan` to waive an entry or mark a document missing, `append-note` to record something worth every later run knowing (a settlement lag, a confirmed alias), `add-case-state-working-note` to record a hypothesis that is still being tested, your interpretation of a queued question, or a `question_request` for the human — set `residual-gap` to `null` only once nothing about it is still open; a fully-resolved hypothesis is promoted to a case note automatically when the task ends."""
+Every message with tool calls needs a plain-text reason alongside them — why this branch, on which relationship. `amend-plan`, `append-note` and `add-case-state-working-note` are available throughout: use `amend-plan` only to attach rationale or request a human decision; it cannot change a plan's approval, waiver, or missing-document state. Use `append-note` to record something worth every later run knowing (a settlement lag, a confirmed alias), and `add-case-state-working-note` for a hypothesis that is still being tested, your interpretation of a queued question, or a `question_request` for the human — set `residual-gap` to `null` only once nothing about it is still open; a fully-resolved hypothesis is promoted to a case note automatically when the task ends."""
 
 _TOOLS = [
     {"type": "function", "function": {
@@ -151,8 +152,9 @@ _TOOLS = [
             "required": ["summary", "steps"]}}},
     {"type": "function", "function": {
         "name": "amend-plan",
-        "description": "Record a planning decision on the coverage plan: waive an entry, "
-                       "mark a document missing, or attach rationale.",
+        "description": "Attach rationale to a coverage-plan entry or report that a "
+                       "human decision is required. This tool cannot confirm, waive, "
+                       "or mark a document missing.",
         "parameters": {"type": "object", "properties": {
             "entries": {"type": "array", "items": {"type": "object", "properties": {
                 "plan_id": {"type": "string"},
@@ -287,8 +289,13 @@ def run(*, case_id: str, dispatch: dict, tools: dict, reobserve, complete_fn=Non
 
     run_state = TaskRun()
     idle_nudges = 0
+    # The model-facing context is a distinct view.  `observe()` is assembled
+    # from authoritative store state, so never serialize it directly: doing
+    # so would bypass the same numeric/source-value redaction used for tool
+    # results.
     messages = [{"role": "system", "content": _SYSTEM},
-               {"role": "user", "content": _json.dumps(dispatch, default=str)}]
+               {"role": "user", "content": _json.dumps(
+                   agent_views.payload_for_agent(dispatch), default=str)}]
 
     for turn in range(_MAX_TURNS):
         run_state.turns = turn + 1
@@ -333,7 +340,8 @@ def run(*, case_id: str, dispatch: dict, tools: dict, reobserve, complete_fn=Non
                 run_state.plan_question = result.get("question_id") or run_state.plan_question
 
         if wrote:
-            messages.append({"role": "user", "content": _json.dumps(reobserve(), default=str)})
+            messages.append({"role": "user", "content": _json.dumps(
+                agent_views.payload_for_agent(reobserve()), default=str)})
 
         left = _MAX_TOOL_CALLS - run_state.tool_calls
         if 0 < left <= _WRAP_UP_MARGIN:
@@ -385,9 +393,10 @@ def _invoke(name: str, args: dict, *, tools: dict, run_state: TaskRun) -> dict:
         run_state.errors.append(f"{name}: {e}")
         return {"error": f"{name} failed: {e}"}
 
+    visible = agent_views.tool_result_for_agent(name, result) if isinstance(result, dict) else result
     if cache_key is not None:
-        run_state.cache[cache_key] = result
-    return result
+        run_state.cache[cache_key] = visible
+    return visible
 
 
 def run_task(store, repo, case_id: str, *, task_id: str, gap_id: str, dispatch: str,

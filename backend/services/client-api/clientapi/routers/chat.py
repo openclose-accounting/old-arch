@@ -144,10 +144,33 @@ def review_match(
     from orch import run as orch_run  # noqa: PLC0415 — heavy import, deferred like elsewhere here
 
     event = "recon_accept" if body.action == "accept" else "recon_reject"
+    from orch.jobs import claim_job, ensure_job, fail_job, succeed_job  # noqa: PLC0415
+    review_key = f"review:{session_id}:{match_id}:{body.action}"
+    job = ensure_job(
+        t.store, case_id=case_id, kind="review", phase="queued",
+        idempotency_key=review_key,
+        parameters={"session_id": session_id, "match_id": match_id, "action": body.action,
+                    "actor": actor},
+    )
+    owner = f"review:{actor}:{match_id}"
+    if not claim_job(t.store, case_id=case_id, job_id=job["job_id"], owner=owner):
+        raise HTTPException(status_code=409, detail="review action is already being processed")
     turn_id = orch_run.write_turn(
         t.store, case_id, session=session_id, type_="event", by_entity="human",
         by_user_id=actor, extra={"event": event, "payload": {"match_id": match_id}})
-    return orch_run.trigger(t.store, case_id, turn_id, session=session_id)
+    try:
+        result = orch_run.trigger(t.store, case_id, turn_id, session=session_id)
+        succeed_job(
+            t.store, case_id=case_id, job_id=job["job_id"], owner=owner,
+            phase="review_applied", result_reference=f"turn:{turn_id}",
+        )
+        return result
+    except Exception as exc:  # noqa: BLE001
+        fail_job(
+            t.store, case_id=case_id, job_id=job["job_id"], owner=owner,
+            phase="review", error_code=type(exc).__name__,
+        )
+        raise
 
 
 @router.post("/cases/{case_id}/relationships/{relationship_id}/flags/{flag_id}/resolve")

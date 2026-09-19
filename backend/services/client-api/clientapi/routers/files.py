@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import datetime as _dt
 import hashlib
-import logging
+import sys
 import threading
 from pathlib import Path
 
@@ -15,8 +15,19 @@ from fastapi import APIRouter, File, HTTPException, Response, UploadFile
 
 from ..deps import RequireAdminDep, Tenant, TenantDep, require_case
 
+try:
+    from harness.orch.jobs import ensure_job, cancel_job
+except ModuleNotFoundError:  # API tests import the backend without the harness path.
+    try:
+        from orch.jobs import ensure_job, cancel_job
+    except ModuleNotFoundError:
+        from ..deps import ensure_store_importable
+        ensure_store_importable()
+        from pathlib import Path as _Path
+        sys.path.insert(0, str(_Path(__file__).resolve().parents[4] / "harness"))
+        from orch.jobs import ensure_job, cancel_job
+
 router = APIRouter(tags=["files"])
-_log = logging.getLogger(__name__)
 
 # In-flight extractions, keyed by (case_id, file_id) -> the cancel flag `extract_file`
 # is polling. Module-level and process-local: FastAPI runs each sync route in its own
@@ -25,15 +36,14 @@ _log = logging.getLogger(__name__)
 # an entry while that specific extraction is actually running — cleared in `finally`, so
 # a stale event never outlives the request that made it.
 #
-# Process-local means a cancel only reaches an extraction running in the SAME worker
-# process. Fine for this service's current single-process deployment; if that changes,
-# this registry needs to move somewhere shared (e.g. the store) to keep working.
+# The event is only a low-latency wake-up. Durable workflow-job cancellation below is
+# the correctness source, so a different worker process observes the same request.
 _cancel_events: dict[tuple[str, str], threading.Event] = {}
 _cancel_lock = threading.Lock()
 
 # What p1 can open. Checked here rather than left to openpyxl so a wrong file is a 415
 # at the door instead of a traceback three stages later.
-ALLOWED_SUFFIXES = {".xlsx", ".xls", ".csv"}
+ALLOWED_SUFFIXES = {".xlsx", ".xls", ".csv", ".pdf"}
 
 # Workbooks live in `case_workbooks.content` as `bytea`, so an upload is held in memory
 # and then in a row. The real ceiling is what the extractor can chew through; this is a
@@ -86,6 +96,7 @@ def delete_file(case_id: str, file_id: str, t: Tenant = TenantDep, _admin: None 
         event = _cancel_events.get((case_id, file_id))
     if event is not None:
         event.set()
+    _cancel_extraction_job(t, case_id, file_id)
     if not t.store.delete_file(case_id, file_id):
         raise HTTPException(status_code=404, detail=f"no such file: {file_id!r}")
 
@@ -108,7 +119,7 @@ async def upload_files(
 
     Extraction is not run IN this request. p1 is one LLM call per sheet —
     minutes, not the life of an HTTP request — so it is kicked off in a
-    background thread at the end of this function (`_auto_extract_batch`)
+    durable workflow job; no request-owned background thread runs extraction.
     rather than awaited here, and `prepped` on the profile row is how the pane
     tells "uploaded" from "extracted" apart while that runs. `POST
     .../extract` below still exists for a manual retry.
@@ -127,8 +138,16 @@ async def upload_files(
     # loop is itself writing, so re-reading it per file inside one request is a race with
     # nothing but itself.
     next_n = t.read.next_file_number(case_id)
+    existing_document_ids = t.store.list_ids("case_documents", case_id=case_id)
+    next_doc_n = 1
+    for existing_id in existing_document_ids:
+        try:
+            next_doc_n = max(next_doc_n, int(existing_id.removeprefix("doc-")) + 1)
+        except ValueError:
+            continue
 
     written = []
+    documents_written = []
     for upload in files:
         filename = Path(upload.filename or "").name
         if not filename:
@@ -137,7 +156,7 @@ async def upload_files(
         if suffix not in ALLOWED_SUFFIXES:
             raise HTTPException(
                 status_code=415,
-                detail=f"{filename}: {suffix or 'no extension'} is not a workbook "
+                detail=f"{filename}: {suffix or 'no extension'} is not a supported document "
                        f"(expected one of {sorted(ALLOWED_SUFFIXES)})",
             )
 
@@ -155,6 +174,45 @@ async def upload_files(
         file_id = f"file-{next_n:03d}"
         next_n += 1
         content_hash = hashlib.sha256(blob).hexdigest()
+
+        if suffix == ".pdf":
+            document_id = f"doc-{next_doc_n:03d}"
+            next_doc_n += 1
+            t.store.ingest_raw("case_documents", {
+                "document_id": document_id,
+                "filename": filename,
+                "source_type": "pdf",
+                "content_hash": content_hash,
+                "byte_size": len(blob),
+                "uploaded_at": now,
+                "content": blob,
+            }, case_id=case_id, id=document_id)
+            t.store.write("file_profiles", {
+                "file_id": file_id,
+                "key": Path(filename).stem[:60],
+                "filename": filename,
+                "content_hash": content_hash,
+                "outlet": None,
+                "uploaded_at": now,
+                "sheets": [],
+                "money_columns": [],
+                "columns": [],
+                "source_type": "pdf",
+                "processing_status": "queued",
+                "canonical_document_id": document_id,
+            }, case_id=case_id, id=file_id, by_entity="system")
+            ensure_job(
+                t.store,
+                case_id=case_id,
+                kind="pdf_import",
+                phase="queued",
+                idempotency_key=f"pdf:{document_id}:{content_hash}",
+                parameters={"document_id": document_id, "file_id": file_id,
+                            "profile": "bank_statement"},
+            )
+            documents_written.append({"document_id": document_id, "file_id": file_id,
+                                      "filename": filename, "byte_size": len(blob)})
+            continue
 
         t.store.ingest_raw("case_workbooks", {
             "file_id": file_id,
@@ -185,43 +243,19 @@ async def upload_files(
             "columns": [],
         }, case_id=case_id, id=file_id, by_entity="system")
 
+        ensure_job(
+            t.store,
+            case_id=case_id,
+            kind="spreadsheet_extraction",
+            phase="queued",
+            idempotency_key=f"spreadsheet:{file_id}:{content_hash}",
+            parameters={"file_id": file_id, "content_hash": content_hash},
+        )
+
         written.append({"file_id": file_id, "filename": filename,
                         "byte_size": len(blob)})
 
-    if written:
-        # Auto-trigger p1 instead of leaving it to a separate call nothing
-        # chains to (`upload_files`'s own docstring used to end at "not run
-        # here" and stop). One background thread for the whole batch, not one
-        # per file: `_replace_file_rows` does a read-modify-write over the
-        # case's WHOLE `case_all_transactions` per file it touches, which is
-        # only race-free when files are extracted one at a time — running
-        # every file in this upload concurrently would let a later file's
-        # write silently drop an earlier one's rows.
-        #
-        # Fire-and-forget: the upload response is not held open for however
-        # long p1 takes (`extract_file`'s docstring explains why that stays a
-        # deliberate, separate concern). A file whose auto-extraction fails or
-        # never runs (process restart mid-batch) is simply left `prepped:
-        # false`, exactly as it was before this existed — `POST .../extract`
-        # still works as a manual retry, and `ensure_file_profiled` in the
-        # value-recon task loop notices and retries it from the task side too.
-        file_ids = [w["file_id"] for w in written]
-        threading.Thread(target=_auto_extract_batch, args=(t, case_id, file_ids),
-                         daemon=True, name=f"auto-extract-{case_id}").start()
-
-    return {"files": written}
-
-
-def _auto_extract_batch(t: Tenant, case_id: str, file_ids: list[str]) -> None:
-    """Background counterpart of `POST .../extract`, run automatically right
-    after upload. Sequential across `file_ids` — see the race note in
-    `upload_files` — and best-effort per file: one file's extraction failing
-    must not stop the rest of the batch from being attempted."""
-    for file_id in file_ids:
-        try:
-            _extract_one(t, case_id, file_id)
-        except Exception:
-            _log.exception("auto-extraction failed for case %s file %s", case_id, file_id)
+    return {"files": written, "documents": documents_written}
 
 
 @router.post("/cases/{case_id}/files/{file_id}/extract")
@@ -241,7 +275,7 @@ def extract_file(case_id: str, file_id: str, t: Tenant = TenantDep):
     caller that gets a 200 has a grid to render, and a caller that gets a 502
     knows it.
 
-    Still cancellable: `_extract_one` runs in this call's own threadpool worker
+    Still cancellable: `_run_extraction` runs in this call's own threadpool worker
     (that is what makes it "synchronous" rather than blocking the whole
     service), so a concurrent `POST .../extract/cancel` can reach it and flip
     the flag it polls between sheets. See `_cancel_events` above and
@@ -253,7 +287,7 @@ def extract_file(case_id: str, file_id: str, t: Tenant = TenantDep):
     from sheet_extractor.pipeline import ExtractionCancelled  # noqa: PLC0415
 
     try:
-        result = _extract_one(t, case_id, file_id)
+        result = _run_extraction(t, case_id, file_id)
     except PipelineIOError as exc:
         # The workbook is not in `case_workbooks` — upload it first. The caller's
         # mistake, not ours.
@@ -273,122 +307,60 @@ def extract_file(case_id: str, file_id: str, t: Tenant = TenantDep):
     return result
 
 
-def _extract_one(t: Tenant, case_id: str, file_id: str) -> dict:
-    """The actual p1-then-refresh work, shared by the manual `/extract` route
-    and `_auto_extract_batch`. Registers this file's cancel event for the
-    duration — reused as-is by both callers, so `POST .../extract/cancel` and
-    `delete_file`'s best-effort cancel reach an auto-triggered extraction
-    exactly the way they already reach a manually-triggered one.
-
-    Skips outright, rather than starting a second run, if this file is
-    already being extracted — the auto-trigger and a manual retry can race
-    for the same `file_id` (not the cross-file race `upload_files` avoids by
-    staying sequential; this is the same file, twice).
-    """
-    from pipeline.db_runner import run_p1_for_file  # noqa: PLC0415
-
+def _run_extraction(t: Tenant, case_id: str, file_id: str) -> dict:
+    """Run the shared spreadsheet-import operation with HTTP cancellation."""
     with _cancel_lock:
         if (case_id, file_id) in _cancel_events:
             return {"case_id": case_id, "file_id": file_id, "skipped": "already extracting"}
         event = threading.Event()
         _cancel_events[(case_id, file_id)] = event
     try:
-        result = run_p1_for_file(t.store, case_id=case_id, file_id=file_id,
-                                  cancel_check=event.is_set)
+        from document_import.service import extract_spreadsheet  # noqa: PLC0415
+
+        return extract_spreadsheet(
+            t.store,
+            t.read,
+            case_id=case_id,
+            file_id=file_id,
+            cancel_check=event.is_set,
+        )
     finally:
         with _cancel_lock:
             _cancel_events.pop((case_id, file_id), None)
 
-    # p2a2 (`_refresh_case_transactions`) runs right after, in the same call —
-    # not a separate step the caller has to remember to trigger. It is cheap
-    # (no model call, `case_prep/pipeline.py`) so paying for it on every
-    # file's turn is fine, and it is best-effort: this file's own p1 output is
-    # already durable by the time it runs, so a p2a2 hiccup must not turn a
-    # successful extraction into a failed response.
-    _refresh_case_transactions(t, case_id)
-    return result
-
-
-def _refresh_case_transactions(t: Tenant, case_id: str) -> None:
-    """Re-run p2a2 over every currently-prepped file, so `case_all_transactions`
-    picks up this file the moment its own p1 finishes rather than waiting on a
-    separate step someone has to remember to run.
-
-    The manifest is rebuilt from `file_profiles` (plus `case_metadata` for
-    `mode`/`period`) on every call rather than read back from a prior
-    `p2a2_0_case` row — cheap, since p2a2 does no model call, and it means a
-    file that is not prepped YET is simply left out this time and picked up
-    the next time some other file's own extraction calls this again. `case_id`
-    doubles as `client_id`: p2a2's manifest wants a namespace for
-    `transaction_id` hashing (`case_prep/ids.py`), and nothing in
-    `case_metadata` models a separate "client" the case belongs to. `mode` and
-    `period` are carried along even though nothing in `case_prep/` reads them
-    off the manifest — `p2a2_0_case_envelope` (`001_init.sql`) requires the
-    stored payload to have all four keys, `case_id`/`files`/`period`/`mode`,
-    not just the two the pipeline itself actually uses.
-
-    Best-effort by design: this always runs after a file's own p1 output is
-    already durable, so a p2a2 failure here (a bad manifest shape, a model in
-    another file's output p2a2 cannot parse) must not turn that already-successful
-    extraction into an error response to the caller who triggered it.
-
-    One filename per manifest entry, keeping whichever prepped file with that
-    name uploaded LAST: `transaction_id` is hashed from `(client_id,
-    source_file_name, ...)` (`case_prep/ids.py`), never `file_id`, so two
-    `file_profiles` rows that happen to share a filename — a workbook
-    re-uploaded rather than replaced through `superseded_by`, which nothing
-    sets automatically today — would otherwise mint the same id twice and
-    fail the `case_all_transactions` primary key. Silently preferring the
-    newer upload is the same call `superseded_by`'s own name implies a newer
-    upload should win, just made here in code instead of in a column nothing
-    writes yet.
-    """
-    from pipeline.db_runner import run_p2a2_for_case  # noqa: PLC0415
-
-    case_row = t.read.get_case(case_id)
-    latest_by_filename: dict[str, dict] = {}
-    for f in t.read.list_files(case_id):
-        if not f["prepped"]:
-            continue
-        current = latest_by_filename.get(f["filename"])
-        if current is None or f["uploaded_at"] > current["uploaded_at"]:
-            latest_by_filename[f["filename"]] = f
-
-    manifest = {
-        "case_id": case_id,
-        "client_id": case_id,
-        "mode": case_row["mode"] if case_row else None,
-        "period": {
-            "start": str(case_row["period_start"]) if case_row and case_row["period_start"] else None,
-            "end": str(case_row["period_end"]) if case_row and case_row["period_end"] else None,
-        },
-        "files": [
-            {"file": f["filename"], "outlet": f["outlet"]}
-            for f in latest_by_filename.values()
-        ],
-    }
-    if not manifest["files"]:
-        return
-    try:
-        run_p2a2_for_case(t.store, case_id=case_id, case=manifest)
-    except Exception:
-        _log.exception("p2a2 refresh failed for case %s after a file extraction", case_id)
-
 
 @router.post("/cases/{case_id}/files/{file_id}/extract/cancel")
 def cancel_extraction(case_id: str, file_id: str, t: Tenant = TenantDep):
-    """Ask an in-flight extraction to stop before its next sheet.
+    """Durably ask an extraction to stop before its next sheet.
 
     Best-effort and always 200: by the time this lands, the extraction may
-    already have finished, failed, or never started (nothing in `_cancel_events`
-    for this file) — none of those is this route's problem to report as an
-    error, since from the caller's point of view "there is nothing left to
-    cancel" is the same successful outcome as "it stopped". `cancelled` in the
-    body says which case it was, for a UI that wants to know.
+    already finished, failed, or never started — none of those is this route's
+    problem to report as an error, since from the caller's point of view
+    "there is nothing left to cancel" is the same successful outcome as "it
+    stopped". `cancelled` in the body says whether a pending durable job or
+    active local fast path was found.
     """
     require_case(t, case_id)
     with _cancel_lock:
         event = _cancel_events.get((case_id, file_id))
     if event is not None:
         event.set()
-    return {"cancelled": event is not None}
+    durable = _cancel_extraction_job(t, case_id, file_id)
+    return {"cancelled": event is not None or durable}
+
+
+def _cancel_extraction_job(t: Tenant, case_id: str, file_id: str) -> bool:
+    """Cancel the durable job as the source of truth; the event is only latency."""
+    try:
+        profile = t.store.read("file_profiles", case_id=case_id, id=file_id)
+    except Exception:
+        return False
+    content_hash = profile.get("content_hash")
+    if not content_hash:
+        return False
+    job = ensure_job(
+        t.store, case_id=case_id, kind="spreadsheet_extraction", phase="queued",
+        idempotency_key=f"spreadsheet:{file_id}:{content_hash}",
+        parameters={"file_id": file_id, "content_hash": content_hash},
+    )
+    return cancel_job(t.store, case_id=case_id, job_id=job["job_id"])

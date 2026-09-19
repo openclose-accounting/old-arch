@@ -8,6 +8,7 @@ import { getOnboardingStatus } from "@/lib/api/onboarding";
 import type { OnboardingStatus } from "@/lib/types";
 
 import { withNext } from "./next-path";
+import { developmentOrganizationId, singleDatabaseMode } from "@/lib/local-development";
 
 /** Gate for every page that needs a live organization.
  *
@@ -25,12 +26,13 @@ import { withNext } from "./next-path";
 export async function requireReadyOrganization(next: string): Promise<OnboardingStatus> {
   const { userId, orgId } = await auth();
   if (!userId) redirect(`/sign-in?redirect_url=${encodeURIComponent(next)}`);
-  if (!orgId) redirect(withNext("/select-organization", next));
+  const effectiveOrgId = orgId ?? (singleDatabaseMode ? developmentOrganizationId : null);
+  if (!effectiveOrgId) redirect(withNext("/select-organization", next));
 
-  const status = await getOnboardingStatus(orgId);
+  const status = await getOnboardingStatus(effectiveOrgId);
   if (status.status !== "ready") redirect(withNext("/organizations", next));
 
-  await ensureMemberOnce(orgId, userId);
+  await ensureMemberOnce(effectiveOrgId, userId);
   return status;
 }
 

@@ -50,6 +50,7 @@ PARAMS = {
 CASE_METADATA = {
     "name": "Case One", "mode": "accounting", "registry_version": "v1",
     "measures": [], "period_start": "2026-01-01", "period_end": "2026-01-31",
+    "catalogue_version": "none", "tolerance_policies": {}, "tie_types": [],
 }
 
 
@@ -97,10 +98,12 @@ def _read_match(repo, case_id: str, match_id: str) -> dict:
 
 
 def _seed_pg_files(pg: PgStore) -> None:
+    pg.ingest_raw("users", {"user_id": "usr-001", "clerk_user_id": "user_2recon"})
     for fid in ("file-001", "file-002"):
         pg.write("file_profiles", {
             "file_id": fid, "key": fid, "filename": f"{fid}.xlsx",
-            "content_hash": "hash", "sheets": ["Sheet1"], "money_columns": [],
+            "content_hash": "hash", "uploaded_at": "2026-01-01T00:00:00Z",
+            "sheets": ["Sheet1"], "money_columns": [],
             "columns": [],
         }, case_id=CASE, by_entity="system")
 
@@ -150,7 +153,9 @@ def test_open_run_and_set_and_close(repo, rel_id):
     run = repo.open_run(CASE, rel_id, session_id="session-1", by_entity="agent-recon-001")
     assert run == 1
     repo.set_batches(CASE, rel_id, run, 3)
-    repo.close_run(CASE, rel_id, run, {"exit": "accepted", "checks": []})
+    repo.close_run(CASE, rel_id, run, {
+        "exit": "accepted", "checks": [{"check": "test", "result": True}],
+    })
 
     got = repo.get_relationship(CASE, rel_id)
     assert len(got["runs"]) == 1

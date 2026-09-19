@@ -31,6 +31,7 @@ import {
 import { getPlanEntry, getTransaction } from "@/lib/api/records";
 import { getRelationship } from "@/lib/api/workspace";
 import type { ReconPlanEntry, RelationshipDetail, TransactionDetail, UploadedFile } from "@/lib/types";
+import { singleDatabaseMode } from "@/lib/local-development";
 
 export type ActionResult<T> =
   | { ok: true; data: T }
@@ -253,7 +254,7 @@ export async function deleteCaseFile(
   fileId: string,
 ): Promise<ActionResult<null>> {
   const { orgRole } = await auth();
-  if (orgRole !== "org:admin") {
+  if (orgRole !== "org:admin" && !singleDatabaseMode) {
     return { ok: false, error: "Only organization admins can delete a file." };
   }
 
@@ -278,7 +279,7 @@ export async function renameCase(
   if (!trimmed) return { ok: false, error: "Case name is required." };
 
   const { orgRole } = await auth();
-  if (orgRole !== "org:admin") {
+  if (orgRole !== "org:admin" && !singleDatabaseMode) {
     return { ok: false, error: "Only organization admins can rename a case." };
   }
 
@@ -304,7 +305,7 @@ export async function renameCase(
  *  frontend controls, not a wall between the caller and the database. */
 export async function deleteCase(caseId: string): Promise<ActionResult<null>> {
   const { orgRole } = await auth();
-  if (orgRole !== "org:admin") {
+  if (orgRole !== "org:admin" && !singleDatabaseMode) {
     return { ok: false, error: "Only organization admins can delete a case." };
   }
 

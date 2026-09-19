@@ -97,7 +97,7 @@ class PipelineResult:
 
 # --------------------------------------------------------------- the stages --
 
-def run_p1(path: str | Path, *, backend: str = "ai", sheets: list[str] | None = None,
+def run_p1(path: str | Path, *, backend: str = "openai", sheets: list[str] | None = None,
            formatted: bool = False, echo_log: bool = True,
            cancel_check: Callable[[], bool] | None = None) -> dict:
     """Extract one workbook. Pure — writes nothing.
@@ -137,7 +137,7 @@ def run_p2a2(case: dict, p1_outputs: dict) -> tuple[Any, dict]:
 def run_pipeline(stages: list[str], *, case: dict | None = None,
                  files: list[str | Path] | None = None,
                  workspace: Workspace | None = None,
-                 backend: str = "ai", sheets: list[str] | None = None,
+                 backend: str = "openai", sheets: list[str] | None = None,
                  formatted: bool = False, echo_log: bool = True,
                  persist: bool = True) -> PipelineResult:
     """Run p1 and/or p2a2, handing results between them in memory.
