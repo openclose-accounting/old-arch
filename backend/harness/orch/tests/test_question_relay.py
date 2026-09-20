@@ -153,6 +153,46 @@ def test_an_orch_raised_question_has_no_set(env):
     assert row["raised_by"] is None
 
 
+def test_repeated_match_review_reuses_the_open_question(env):
+    """Repeated close-out rounds must not create duplicate review cards."""
+    store, st, actions = env
+    first = actions.dispatch("ask_user", {"questions": [
+        {"question": "Accept the identified match?", "kind": "match_review",
+         "gap_ids": ["gap-01"]}]})
+    second = actions.dispatch("ask_user", {"questions": [
+        {"question": "Please accept or reject the identified match.",
+         "kind": "match_review", "gap_ids": ["gap-01"]}]})
+
+    assert second["questions"] == first["questions"]
+    rows = [store.read("questions", case_id=CASE, id=qid)
+            for qid in store.list_ids("questions", case_id=CASE)]
+    assert len(rows) == 1
+    assert st.gap("gap-01").blocked_on == {
+        "ref_type": "question", "ref_id": first["questions"][0]
+    }
+
+
+def test_match_review_reuses_the_single_relationship_card(env):
+    """The orchestrator must re-present agent-recon's one review card."""
+    store, st, actions = env
+    store.write("questions", {
+        "id": "q-01", "kind": "match_review", "status": "open",
+        "question": "One match needs your review", "proposal": None,
+        "session_id": R.SESSION, "asked_at": None, "answer": None,
+        "blocks": [{"ref_type": "file-relationship", "ref_id": "relationship-001"}],
+    }, case_id=CASE, by_entity="agent-recon", id="q-01")
+
+    out = actions.dispatch("ask_user", {"questions": [
+        {"question": "Please accept or reject the match.", "kind": "match_review",
+         "gap_ids": ["gap-01"]}]})
+
+    assert out["questions"] == ["q-01"]
+    assert store.list_ids("questions", case_id=CASE) == ["q-01"]
+    assert st.gap("gap-01").blocked_on == {
+        "ref_type": "question", "ref_id": "q-01"
+    }
+
+
 def test_a_question_blocking_nothing_is_refused(env):
     _, _, actions = env
     out = actions.dispatch("ask_user", {"questions": [

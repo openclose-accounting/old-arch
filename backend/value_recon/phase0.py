@@ -66,13 +66,28 @@ def propose_relationship(store, case_id: str, *, about: str, relationship_type: 
     """Refuses (never raises) when a file named on either side is not on the
     case, a side is empty, or `params` does not check out. Otherwise writes
     the `recon_plan` entry and returns `{"plan_id": ...}`."""
+    if relationship_type != "value":
+        return {"refused": "relationship_type must be 'value'; it is the only supported "
+                "relationship type"}
+
     for side_name, side in (("lhs", lhs), ("rhs", rhs)):
         if not side:
             return {"refused": f"{side_name} is empty"}
         for f in side:
+            if not isinstance(f, dict):
+                return {"refused": f"{side_name} entries must be objects"}
             file_id = (f or {}).get("file_id")
             if not file_id or not store.exists("file_profiles", case_id=case_id, id=file_id):
                 return {"refused": f"file {file_id!r} is not on this case"}
+            sheets = f.get("sheets")
+            if not isinstance(sheets, list) or not sheets:
+                return {"refused": f"{side_name} file {file_id!r} must name one or more sheets"}
+            profile = store.read("file_profiles", case_id=case_id, id=file_id)
+            available_sheets = set(profile.get("sheets") or [])
+            unknown_sheets = [sheet for sheet in sheets if sheet not in available_sheets]
+            if unknown_sheets:
+                return {"refused": f"{side_name} file {file_id!r} names unknown sheet(s): "
+                        f"{unknown_sheets}"}
 
     errors = params_mod.validate_params(params, _files_by_side(store, case_id, lhs, rhs))
     if errors:
@@ -97,6 +112,31 @@ def _plan_ids(proposal: dict | None) -> list[str]:
 def _q_ordinal(qid: str) -> tuple[int, str]:
     tail = qid.rsplit("-", 1)[-1]
     return (int(tail) if tail.isdigit() else 1 << 30, qid)
+
+
+def _normalize_relationship_side(side: list[dict] | None) -> list[dict]:
+    """Return the persisted relationship shape, including old plan entries.
+
+    Early synthetic plans used the singular ``sheet`` key while the current
+    contract uses ``sheets``.  Approval is a compatibility boundary: it must
+    not pass an old shape into the database constraint, and it must not make a
+    user re-approve an otherwise valid historical proposal.
+    """
+    normalized = []
+    for file_entry in side or []:
+        if not isinstance(file_entry, dict):
+            raise ValueError("relationship side entries must be objects")
+        file_id = file_entry.get("file_id")
+        sheets = file_entry.get("sheets")
+        if sheets is None and file_entry.get("sheet") is not None:
+            sheets = [file_entry["sheet"]]
+        if not file_id or not isinstance(sheets, list) or not sheets:
+            raise ValueError("relationship side entries require file_id and sheets")
+        normalized.append({
+            "file_id": str(file_id),
+            "sheets": [str(sheet) for sheet in sheets],
+        })
+    return normalized
 
 
 def propose_plan(store, case_id: str, *, summary: str, steps: list[dict], session: str,
@@ -185,7 +225,9 @@ def approve(store, repo, case_id: str, question_id: str, user_id: str | None) ->
             continue
         rel = {
             "relationship_type": proposal["relationship_type"],
-            "lhs": proposal["lhs"], "rhs": proposal["rhs"], "params": proposal["params"],
+            "lhs": _normalize_relationship_side(proposal.get("lhs")),
+            "rhs": _normalize_relationship_side(proposal.get("rhs")),
+            "params": proposal["params"],
             "by_entity": "system",   # reAct.md § 9.6 — the approving user is on the question
         }
         rel_id = repo.approve_plan(case_id, plan_id, rel, user_id)

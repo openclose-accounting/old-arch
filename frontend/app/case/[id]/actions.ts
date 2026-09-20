@@ -12,6 +12,7 @@ import { auth } from "@clerk/nextjs/server";
 import {
   createSession,
   postTurn,
+  stopSession,
   resolveAmbiguousFlag,
   reviewMatch,
   type PostTurnInput,
@@ -60,6 +61,19 @@ export async function sendTurn(
     return { ok: true, data };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Could not send." };
+  }
+}
+
+export async function stopSessionAction(
+  caseId: string,
+  sessionId: string,
+): Promise<ActionResult<{ stopped: string[] }>> {
+  try {
+    const data = await stopSession(caseId, sessionId);
+    revalidatePath(`/case/${caseId}`);
+    return { ok: true, data: { stopped: data.stopped } };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Could not stop the response." };
   }
 }
 

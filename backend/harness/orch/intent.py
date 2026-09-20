@@ -9,6 +9,7 @@ deterministic cases are the majority and must not cost a call:
     explicit `answer <q-id>`            -> bind            no LLM
     zero open questions on the case     -> new query       no LLM
     exactly one open question           -> classify        LLM
+    status/progress question             -> status       no LLM
     >1 open question, free text         -> classify + ask  LLM
 
 **Ambiguity resolves to asking, never to guessing.** A misrouted answer
@@ -26,6 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "agents"))
 
 import llm_client  # noqa: E402
+import re
 
 CLASSIFY_TOOL = {
     "type": "function",
@@ -60,7 +62,7 @@ low confidence — a misrouted answer is worse than an extra clarification.
 
 @dataclass(frozen=True)
 class Routing:
-    intent: str                  # "answer" | "new_query" | "ambiguous" | "pleasantry"
+    intent: str                  # "answer" | "new_query" | "status" | "ambiguous" | "pleasantry"
     question_id: str | None = None
     used_llm: bool = False
     reason: str = ""
@@ -78,6 +80,18 @@ _PLEASANTRIES = frozenset({
     "ok", "okay", "k", "cool", "nice", "great", "got it", "sure",
     "bye", "goodbye", "see you",
 })
+
+_STATUS_PATTERNS = tuple(re.compile(pattern) for pattern in (
+    r"\bwhat(?:'s| is)\s+(?:done|left|remaining)\b",
+    r"\bwhat(?:'s| is)\s+(?:the\s+)?(?:current\s+)?(?:case\s+)?status\b",
+    r"\bwhat\s+remains\b",
+    r"\b(?:case|workflow)\s+status\b",
+    r"\bstatus\s+(?:of|for)\b",
+    r"\b(?:show|tell)\s+me\s+(?:the\s+)?(?:status|progress)\b",
+    r"\b(?:are|is)\s+(?:we|this)\s+(?:done|finished|complete)\b",
+    r"\bwhere\s+are\s+we\b",
+    r"\bhow\s+far\s+along\b",
+))
 
 
 def is_pleasantry(text: str) -> bool:
@@ -97,6 +111,12 @@ def is_pleasantry(text: str) -> bool:
     return bool(t) and t in _PLEASANTRIES
 
 
+def is_status_query(text: str) -> bool:
+    """Recognize read-only progress questions without spending an LLM call."""
+    normalized = " ".join(text.lower().split())
+    return any(pattern.search(normalized) for pattern in _STATUS_PATTERNS)
+
+
 def classify(store, case_id: str, *, text: str, explicit_question_id: str | None = None,
              session: str = "session-1") -> Routing:
     if explicit_question_id:
@@ -106,6 +126,13 @@ def classify(store, case_id: str, *, text: str, explicit_question_id: str | None
     # binding it to an open question would corrupt that question's evidence.
     if is_pleasantry(text):
         return Routing("pleasantry", None, False, "the turn asks for nothing")
+
+    # Status is a code-owned projection of persisted state. It must win over
+    # open-question classification: asking what remains is not an answer to a
+    # question, and routing it through the agent made simple status requests
+    # spend the complete round and critic budget.
+    if is_status_query(text):
+        return Routing("status", None, False, "code-owned progress query")
 
     open_qs = [
         store.read("questions", case_id=case_id, id=q)
@@ -168,6 +195,12 @@ def thread_for(store, case_id: str, routing: Routing, turn_id: str, *,
                        if (g.get("blocked_on") or {}).get("ref_id") == routing.question_id]
             if blocked:
                 return t
-        if origin:
+        # `questions.session_id` identifies the conversation, not the
+        # originating orchestration thread. Returning it here produced values
+        # such as `session-1` in `llm_calls.thread` and `orch_activity.thread`,
+        # which are constrained to the `turn-###` domain in Postgres. If the
+        # blocked-thread scan above did not find a resumable state, this is a
+        # new turn and must receive its own valid thread key.
+        if origin and origin.startswith("turn-"):
             return origin
     return turn_id

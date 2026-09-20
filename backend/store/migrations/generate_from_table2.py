@@ -39,7 +39,11 @@ def main() -> None:
     args = parser.parse_args()
     source, out_dir = args.source, args.out
 
-    blocks = re.findall(r"```sql\n(.*?)```", source.read_text(), re.DOTALL)
+    # The source contains Unicode punctuation in its durable comments. Use an
+    # explicit encoding so regeneration behaves the same on Windows (cp1252)
+    # and Unix instead of failing before it can update the generated migration.
+    source_text = source.read_text(encoding="utf-8")
+    blocks = re.findall(r"```sql\n(.*?)```", source_text, re.DOTALL)
     if not blocks:
         raise SystemExit(f"no ```sql blocks found in {source}")
 
@@ -53,8 +57,12 @@ def main() -> None:
         raise SystemExit("expected at least one `create extension` line in database-sql.md")
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "000_extensions.sql").write_text(HEADER + "\n".join(ext_lines) + "\n")
-    (out_dir / "001_init.sql").write_text(HEADER + "\n".join(rest_lines).lstrip("\n") + "\n")
+    (out_dir / "000_extensions.sql").write_text(
+        HEADER + "\n".join(ext_lines) + "\n", encoding="utf-8"
+    )
+    (out_dir / "001_init.sql").write_text(
+        HEADER + "\n".join(rest_lines).lstrip("\n") + "\n", encoding="utf-8"
+    )
 
     print(f"{len(blocks)} sql blocks from {source.name}")
     print(f"  000_extensions.sql  {len(ext_lines)} statement(s)")

@@ -16,6 +16,10 @@ class StoreError(Exception):
     """Base for every store-level failure."""
 
 
+class FileDeletionConflict(StoreError):
+    """A file cannot be deleted without invalidating durable case history."""
+
+
 class NotFound(StoreError):
     """A record or singleton that was asked for does not exist.
 
@@ -91,6 +95,25 @@ class Store(Protocol):
         stale claim may be recovered after ``lease_seconds`` so a worker crash
         does not strand the turn forever.
         """
+        ...
+
+    def request_stop(self, *, case_id: str, session: str, turn_id: str,
+                     requested_by: str) -> None:
+        """Request cancellation of one in-flight user turn.
+
+        The request is durable and scoped to the exact turn so a late worker
+        cannot accidentally stop a newer message in the same session.
+        """
+        ...
+
+    def is_stop_requested(self, *, case_id: str, session: str,
+                          turn_id: str) -> bool:
+        """Return whether cancellation was requested for this exact turn."""
+        ...
+
+    def clear_stop_request(self, *, case_id: str, session: str,
+                           turn_id: str) -> None:
+        """Mark a stop request handled without deleting its audit state."""
         ...
 
     def create_workflow_job(self, *, case_id: str, record: dict,

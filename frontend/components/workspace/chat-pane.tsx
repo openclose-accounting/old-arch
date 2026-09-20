@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { Clock, Loader2 } from "lucide-react";
 
-import { sendTurn } from "@/app/case/[id]/actions";
+import { sendTurn, stopSessionAction } from "@/app/case/[id]/actions";
 import { Button } from "@/components/ui/button";
 import { ParamLink } from "@/components/workspace/param-link";
 import type { ChatResponse, Progress, Reference, TurnRow } from "@/lib/types";
@@ -137,7 +137,9 @@ function useTick(active: boolean) {
 // it counts up against "now"; once a reply lands, it freezes at
 // `reply.created_at - turn.created_at`, which is fixed forever after.
 function ResponseTimer({ chat }: { chat: ChatResponse | null }) {
-  useTick(!!chat?.working);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  useTick(!!chat?.working && mounted);
 
   if (!chat) return null;
   const lastUserTurn = chat.turns.findLast((t) => t.type === "user");
@@ -146,11 +148,16 @@ function ResponseTimer({ chat }: { chat: ChatResponse | null }) {
   const startedAt = new Date(lastUserTurn.created_at).getTime();
 
   if (chat.working) {
-    const elapsedSec = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
+    // The first render must match SSR. Date.now() is only read after mount;
+    // otherwise the dev overlay reports a hydration mismatch on every active
+    // response.
+    const elapsedSec = mounted
+      ? Math.max(0, Math.floor((Date.now() - startedAt) / 1000))
+      : null;
     return (
       <p className="flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
         <Clock className="size-3" />
-        Responding {elapsedSec}s
+        Responding {elapsedSec === null ? "…" : `${elapsedSec}s`}
       </p>
     );
   }
@@ -186,6 +193,7 @@ export function ChatPane({
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [stopping, setStopping] = useState(false);
   const bottom = useRef<HTMLDivElement>(null);
 
   useEffect(() => setChat(initial), [initial]);
@@ -243,6 +251,16 @@ export function ChatPane({
     });
   }
 
+  async function stop() {
+    if (!sessionId || stopping) return;
+    setStopping(true);
+    setError(null);
+    const res = await stopSessionAction(caseId, sessionId);
+    if (!res.ok) setError(res.error);
+    else router.refresh();
+    setStopping(false);
+  }
+
   const streamingText = chat?.streaming?.done
     ? null
     : chat?.streaming?.chunks.map((c) => c.text).join("");
@@ -293,9 +311,15 @@ export function ChatPane({
           rows={2}
           className="resize-none rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
         />
-        <Button type="submit" size="sm" disabled={!sessionId || pending || !text.trim()}>
-          {pending ? "Sending…" : "Send"}
-        </Button>
+        {inFlight ? (
+          <Button type="button" size="sm" variant="outline" onClick={stop} disabled={stopping}>
+            {stopping ? "Stopping…" : "Stop"}
+          </Button>
+        ) : (
+          <Button type="submit" size="sm" disabled={!sessionId || pending || !text.trim()}>
+            {pending ? "Sending…" : "Send"}
+          </Button>
+        )}
       </form>
     </div>
   );

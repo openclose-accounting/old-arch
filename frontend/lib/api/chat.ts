@@ -57,6 +57,18 @@ export async function postTurn(
   );
 }
 
+/** Request cancellation of the active turn. The backend writes an immediate
+ * stopped reply and the worker exits at its next model/tool boundary. */
+export async function stopSession(
+  caseId: string,
+  sessionId: string,
+): Promise<{ ok: boolean; stopped: string[]; reply?: string }> {
+  return scopedFetch(
+    `/cases/${encodeURIComponent(caseId)}/sessions/${encodeURIComponent(sessionId)}/stop`,
+    { method: "POST" },
+  );
+}
+
 /** Accept or reject one agent-recon match from the review card (T14).
  *  Synchronous (200, not 202) — unlike `postTurn`, nothing here calls a
  *  model, so there is no reply to poll for; the response IS the new state. */

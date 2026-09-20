@@ -81,9 +81,14 @@ def extract_spreadsheet(
             filename=str(profile["filename"]),
             content_hash=content_hash,
         )
+        # ``run_p1_for_file`` updates the profile with its artifact pointers
+        # and discovered sheet names. Re-read before changing lifecycle state;
+        # writing the upload-time snapshot here would erase those pointers and
+        # make a successful extraction appear unprepared in the read model.
+        current_profile = store.read("file_profiles", case_id=case_id, id=file_id)
         store.write(
             "file_profiles",
-            {**profile, "source_type": "spreadsheet", "processing_status": "imported"},
+            {**current_profile, "source_type": "spreadsheet", "processing_status": "imported"},
             case_id=case_id,
             id=file_id,
             by_entity="system",
@@ -333,6 +338,8 @@ def _project_pdf_rows_to_reconciliation(store, *, case_id: str, file_id: str,
 def persist_spreadsheet_rows(store, *, case_id: str, file_id: str,
                              filename: str, content_hash: str) -> dict[str, int | str]:
     """Project the existing transaction rows into the shared evidence boundary."""
+    from store.port import NotFound
+
     processing_run_id = f"spreadsheet-p1:{file_id}:{content_hash[:16]}"
     document = EvidenceDocument(
         document_id=file_id,
@@ -346,7 +353,14 @@ def persist_spreadsheet_rows(store, *, case_id: str, file_id: str,
     )
     store.write("evidence_documents", document.to_dict(), case_id=case_id,
                 id=file_id, by_entity="system")
-    envelope = store.read("case_all_transactions", case_id=case_id)
+    # Postgres represents this singleton as exploded rows. An extracted
+    # workbook with no recognized rows is still a valid, durable projection,
+    # so the empty table must read as an empty envelope rather than a missing
+    # artifact. JsonStore already preserves that distinction naturally.
+    try:
+        envelope = store.read("case_all_transactions", case_id=case_id)
+    except NotFound:
+        envelope = {"records": []}
     rows = [row for row in envelope.get("records", []) if row.get("file_id") == file_id]
     skill = SpreadsheetImportSkill()
     evidence_count = 0

@@ -15,6 +15,12 @@ sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT / "backend" / "harness"))
 
 from orch.jobs import cancel_job, claim_job, ensure_job, fail_job, succeed_job  # noqa: E402
+from orch import state as state_module  # noqa: E402
+from orch.reconciliation_job import (  # noqa: E402
+    ensure_reconciliation_job,
+    execute_claimed_job,
+    finish_claimed_job,
+)
 from store.json_store import JsonStore
 
 
@@ -188,3 +194,83 @@ def test_pdf_job_reaches_canonical_and_reconciliation_boundaries(tmp_path):
     assert store.list_ids("canonical_rows", case_id="case-1")
     transactions = store.read("case_all_transactions", case_id="case-1")["records"]
     assert transactions and transactions[0]["file_id"] == "file-001"
+
+
+def _reconciliation_state(store, case_id="case-recovery"):
+    state = state_module.OrchState(
+        case_id=case_id, session="session-1", answers_turn="turn-001",
+        user_intent="prepare a reconciliation proposal",
+    )
+    state.objectives = [state_module.Objective("obj-01", "prepare proposal")]
+    state.orch_plan = [state_module.Gap(
+        "gap-01", "obj-01", "prepare proposal", status="assigned",
+    )]
+    state.tasks = [state_module.Task(
+        "task-001", "gap-01", round=1, dispatch="prepare proposal",
+    )]
+    state_module.save(store, state)
+    return state
+
+
+def test_reconciliation_job_persists_restart_context_and_reuses_submission(tmp_path):
+    store = JsonStore(tmp_path)
+    state = _reconciliation_state(store)
+    job = ensure_reconciliation_job(store, state, state.tasks[0])
+    assert job["parameters"]["session_id"] == "session-1"
+    assert job["parameters"]["thread"] == "turn-001"
+    assert job["parameters"]["task_id"] == "task-001"
+
+    assert claim_job(store, case_id=state.case_id, job_id=job["job_id"], owner="dead-worker")
+    store.write("recon_agent_submitTo_orch", {
+        "task_id": "task-001",
+        "produced": [],
+        "gate": {
+            "passed": True,
+            "checks": [{"check": "question", "result": "blocked", "errors": []}],
+            "blocked_on": {"ref_type": "working-note", "ref_id": "wn-001"},
+        },
+    }, case_id=state.case_id, session="session-1", id="task-001",
+       by_entity="agent-recon")
+    store.update_workflow_job(
+        case_id=state.case_id, job_id=job["job_id"],
+        patch={"lease_expires_at": "2020-01-01T00:00:00+00:00"},
+        lease_owner="dead-worker",
+    )
+    replacement = JsonStore(tmp_path)
+    assert claim_job(
+        replacement, case_id=state.case_id, job_id=job["job_id"], owner="replacement",
+    )
+
+    loaded = state_module.load(replacement, state.case_id, "session-1", "turn-001")
+    current_job = replacement.read("workflow_jobs", case_id=state.case_id, id=job["job_id"])
+    result = execute_claimed_job(replacement, current_job, loaded, owner="replacement")
+    assert not result.failed
+    assert result.task.status == "returned"
+    finish_claimed_job(replacement, current_job, result, owner="replacement")
+    assert replacement.read(
+        "workflow_jobs", case_id=state.case_id, id=job["job_id"]
+    )["status"] == "waiting_for_user"
+
+
+def test_worker_recovery_branch_resumes_the_thread_after_task_execution(tmp_path, monkeypatch):
+    from harness.orch import worker as worker_module
+
+    store = JsonStore(tmp_path)
+    state = _reconciliation_state(store, case_id="case-worker-recovery")
+    job = ensure_reconciliation_job(store, state, state.tasks[0])
+    store.write("recon_agent_submitTo_orch", {
+        "task_id": "task-001", "produced": [],
+        "gate": {"passed": True, "checks": [],
+                  "blocked_on": {"ref_type": "working-note", "ref_id": "wn-001"}},
+    }, case_id=state.case_id, session="session-1", id="task-001",
+       by_entity="agent-recon")
+    resumed = []
+    monkeypatch.setattr(worker_module, "_build_worker", lambda *args, **kwargs: True)
+    monkeypatch.setattr(
+        worker_module, "drive",
+        lambda store, state, **kwargs: resumed.append((state.case_id, state.task("task-001").status)),
+    )
+
+    assert worker_module.drain_workflow_jobs(store, object(), state.case_id, verbose=False) == 1
+    assert resumed == [(state.case_id, "returned")]
+    assert store.read("workflow_jobs", case_id=state.case_id, id=job["job_id"])["status"] == "waiting_for_user"

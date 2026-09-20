@@ -115,6 +115,25 @@ def post_turn(
     return {"turn_id": turn_id}
 
 
+@router.post("/cases/{case_id}/sessions/{session_id}/stop")
+def stop_session(
+    case_id: str,
+    session_id: str,
+    t: Tenant = TenantDep,
+    actor: str = ActorDep,
+):
+    """Stop the active chat turn without making another model call."""
+    require_case(t, case_id)
+    if t.read.get_chat(case_id, session_id) is None:
+        raise HTTPException(status_code=404, detail=f"no such session: {session_id!r}")
+
+    from orch import run as orch_run  # noqa: PLC0415 - deferred orchestration import
+
+    return orch_run.stop_session(
+        t.store, case_id, session=session_id, requested_by=actor,
+    )
+
+
 class MatchReviewAction(BaseModel):
     action: Literal["accept", "reject"]
 

@@ -161,6 +161,10 @@ _ALL = [
     _spec("orch_activity", 4, "singleton",
           "b4-session/{session}/orch/threads/{thread}/orch_activity.json", None, ("system",),
           table="orch_activity", scope=THREAD),
+    _spec("session_stop_requests", 4, "singleton",
+          "b4-session/{session}/session_stop_requests.json", None,
+          ("system", "orchestrator"),
+          table="session_stop_requests", scope=SESSION),
 
     # --- Bucket 5 — audit. Any entity may write; that is the point of a log. ---
     # The one artifact whose SQL table has a real `seq bigint identity`.
@@ -169,6 +173,8 @@ _ALL = [
     _spec("software_improvements", 5, "log", "b5-audit/{session}/software_improvements.jsonl",
           "id", (),
           table="software_improvements", id_column="improvement_id", scope=SESSION),
+    _spec("orch_trace", 5, "log", "b5-audit/{session}/orch_trace.jsonl", None, (),
+          table="orch_trace", seq_column="id", scope=SESSION),
 
     # --- Bucket 6 — deliverables. ---
     # RENAMED from `defects` — `table2.md` B6 calls the table `software_defects`,

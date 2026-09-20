@@ -1,4 +1,4 @@
-.PHONY: test install clean help client-api client-web client seed pipeline worker
+.PHONY: test install clean help client-api client-web client seed pipeline worker audit
 
 # `run` / `run-file` / `list` are gone with the disk pipeline CLI they drove.
 # The root `run.py`, `run-config.txt` and `client_audit.py` are now under
@@ -59,6 +59,14 @@ client:
 # messages and silently never answered. REAL LLM SPEND: one agent round per turn.
 worker:
 	python3 backend/harness/orch/worker.py --organization $(organization)
+
+# Print the bounded orchestration trace for one session. Add thread=turn-###
+# to narrow it to one exchange, or full=1 to disable payload truncation.
+audit:
+	@python3 backend/harness/orch/run.py \
+		$(if $(organization),--organization $(organization),--root $(or $(root),sandbox)) \
+		--case $(case) audit --session $(session) \
+		$(if $(thread),--thread $(thread),) $(if $(full),--full,)
 
 # `reset-recon` is gone with the v1 disk session tree it cleared (reset_session.py
 # is now under archive/backend/agents-legacy-v1/). Sessions live in the Store, so

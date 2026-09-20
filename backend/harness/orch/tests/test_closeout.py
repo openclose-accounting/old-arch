@@ -222,6 +222,41 @@ def test_all_three_records_written_and_turn_is_last(env, monkeypatch):
     assert turns[-1]["reply_id"] == reply_id
 
 
+def test_fallback_emits_an_evidence_linked_reply_after_critic_exhaustion(env):
+    store, st, _, _ = env
+    manifest = Manifest(
+        require_user_action=({"gap": "gap-01", "description": "provide source files",
+                              "question": "q-02"},),
+        remaining_require_user_action=({"gap": "gap-02", "why": "no task resolved it"},),
+    )
+    # Add the records the fallback references to the state/store fixture.
+    st.orch_plan.append(S.Gap("gap-02", "obj-01", "second unresolved gap"))
+    store.write("questions", {
+        "id": "q-02", "question": "Which files?", "status": "open",
+        "kind": "decision", "session_id": "session-1", "asked_at": "2026-01-01T00:00:00Z",
+        "answer": None, "blocks": [],
+    }, case_id=CASE, by_entity="orchestrator", id="q-02")
+
+    reply_id = C.emit_fallback(store, st, manifest)
+    reply = store.read("orch_submitTo_user", case_id=CASE, id=reply_id)
+    assert "provide source files" in reply["reply"]
+    assert {"ref_type": "question", "ref_id": "q-02"} in reply["references"]
+    assert {"ref_type": "gap", "ref_id": "gap-02"} in reply["references"]
+
+
+def test_fallback_drops_stale_state_evidence_without_inventing_a_reference(env):
+    """Legacy state must not make the safe exhaustion response crash."""
+    store, st, _, _ = env
+    st.orch_plan[0].resolved_by = [{
+        "ref_type": "recon", "ref_id": "recon-from-removed-fixture",
+    }]
+
+    reply_id = C.emit_fallback(store, st, Manifest())
+    reply = store.read("orch_submitTo_user", case_id=CASE, id=reply_id)
+    assert reply["references"] == []
+    assert "not yet ready" in reply["reply"]
+
+
 def test_reply_has_no_machinery(env, monkeypatch):
     """Never rounds used, hypotheses tested, tools called, or which gate
     fired. This is a prompt rule AND a test."""
@@ -277,6 +312,31 @@ def test_critic_is_one_call(env, monkeypatch):
     monkeypatch.setattr(C.llm_client, "complete_with_tools", fake)
     v = C.critic(store, st, DRAFT, user_query="q")
     assert v.passed and calls == ["critic"]
+
+
+def test_critic_receives_resolved_redacted_evidence_context(env, monkeypatch):
+    store, st, _, _ = env
+    captured = {}
+
+    def fake(messages, tools, **kw):
+        captured["payload"] = json.loads(messages[1]["content"])
+        return {"role": "assistant", "content": "verdict", "tool_calls": [
+            {"id": "c1", "type": "function", "function": {
+                "name": "critique",
+                "arguments": json.dumps({"passed": True, "reason": "supported"}),
+            }}
+        ]}
+
+    monkeypatch.setattr(C.llm_client, "complete_with_tools", fake)
+    verdict = C.critic(store, st, DRAFT, user_query="reconcile")
+
+    assert verdict.passed
+    context = captured["payload"]["evidence_context"]
+    assert context[0]["ref"] == RECON_001
+    record = context[0]["record"]
+    assert record
+    assert "authority" in json.dumps(record)
+    assert "100.10" not in json.dumps(record)
 
 
 def test_unresponsive_reopens_a_gap(env, monkeypatch):

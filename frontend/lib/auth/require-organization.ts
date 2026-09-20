@@ -5,6 +5,7 @@ import { auth, currentUser } from "@clerk/nextjs/server";
 
 import { ensureMember } from "@/lib/api/members";
 import { getOnboardingStatus } from "@/lib/api/onboarding";
+import { getTermsStatus } from "@/lib/api/legal";
 import type { OnboardingStatus } from "@/lib/types";
 
 import { withNext } from "./next-path";
@@ -23,7 +24,10 @@ import { developmentOrganizationId, singleDatabaseMode } from "@/lib/local-devel
  *  A backend that can't be reached THROWS here (to `app/error.tsx`) instead of
  *  redirecting: "the API is restarting" is not "your organization is being set
  *  up", and treating it as one sent people mid-case to the welcome screen. */
-export async function requireReadyOrganization(next: string): Promise<OnboardingStatus> {
+export async function requireReadyOrganization(
+  next: string,
+  options: { enforceTerms?: boolean } = {},
+): Promise<OnboardingStatus> {
   const { userId, orgId } = await auth();
   if (!userId) redirect(`/sign-in?redirect_url=${encodeURIComponent(next)}`);
   const effectiveOrgId = orgId ?? (singleDatabaseMode ? developmentOrganizationId : null);
@@ -33,6 +37,10 @@ export async function requireReadyOrganization(next: string): Promise<Onboarding
   if (status.status !== "ready") redirect(withNext("/organizations", next));
 
   await ensureMemberOnce(effectiveOrgId, userId);
+  if (options.enforceTerms !== false) {
+    const terms = await getTermsStatus();
+    if (!terms.accepted) redirect(withNext("/legal/terms", next));
+  }
   return status;
 }
 

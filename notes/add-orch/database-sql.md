@@ -644,8 +644,8 @@ create domain recon_agent_submitTo_orch_j_gate as jsonb check (jsonb_matches_sch
     "blocked_on": { "type": "object",
                     "additionalProperties": false,
                     "required": ["ref_type","ref_id"],
-                    "properties": { "ref_type": { "const": "question" },
-                                    "ref_id":   { "type": "string", "pattern": "^q-[0-9]{2}$" } } },
+                    "properties": { "ref_type": { "type": "string" },
+                                    "ref_id":   { "type": "string" } } },
     "checks": { "type": "array", "items": {
                   "type": "object",
                   "additionalProperties": false,
@@ -803,11 +803,10 @@ create domain orch_state_j_budget as jsonb check (jsonb_matches_schema($json${
 -- know what a read returned); `value` is present for MUTABLE (B3) records only, so it
 -- is optional here and the rule is enforced by resolve(), not by the schema.
 -- The retrieval LEDGER (`tools_read._note_fetch`) — which references this thread has
--- already read, for dedup. Only `ref_type` and `ref_id` are REQUIRED: the entry is
--- compared by equality to decide whether it is already recorded, so a `resolved_at` on
--- it would make every re-read a new entry and defeat the dedup the ledger exists for.
--- The richer fields stay described so a future caching writer validates against the same
--- vocabulary, but nothing produces them today.
+-- already read, for dedup. `ref_type`, `ref_id`, and the latest `outcome` are the
+-- live fields. The outcome lets the model distinguish a successful read from an
+-- empty or refused read without repeating the same call forever. The richer fields
+-- stay described so a future caching writer validates against the same vocabulary.
 create domain orch_state_j_fetched as jsonb check (jsonb_matches_schema($json${
   "type": "array",
   "items": {
@@ -817,6 +816,7 @@ create domain orch_state_j_fetched as jsonb check (jsonb_matches_schema($json${
     "properties": {
       "ref_type":    { "type": "string" },
       "ref_id":      { "type": "string" },
+      "outcome":     { "type": "string" },
       "for_gap":     { "type": ["string","null"], "pattern": "^gap-[0-9]{2}$" },
       "resolved_at": { "type": "string", "format": "date-time" },
       "value_hash":  { "type": "string" },
@@ -959,7 +959,8 @@ create domain assembler_details_j_assembled as jsonb check (jsonb_matches_schema
     "required": ["kind","ref","data","source"],
     "properties": {
       "kind":   { "enum": ["reconciliation","file_explanation","transaction","calculation",
-                           "hypothesis","user_question","defect"] },
+                           "hypothesis","user_question","defect","open_question",
+                           "append_note","working_note","workflow"] },
       "ref":    { "type": "object",
                   "additionalProperties": false,
                   "required": ["ref_type","ref_id"],
@@ -1252,6 +1253,9 @@ create table file_relationship_runs (
   gate                 file_relationship_runs_j_gate,
   -- set only when a budget cap was hit
   partial_call_log     file_relationship_runs_j_partial_call_log,
+  -- sha256 of the approved relationship parameters when this run opened;
+  -- nullable for historical runs created before parameter hashing existed
+  params_hash          text,
   primary key (case_id, file_relationship_id, run),
   foreign key (case_id, file_relationship_id) references file_relationship(case_id, id) on delete cascade,
   constraint file_relationship_runs_run     check (run >= 1),

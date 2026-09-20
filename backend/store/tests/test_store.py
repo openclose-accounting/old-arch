@@ -177,9 +177,10 @@ def test_every_artifact_spec_is_wellformed():
     value-recon rewrite (`3bb610e`) removed `recon_data_report`,
     `recon_data_results` and `transaction_group` — `recon_repo` owns what they
     covered — and added `file_relationship` and its `file_relationship_report`
-    view. The `recon_data_definition` alias went with them.
+    view. The `recon_data_definition` alias went with them. OpenClose then
+    added durable session stop requests and orchestration traces.
     """
-    assert len(ARTIFACTS) == 49
+    assert len(ARTIFACTS) == 51
     # 1..7 — `table2.md` added Bucket 7 for pipeline stage output, which is
     # what the program EMITTED rather than what the system CONCLUDED (B2).
     assert all(1 <= s.bucket <= 7 for s in ARTIFACTS.values())

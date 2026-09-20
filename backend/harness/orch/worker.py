@@ -45,7 +45,7 @@ sys.path.insert(0, str(REPO / "backend" / "harness"))
 sys.path.insert(0, str(REPO / "backend" / "harness" / "agents"))
 sys.path.insert(0, str(REPO / "backend" / "services" / "client-api"))
 
-from orch.run import _worker, trigger  # noqa: E402
+from orch.run import _worker, drive, trigger  # noqa: E402
 from clientapi import deps as client_api_deps  # noqa: E402
 from orch.lease import TURN_LEASE_SECONDS, lease_expired  # noqa: E402
 from orch.jobs import claim_job, fail_job, succeed_job  # noqa: E402
@@ -64,13 +64,57 @@ def pending_turns(store, read, case_id: str, session: str) -> list[str]:
     """Unhandled `user` turns on this case's session, oldest first.
 
     An unclaimed turn is queued. A stale claim is queued again so a worker
-    restart can recover it. The final compare-and-set still happens inside
-    `trigger`, so two workers cannot both enter model work.
+    restart can recover it, unless the previous run is waiting for a human or
+    already produced a reply for its orchestration thread. The final
+    compare-and-set still happens inside `trigger`, so two workers cannot both
+    enter model work.
 
     Only `type = 'user'`: the agent's own turns are output, and draining one would
     make the loop answer itself.
     """
     rows = store.read("turns", case_id=case_id, session=session)
+    open_questions = read.list_questions(case_id, status="open")
+    waiting_for_user = any(q.get("session_id") == session for q in open_questions)
+
+    def completed_thread_reply(row: dict) -> bool:
+        """Do not replay a resumed turn after its thread already replied.
+
+        Replies point at the original thread turn, not necessarily the later
+        user turn that resumed it. Matching only ``answers_turn`` to ``row``
+        therefore replays valid work after the five-minute turn lease expires.
+        """
+        thread_id = row.get("handled_by")
+        handled_at = row.get("handled_at")
+        if not thread_id or not handled_at:
+            return False
+        try:
+            handled_time = _dt.datetime.fromisoformat(
+                str(handled_at).replace("Z", "+00:00")
+            )
+        except (TypeError, ValueError):
+            return False
+        for candidate in rows:
+            if candidate.get("type") != "assistant" or not candidate.get("reply_id"):
+                continue
+            try:
+                reply = store.read(
+                    "orch_submitTo_user", case_id=case_id,
+                    id=candidate["reply_id"],
+                )
+            except Exception:  # noqa: BLE001 — a missing reply is not completion
+                continue
+            if reply.get("answers_turn") != thread_id:
+                continue
+            try:
+                reply_time = _dt.datetime.fromisoformat(
+                    str(reply.get("created_at")).replace("Z", "+00:00")
+                )
+            except (TypeError, ValueError):
+                continue
+            if reply_time >= handled_time:
+                return True
+        return False
+
     out = []
     for row in rows:
         if row.get("type") != "user":
@@ -78,7 +122,18 @@ def pending_turns(store, read, case_id: str, session: str) -> list[str]:
         if not row.get("handled_by"):
             out.append(row["turn_id"])
             continue
+        # A stopped turn can already have a durable reply while its normal
+        # lease is still active. Retire the cancellation marker immediately;
+        # waiting for lease expiry leaves stale stop state visible to the next
+        # request and makes recovery look incomplete.
+        completed = completed_thread_reply(row)
+        if completed:
+            store.clear_stop_request(
+                case_id=case_id, session=session, turn_id=row["turn_id"])
+            continue
         if lease_expired(row.get("handled_at"), TURN_LEASE_SECONDS):
+            if waiting_for_user:
+                continue
             out.append(row["turn_id"])
     return out
 
@@ -219,6 +274,59 @@ def drain_workflow_jobs(store, read, case_id: str, *, verbose: bool = True) -> i
                 )
                 if verbose:
                     print(f"[worker] {case_id}/{job_id} review job failed", flush=True)
+                    traceback.print_exc()
+            continue
+        if kind == "reconciliation":
+            owner = f"workflow-worker:{threading.get_ident()}:{job_id}"
+            if not claim_job(store, case_id=case_id, job_id=job_id, owner=owner):
+                continue
+            try:
+                from orch import state as state_module
+                from orch.reconciliation_job import (
+                    execute_claimed_job,
+                    finish_claimed_job,
+                )
+
+                params = job.get("parameters") or {}
+                session_id = params.get("session_id") or params.get("session")
+                thread_id = params.get("thread") or params.get("answers_turn")
+                # Jobs created before the recovery context was added still have
+                # the deterministic identity in their idempotency key. Recover
+                # those records too; new jobs always persist the explicit fields.
+                if not session_id or not thread_id:
+                    parts = str(job.get("idempotency_key") or "").split(":")
+                    if len(parts) == 4 and parts[0] == "reconciliation":
+                        session_id, thread_id = parts[1], parts[2]
+                session_id = str(session_id or "")
+                thread_id = str(thread_id or "")
+                if session_id in {"None", ""} or thread_id in {"None", ""}:
+                    raise ValueError("reconciliation job has no session/thread context")
+                state = state_module.load(
+                    store, case_id, session_id, thread_id,
+                )
+                result = execute_claimed_job(store, job, state, owner=owner)
+                if not result.failed:
+                    # The original process may have died between task execution
+                    # and the normal drive gate. The accrued round is still the
+                    # next unfinished round, so drive resumes it without replaying
+                    # the persisted returned task.
+                    drive(
+                        store,
+                        result.state,
+                        user_query=result.state.user_intent,
+                        worker=_build_worker(store, case_id),
+                    )
+                finish_claimed_job(store, job, result, owner=owner)
+                handled += 1
+                if verbose:
+                    print(f"[worker] {case_id}/{job_id} reconciliation recovered", flush=True)
+            except Exception as exc:  # noqa: BLE001
+                fail_job(
+                    store, case_id=case_id, job_id=job_id, owner=owner,
+                    phase="reconciliation", error_code=type(exc).__name__,
+                )
+                if verbose:
+                    print(f"[worker] {case_id}/{job_id} reconciliation job failed", flush=True)
                     traceback.print_exc()
             continue
     return handled

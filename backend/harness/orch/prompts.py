@@ -96,8 +96,12 @@ Answer two questions only:
    record that does not say what the claim says is unsupported.
 2. Is the reply responsive to what the user actually asked?
 
-You cannot rewrite the reply and you cannot approve it into being better. You can \
-only pass it, or name what is missing so more work happens.
+The evidence_context is code-resolved for the cited references and is redacted \
+according to the agent boundary: it can show record identity, status, labels, \
+and provenance, but not authoritative money or raw numeric row values. Use it \
+to test whether the claim follows from the cited record. You cannot rewrite the \
+reply and you cannot approve it into being better. You can only pass it, or name \
+what is missing so more work happens.
 
 Be specific. "Claim 2 asserts Feb 11 is explained, but the cited recon lists Feb 11 \
 as a residual" is useful. "Could be clearer" is not.

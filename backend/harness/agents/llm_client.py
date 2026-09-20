@@ -6,7 +6,7 @@ suba_tie_ai.py and agent_recon.wake() call through `complete_with_tools` —
 any future sub-agent that gains a real LLM call should too, rather than
 starting a second log or a second client construction.
 
-Every call is logged through `AUDIT_SINK` into the Store's session-scoped
+Every call is logged through the context-local audit sink into the Store's session-scoped
 `llm_calls` log (Bucket 5) — one log per session, every agent/actor appending
 to the same place, mirroring the llm_in/llm_out capture convention
 docs/p3-recon/p3-recon-spec.md already specifies per-artifact (§4.1), just
@@ -29,6 +29,7 @@ from __future__ import annotations
 import datetime as _dt
 import os
 import time
+from contextvars import ContextVar
 from pathlib import Path
 
 from contracts.config import (
@@ -43,16 +44,42 @@ from contracts.config import (
 
 # The ONE destination for the audit row, set by the orch harness (`run.py`'s
 # `_wire_audit_sink`) so calls land in Bucket 5 of whichever Store is open.
-# A hook rather than a parameter because every existing caller would otherwise
-# have to thread it through, and rather than a second client because there must
-# only ever be one.
+# It is context-local rather than process-global: two worker threads can run
+# different cases at the same time without one overwriting the other's audit
+# destination. A hook rather than a parameter keeps existing callers thin and
+# still gives every call one canonical provider/audit boundary.
 # Signature: fn(row: dict) -> None. Failures here must never break a call.
-AUDIT_SINK = None
+_AUDIT_SINK: ContextVar = ContextVar("openclose_audit_sink", default=None)
+_ACTIVE_TURN: ContextVar = ContextVar("openclose_active_turn", default=None)
+
+
+class StopRequested(BaseException):
+    """The user asked the currently running turn to stop.
+
+    This intentionally derives from BaseException so generic provider-error
+    handlers cannot turn a deliberate stop into a retry or a failure reply.
+    """
+
+
+def bind_turn(store, *, case_id: str, session: str, turn_id: str):
+    return _ACTIVE_TURN.set((store, case_id, session, turn_id))
+
+
+def unbind_turn(token) -> None:
+    _ACTIVE_TURN.reset(token)
+
+
+def check_stop() -> None:
+    active = _ACTIVE_TURN.get()
+    if active is None:
+        return
+    store, case_id, session, turn_id = active
+    if store.is_stop_requested(case_id=case_id, session=session, turn_id=turn_id):
+        raise StopRequested(f"stop requested for {turn_id}")
 
 
 def set_audit_sink(fn) -> None:
-    global AUDIT_SINK
-    AUDIT_SINK = fn
+    _AUDIT_SINK.set(fn)
 
 
 # `actor` is the calling MODULE; `by_entity` is the domain-checked identity the
@@ -108,12 +135,13 @@ def _log_call(*, case_id: str, actor: str, request: dict, model: str,
     `case_id` stays required but is not part of the row: the sink is wired per case
     by the orch, which scopes the append itself. It is kept in the signature so no
     call site can log anonymously (see the module docstring), and so that a process
-    handling two cases has to confront the fact that AUDIT_SINK is one global bound
-    to one of them. `thread` is added by the sink for the same reason inverted —
-    only the orch knows which thread a call belongs to.
+    The sink is bound to the current execution context, so concurrent cases do
+    not share one mutable destination. `thread` is added by the sink for the
+    same reason inverted — only the orch knows which thread a call belongs to.
     """
     global _SINK_BROKEN
-    if AUDIT_SINK is None:
+    sink = _AUDIT_SINK.get()
+    if sink is None:
         return  # unwired (a direct library call, not an orch run) — nothing to log to
     row = {
         "created_at": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="milliseconds"),
@@ -128,7 +156,7 @@ def _log_call(*, case_id: str, actor: str, request: dict, model: str,
         **(tags or {}),
     }
     try:
-        AUDIT_SINK(row)
+        sink(row)
     except Exception as e:  # noqa: BLE001
         # Logging must never break the actual call — but it must not be INVISIBLE
         # either. Once per process: a broken sink is one bug, not one per call, and
@@ -141,6 +169,18 @@ def _log_call(*, case_id: str, actor: str, request: dict, model: str,
 
 def _model() -> str:
     return OPENAI_MODEL
+
+
+def _token_limit_parameter(model: str, max_tokens: int) -> dict:
+    """Return the completion-limit field accepted by the configured model."""
+    key = "max_completion_tokens" if model.startswith("gpt-5") else "max_tokens"
+    parameters = {key: max_tokens}
+    # Chat Completions only permits function tools for this GPT-5 model when
+    # reasoning is explicitly disabled. Keep the harness on one endpoint and
+    # make the provider constraint explicit at this single boundary.
+    if model.startswith("gpt-5"):
+        parameters["reasoning_effort"] = "none"
+    return parameters
 
 
 def _openai_client():
@@ -168,6 +208,7 @@ def _create_with_retry(client, request: dict):
 
     delay = OPENAI_BACKOFF_BASE_SECONDS
     for attempt in range(OPENAI_RETRIES + 1):
+        check_stop()
         try:
             return client.chat.completions.create(**request)
         except (openai.RateLimitError, openai.InternalServerError, openai.APIConnectionError) as e:
@@ -181,6 +222,7 @@ def _create_with_retry(client, request: dict):
                     wait = max(wait, float(retry_after))
                 except ValueError:
                     pass
+            check_stop()
             time.sleep(wait)
             delay = min(delay * 2, OPENAI_BACKOFF_CAP_SECONDS)
     raise AssertionError("unreachable")  # pragma: no cover
@@ -193,7 +235,7 @@ def complete(system: str, user: str, *, case_id: str, actor: str, max_tokens: in
     rate limit) so callers only ever need to catch one type to decide how
     to degrade."""
     model = _model()
-    request = {"model": model, "max_tokens": max_tokens,
+    request = {"model": model, **_token_limit_parameter(model, max_tokens),
               "messages": [{"role": "system", "content": system},
                            {"role": "user", "content": user}]}
     t0 = time.monotonic()
@@ -223,16 +265,21 @@ def complete_with_tools(messages: list[dict], tools: list[dict], *, case_id: str
     valid), only for actual call failures (missing SDK/key, network, etc.),
     exactly like `complete`.
 
-    `temperature`, when given, is passed straight through to the request —
-    Phase 3 batches (`value_recon/batches.py`) call with `0` so the same
-    batch replays identically (`recon-crux.md` § 5). `tags` is merged into
+    `temperature` remains in the compatibility interface, but the canonical
+    gpt-5.6-luna provider rejects an explicit value and uses its default.
+    Phase 3 batches (`value_recon/batches.py`) still supply `0` through that
+    interface. `tags` is merged into
     the audit row rather than the request: `relationship_id`/`run`/`batch`
     are `llm_calls` columns (`table2.md`), not part of what was asked of the
     model.
     """
     model = _model()
-    request = {"model": model, "max_tokens": max_tokens, "messages": messages, "tools": tools}
-    if temperature is not None:
+    request = {"model": model, **_token_limit_parameter(model, max_tokens),
+               "messages": messages, "tools": tools}
+    # GPT-5-family models reject an explicit temperature, including 0. Keep
+    # the public skill interface stable, but omit the unsupported parameter at
+    # the one canonical provider boundary.
+    if temperature is not None and not model.startswith("gpt-5"):
         request["temperature"] = temperature
     t0 = time.monotonic()
     try:

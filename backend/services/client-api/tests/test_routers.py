@@ -28,6 +28,7 @@ from clientapi.api import app
 # `backend/` reaches sys.path at runtime, so `store` is not importable at
 # collection time. The webhook tests need the real routing exceptions.
 deps.ensure_store_importable()
+from store.port import FileDeletionConflict  # noqa: E402
 
 ORG = "org_test"
 HEADERS = {"X-Clerk-Organization-Id": ORG, "X-Clerk-User-Id": "user_2abc"}
@@ -114,6 +115,10 @@ class FakeRead:
     def user_by_clerk_id(self, clerk_user_id):
         return {"user_id": "usr-001"} if clerk_user_id == "user_2abc" else None
 
+    def legal_terms_acceptance(self, user_id, *, terms_version, terms_sha256):
+        self._log("legal_terms_acceptance", user_id, terms_version, terms_sha256)
+        return None
+
 
 class FakeStore:
     def __init__(self) -> None:
@@ -122,6 +127,7 @@ class FakeStore:
         self.turns: list[dict] = []
         self.renamed_sessions: list[tuple] = []
         self.exists_calls = 0
+        self.legal_acceptances: list[dict] = []
 
     def exists(self, artifact, **kw):
         # Only "c1" is a real case, and only "session-1" a real session on it —
@@ -144,6 +150,21 @@ class FakeStore:
     def rename_session(self, case_id, session_id, title):
         self.renamed_sessions.append((case_id, session_id, title))
         return True
+
+    def record_legal_terms_acceptance(self, user_id, *, terms_version,
+                                      terms_sha256, acceptance_method):
+        from datetime import datetime, timezone
+
+        row = {
+            "acceptance_id": len(self.legal_acceptances) + 1,
+            "user_id": user_id,
+            "terms_version": terms_version,
+            "terms_sha256": terms_sha256,
+            "accepted_at": datetime.now(timezone.utc),
+            "acceptance_method": acceptance_method,
+        }
+        self.legal_acceptances.append(row)
+        return row
 
 
 class FakeRef:
@@ -184,7 +205,7 @@ def client(fake):
 # --- tenancy ---------------------------------------------------------------
 
 
-def test_case_routes_refuse_without_organization_header():
+def test_case_routes_refuse_without_organization_header(monkeypatch):
     """The whole point of `T-01`, as a test: no organization, no data.
 
     No dependency override here — this exercises the real `deps.tenant`, and it
@@ -192,6 +213,10 @@ def test_case_routes_refuse_without_organization_header():
     the difference between "you are not scoped" and "your organization has no
     cases", and only one of those is true.
     """
+    # The live local app may intentionally use one explicit development
+    # database. This test proves the production tenancy boundary, so disable
+    # that development-only bypass for the duration of the assertion.
+    monkeypatch.delenv("OPEN_CLOSE_SINGLE_DATABASE", raising=False)
     with TestClient(app) as c:
         for path in ("/cases", "/cases/c1", "/cases/c1/workspace",
                      "/cases/c1/files", "/settings"):
@@ -224,10 +249,110 @@ def test_every_frontend_path_is_registered():
         "/cases/{case_id}/audit",
         "/settings",
         "/members/me",
+        "/legal/terms",
+        "/legal/terms/status",
+        "/legal/terms/accept",
         "/onboarding/status",
         "/onboarding/start",
     ):
         assert p in paths, p
+
+
+def test_terms_document_is_public_and_hashed():
+    from clientapi.legal_terms import TERMS_SHA256, TERMS_VERSION
+
+    with TestClient(app) as c:
+        response = c.get("/legal/terms")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["version"] == TERMS_VERSION
+    assert body["sha256"] == TERMS_SHA256
+    assert "not an accounting firm" in body["markdown"]
+
+
+def test_terms_acceptance_is_member_scoped_and_versioned(client, fake):
+    read, store = fake
+
+    status = client.get("/legal/terms/status", headers=HEADERS)
+    assert status.status_code == 200
+    assert status.json()["accepted"] is False
+    assert read.calls[-1][0] == "legal_terms_acceptance"
+
+    accepted = client.post("/legal/terms/accept", headers=HEADERS)
+    assert accepted.status_code == 200
+    body = accepted.json()
+    assert body["status"] == "accepted"
+    assert len(store.legal_acceptances) == 1
+    assert store.legal_acceptances[0]["acceptance_method"] == "explicit_checkbox"
+
+
+def test_terms_acceptance_refuses_without_member_identity(client):
+    response = client.get(
+        "/legal/terms/status",
+        headers={"X-Clerk-Organization-Id": ORG},
+    )
+    assert response.status_code == 401
+
+
+def test_pdf_upload_marks_profile_uploaded_while_import_job_is_queued(monkeypatch):
+    """The profile and the durable job have different lifecycle states.
+
+    The database permits ``uploaded`` before the importer starts; ``queued`` is
+    a workflow-job state, not a file-profile state. Keeping that distinction at
+    this boundary prevents a real Postgres check violation on every PDF upload.
+    """
+    from clientapi.routers import files as files_router
+
+    class UploadRead(FakeRead):
+        def next_file_number(self, case_id):
+            return 1
+
+    class UploadStore(FakeStore):
+        def __init__(self):
+            super().__init__()
+            self.ingested = []
+
+        def list_ids(self, artifact, **kwargs):
+            return []
+
+        def ingest_raw(self, artifact, record, **kwargs):
+            self.ingested.append((artifact, record, kwargs))
+
+    read, store = UploadRead(), UploadStore()
+
+    def _tenant():
+        return deps.Tenant(organization_id="org-1", ref=FakeRef(), store=store, read=read)
+
+    app.dependency_overrides[deps.tenant] = _tenant
+    monkeypatch.setattr(files_router, "ensure_job", lambda *args, **kwargs: {"job_id": "job-1"})
+    try:
+        with TestClient(app) as c:
+            response = c.post(
+                "/cases/c1/files",
+                headers=HEADERS,
+                data={"outlets": "bank"},
+                files={"files": ("statement.pdf", b"%PDF-synthetic", "application/pdf")},
+            )
+            assert response.status_code == 201
+            profile = next(record for artifact, record, _ in store.writes
+                            if artifact == "file_profiles")
+            assert profile["processing_status"] == "uploaded"
+            assert profile["outlet"] == "bank"
+
+            store.writes.clear()
+            store.ingested.clear()
+            rejected = c.post(
+                "/cases/c1/files",
+                headers=HEADERS,
+                files=[
+                    ("files", ("valid.pdf", b"%PDF-synthetic", "application/pdf")),
+                    ("files", ("bad.txt", b"not-supported", "text/plain")),
+                ],
+            )
+            assert rejected.status_code == 415
+            assert store.writes == [] and store.ingested == []
+    finally:
+        app.dependency_overrides.pop(deps.tenant, None)
 
 
 # --- reads -----------------------------------------------------------------
@@ -297,6 +422,24 @@ def test_deleting_a_case_forgets_its_cached_existence(client, fake):
 def test_file_demo_404_when_not_extracted(client):
     assert client.get("/cases/c1/files/file-001/demo", headers=HEADERS).status_code == 200
     assert client.get("/cases/c1/files/file-999/demo", headers=HEADERS).status_code == 404
+
+
+def test_file_delete_maps_durable_conflict_to_409(client, fake, monkeypatch):
+    """A safe deletion refusal is a client-visible conflict, not a 500."""
+    _, store = fake
+    from clientapi.routers import files as files_router
+    monkeypatch.setattr(files_router, "_cancel_extraction_job", lambda *_args: False)
+
+    def refuse(case_id, file_id):
+        raise FileDeletionConflict("file is used by an approved reconciliation relationship")
+
+    store.delete_file = refuse
+    response = client.delete(
+        "/cases/c1/files/file-001",
+        headers={**HEADERS, "X-Clerk-Org-Role": "org:admin"},
+    )
+    assert response.status_code == 409
+    assert "approved reconciliation" in response.json()["detail"]
 
 
 def test_questions_status_filter_is_passed_through(client, fake):

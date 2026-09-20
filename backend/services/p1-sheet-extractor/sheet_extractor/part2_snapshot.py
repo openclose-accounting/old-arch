@@ -158,7 +158,6 @@ def _call_openai(system: str, user: str) -> str:
             {"role": "user", "content": user},
         ],
         "response_format": {"type": "json_object"},
-        "temperature": 0,
     }
     req = urllib.request.Request(
         f"{base_url.rstrip('/')}/chat/completions",

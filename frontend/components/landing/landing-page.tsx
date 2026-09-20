@@ -1,4 +1,5 @@
 import { SignInButton, SignUpButton } from "@clerk/nextjs";
+import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/shell/logo";
@@ -29,6 +30,11 @@ export function LandingPage() {
           <Button>Sign up</Button>
         </SignUpButton>
       </div>
+      <p className="max-w-sm text-xs leading-5 text-muted-foreground">
+        OpenClose is software assistance, not Malaysian accounting, audit, tax, bookkeeping, or
+        statutory-filing advice. See the <Link className="underline underline-offset-4" href="/legal/terms">Terms of Use</Link>{" "}
+        and <Link className="underline underline-offset-4" href="/legal/privacy">Privacy Notice</Link>.
+      </p>
     </main>
   );
 }

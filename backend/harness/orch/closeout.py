@@ -25,6 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "agents"))
 
 import llm_client  # noqa: E402
+import agent_views  # noqa: E402
 
 from . import prompts  # noqa: E402
 from .state import Gap  # noqa: E402
@@ -114,12 +115,47 @@ def check_evidence_resolves(store, state, draft: dict) -> list[str]:
     return errors
 
 
+def _critic_evidence_context(store, state, draft: dict) -> list[dict]:
+    """Give the critic resolved, redacted evidence instead of bare IDs.
+
+    A reference proves that a record exists, but not that its contents support
+    the sentence that cites it. The previous critic payload supplied only IDs,
+    so a correctly written critic had to reject every substantive draft. Resolve
+    the same closed reference set in code and apply the agent view: statuses,
+    labels, and provenance remain available, while authoritative money and row
+    values remain code-only.
+    """
+    ctx = {"case_id": state.case_id, "session": state.session,
+           "thread": state.answers_turn, "state": state}
+    out: list[dict] = []
+    seen: set[tuple[str, str]] = set()
+    for claim in draft.get("claims", []):
+        for evidence in claim.get("evidence", []):
+            key = (str(evidence.get("ref_type")), str(evidence.get("ref_id")))
+            if key in seen:
+                continue
+            seen.add(key)
+            try:
+                record = resolve(Reference(*key), store=store, ctx=ctx)
+            except (UnresolvableReference, ValueError, KeyError):
+                # `check_evidence_resolves` owns rejection of dead references;
+                # retaining the identifier here keeps this helper safe when it
+                # is called directly by a diagnostic or unit test.
+                continue
+            out.append({
+                "ref": {"ref_type": key[0], "ref_id": key[1]},
+                "record": agent_views.redact_for_agent(record),
+            })
+    return out
+
+
 def critic(store, state, draft: dict, *, user_query: str) -> CriticVerdict:
     """One LLM call. Not a loop, not a conversation."""
     payload = {
         "user_asked": user_query,
         "draft_reply": draft.get("draft_reply", ""),
         "claims": draft.get("claims", []),
+        "evidence_context": _critic_evidence_context(store, state, draft),
     }
     turn = llm_client.complete_with_tools(
         [{"role": "system", "content": prompts.CRITIC_PROMPT},
@@ -225,7 +261,8 @@ def write_missing_defects(store, state, manifest) -> list[str]:
     return written
 
 
-def assemble(store, state, manifest, extra_defects=()) -> list[dict]:
+def assemble(store, state, manifest, extra_defects=(), extra_references=(),
+             *, skip_unresolvable: bool = False) -> list[dict]:
     """references[] built from WHAT CHANGED IN THE BUCKETS, never from prose.
 
     The user is a PUSH consumer who cannot fetch, which is the entire reason
@@ -247,6 +284,8 @@ def assemble(store, state, manifest, extra_defects=()) -> list[dict]:
             refs.add((flag["ref_type"], flag["ref_id"]))
     for did in extra_defects:
         refs.add(("defect", did))
+    for ref in extra_references:
+        refs.add((ref["ref_type"], ref["ref_id"]))
 
     # Deterministic and stable: dedupe, then sort by ref_type in REF_TYPES
     # order and ref_id within it. Two runs over the same state must produce the
@@ -258,11 +297,26 @@ def assemble(store, state, manifest, extra_defects=()) -> list[dict]:
            "thread": state.answers_turn, "state": state}
     out = []
     for ref_type, ref_id in ordered:
-        # Every reference must resolve before it is written. An unresolvable
-        # one here is a bug in ④'s registry, not a reason to drop the entry.
-        resolve(Reference(ref_type, ref_id), store=store, ctx=ctx)
+        # Every reference must resolve before it is written. The ordinary path
+        # raises on a dead pointer because that is a correctness bug. The
+        # deterministic exhaustion fallback is different: it must still emit
+        # a safe reply when a legacy/test state contains stale evidence, so it
+        # drops only that dead pointer and never invents a replacement.
+        try:
+            resolve(Reference(ref_type, ref_id), store=store, ctx=ctx)
+        except UnresolvableReference:
+            if not skip_unresolvable:
+                raise
+            continue
         out.append({"ref_type": ref_type, "ref_id": ref_id})
     return out
+
+
+_ASSEMBLER_KINDS = frozenset({
+    "reconciliation", "file_explanation", "transaction", "calculation",
+    "hypothesis", "user_question", "defect", "open_question", "append_note",
+    "working_note", "workflow",
+})
 
 
 _KIND_OF = {
@@ -272,13 +326,28 @@ _KIND_OF = {
     # resolves the same kind when something references one directly.
     "file-relationship": "reconciliation",
     "recon": "reconciliation",
+    "recon-plan": "reconciliation",
     "file": "file_explanation",
+    "column": "file_explanation",
+    "cell": "file_explanation",
     "defect": "defect",
     "question": "open_question",
     "append-note": "append_note",
     "working-note": "working_note",
     "transaction": "transaction",
+    "objective": "workflow",
+    "gap": "workflow",
+    "task": "workflow",
+    "turn": "workflow",
+    "reply": "workflow",
+    "software-improvement": "workflow",
+    "case": "workflow",
 }
+
+assert set(REF_TYPES) <= set(_KIND_OF), (
+    "every reference that can reach a reply must have an assembler kind"
+)
+assert set(_KIND_OF.values()) <= _ASSEMBLER_KINDS
 
 
 def assemble_details(store, state, references: list[dict]) -> dict:
@@ -341,6 +410,71 @@ def emit(store, state, draft: dict, references: list[dict]) -> str:
         # "is this a user turn without a claim?" — see recon_bridge.get_chat.
     }, case_id=state.case_id, by_entity="orchestrator", session=state.session)
     return reply_id
+
+
+def _gap_description(state, entry: dict) -> str:
+    """Prefer the human-readable gap text over its internal identifier."""
+    if entry.get("description"):
+        return str(entry["description"])
+    try:
+        description = state.gap(str(entry["gap"])).description
+    except (KeyError, AttributeError):
+        description = None
+    return str(description or "the outstanding requirement")
+
+
+def _fallback_draft(manifest, state) -> tuple[dict, list[dict]]:
+    """Build a safe, evidence-linked reply after critic exhaustion.
+
+    A rejected model draft must never leave the chat blank. This fallback is
+    code-authored from the gate manifest, contains no inferred financial claim,
+    and cites the exact question/gap/flag that produced each line.
+    """
+    lines = ["The case is not yet ready for a final report."]
+    claims: list[dict] = []
+    refs: list[dict] = []
+
+    for entry in manifest.require_user_action:
+        description = _gap_description(state, entry)
+        ref = {
+            "ref_type": "question" if entry.get("question") else "gap",
+            "ref_id": entry.get("question") or entry["gap"],
+        }
+        text = f"Human input is still required: {description}."
+        lines.append(f"Action required: {description}.")
+        claims.append({"text": text, "evidence": [ref]})
+        refs.append(ref)
+
+    for entry in manifest.remaining_require_user_action:
+        description = _gap_description(state, entry)
+        ref = {"ref_type": "gap", "ref_id": entry["gap"]}
+        why = entry.get("why") or "no verified resolution yet"
+        text = f"{description} remains unresolved: {why}."
+        lines.append(f"Still unresolved: {description} — {why}.")
+        claims.append({"text": text, "evidence": [ref]})
+        refs.append(ref)
+
+    for flag in manifest.flags:
+        if not flag.get("ref_type") or not flag.get("ref_id"):
+            continue
+        ref = {"ref_type": flag["ref_type"], "ref_id": flag["ref_id"]}
+        text = f"The workflow flagged: {flag.get('text') or flag['ref_id']}."
+        lines.append(f"Flag: {flag.get('text') or flag['ref_id']}.")
+        claims.append({"text": text, "evidence": [ref]})
+        refs.append(ref)
+
+    if not claims:
+        lines.append("Please review the case and try again after the next required input is available.")
+    return {"draft_reply": "\n".join(lines), "claims": claims}, refs
+
+
+def emit_fallback(store, state, manifest) -> str:
+    """Emit the deterministic final response used when model close-out exhausts."""
+    draft, refs = _fallback_draft(manifest, state)
+    references = assemble(
+        store, state, manifest, extra_references=refs, skip_unresolvable=True,
+    )
+    return emit(store, state, draft, references)
 
 
 def _next_turn_no(store, state) -> int:
