@@ -24,6 +24,8 @@ Three things here are load-bearing:
 from __future__ import annotations
 
 import hashlib
+import csv
+import io
 import os
 import re
 import tempfile
@@ -109,6 +111,43 @@ def list_workbooks(store, *, case_id: str) -> list[str]:
     return store.list_ids("case_workbooks", case_id=case_id)
 
 
+def _write_csv_as_xlsx(blob: bytes, destination: str | Path) -> None:
+    """Materialize a CSV as a temporary workbook for the shared P1 reader.
+
+    CSV remains an immutable raw source in ``case_workbooks``. This adapter only
+    creates the short-lived XLSX representation that lets CSV share the exact
+    spreadsheet schema, provenance, reconciliation, and evidence path.
+    """
+    import openpyxl
+
+    try:
+        text = blob.decode("utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raise ValueError("CSV is not valid UTF-8") from exc
+
+    if not text.strip():
+        raise ValueError("CSV contains no rows")
+
+    try:
+        dialect = csv.Sniffer().sniff(text[:8192], delimiters=",;\t|")
+    except csv.Error:
+        dialect = csv.excel
+
+    workbook = openpyxl.Workbook()
+    worksheet = workbook.active
+    worksheet.title = "CSV"
+    rows = 0
+    try:
+        for rows, values in enumerate(csv.reader(io.StringIO(text), dialect), start=1):
+            for column, value in enumerate(values, start=1):
+                worksheet.cell(row=rows, column=column, value=value)
+        if rows == 0:
+            raise ValueError("CSV contains no rows")
+        workbook.save(destination)
+    finally:
+        workbook.close()
+
+
 # ---------------------------------------------------------------------- p1 --
 
 def run_p1_for_file(store, *, case_id: str, file_id: str, backend: str = "openai",
@@ -127,11 +166,19 @@ def run_p1_for_file(store, *, case_id: str, file_id: str, backend: str = "openai
 
     # openpyxl reads a path, not a buffer. This temp file is the only place
     # the filesystem appears in the database-backed pipeline.
-    suffix = Path(filename).suffix or ".xlsx"
-    fd, tmp = tempfile.mkstemp(suffix=suffix, prefix="wb_")
+    suffix = Path(filename).suffix.lower() or ".xlsx"
+    temporary_suffix = ".xlsx" if suffix == ".csv" else suffix
+    fd, tmp = tempfile.mkstemp(suffix=temporary_suffix, prefix="wb_")
     try:
         with os.fdopen(fd, "wb") as f:
-            f.write(blob)
+            if suffix == ".csv":
+                # Close the mkstemp handle before openpyxl opens/saves the
+                # converted workbook; this is required on Windows.
+                pass
+            else:
+                f.write(blob)
+        if suffix == ".csv":
+            _write_csv_as_xlsx(blob, tmp)
         record = run_p1(tmp, backend=backend, sheets=sheets, echo_log=echo_log,
                         cancel_check=cancel_check)
     finally:

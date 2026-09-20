@@ -369,6 +369,47 @@ class JsonStore:
                 path, "\n".join(json.dumps(r, default=str) for r in rows) + "\n")
             return True
 
+    def request_stop(self, *, case_id: str, session: str, turn_id: str,
+                     requested_by: str) -> None:
+        existing = None
+        try:
+            existing = self.read("session_stop_requests", case_id=case_id,
+                                 session=session)
+        except NotFound:
+            pass
+        if existing and existing.get("turn_id") == turn_id and not existing.get("cleared_at"):
+            return
+        self.write(
+            "session_stop_requests",
+            {"turn_id": turn_id, "requested_at": _now(),
+             "requested_by": requested_by, "cleared_at": None},
+            case_id=case_id, by_entity="system", session=session,
+        )
+
+    def is_stop_requested(self, *, case_id: str, session: str,
+                          turn_id: str) -> bool:
+        try:
+            request = self.read("session_stop_requests", case_id=case_id,
+                                session=session)
+        except NotFound:
+            return False
+        return request.get("turn_id") == turn_id and not request.get("cleared_at")
+
+    def clear_stop_request(self, *, case_id: str, session: str,
+                           turn_id: str) -> None:
+        try:
+            request = self.read("session_stop_requests", case_id=case_id,
+                                session=session)
+        except NotFound:
+            return
+        if request.get("turn_id") != turn_id or request.get("cleared_at"):
+            return
+        self.write(
+            "session_stop_requests",
+            {**request, "cleared_at": _now()},
+            case_id=case_id, by_entity="system", session=session,
+        )
+
     def create_workflow_job(self, *, case_id: str, record: dict,
                             by_entity: str = "system") -> bool:
         """Create a job atomically, including its idempotency key.

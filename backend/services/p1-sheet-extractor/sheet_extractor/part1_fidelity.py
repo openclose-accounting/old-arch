@@ -73,39 +73,46 @@ def read_sheet(path: str, sheet: str) -> CellStore:
     """Read one sheet into a CellStore. Values copied verbatim with provenance."""
     wb_vals = openpyxl.load_workbook(path, data_only=True)
     wb_fmla = openpyxl.load_workbook(path, data_only=False)
-    ws_vals = wb_vals[sheet]
-    ws_fmla = wb_fmla[sheet]
+    try:
+        ws_vals = wb_vals[sheet]
+        ws_fmla = wb_fmla[sheet]
 
-    merges = _merged_anchor_map(ws_vals)
-    hidden_rows = sorted(r for r, dim in ws_vals.row_dimensions.items() if dim.hidden)
-    hidden_cols = sorted((c for c, dim in ws_vals.column_dimensions.items() if dim.hidden),
-                        key=column_index_from_string)
-    store = CellStore(sheet=sheet, merges=_merged_member_map(ws_vals),
-                      hidden_rows=hidden_rows, hidden_cols=hidden_cols)
+        merges = _merged_anchor_map(ws_vals)
+        hidden_rows = sorted(r for r, dim in ws_vals.row_dimensions.items() if dim.hidden)
+        hidden_cols = sorted((c for c, dim in ws_vals.column_dimensions.items() if dim.hidden),
+                            key=column_index_from_string)
+        store = CellStore(sheet=sheet, merges=_merged_member_map(ws_vals),
+                          hidden_rows=hidden_rows, hidden_cols=hidden_cols)
 
-    for row in ws_vals.iter_rows():
-        for c in row:
-            value = c.value
-            fmla_cell = ws_fmla.cell(c.row, c.column)
-            formula = fmla_cell.value if isinstance(fmla_cell.value, str) and \
-                str(fmla_cell.value).startswith("=") else None
-            if value is None and formula is None:
-                continue
-            addr = f"{get_column_letter(c.column)}{c.row}"
-            ctype = _cell_type(value)
-            store.cells[addr] = Cell(
-                address=addr,
-                value=value,
-                type=ctype,
-                number_format=c.number_format or "General",
-                value_formatted=_format_value(value, c.number_format),
-                formula=formula,
-                merged_span=merges.get(addr),
-                is_text_number=(ctype == "text" and _text_number(value) is not None),
-            )
-    _eval_sum_formulas(store)
-    _eval_via_recalc(store, path)
-    return store
+        for row in ws_vals.iter_rows():
+            for c in row:
+                value = c.value
+                fmla_cell = ws_fmla.cell(c.row, c.column)
+                formula = fmla_cell.value if isinstance(fmla_cell.value, str) and \
+                    str(fmla_cell.value).startswith("=") else None
+                if value is None and formula is None:
+                    continue
+                addr = f"{get_column_letter(c.column)}{c.row}"
+                ctype = _cell_type(value)
+                store.cells[addr] = Cell(
+                    address=addr,
+                    value=value,
+                    type=ctype,
+                    number_format=c.number_format or "General",
+                    value_formatted=_format_value(value, c.number_format),
+                    formula=formula,
+                    merged_span=merges.get(addr),
+                    is_text_number=(ctype == "text" and _text_number(value) is not None),
+                )
+        _eval_sum_formulas(store)
+        _eval_via_recalc(store, path)
+        return store
+    finally:
+        # openpyxl keeps the source ZIP open until Workbook.close(). On Windows,
+        # leaving either read handle alive prevents the database pipeline from
+        # deleting its temporary workbook after extraction.
+        wb_vals.close()
+        wb_fmla.close()
 
 
 def _eval_sum_formulas(store: CellStore) -> None:
@@ -223,12 +230,19 @@ def _eval_via_recalc(store: CellStore, path: str) -> None:
     wb = _recalc_workbook(path)
     if wb is None or store.sheet not in wb.sheetnames:
         return
-    _apply_recalced_values(store, wb[store.sheet])
+    try:
+        _apply_recalced_values(store, wb[store.sheet])
+    finally:
+        wb.close()
 
 
 def read_workbook(path: str) -> dict[str, CellStore]:
     """Read every sheet in the workbook into its own CellStore."""
-    names = openpyxl.load_workbook(path, read_only=True).sheetnames
+    workbook = openpyxl.load_workbook(path, read_only=True)
+    try:
+        names = workbook.sheetnames
+    finally:
+        workbook.close()
     return {name: read_sheet(path, name) for name in names}
 
 

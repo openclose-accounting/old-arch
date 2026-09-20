@@ -10,10 +10,11 @@ Every router here is case-scoped and therefore tenant-scoped: each takes
 Superseded disk-backed routes are archived and are not mounted by the app.
 """
 
-from . import cases, chat, files, jobs, members, records, settings, signoff, webhooks, workspace
+from . import cases, chat, files, jobs, legal, members, records, settings, signoff, webhooks, workspace
 
 ALL = (cases.router, files.router, workspace.router, records.router,
-       chat.router, jobs.router, settings.router, signoff.router, members.router, webhooks.router)
+       chat.router, jobs.router, settings.router, signoff.router, members.router,
+       legal.router, webhooks.router)
 
-__all__ = ["ALL", "cases", "chat", "files", "members", "records", "settings",
-           "signoff", "jobs", "webhooks", "workspace"]
+__all__ = ["ALL", "cases", "chat", "files", "legal", "members", "records",
+           "settings", "signoff", "jobs", "webhooks", "workspace"]

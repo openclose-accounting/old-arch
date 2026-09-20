@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT / "backend" / "harness"))
 
 import orch.worker as W  # noqa: E402
+from store.json_store import JsonStore  # noqa: E402
 
 
 class _FakeRead:
@@ -60,6 +61,60 @@ def _drained(monkeypatch):
 
     monkeypatch.setattr(W, "drain_case", fake_drain_case)
     return calls
+
+
+def test_pending_turn_does_not_replay_waiting_for_user_run(tmp_path):
+    store = JsonStore(tmp_path)
+    store.append(
+        "turns",
+        {"turn_id": "turn-001", "type": "user", "text": "reconcile",
+         "handled_by": "turn-001", "handled_at": "2020-01-01T00:00:00+00:00"},
+        case_id="case-001", by_entity="human", session="session-1",
+    )
+    store.write(
+        "questions",
+        {"id": "q-01", "session_id": "session-1", "question": "Approve?",
+         "kind": "decision", "status": "open", "blocks": []},
+        case_id="case-001", by_entity="orchestrator",
+    )
+
+    class Read:
+        @staticmethod
+        def list_questions(case_id, status=None):
+            return [store.read("questions", case_id=case_id, id=qid)
+                    for qid in store.list_ids("questions", case_id=case_id)]
+
+    assert W.pending_turns(store, Read(), "case-001", "session-1") == []
+
+
+def test_pending_turn_does_not_replay_completed_resumed_thread(tmp_path):
+    store = JsonStore(tmp_path)
+    store.append(
+        "turns",
+        {"turn_id": "turn-002", "type": "user", "text": "yes",
+         "handled_by": "turn-001", "handled_at": "2020-01-01T00:00:00+00:00"},
+        case_id="case-001", by_entity="human", session="session-1",
+    )
+    store.append(
+        "turns",
+        {"turn_id": "turn-003", "type": "assistant", "reply_id": "reply-001",
+         "created_at": "2020-01-01T00:01:00+00:00"},
+        case_id="case-001", by_entity="orchestrator", session="session-1",
+    )
+    store.write(
+        "orch_submitTo_user",
+        {"reply_id": "reply-001", "answers_turn": "turn-001",
+         "reply": "done", "references": [],
+         "created_at": "2020-01-01T00:01:00+00:00"},
+        case_id="case-001", by_entity="orchestrator",
+    )
+
+    class Read:
+        @staticmethod
+        def list_questions(case_id, status=None):
+            return []
+
+    assert W.pending_turns(store, Read(), "case-001", "session-1") == []
 
 
 def test_organizations_none_discovers_every_active_tenant(monkeypatch):

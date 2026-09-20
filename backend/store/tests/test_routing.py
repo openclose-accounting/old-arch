@@ -48,8 +48,14 @@ LOCAL = {"sslmode": "disable", "channel_binding": "disable"}
 
 def _docker_available() -> bool:
     try:
-        return subprocess.run(["docker", "info"], capture_output=True).returncode == 0
-    except FileNotFoundError:
+        # Docker Desktop can be installed while its engine is stopped.  This
+        # check runs at module import time, so an unbounded `docker info` would
+        # freeze pytest collection rather than turn the real-Postgres suite
+        # into the intended explicit skip.
+        return subprocess.run(
+            ["docker", "info"], capture_output=True, timeout=5
+        ).returncode == 0
+    except (FileNotFoundError, subprocess.TimeoutExpired, OSError):
         return False
 
 

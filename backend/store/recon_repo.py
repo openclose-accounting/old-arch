@@ -385,7 +385,10 @@ class PgReconRepo:
     def get_match(self, case_id: str, match_id: str) -> dict:
         with self._pool.connection() as conn:
             row = conn.cursor(row_factory=dict_row).execute(
-                "select * from recon_data where case_id = %s and id = %s",
+                "select case_id, id, file_relationship_id, status, reason, "
+                "arithmetic_done, evidence::text[] as evidence, confidence, "
+                "runner_up, review, run, created_at, by_entity, by_user_id, "
+                "reviewed_by_user_id from recon_data where case_id = %s and id = %s",
                 (case_id, match_id),
             ).fetchone()
             if row is None:
@@ -519,7 +522,10 @@ class PgReconRepo:
     def live_matches(self, case_id: str, rel_id: str) -> list[dict]:
         with self._pool.connection() as conn:
             matches = conn.cursor(row_factory=dict_row).execute(
-                "select * from recon_data "
+                "select case_id, id, file_relationship_id, status, reason, "
+                "arithmetic_done, evidence::text[] as evidence, confidence, "
+                "runner_up, review, run, created_at, by_entity, by_user_id, "
+                "reviewed_by_user_id from recon_data "
                 "where case_id = %s and file_relationship_id = %s and status = 'live' "
                 "order by id",
                 (case_id, rel_id),

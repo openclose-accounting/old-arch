@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Script from "next/script";
 import "./globals.css";
 import { Geist_Mono, Newsreader, Ubuntu } from "next/font/google";
 import { cn } from "@/lib/utils";
@@ -57,7 +58,9 @@ export default function RootLayout({
             script blocks rendering of its later siblings, which is what
             keeps the page from flashing light before switching to dark
             (`lib/theme.ts`). Must stay the first thing here. */}
-        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+        <Script id="openclose-theme-boot" strategy="beforeInteractive">
+          {THEME_BOOT_SCRIPT}
+        </Script>
         {/* signInUrl/signUpUrl: without them Clerk's buttons and redirects go to
             its hosted Account Portal, while the page gates sent people to this
             app's own `/sign-in` — two different sign-in screens for one app.

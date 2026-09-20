@@ -225,6 +225,16 @@ def test_ask_user_does_not_block(env):
     assert q["status"] == "open" and q["kind"] == "decision"
 
 
+def test_ask_user_rejects_plan_approval_without_a_persisted_proposal(env):
+    store, st, _, actions, _ = env
+    out = actions.dispatch("ask_user", {"questions": [
+        {"question": "Which relationship type should I use?",
+         "kind": "plan_approval", "gap_ids": ["gap-01"]}]})
+    assert "error" in out and "propose-plan" in out["error"]
+    assert store.list_ids("questions", case_id=CASE) == ["q-01", "q-02", "q-03"]
+    assert st.gap("gap-01").status != "blocked_on_user"
+
+
 def test_loop_has_no_pause_primitive():
     src = (ROOT / "backend" / "harness" / "orch" / "loop.py").read_text()
     for bad in ("time.sleep", "asyncio", "await ", "threading.Event", "wait("):

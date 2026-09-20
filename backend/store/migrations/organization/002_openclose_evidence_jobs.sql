@@ -1,6 +1,7 @@
 -- OpenClose renovation: canonical evidence, durable workflow jobs, and signoff.
 -- Safe additive migration. Historical table names and migration identifiers remain
--- unchanged. New organizations also receive this shape from 001_init.sql.
+-- unchanged. New organizations receive this shape from the complete ordered
+-- organization-migration sequence during provisioning.
 
 create table if not exists case_documents (
   case_id      text not null references case_metadata(case_id) on delete cascade,

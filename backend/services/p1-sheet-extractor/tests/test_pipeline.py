@@ -50,6 +50,14 @@ def _extract(path, schema):
 
 # --- Part 1: fidelity + formatting -----------------------------------------
 
+def test_read_sheet_releases_workbook_handles(tmp_path):
+    path = _book(tmp_path, [["date", "amount"], ["2026-09-20", 100.25]])
+    p1.read_sheet(path, "S")
+    # The production database runner unlinks this same temporary path after P1.
+    # This must work on Windows too, where openpyxl's ZIP handles are exclusive.
+    Path(path).unlink()
+    assert not Path(path).exists()
+
 def test_value_formatted_currency_percent_date(tmp_path):
     path = _book(tmp_path,
                  [["x", 1234.5, 0.21]],
@@ -73,6 +81,22 @@ def test_number_stored_as_text_flagged(tmp_path):
     cell = p1.read_sheet(path, "S").get("B1")
     assert cell.type == "text"
     assert cell.is_text_number is True
+
+
+def test_duplicate_declared_data_rows_are_not_emitted_twice(tmp_path):
+    path = _book(tmp_path, [["Date", "Amount"], ["2026-02-01", 100.10]])
+    store = p1.read_sheet(path, "S")
+    schema = RelationshipSchema("S", 1, [TableSchema(
+        title=None,
+        ind_var=Axis(["A1"]),
+        de_vars=[Axis(["B1"])],
+        data_rows=["A2", "A2"],
+    )])
+
+    result = p3.execute(schema, store)
+
+    assert len(result[0].rows) == 1
+    assert any("deduplicated" in warning for warning in result[0].warnings)
 
 
 # --- Part 1: recalc-copy formula fill (ADR Topic 14.2) ----------------------

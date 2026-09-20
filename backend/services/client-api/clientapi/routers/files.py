@@ -11,7 +11,7 @@ import sys
 import threading
 from pathlib import Path
 
-from fastapi import APIRouter, File, HTTPException, Response, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Response, UploadFile
 
 from ..deps import RequireAdminDep, Tenant, TenantDep, require_case
 
@@ -97,7 +97,14 @@ def delete_file(case_id: str, file_id: str, t: Tenant = TenantDep, _admin: None 
     if event is not None:
         event.set()
     _cancel_extraction_job(t, case_id, file_id)
-    if not t.store.delete_file(case_id, file_id):
+    try:
+        deleted = t.store.delete_file(case_id, file_id)
+    except Exception as exc:
+        from store.port import FileDeletionConflict  # noqa: PLC0415
+        if isinstance(exc, FileDeletionConflict):
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        raise
+    if not deleted:
         raise HTTPException(status_code=404, detail=f"no such file: {file_id!r}")
 
 
@@ -105,6 +112,7 @@ def delete_file(case_id: str, file_id: str, t: Tenant = TenantDep, _admin: None 
 async def upload_files(
     case_id: str,
     files: list[UploadFile] = File(...),
+    outlets: list[str] | None = Form(default=None),
     t: Tenant = TenantDep,
 ):
     """Put workbooks on a case. The step `POST /cases` deliberately does not do.
@@ -127,6 +135,12 @@ async def upload_files(
     require_case(t, case_id)
     if not files:
         raise HTTPException(status_code=422, detail="no files in the request")
+    outlet_values = outlets or []
+    if outlet_values and len(outlet_values) != len(files):
+        raise HTTPException(
+            status_code=422,
+            detail="outlets must contain one value per uploaded file",
+        )
 
     # `put_workbook` reads a path; these bytes are already in memory, so this writes the
     # same two `ingest_raw` fields directly rather than round-tripping through a temp
@@ -146,9 +160,11 @@ async def upload_files(
         except ValueError:
             continue
 
-    written = []
-    documents_written = []
-    for upload in files:
+    # Validate and buffer every file before mutating the case. Otherwise a valid
+    # first file followed by an invalid second file returns 415/422 but leaves a
+    # partial upload behind, which is especially confusing for a multi-file drop.
+    prepared_uploads: list[tuple[str, str, bytes, str, str | None]] = []
+    for index, upload in enumerate(files):
         filename = Path(upload.filename or "").name
         if not filename:
             raise HTTPException(status_code=422, detail="a file arrived with no name")
@@ -170,10 +186,14 @@ async def upload_files(
                 status_code=413,
                 detail=f"{filename} is {len(blob)} bytes; the limit is {MAX_BYTES}",
             )
+        outlet = outlet_values[index].strip() or None if outlet_values else None
+        prepared_uploads.append((filename, suffix, blob, hashlib.sha256(blob).hexdigest(), outlet))
 
+    written = []
+    documents_written = []
+    for filename, suffix, blob, content_hash, outlet in prepared_uploads:
         file_id = f"file-{next_n:03d}"
         next_n += 1
-        content_hash = hashlib.sha256(blob).hexdigest()
 
         if suffix == ".pdf":
             document_id = f"doc-{next_doc_n:03d}"
@@ -192,13 +212,16 @@ async def upload_files(
                 "key": Path(filename).stem[:60],
                 "filename": filename,
                 "content_hash": content_hash,
-                "outlet": None,
+                "outlet": outlet,
                 "uploaded_at": now,
                 "sheets": [],
                 "money_columns": [],
                 "columns": [],
                 "source_type": "pdf",
-                "processing_status": "queued",
+                # The durable workflow job is queued separately. The profile is
+                # already uploaded, which is the status accepted by the persisted
+                # file-profile contract before PDF import begins.
+                "processing_status": "uploaded",
                 "canonical_document_id": document_id,
             }, case_id=case_id, id=file_id, by_entity="system")
             ensure_job(
@@ -231,7 +254,7 @@ async def upload_files(
             "key": Path(filename).stem[:60],
             "filename": filename,
             "content_hash": content_hash,
-            "outlet": None,
+            "outlet": outlet,
             "uploaded_at": now,
             # Not yet known — p1 has not run. `not null` with an empty value is the
             # honest encoding of "no sheets found yet"; null would mean the same thing
@@ -358,6 +381,18 @@ def _cancel_extraction_job(t: Tenant, case_id: str, file_id: str) -> bool:
     content_hash = profile.get("content_hash")
     if not content_hash:
         return False
+    source_type = profile.get("source_type") or "spreadsheet"
+    if source_type == "pdf":
+        document_id = profile.get("canonical_document_id")
+        if not document_id:
+            return False
+        job = ensure_job(
+            t.store, case_id=case_id, kind="pdf_import", phase="queued",
+            idempotency_key=f"pdf:{document_id}:{content_hash}",
+            parameters={"document_id": document_id, "file_id": file_id,
+                        "profile": "bank_statement"},
+        )
+        return cancel_job(t.store, case_id=case_id, job_id=job["job_id"])
     job = ensure_job(
         t.store, case_id=case_id, kind="spreadsheet_extraction", phase="queued",
         idempotency_key=f"spreadsheet:{file_id}:{content_hash}",

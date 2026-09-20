@@ -25,7 +25,13 @@ psycopg = pytest.importorskip("psycopg")
 
 from store.layout import ARTIFACTS  # noqa: E402
 from store.pg_store import PgStore  # noqa: E402
-from store.port import BucketViolation, NotFound, StoreError, UnknownArtifact  # noqa: E402
+from store.port import (  # noqa: E402
+    BucketViolation,
+    FileDeletionConflict,
+    NotFound,
+    StoreError,
+    UnknownArtifact,
+)
 from store.refs import Reference  # noqa: E402
 from harness.orch.jobs import claim_job, ensure_job, fail_job  # noqa: E402
 
@@ -190,6 +196,73 @@ def _profile(store: PgStore) -> None:
         "sheets": ["S"],
         "money_columns": [], "columns": [],
     }, case_id=CASE, id="file-001", by_entity="system")
+
+
+def _pdf_projection(store: PgStore) -> None:
+    store.ingest_raw("case_documents", {
+        "document_id": "doc-001", "filename": "statement.pdf", "source_type": "pdf",
+        "content_hash": "pdf-hash", "byte_size": 4,
+        "uploaded_at": "2026-01-01T00:00:00Z", "content": b"%PDF",
+    }, case_id=CASE, id="doc-001")
+    store.write("file_profiles", {
+        "file_id": "file-001", "key": "statement", "filename": "statement.pdf",
+        "content_hash": "pdf-hash", "outlet": None,
+        "uploaded_at": "2026-01-01T00:00:00Z", "sheets": ["PDF page 1"],
+        "money_columns": ["amount"], "columns": [], "source_type": "pdf",
+        "processing_status": "imported", "canonical_document_id": "doc-001",
+    }, case_id=CASE, id="file-001", by_entity="system")
+    store.write("evidence_documents", {
+        "document_id": "doc-001", "source_type": "pdf", "filename": "statement.pdf",
+        "content_hash": "pdf-hash", "immutable_source": "case_documents:case-01:doc-001",
+        "processing_run_id": "job-001", "status": "accepted", "metadata": {},
+    }, case_id=CASE, id="doc-001", by_entity="system")
+    store.write("evidence_items", {
+        "evidence_id": "evidence-001", "document_id": "doc-001", "payload": {},
+    }, case_id=CASE, id="evidence-001", by_entity="system")
+    store.write("canonical_rows", {
+        "row_id": "row-001", "document_id": "doc-001", "payload": {},
+    }, case_id=CASE, id="row-001", by_entity="system")
+    store.write("case_all_transactions", {"records": [_txn("00000001")]},
+                case_id=CASE, by_entity="system")
+
+
+def test_delete_file_removes_pdf_projection_before_source_profile(store: PgStore):
+    """An imported PDF is removable without leaving rows or hitting its FK."""
+    _pdf_projection(store)
+
+    assert store.delete_file(CASE, "file-001") is True
+    assert store.list_ids("file_profiles", case_id=CASE) == []
+    assert store.list_ids("case_documents", case_id=CASE) == []
+    assert store.list_ids("evidence_documents", case_id=CASE) == []
+    assert store.list_ids("evidence_items", case_id=CASE) == []
+    assert store.list_ids("canonical_rows", case_id=CASE) == []
+    with store._pool.connection() as conn:
+        assert conn.execute(
+            "select count(*) from case_all_transactions where case_id = %s",
+            (CASE,),
+        ).fetchone()[0] == 0
+
+
+def test_delete_file_rejects_approved_relationship(store: PgStore):
+    """Deletion cannot silently invalidate a durable reconciliation result."""
+    _profile(store)
+    store.write("file_relationship", {
+        "id": "relationship-001", "relationship_type": "value",
+        "lhs": [{"file_id": "file-001", "sheets": ["S"]}],
+        "rhs": [{"file_id": "file-002", "sheets": ["S"]}],
+        "params": {
+            "columns": {},
+            "sum-and-compare": {"field": "amount", "delta-type": "absolute",
+                                 "delta-range": 0},
+            "match-exactly": [], "space-nearest": [1, 1, 1],
+            "max-days-before": [0, 0, 0], "max-days-after": [0, 0, 0],
+            "batch-size": 20,
+        },
+    }, case_id=CASE, by_entity="system")
+
+    with pytest.raises(FileDeletionConflict, match="approved reconciliation"):
+        store.delete_file(CASE, "file-001")
+    assert store.exists("file_profiles", case_id=CASE, id="file-001")
 
 
 def test_explode_key_bridges_document_and_rows(store: PgStore):

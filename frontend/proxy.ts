@@ -13,6 +13,8 @@ const isPublicRoute = createRouteMatcher([
   "/",
   "/sign-in(.*)",
   "/sign-up(.*)",
+  "/legal/terms(.*)",
+  "/legal/privacy",
   "/api/webhooks(.*)",
 ]);
 
@@ -22,7 +24,7 @@ export default clerkMiddleware(
   },
   // Same pair as `ClerkProvider` in `app/layout.tsx`: `auth.protect()` would
   // otherwise redirect to Clerk's hosted Account Portal.
-  { signInUrl: "/sign-in", signUpUrl: "/sign-up", debug: true },
+  { signInUrl: "/sign-in", signUpUrl: "/sign-up" },
 );
 
 export const config = {

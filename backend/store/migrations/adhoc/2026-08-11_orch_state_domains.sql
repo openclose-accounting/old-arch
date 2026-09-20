@@ -8,16 +8,14 @@
 --
 --   convergence.last_seen — the domain expected `recon_result_at` / `working_note_id`,
 --   two timestamps. `findings.cursor_position` produces a PER-SOURCE cursor:
---   `recon_data.results` and `case_state_working_notes` as maps of `ref_id ->
+--   `file_relationship.runs` and `case_state_working_notes` as maps of `ref_id ->
 --   source_seq`, `append_note_accrued` as a bare sequence number, and
 --   `questions_answered` as a list of ids. Per record, not per clock, because a
 --   timestamp cursor silently drops everything written inside the same tick.
 --
---   fetched[] — the domain required `for_gap`, `resolved_at` and `value_hash` on every
---   entry. `tools_read._note_fetch` writes `{ref_type, ref_id}` and dedups by dict
---   equality, so a timestamp on each entry would make every re-read a new row and
---   defeat the ledger's only purpose. The extra fields stay DESCRIBED — a later caching
---   writer should use these names — but they are no longer required.
+--   fetched[] — the live writer records `{ref_type, ref_id, outcome}` and updates
+--   the outcome on a later read. The extra fields stay DESCRIBED for a future
+--   caching writer, but are not required by the current ledger.
 --
 --   synthesis — `{}` is a real state: a thread that has not drafted a reply yet, which
 --   is EVERY thread on its first save. A flat `required: [draft_reply, claims]` made
@@ -56,7 +54,7 @@ alter domain orch_state_j_convergence
     "last_seen": { "type": "object",
                    "additionalProperties": false,
                    "properties": {
-                     "recon_data.results":       { "type": "object",
+                     "file_relationship.runs":   { "type": "object",
                                                    "additionalProperties": { "type": "integer" } },
                      "case_state_working_notes": { "type": "object",
                                                    "additionalProperties": { "type": "integer" } },
@@ -80,6 +78,7 @@ alter domain orch_state_j_fetched
     "properties": {
       "ref_type":    { "type": "string" },
       "ref_id":      { "type": "string" },
+      "outcome":     { "type": "string" },
       "for_gap":     { "type": ["string","null"], "pattern": "^gap-[0-9]{2}$" },
       "resolved_at": { "type": "string", "format": "date-time" },
       "value_hash":  { "type": "string" },

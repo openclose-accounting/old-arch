@@ -1,4 +1,4 @@
-.PHONY: test install clean help client-api client-web client seed pipeline worker
+.PHONY: test install clean help client-api client-web client seed pipeline worker audit
 
 # `run` / `run-file` / `list` are gone with the disk pipeline CLI they drove.
 # The root `run.py`, `run-config.txt` and `client_audit.py` are now under

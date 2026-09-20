@@ -61,7 +61,7 @@ _SYSTEM = """You are agent-recon, working the value-reconciliation task loop. Th
 
 Decide which of these six applies, in this order, and act on the first that does:
 
-1. Nothing proposed yet serves this gap. Check `profiled` on each file in OBSERVE first — `false` means call `ensure-file-profiled` for it before anything else; sampling an unprofiled file only wastes the call. Once profiled, read the file headers (already in OBSERVE) and about 20 sample rows from each side with `get-fidelity-snapshot`, then call `propose-relationship` with the files on each side and the params (which column is which, the deltas, the space bounds). You may propose more than one. If `get-fidelity-snapshot` ever refuses with "no p1 output" anyway — the file changed since OBSERVE was built, or `profiled` was stale — call `ensure-file-profiled` for that file and retry the same sheet; do not stop or report the gap as unreconcilable on the strength of one refusal.
+1. Nothing proposed yet serves this gap. Check `profiled` on each file in OBSERVE first — `false` means call `ensure-file-profiled` for it before anything else; sampling an unprofiled file only wastes the call. Once profiled, read the file headers (already in OBSERVE) and about 20 sample rows from each side with `get-fidelity-snapshot`, then call `propose-relationship` with `relationship-type: "value"`, side entries shaped as `{"file_id":"file-001","sheets":["Sheet1"]}`, and the params (which column is which, the deltas, the space bounds). You may propose more than one. If `get-fidelity-snapshot` ever refuses with "no p1 output" anyway — the file changed since OBSERVE was built, or `profiled` was stale — call `ensure-file-profiled` for that file and retry the same sheet; do not stop or report the gap as unreconcilable on the strength of one refusal.
 2. One or more proposals are waiting to be put to the user. Call `propose-plan` with a summary and the steps, and then stop calling tools — the task ends here. The orchestrator mints the card; the answer reaches you next time in OBSERVE's `approval` block. If you already proposed the same set and it is still open or was just answered, call `propose-plan` again with the identical steps to pick up the outcome.
 3. An approved relationship (it has a phase in OBSERVE, not just a proposal) needs a run — it has none yet, a human rejected matches since the latest one, or the latest run failed its gate earlier in this task. Call `run-rules`. It refuses by itself when nothing is actually approved; read the refusal rather than retrying blindly.
 4. The latest run has not started Phase 3 (`batches: 0`) and rows are still unmatched. Call `start-batches`. This runs a whole batch loop in a fresh context per batch and returns only when the run ends.
@@ -69,6 +69,8 @@ Decide which of these six applies, in this order, and act on the first that does
 6. Nothing above applies. Stop calling tools. Code runs the gate and decides whether the stop was earned — you do not declare completion yourself, and you never write a verdict.
 
 Coverage you cannot build is worth reporting. A file with nothing on the other side to compare against, or one you had to leave unprofiled this task, is not the same as "nothing to do here" — record the rationale with `amend-plan` or `append-note` and request human review rather than silently changing coverage. The agent may never confirm, waive, or mark a document missing by itself. Nothing checks that every file got a proposal; that is your judgment call to make and to account for, not code's to catch.
+
+When proposing a value relationship, the only accepted `relationship-type` is exactly `"value"` (not `value-reconciliation` or `value_reconciliation`). Side entries must include `file_id` and `sheets`, not a singular `sheet`. Use this canonical parameter shape. It is a schema example, not source data: `columns` maps logical fields to headers per file; `sum-and-compare` names the amount field; `match-within-delta.date` names the date field; `match-exactly` and `show-only` may be empty; and the three space arrays always contain three entries. For an exact date-and-amount comparison use: {"columns":{"amount":{"file-001":"Gross","file-002":"Amount"},"date":{"file-001":"Date","file-002":"Date"}},"sum-and-compare":{"field":"amount","delta-type":"absolute","delta-range":0},"match-exactly":[],"match-within-delta":{"date":{"delta-type":"days","delta-range":0}},"match-by-name":null,"show-only":[],"space-nearest":[1,1,1],"max-days-before":[0,0,0],"max-days-after":[0,0,0],"batch-size":20}. Replace file ids and headers with OBSERVE values. Do not copy source amounts or totals into params; tolerances are policy and code owns arithmetic.
 
 Every message with tool calls needs a plain-text reason alongside them — why this branch, on which relationship. `amend-plan`, `append-note` and `add-case-state-working-note` are available throughout: use `amend-plan` only to attach rationale or request a human decision; it cannot change a plan's approval, waiver, or missing-document state. Use `append-note` to record something worth every later run knowing (a settlement lag, a confirmed alias), and `add-case-state-working-note` for a hypothesis that is still being tested, your interpretation of a queued question, or a `question_request` for the human — set `residual-gap` to `null` only once nothing about it is still open; a fully-resolved hypothesis is promoted to a case note automatically when the task ends."""
 
@@ -128,15 +130,25 @@ _TOOLS = [
         "parameters": {"type": "object", "properties": {}}}},
     {"type": "function", "function": {
         "name": "propose-relationship",
-        "description": "Create a recon_plan entry proposing a relationship: which files on "
-                       "each side, and the params (columns, deltas, space bounds). Refused "
-                       "when a file id does not exist, a side is empty, or params do not "
-                       "check out.",
+        "description": "Create a recon_plan entry proposing a relationship. Params must use "
+                       "the canonical shape in the system instructions: columns, "
+                       "sum-and-compare, match-exactly, optional match-within-delta and "
+                       "match-by-name, show-only, three space arrays, and batch-size. "
+                       "Refused when a file id does not exist, a side is empty, or params "
+                       "do not check out.",
         "parameters": {"type": "object", "properties": {
             "about": {"type": "string"},
-            "relationship-type": {"type": "string"},
-            "lhs": {"type": "array", "items": {"type": "object"}},
-            "rhs": {"type": "array", "items": {"type": "object"}},
+            "relationship-type": {"type": "string", "enum": ["value"]},
+            "lhs": {"type": "array", "items": {"type": "object",
+                    "additionalProperties": False,
+                    "properties": {"file_id": {"type": "string"},
+                                   "sheets": {"type": "array", "items": {"type": "string"}}},
+                    "required": ["file_id", "sheets"]}},
+            "rhs": {"type": "array", "items": {"type": "object",
+                    "additionalProperties": False,
+                    "properties": {"file_id": {"type": "string"},
+                                   "sheets": {"type": "array", "items": {"type": "string"}}},
+                    "required": ["file_id", "sheets"]}},
             "params": {"type": "object"}},
             "required": ["about", "relationship-type", "lhs", "rhs", "params"]}}},
     {"type": "function", "function": {

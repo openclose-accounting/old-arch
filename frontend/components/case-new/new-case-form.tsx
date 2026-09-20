@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
 import { submitCase } from "@/app/case/new/actions";
+import { uploadCaseFiles } from "@/app/case/[id]/actions";
 import { Button } from "@/components/ui/button";
 import type { CaseMode } from "@/lib/types";
 
@@ -72,14 +73,23 @@ export function NewCaseForm() {
         entity_type: entityType.trim(),
         country: country.trim(),
         client_notes: clientNotes.split("\n").filter((n) => n.trim()),
-        files: uploads.map((u) => ({
-          filename: u.file.name,
-          // Nullable on `file_profiles` — CCR has no outlet, and an empty string
-          // is not the same fact as "none".
-          outlet: u.outlet.trim() || null,
-        })),
       });
       if (!res.ok) return setError(res.error);
+
+      if (uploads.length > 0) {
+        const form = new FormData();
+        uploads.forEach((upload) => {
+          form.append("files", upload.file, upload.file.name);
+          form.append("outlets", upload.outlet.trim());
+        });
+        const uploadResult = await uploadCaseFiles(res.data.case_id, form);
+        if (!uploadResult.ok) {
+          return setError(
+            `${uploadResult.error} Case ${res.data.case_id} was created; open it from Cases to retry.`,
+          );
+        }
+      }
+
       router.push(`/case/${encodeURIComponent(res.data.case_id)}`);
     });
   }

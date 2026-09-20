@@ -124,6 +124,35 @@ def test_current_questions_chat_and_members(seeded):
     assert seeded.list_members()[0]["user_id"] == "usr-001"
 
 
+def test_working_stops_after_reply_to_a_resumed_thread(seeded):
+    """A resumed answer is completed by the thread's later assistant turn.
+
+    The assistant reply intentionally keeps ``answers_turn`` pointed at the
+    original thread turn. The read model must still stop polling after the
+    newest user answer has been handled.
+    """
+    store = PgStore(seeded._pool)
+    store.append("turns", {
+        "turn_id": "turn-003", "type": "user", "text": "yes",
+    }, case_id=CASE, by_entity="human", session=SESSION)
+    with seeded._pool.connection() as connection:
+        connection.execute(
+            "update turns set handled_by = 'turn-001', handled_at = %s "
+            "where case_id = %s and session_id = %s and turn_id = %s",
+            (NOW, CASE, SESSION, "turn-003"),
+        )
+        connection.commit()
+    store.append("turns", {
+        "turn_id": "turn-004", "type": "assistant", "reply_id": "reply-002",
+    }, case_id=CASE, by_entity="orchestrator", session=SESSION)
+    store.write("orch_submitTo_user", {
+        "reply_id": "reply-002", "answers_turn": "turn-001",
+        "reply": "Understood.", "references": [],
+    }, case_id=CASE, by_entity="orchestrator")
+
+    assert seeded.get_chat(CASE, SESSION)["working"] is False
+
+
 def test_current_id_allocation_and_reshape_contract(seeded):
     assert seeded.next_session_number(CASE) == 2
     assert seeded.next_file_number(CASE) == 3

@@ -343,6 +343,11 @@ class ActionTools:
             if kind not in ("fact", "decision", "plan_approval", "match_review"):
                 raise ToolError(f"questions[{i}].kind must be fact, decision, "
                                 f"plan_approval or match_review")
+            if kind == "plan_approval":
+                raise ToolError(
+                    "plan_approval questions are created by propose-plan with a persisted "
+                    "proposal; use kind=decision for a standalone user choice"
+                )
             # R-136, enforced here rather than asked for in the prompt.
             why = _compound_question(text)
             if why is not None:
@@ -361,13 +366,52 @@ class ActionTools:
                 self.state.gap(gid)
 
         existing = list(self.store.list_ids("questions", case_id=self.state.case_id))
+        existing_records = [
+            self.store.read("questions", case_id=self.state.case_id, id=qid)
+            for qid in existing
+        ]
         minted: list[str] = []
         for q in questions:
+            # Match-review questions represent one decision on one blocked
+            # gap. Repeated close-out rounds may phrase that decision
+            # differently; do not mint another open card for the same gap.
+            if q["kind"] == "match_review":
+                requested_gaps = set(q["gap_ids"])
+                open_match_reviews = [
+                    row for row in existing_records
+                    if row.get("kind") == "match_review"
+                    and row.get("status") == "open"
+                ]
+                duplicate = next(
+                    (
+                        row for row in open_match_reviews
+                        if requested_gaps.intersection(
+                            block.get("ref_id")
+                            for block in (row.get("blocks") or [])
+                            if block.get("ref_type") == "gap"
+                        )
+                    ),
+                    None,
+                )
+                # Agent-recon owns relationship-scoped review cards, while
+                # the orchestrator may receive a later "question_request"
+                # for the same single review. When there is exactly one open
+                # card on the case, it is the only safe target to re-present.
+                if duplicate is None and len(open_match_reviews) == 1:
+                    duplicate = open_match_reviews[0]
+                if duplicate is not None:
+                    qid = duplicate["id"]
+                    for gid in q["gap_ids"]:
+                        gap = self.state.gap(gid)
+                        gap.status = "blocked_on_user"
+                        gap.blocked_on = {"ref_type": "question", "ref_id": qid}
+                    minted.append(qid)
+                    continue
             qid = f"q-{len(existing) + 1:02d}"
             while qid in existing:
                 qid = f"q-{int(qid.split('-')[1]) + 1:02d}"
             existing.append(qid)
-            self.store.write("questions", {
+            record = {
                 # `question`, not `text` — that is the COLUMN name (`questions.question`).
                 # PgStore rejects unknown keys, so the old spelling made `ask_user` raise
                 # StoreError and take the whole round down with it. Nothing reads a
@@ -387,7 +431,10 @@ class ActionTools:
                 # orch asked on its own account: `[]` would claim assembly from an empty
                 # set of raises.
                 "raised_by": raised or None,
-            }, case_id=self.state.case_id, by_entity="orchestrator", id=qid)
+            }
+            self.store.write("questions", record,
+                             case_id=self.state.case_id, by_entity="orchestrator", id=qid)
+            existing_records.append({**record, "id": qid})
             for gid in q["gap_ids"]:
                 g = self.state.gap(gid)
                 g.status = "blocked_on_user"

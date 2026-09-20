@@ -178,6 +178,48 @@ def test_zero_open_questions_makes_no_llm_call(store, monkeypatch):
     assert called == []
 
 
+def test_status_query_is_deterministic_even_with_open_questions(store, monkeypatch):
+    """A progress request must not spend the agent/critic budget."""
+    calls = []
+    monkeypatch.setattr(intent.llm_client, "complete_with_tools",
+                        lambda *a, **k: calls.append("intent"))
+    monkeypatch.setattr(R.llm_client, "complete", lambda *a, **k: calls.append("title"))
+
+    routing = intent.classify(store, CASE, text="what's done and what's left?")
+    assert routing.intent == "status"
+    assert routing.used_llm is False
+    assert calls == []
+
+    turn_id = R.write_turn(store, CASE, text="what's done and what's left?")
+    out = R.trigger(store, CASE, turn_id)
+    assert out["routing"] == "status"
+    assert out["rounds"] == 0
+    reply = store.read("orch_submitTo_user", case_id=CASE, id=out["reply"])
+    assert "Case status:" in reply["reply"]
+    assert "Next step:" in reply["reply"]
+
+
+def test_current_status_wording_is_also_deterministic(store, monkeypatch):
+    """Common status wording must not fall into the model path."""
+    monkeypatch.setattr(intent.llm_client, "complete_with_tools",
+                        lambda *a, **k: (_ for _ in ()).throw(
+                            AssertionError("status must not call the model")))
+    routing = intent.classify(store, CASE, text="What is the current status?")
+    assert routing.intent == "status"
+    assert routing.used_llm is False
+
+    turn_id = R.write_turn(store, CASE, text="What is the current status?")
+    out = R.trigger(store, CASE, turn_id)
+    assert out["routing"] == "status"
+    classified = [row for row in store.read("orch_trace", case_id=CASE,
+                                             session=R.SESSION)
+                  if row.get("thread") == turn_id
+                  and row.get("event") == "intent_classified"]
+    assert len(classified) == 1
+    assert classified[0]["phase"] == "observe"
+    assert classified[0]["output"]["intent"] == "status"
+
+
 def test_explicit_answer_bypasses_classification(store, monkeypatch):
     called = []
     monkeypatch.setattr(intent.llm_client, "complete_with_tools",
