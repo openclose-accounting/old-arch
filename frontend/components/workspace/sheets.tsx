@@ -9,8 +9,8 @@ import type {
 import { hrefOpeningAudit, type QueryParams } from "@/lib/url";
 
 // The three overlays. Each resolves ONE Reference into the record behind it —
-// `assembler.md`'s rule applied to the UI: a chip carries {ref_type, ref_id} and
-// the record is fetched, never read out of the message that pointed at it.
+// A reference chip carries a record type and id. The UI fetches that record
+// instead of reading a copy from the message.
 
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (

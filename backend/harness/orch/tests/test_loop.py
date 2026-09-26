@@ -1,4 +1,4 @@
-"""⑤ THINK + COMMIT — the tests `notes/agent-task.md` ⑤ specifies.
+"""Tests for the agent loop's thinking and write steps.
 
 The LLM is stubbed **in tests only** — never in the runtime path. There is no
 mock backend in the harness; `llm_client` is the one wrapper and the real model
@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -84,7 +85,7 @@ def _run(env, turns, monkeypatch, **kw):
 
 def test_bare_tool_call_is_nudged(env, monkeypatch):
     """content: None beside a tool call gets the correction appended and is
-    called again. This is R-19 and ⓪ proved it fires on real models."""
+    called again. This is and ⓪ proved it fires on real models."""
     turns = [
         _turn(None, [_call("case_overview")]),
         _turn("I need to see what is on this case first.", [_call("case_overview")]),
@@ -121,7 +122,7 @@ def test_first_action_tool_ends_think(env, monkeypatch):
 
 
 def test_commit_captures_orch_working_note(env, monkeypatch):
-    """OPEN (⑤): no action tool writes orch_working_notes, so loop.py
+    """OPEN (): no action tool writes orch_working_notes, so loop.py
     code-captures the model's own reasoning at COMMIT instead."""
     store, st, _, _, _ = env
     turns = [
@@ -162,9 +163,9 @@ def test_read_budget_forces_commit(env, monkeypatch):
     """At 40 reads the next tool result is the budget error and the round still
     commits and records. A fuse, not an optimiser.
 
-    Every read has DISTINCT arguments. R-121 serves a repeat read from the memo
+    Every read has DISTINCT arguments. serves a repeat read from the memo
     without spending the fuse, so 45 identical calls could never exhaust it —
-    which is the point of R-121, and why this used to ask for one tool 45 times
+    which is the point of, and why this used to ask for one tool 45 times
     and no longer can. Most of these ids do not exist; an uncached read that
     errors still spends the budget, exactly as a real runaway would."""
     turns = [_turn(f"read {i}", [_call("get_question", {"id": f"q-{i:02d}"}, cid=f"c{i}")])
@@ -211,10 +212,10 @@ def test_action_catalogue_matches_tools_md():
 
 
 def test_ask_user_does_not_block(env):
-    """R-17: a state-setter, not a pause. If you find yourself writing a wait,
-    re-read R-17."""
+    """: a state-setter, not a pause. If you find yourself writing a wait,
+    re-read."""
     store, st, _, actions, _ = env
-    # One call mints the whole assembled set now (R-128), one question per entry.
+    # One call mints the whole assembled set now (), one question per entry.
     out = actions.dispatch("ask_user", {"questions": [
         {"question": "is E22 a real check?", "kind": "decision", "gap_ids": ["gap-01"]}]})
     assert out["ok"]
@@ -223,6 +224,27 @@ def test_ask_user_does_not_block(env):
     assert st.gap("gap-01").blocked_on == {"ref_type": "question", "ref_id": qid}
     q = store.read("questions", case_id=CASE, id=qid)
     assert q["status"] == "open" and q["kind"] == "decision"
+
+
+def test_ask_user_reuses_identical_open_decision(tmp_path):
+    """Repeated rounds must not create duplicate answer cards."""
+    store = JsonStore(tmp_path)
+    st = S.OrchState(case_id="case-questions", session="session-1",
+                     answers_turn="turn-001", user_intent="review")
+    st.objectives = [S.Objective("obj-01", "review")]
+    st.orch_plan = [S.Gap("gap-01", "obj-01", "review the evidence")]
+    actions = ActionTools(store, st, session="session-1")
+    question = "Is the statement the operating account?"
+
+    first = actions.dispatch("ask_user", {"questions": [
+        {"question": question, "kind": "decision", "gap_ids": ["gap-01"]}
+    ]})
+    second = actions.dispatch("ask_user", {"questions": [
+        {"question": question, "kind": "decision", "gap_ids": ["gap-01"]}
+    ]})
+
+    assert first["questions"] == second["questions"]
+    assert store.list_ids("questions", case_id="case-questions") == first["questions"]
 
 
 def test_ask_user_rejects_plan_approval_without_a_persisted_proposal(env):
@@ -274,7 +296,7 @@ def test_a_task_may_be_assigned_with_no_relationships(env):
     """An empty `relationship_ids` is the accurate message on a case nothing
     has planned yet, not a missing argument: the orch is saying it knows of
     no relationship that serves this gap, and deciding what the gap needs is
-    agent-recon's job (`reAct.md` §14). The guard that rejected this forced
+    the reconciliation agent's job. The guard that rejected this forced
     the orch to reason about coverage before it was allowed to delegate."""
     _, st, _, actions, _ = env
     out = actions.dispatch("assign_task", {"gap_id": "gap-01", "relationship_ids": [],
@@ -313,6 +335,29 @@ def test_plan_only_run_fails_its_queued_tasks(env):
     assert any("plan-only" in e for e in task.gate_errors), task.gate_errors
     # The dispatch itself was correct — the error must not read as "re-plan this".
     assert any("dispatch was correct" in e for e in task.gate_errors), task.gate_errors
+
+
+def test_pdf_source_enables_reconciliation_dispatch(tmp_path):
+    """A PDF-only case must not be downgraded to plan-only execution.
+
+    PDF sources are intentionally stored outside the historical workbook
+    bucket.  The readiness sentinel used by the embedded worker must recognize
+    that source family before the orchestrator dispatches reconciliation work.
+    """
+    from orch import run as R
+
+    store = JsonStore(tmp_path)
+    store.ingest_raw(
+        "case_documents",
+        {"document_id": "doc-001", "filename": "statement.pdf", "content": b"%PDF"},
+        case_id="case-pdf",
+        id="doc-001",
+    )
+
+    assert R._worker(
+        store,
+        SimpleNamespace(case="case-pdf", no_recon=False),
+    ) is True
 
 
 def test_assign_task_survives_an_omitted_relationship_ids(env):
@@ -360,7 +405,7 @@ def test_blocked_on_user_must_go_through_ask_user(env):
 
 
 def test_assign_task_takes_ids_not_definitions(env):
-    """R-43: agent-recon fetches the definition itself, so a re-dispatch reads
+    """: agent-recon fetches the definition itself, so a re-dispatch reads
     what is current."""
     _, st, _, actions, _ = env
     out = actions.dispatch("assign_task", {"gap_id": "gap-01",

@@ -1,4 +1,4 @@
-"""③ parse_formulas — formula ref parse -> edges over transaction_ids.
+""" parse_formulas — formula ref parse -> edges over transaction_ids.
 
 For every cell carrying formula text, extract cell references (including
 ranges and refs inside nested parens), resolve each to a transaction_id via
@@ -8,8 +8,8 @@ pure `+`-chain) or `op: "other"` (anything else — carried opaque-but-
 declared for p4). Refs that resolve to no record (hidden helper cells,
 etc.) are kept per edge in `unresolved_refs` rather than dropped.
 
-p1 does not yet emit formula text on any cell (design.md Seam A gap 1,
-p2a2-task.md precondition 1) — every row's `values[...].get("formula")` is
+p1 does not yet emit formula text on any cell ( Seam A gap 1,
+ precondition 1) — every row's `values[...].get("formula")` is
 therefore `None` today, so this always returns zero edges. The parsing
 logic below is written against the field p1 will add, so nothing here
 needs to change once that precondition lands.

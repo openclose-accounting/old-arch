@@ -1,9 +1,8 @@
 """Outcome — one round entry in `work/tie/<tie_id>.json`'s `3_outcome`
-list (p3-recon-spec.md §4.2; the frozen v1 session-0 fixture still uses
+list (the frozen v1 session-0 fixture still uses
 the older `work/tie/<tie_id>/a<attempt>/3_outcome.json` per-attempt-folder
 layout verbatim). The closed verdict set + the verdict-conditional fields
-the gate enforces before an outcome is accepted (design.md §7.4's schema
-check)."""
+the gate enforces before it accepts an outcome."""
 
 from __future__ import annotations
 
@@ -22,7 +21,7 @@ VERDICTS = (
     "INVALID_OUTCOME",
 )
 
-# Fields required beyond the base, per verdict (spec §4.2 table).
+# Fields required beyond the base, per verdict (spec table).
 VERDICT_REQUIRED_FIELDS: dict[str, tuple[str, ...]] = {
     "MATCHED": ("match", "lhs_sum", "rhs_sum"),
     "MATCHED_WITH_EXPLANATIONS": ("match", "explained"),
@@ -64,7 +63,7 @@ class Outcome:
     gate_errors: Optional[list[str]] = None
     recommendation: Optional[str] = None
     produced_by: str = "suba_tie"
-    # R-46: case-knowledge notes the worker wants promoted to
+    # Case notes the worker wants promoted to
     # case_state_working_notes. recon_adapter.promote_notes() is the filter
     # (scope == "case" only); this field is just the carrier.
     recon_working_notes: list[dict] = field(default_factory=list)
@@ -100,8 +99,10 @@ class Outcome:
 
 
 def gate_schema_check(outcome: Outcome) -> list[str]:
-    """The gate's part 1 (design.md §7.4 EXIT 1/2): verdict-conditional
-    required fields present. Returns a list of errors (empty = pass)."""
+    """Check that the outcome includes fields required by its verdict.
+
+    Return a list of errors; an empty list means the check passed.
+    """
     errors = []
     for field_name in VERDICT_REQUIRED_FIELDS.get(outcome.verdict, ()):
         if getattr(outcome, field_name, None) in (None, [], ""):

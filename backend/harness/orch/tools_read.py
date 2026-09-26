@@ -1,16 +1,14 @@
-"""tools_read.py — `case_overview()`, the database read tools, and the orch's
-own state reads. `tools.md §§ 1–3` is the catalogue: exactly those names, no
-more and no fewer.
+"""Database read tools, case overview, and orchestrator state reads.
 
 Two rules that shape the whole file:
 
-**The tool array is static across every phase.** It is the first prompt-cache
+**The tool list stays the same throughout a run.** It is the first prompt-cache
 block, so swapping it per phase invalidates the entire prefix including the
-system prompt at every transition. Phase order is enforced at the dispatcher
-(⑤), never by changing the array.
+system prompt at every transition. The dispatcher controls which actions are
+allowed at each step; it does not change the tool list.
 
-**Descriptions carry static routing guidance only** — never counts, never live
-data (M-12). A count in a description invalidates the whole prefix on every
+**Descriptions carry static guidance only** — never counts or live
+data. A count in a description invalidates the whole prefix on every
 case edit, which is the worst possible placement for the most volatile data.
 That is what `case_overview()` is for.
 
@@ -35,7 +33,7 @@ _REGISTRY: dict[str, dict] = {}
 
 
 def _summarize_outcome(ref_type: str, result) -> str:
-    """One line for the `Already fetched` block (R-122) — enough to tell success
+    """Return one line for the "Already fetched" block — enough to show success
     from empty from refusal without re-fetching to find out. Best-effort: an
     unrecognised shape falls back to a generic line rather than raising, since a
     wrong ledger entry is far cheaper than a broken read tool."""
@@ -90,7 +88,7 @@ class ReadTools:
 
     The single exception is `fetched[]`, the retrieval ledger — appended via
     the store's `resolve()` rather than at each call site, so it cannot be
-    forgotten (M-11 / M-23).
+    forgotten.
     """
 
     def __init__(self, store, case_id: str, *, session: str | None = None,
@@ -101,8 +99,7 @@ class ReadTools:
         self.thread = thread
         self.state = state
         self.repo = repo_for(store)
-        # Per-call memoization, live for as long as this instance is (one
-        # `drive()` call, many rounds — see `run.py`). Nothing in THINK
+        # Cache results for this run. Nothing in a read-only step
         # mutates state, so a read repeated later in the same round or in a
         # later round with no commit in between is guaranteed to still be
         # correct; `loop.py` clears this the moment a round actually commits.
@@ -111,7 +108,7 @@ class ReadTools:
     # -- ledger ------------------------------------------------------------
 
     def _note_fetch(self, ref_type: str, ref_id: str, result=None) -> None:
-        """Record the read AND its outcome (R-122). A bare `ref_type:ref_id` told
+        """Record the read and its outcome. A bare `ref_type:ref_id` told
         the model an id had been touched, never whether the call had succeeded,
         found nothing, or refused — so the model re-asked to find out. Update in
         place rather than append-if-absent: a later fetch of the same id (a new
@@ -130,12 +127,11 @@ class ReadTools:
         return self.store.read(artifact, case_id=self.case_id, **kw)
 
     def _prepped_file_ids(self) -> list[str]:
-        """File ids whose p1 extraction has actually finished.
+        """File ids with completed extraction.
 
-        `p1_3_result_id is not None` is the same "prepped" signal
-        `read_model.list_files` derives for the UI (`p1_3_result_id is not
-        null`) — reused rather than a second, possibly-drifting definition of
-        "processed". An unprepped file has no extracted content behind it, so
+        The existing `p1_3_result_id` field is also used by `read_model.list_files`
+        to decide whether a file has been processed. Reuse that check so the UI
+        and this tool cannot disagree. An unprocessed file has no extracted content, so
         surfacing it here would let the model cite or reason about a file it
         cannot actually read anything from yet.
         """
@@ -272,7 +268,7 @@ class ReadTools:
     # description invited: given per-file, per-day, per-tender label templates,
     # "which column anchors which measure" becomes answerable at THIS altitude, so
     # the model answered it — four calls, one per file, reasoning about recon
-    # anchors. That is agent-recon's job (`reAct.md` §14), and agent-recon reaches
+    # anchors. That is the reconciliation agent's job, and it reaches
     # the same ground through its own measure inventory (`recon_adapter`), so
     # removing the door here leaves no hole below it.
     #
@@ -281,25 +277,16 @@ class ReadTools:
     # of that sentence — it broke what the sentence is FOR. A prompt rule cannot
     # hold a line the tool surface leaves open; removing the tool can.
     #
-    # The METHOD stays. It is a legitimate read over `p2a2_5_folded_shape` and
-    # `test_label_patterns_carry_no_cells` still guards Bucket 1 through it. It is
-    # simply no longer something the orchestrator's model can call.
+    # This method remains available to internal callers, but it is not exposed
+    # as a tool to the orchestrator. It returns labels and coverage, not cell data.
     def query_label_patterns(self, source_file_name: str | None = None,
                              contains: str | None = None, pattern_id: str | None = None,
                              limit: int = 50) -> list[dict]:
-        """Bucket 7's first door.
+        """Return column label patterns and their coverage for a file.
 
-        `p2a2_5_folded_shape` has been written on every run since p2a2 existed
-        and read by nothing: none of the artifacts this catalogue reaches is a
-        `p2a2_*`. So the label structure the whole pipeline derives — which
-        columns repeat per day, which outlet they belong to, what a tender
-        column is actually called in each file — was reachable by no entity
-        above subA, and the orch was left inferring it from filenames.
-
-        Not a quarantine breach: a pattern is a LABEL and its coverage, never a
-        value and never a cell address (`5_folded_shape.json` carries
-        `template` / `samples` / `dims_coverage`, no `source_cell`). Bucket 1
-        stays unreachable.
+        A pattern describes a label and where it appears. It does not include
+        spreadsheet values or cell addresses. The saved shape uses the fields
+        `template`, `samples`, and `dims_coverage`.
 
         `member_ids` is returned only for a single-`pattern_id` lookup. It is
         28 transaction ids on a daily pattern, which is noise across a listing
@@ -309,7 +296,7 @@ class ReadTools:
         try:
             shape = self._r("p2a2_5_folded_shape")
         except NotFound:
-            # A case projected from a legacy tree has no p2a2 rows at all.
+            # A case projected from an older file tree may have no saved shapes.
             # Empty, not an error: "this case has no label structure stored"
             # is a true answer, and raising here would read to the model as a
             # broken tool and stop it reasoning about the case at all.
@@ -520,7 +507,7 @@ class ReadTools:
 
     def is_cached(self, name: str, args: dict) -> bool:
         """True if `call(name, args)` would return a memoized result rather than
-        actually dispatching (R-121) — `loop.py` uses this to keep a repeat read
+        actually dispatching. `loop.py` uses this to keep a repeat read
         from spending the round's `_MAX_READS` fuse a second time."""
         return (name, tuple(sorted(args.items()))) in self._cache
 
@@ -554,10 +541,8 @@ def is_read_tool(name: str) -> bool:
 
 # ============================================================== resolvers ==
 #
-# The read-tool set and the resolver registry are THE SAME OBJECT rather than
-# two lists that can disagree. `test_every_ref_type_has_a_resolver` (①) is what
-# holds this closed: a Reference the orch is handed with no tool to follow it
-# is a dead pointer.
+# The read tools and resolver registry use the same definitions, so they cannot
+# drift apart. A reference without a matching read tool could not be followed.
 
 def _tools(store, ctx) -> ReadTools:
     return ReadTools(store, ctx["case_id"], session=ctx.get("session"),
@@ -573,9 +558,8 @@ def _safe(fn):
     return _inner
 
 
-# "recon" -> the match with members (T13); a bare `get_recon_plan()` call
-# takes no id, so the resolver reads the whole plan and picks the entry out —
-# same shape `_resolve_working_note` already uses below.
+# A reconciliation reference points to a match and its member rows. The plan
+# read returns the full plan, so this resolver selects the requested entry.
 register_resolver("recon")(_safe(lambda r, s, c: _tools(s, c).repo.get_match(c["case_id"], r.ref_id)))
 register_resolver("recon-plan")(_safe(lambda r, s, c: _tools(s, c).get_recon_plan(r.ref_id)))
 register_resolver("transaction")(_safe(lambda r, s, c: _tools(s, c).get_transaction(r.ref_id)))
@@ -589,8 +573,8 @@ register_resolver("case")(_safe(lambda r, s, c: _tools(s, c).get_case_metadata()
 @register_resolver("file-relationship")
 @_safe
 def _resolve_file_relationship(ref, store, ctx):
-    """The relationship + its `file_relationship_report` row + the computed
-    verdict (T13) — everything close-out needs to explain one reconciliation
+    """Return the relationship, its report row, and its computed verdict —
+    everything close-out needs to explain one reconciliation
     without a second fetch."""
     tools = _tools(store, ctx)
     relationship = tools.get_relationship(ref.ref_id)
@@ -665,12 +649,8 @@ def _resolve_task(ref, store, ctx):
 
 # `column` and `cell` resolve to a DESCRIPTOR, never to a value.
 #
-# This is the capability boundary, not an oversight. Bucket 1 is unreachable
-# from the orch — there is no raw-cell tool, which is what justifies the second
-# agent layer existing at all. But `cell` is a ref_type, so a Reference to one
-# must still be followable or the closure test fails and the orch can be handed
-# a pointer it cannot use. The resolution is: say what the cell IS (which file,
-# which sheet, which append-notes point at it) without saying what it CONTAINS.
+# The orchestrator can follow a cell reference to its file, sheet, and related
+# notes, but this resolver does not return the cell's value.
 
 def _appended_to_ids(note: dict) -> list[str]:
     """The ref ids an append-note is attached to.

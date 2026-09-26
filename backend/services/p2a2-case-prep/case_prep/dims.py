@@ -1,11 +1,11 @@
-"""② extract_dims — parser chain + family consistency.
+""" extract_dims — parser chain + family consistency.
 
-Per record, try each dot-segment against a fixed parser chain (spec §2):
+Per record, try each dot-segment against a fixed parser chain (spec):
 ISO -> verbose GMT -> d/m/Y|m/d/Y (period-bounds disambiguated) -> month
 token (`Feb-26` / `Feb'26` / `022026`). The first segment (by position) that
 parses via any of them wins; its index becomes `dim_segment_index`.
 
-Family consistency (design.md §②, forced by real CC-recon data): the month
+Family consistency ( §, forced by real CC-recon data): the month
 token parser has its own internal day-vs-year ambiguity for `MMM-YY` /
 `MMM'YY` tokens (is the trailing 2-digit number a day-of-month or a 2-digit
 year?), resolved per-segment via period bounds. That per-segment rule can

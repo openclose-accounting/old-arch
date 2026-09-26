@@ -1,6 +1,6 @@
 """intent.py — the `intent-classifier`, the router ABOVE the orchestrator.
 
-Not a CLI flag, and **not the orch's job** (`reAct.md § 2.2`). Given a turn it
+Not a command-line flag, and **not the orchestrator's job**. Given a turn it
 answers one question: *is this an answer to an open question, or a new ask?*
 
 **Code decides first; the LLM is called only when code genuinely cannot.** The

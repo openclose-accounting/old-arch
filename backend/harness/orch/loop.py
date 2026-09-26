@@ -29,10 +29,10 @@ from .gate import gate  # noqa: E402
 from .tools_action import ActionTools, action_tool_schemas, is_action_tool  # noqa: E402
 from .tools_read import ReadTools, is_read_tool, read_tool_schemas  # noqa: E402
 
-_MAX_READS = 40          # R-40 — a FUSE, not an optimiser. Should never bind.
+_MAX_READS = 40          # — a FUSE, not an optimiser. Should never bind.
 _MAX_ROUNDS = S.MAX_ROUNDS
 
-# R-123 — a cheaper trip than the fuse: N reads in a row that told the model
+# — a cheaper trip than the fuse: N reads in a row that told the model
 # nothing new (a cache hit, an error, or an empty result) means it is probing
 # for something that is not there, not making progress. Nudge toward writing
 # the gap up before _MAX_READS has to do it the expensive way.
@@ -137,7 +137,7 @@ def run_round(store, state, *, round_no: int, user_query: str, messages: list[di
 
         calls = turn.get("tool_calls") or []
 
-        # -- R-19, enforced mechanically. ⓪'s smoke test produced exactly this
+        # --, enforced mechanically. ⓪'s smoke test produced exactly this
         #    (content: None beside a tool call, first try, from a prompt that
         #    asked for reasoning), so this fires in real runs.
         if calls and not turn.get("content"):
@@ -175,7 +175,7 @@ def run_round(store, state, *, round_no: int, user_query: str, messages: list[di
             for c in calls:
                 name = c["function"]["name"]
                 args = _parse_args(c)
-                # R-121 — a cache hit is served for free: it costs nothing new,
+                # — a cache hit is served for free: it costs nothing new,
                 # so it must not spend the fuse a second time. Checked BEFORE
                 # the budget test so a repeat read still returns its (already
                 # paid for) result even once `_MAX_READS` is otherwise spent.
@@ -204,7 +204,7 @@ def run_round(store, state, *, round_no: int, user_query: str, messages: list[di
             if result.budget_hit:
                 continue  # let the model see the budget error and commit
             if stale_streak >= _STALE_READ_STREAK:
-                # R-123 — one nudge per streak, not one per iteration after: reset
+                # — one nudge per streak, not one per iteration after: reset
                 # so a model that heeds it isn't nagged again next iteration.
                 messages.append({"role": "user", "content": prompts.STALE_READS_NOTICE})
                 stale_streak = 0
@@ -229,17 +229,15 @@ def run_round(store, state, *, round_no: int, user_query: str, messages: list[di
             commit_log.append({"tool": name, "args": args, "result": payload})
             messages.append(_tool_result_msg(c["id"], name, payload))
 
-        # OPEN: orch-memory.md's A1 carries `orch_working_notes` and tools.md
-        # § 3 has a READ tool for it (get_orch_working_notes), but tools.md § 4
-        # catalogues no WRITER — agent-task.md ⑤ names this gap explicitly and
-        # says to implement code-capture here rather than invent a tool no
-        # design doc contains. This is that capture: the reasoning the model
+        # The agent can read `orch_working_notes` but has no direct writer.
+        # Capture its reasoning here rather than adding a separate tool. This
+        # records the reasoning the model
         # gave immediately before its committing tool call(s), one entry per
         # round. Raised, not resolved — a real ninth action tool may still be
         # the right fix if code-capture proves too coarse.
         if turn.get("content"):
             # The FULL note shape, not just round + content. `orch_state_j_working_notes`
-            # requires all six fields — orch-memory.md A1 specifies a note as an
+            # requires all six fields — a note is
             # attributed, timed, typed record, and a two-key note is not one. Writing the
             # short form made every `S.save` a CheckViolation the moment the model said
             # anything before its tool call, which is to say on essentially every round.

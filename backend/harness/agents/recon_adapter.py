@@ -1,19 +1,17 @@
 """recon_adapter.py — OBSERVE, the task tools, the agent-recon-gate, and
-SUBMIT for agent-recon's task loop (`reAct.md` § 9.1–§ 9.7). Paired with
+SUBMIT for the reconciliation agent's task loop. Paired with
 `agent_recon.py`, which owns the THINK/ACT loop itself.
 
-This module is the current and only recon adapter — an earlier generation
-(same name, measures/roles based) is archived in full at
-`archive/backend/agents-legacy-v2/recon_adapter.py`; nothing live imports it.
-Most of the actual work — proposing, running the code phases, running a
-batch — is the pure functions T5/T6/T9 built (`phase0.py`, `rules.py`,
-`batches.py`); this module is the OBSERVE assembly, the thin task-tool
+This is the active reconciliation adapter. An earlier generation used measures
+and roles; the current code does not import it.
+Most of the actual work — proposing relationships, running matching rules, and
+running batches — is handled by pure functions in `phase0.py`, `rules.py`,
+`batches.py`; this module assembles the task view and wraps the task tools,
 wrappers around them, the gate, and the submission, not a second copy of
 that logic.
 
-**"Promote notes" (T11's own wording, carried over from the archived
-generation's SUBMIT step) does not apply here as a separate step.** That
-design collected `recon_working_notes` in memory across a task and filtered
+**Note promotion is not a separate step here.** The older generation collected
+`recon_working_notes` in memory across a task and filtered
 case-knowledge from run-narrative only at submit time, because nothing was
 durable until then. Here `append-note` (the task tool below) writes straight
 to `append_note_accrued` the moment it is called — there is nothing left
@@ -62,7 +60,7 @@ def _file_names(store, case_id: str) -> dict:
 
 def _files_view(store, case_id: str) -> list[dict]:
     """Every file on the case: its sheets, row counts and header-row keys —
-    from `case_all_transactions`, not the workbook (`reAct.md` § 9.2).
+    from `case_all_transactions`, not the workbook.
 
     `profiled` costs no extra read: `file_profiles` already carries
     `p1_1_fidelity_id`/`p1_2_schema_id` as the FK pointers to its own p1
@@ -168,7 +166,7 @@ def _relationship_view(store, repo, case_id: str, rel_id: str) -> dict:
 def _latest_approval(store, case_id: str) -> dict:
     """The latest `plan_approval` or `match_review` question on the case —
     there is no `task_id` column on `questions` to scope this more tightly
-    than `phase0.propose_plan`'s own R-99 dedup check already does."""
+    than `phase0.propose_plan`'s own dedup check already does."""
     rows = [store.read("questions", case_id=case_id, id=qid)
            for qid in store.list_ids("questions", case_id=case_id)]
     relevant = sorted((r for r in rows if r.get("kind") in ("plan_approval", "match_review")),
@@ -185,7 +183,7 @@ def _latest_approval(store, case_id: str) -> dict:
 
 
 def _questions_answered(store, repo, case_id: str, task_id: str) -> list[dict]:
-    """The answered question set(s) this task raised, handed back RAW (`R-130`).
+    """Return the questions this task raised and their answers without changes.
 
     Two rules in one function, and the second is the load-bearing one.
 
@@ -196,9 +194,9 @@ def _questions_answered(store, repo, case_id: str, task_id: str) -> list[dict]:
 
     **Unmapped** — there is deliberately no field saying which answer settles
     which problem. `raised_by` names the raise, not the problem inside it.
-    Working that out is agent-recon's own job (`R-133`), and an orch that
+    Working that out is the reconciliation agent's job, and an orchestrator that
     pre-mapped would be deciding what an answer resolves, which is a judgement
-    about the case and not this layer's to make (§ 14).
+    about the case, so this layer leaves that decision to the reconciliation agent.
     """
     mine = {n["id"] for n in repo.get_case_state_working_notes(case_id, task_id=task_id)
             if n.get("note_type") == "question_request"}
@@ -225,14 +223,15 @@ def _questions_answered(store, repo, case_id: str, task_id: str) -> list[dict]:
             "blocks": q.get("blocks") or [],
         })
     # The orch's assembly order, which `questions` ids already carry: one
-    # `ask_user` call mints them in sequence (`R-128`), so q-04 before q-05 is
+    # `ask_user` assigns them in sequence, so q-04 before q-05 is
     # "a then b" as the orch chose it, not an accident of when rows landed.
     return sorted(out, key=lambda r: phase0._q_ordinal(r["question_id"]))
 
 
 def observe(store, repo, case_id: str, *, task_id: str, gap_id: str, dispatch: str,
            requested: list[str]) -> dict:
-    """`reAct.md` § 9.2. Assembled by code, every pass — no LLM call, no
+    """Build the current task view from stored records. This runs on every pass:
+    no model call and no
     read budget spent."""
     try:
         notes = store.read("append_note_accrued", case_id=case_id) or []
@@ -250,13 +249,13 @@ def observe(store, repo, case_id: str, *, task_id: str, gap_id: str, dispatch: s
         "plan": plan,
         "files": _files_view(store, case_id),
         "approval": _latest_approval(store, case_id),
-        # MANDATORY, [] when empty — the same rule as `append_notes` (R-106): an
+        # Always include this field, using [] when there are no answers. An
         # absent block and an empty block must never be confusable.
         #
         # NOT the same block as `approval`, and they must not be merged.
         # `approval` is where THIS TASK'S OWN plan proposal stands — a workflow
-        # position. This is what the human said, verbatim, about the questions
-        # this task raised (R-130).
+        # position. This is the human's exact answer to a question raised by
+        # this task.
         "questions_answered": _questions_answered(store, repo, case_id, task_id),
         "append_notes": notes,
     }
@@ -307,8 +306,8 @@ def _p1_ids(store, case_id: str, file_id: str) -> tuple[str | None, str | None]:
 
 def _get_fidelity_snapshot(store, case_id: str, file_id: str, sheet: str, *,
                           from_row: int = 0) -> dict:
-    """~20 sample rows of one sheet, bounded on both axes (`R-96`): 20 rows
-    from `from_row`, columns capped at 30.
+    """Return up to 20 sample rows from one sheet, with at most 30 columns.
+    Start at `from_row`.
 
     Reads `case_all_transactions`, NOT the raw `p1_1_fidelity`/`p1_2_schema`
     payload. This used to re-derive rows independently from those two
@@ -316,7 +315,7 @@ def _get_fidelity_snapshot(store, case_id: str, file_id: str, sheet: str, *,
     complicated (a table's `data_rows` is only the FIRST and LAST cell of
     its range, not a literal row list; hidden rows, blank-row gaps and
     truncation cutoffs all need resolving on top of that — see
-    `p1-sheet-extractor/docs.md`, several rounds of real fixes), and
+    several rounds of real spreadsheet-extraction fixes), and
     `pipeline/rows.py::build_rows` already resolves all of it correctly,
     once, into `case_all_transactions` — one row per resolved transaction,
     with a `columns` dict of header-name -> value. Reading THAT here, the
@@ -393,7 +392,7 @@ def _has_p1_output(store, case_id: str, file_id: str) -> bool:
 def ensure_file_profiled(store, case_id: str, file_id: str, *, budget: ProfileBudget,
                          failed_profiles: set, by_entity: str, session: str) -> dict:
     """A real freshness check, and — when a file has never been profiled or
-    its bytes have changed since — actually running Phase 1, instead of only
+    its bytes have changed since — running extraction again instead of only
     reporting that it should be run.
 
     This used to be a hardcoded stub (`{"status": "not_stale", ...}`) that
@@ -521,11 +520,11 @@ def _add_case_state_working_note(repo, case_id: str, task_id: str, *, note_type:
                                  why_blocking: str | None = None,
                                  residual_gap: str | None = None,
                                  by_entity: str, session: str) -> dict:
-    """The task tool behind `add-case-state-working-note` (`reAct.md` § 9.5).
+    """Record a note from the reconciliation agent.
     Tags every note with `{ref_type:"task", ref_id:task_id}` so `checkout`
     (below) can find "this task's own notes" without scanning the whole
     case — and, for a `question_request`, so the hand-back knows which task
-    to redispatch when the answers land (`R-135`).
+    so the orchestrator can resume the task after answers arrive.
     """
     pointed = list(pointed_id or [])
     pointed.append({"ref_type": "task", "ref_id": task_id})
@@ -533,7 +532,7 @@ def _add_case_state_working_note(repo, case_id: str, task_id: str, *, note_type:
         content = {"hypothesis": hypothesis, "findings": findings or [],
                   "residual_gap": residual_gap}
     elif note_type == "question_request":
-        # The raise (R-126). It carries no `question_id`, and cannot: it PRECEDES
+        # This note requests a question. It carries no `question_id` because it PRECEDES
         # any question, so there is nothing to point at yet. That is the whole
         # difference from `user_question`, which is the opposite direction.
         if not (question or "").strip():
@@ -718,8 +717,8 @@ def _open_plan_approval(store, case_id: str) -> dict | None:
 
 
 def _unasked_question_request(store, repo, case_id: str, task_id: str) -> dict | None:
-    """This task's most recent `question_request` note that the orch has not yet
-    turned into a question (`R-127`).
+    """Return the latest question request that the orchestrator has not yet
+    turned into a question.
 
     "Not yet asked" is decided from the `questions` side: a question carrying this
     note in `raised_by` means the orch has assembled it. Checked against
@@ -761,7 +760,7 @@ def _next_question_id(store, case_id: str) -> str:
 def _write_match_review(store, repo, case_id: str, rel_id: str, *, session: str,
                         by_entity: str) -> str:
     """T14's shape, written here because the gate is what discovers the need
-    for one (`notes/todo.md` T12 § 4): `question` names the count and the
+    for one: `question` names the count and the
     relationship, `proposal: null`, `blocks` names the relationship."""
     plan_entry = _plan_entry_for(store, case_id, rel_id)
     pending = sum(1 for m in repo.live_matches(case_id, rel_id) if m.get("review") == "pending")
@@ -778,11 +777,11 @@ def _write_match_review(store, repo, case_id: str, rel_id: str, *, session: str,
 
 def agent_recon_gate(store, repo, case_id: str, requested: list[str], *,
                      session: str, by_entity: str, task_id: str | None = None) -> dict:
-    """`reAct.md` § 9.7 — code only, run after the task loop stops calling
+    """Check the task's results after the agent stops calling tools.
     tools. Two named checks (completeness, scope), then the three exits.
 
-    `task_id` is what lets the gate see this task's own `question_request` notes
-    (`R-127`). Optional so existing callers and tests keep working; without it
+    `task_id` lets the gate see this task's own `question_request` notes.
+    It is optional for older callers and tests; without it
     the raise check is simply skipped, which is the pre-relay behaviour.
     """
     completeness_errors: list[str] = []
@@ -811,11 +810,10 @@ def agent_recon_gate(store, repo, case_id: str, requested: list[str], *,
         return {"passed": True, "checks": checks,
                "blocked_on": {"ref_type": "question", "ref_id": open_plan_approval["id"]}}
 
-    # A raise the orch has not asked yet (R-127). `blocked_on` names the NOTE, not a
-    # question, because at this point no question exists — the orch authors it. This
-    # is `blocked`, i.e. PASS with a reference (R-98): agent-recon did the only thing
-    # it was permitted to do, and calling that a failure would send the orch off to
-    # re-plan work that is merely waiting on a human.
+    # A question request the orchestrator has not shown yet. `blocked_on` names
+    # the note because no question exists yet; the orchestrator still needs to
+    # write one. The task passed its checks and is waiting for a human answer, so
+    # treating this as a failure would make the orchestrator restart useful work.
     if task_id is not None:
         raise_note = _unasked_question_request(store, repo, case_id, task_id)
         if raise_note is not None:
@@ -846,9 +844,11 @@ def agent_recon_gate(store, repo, case_id: str, requested: list[str], *,
 
 
 def advance_plan_phases(store, repo, case_id: str, requested: list[str]) -> None:
-    """"Write the plan phase only when nothing is pending" (T11) —
-    `verdict.phase_for` already returns `None` for `PARKED`/`INVALID_OUTCOME`,
-    so skipping a `None` is exactly that rule."""
+    """Write a reconciliation plan only when there is no pending decision.
+
+    `verdict.phase_for` returns `None` for `PARKED` and `INVALID_OUTCOME`, so
+    those results do not need a plan update.
+    """
     for rel_id in requested:
         plan_entry = _plan_entry_for(store, case_id, rel_id)
         if plan_entry is None:
@@ -863,13 +863,13 @@ def advance_plan_phases(store, repo, case_id: str, requested: list[str]) -> None
 
 def checkout(store, repo, case_id: str, *, task_id: str, session: str,
             by_entity: str) -> list[str]:
-    """`reAct.md` § 9.3 phase 5 — SUBMIT, promote notes (`R-120`). A
+    """Submit the task and promote completed notes. A
     `hypothesis` working note this task itself wrote (tagged via
     `pointed_id: {ref_type:"task", ref_id:task_id}`) graduates into
     `append_note_accrued` once its latest entry has `residual_gap: null` —
     the agent's own signal that nothing about it is still open. Anything
     still open stays a working note; nothing is discarded. Code only, no
-    second model call (`R-95` stays the only one in the task loop)."""
+    second model call is made in this step."""
     promoted = []
     for note in repo.get_case_state_working_notes(case_id, task_id=task_id):
         if note.get("note_type") != "hypothesis":

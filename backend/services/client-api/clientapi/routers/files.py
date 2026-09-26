@@ -44,6 +44,7 @@ _cancel_lock = threading.Lock()
 # What p1 can open. Checked here rather than left to openpyxl so a wrong file is a 415
 # at the door instead of a traceback three stages later.
 ALLOWED_SUFFIXES = {".xlsx", ".xls", ".csv", ".pdf"}
+PDF_PROFILES = frozenset({"bank_statement", "invoice"})
 
 # Workbooks live in `case_workbooks.content` as `bytea`, so an upload is held in memory
 # and then in a row. The real ceiling is what the extractor can chew through; this is a
@@ -113,6 +114,7 @@ async def upload_files(
     case_id: str,
     files: list[UploadFile] = File(...),
     outlets: list[str] | None = Form(default=None),
+    pdf_profile: str = Form(default="bank_statement"),
     t: Tenant = TenantDep,
 ):
     """Put workbooks on a case. The step `POST /cases` deliberately does not do.
@@ -135,6 +137,12 @@ async def upload_files(
     require_case(t, case_id)
     if not files:
         raise HTTPException(status_code=422, detail="no files in the request")
+    pdf_profile = pdf_profile.strip().lower()
+    if pdf_profile not in PDF_PROFILES:
+        raise HTTPException(
+            status_code=422,
+            detail="pdf_profile must be bank_statement or invoice",
+        )
     outlet_values = outlets or []
     if outlet_values and len(outlet_values) != len(files):
         raise HTTPException(
@@ -223,6 +231,7 @@ async def upload_files(
                 # file-profile contract before PDF import begins.
                 "processing_status": "uploaded",
                 "canonical_document_id": document_id,
+                "document_profile": pdf_profile,
             }, case_id=case_id, id=file_id, by_entity="system")
             ensure_job(
                 t.store,
@@ -231,7 +240,8 @@ async def upload_files(
                 phase="queued",
                 idempotency_key=f"pdf:{document_id}:{content_hash}",
                 parameters={"document_id": document_id, "file_id": file_id,
-                            "profile": "bank_statement"},
+                            "profile": pdf_profile,
+                            "engine": _pdf_engine()},
             )
             documents_written.append({"document_id": document_id, "file_id": file_id,
                                       "filename": filename, "byte_size": len(blob)})
@@ -264,6 +274,7 @@ async def upload_files(
             # An ARRAY — `file_profiles_j_columns` is a list of column descriptors, so
             # `{}` is a domain violation rather than an empty value.
             "columns": [],
+            "document_profile": None,
         }, case_id=case_id, id=file_id, by_entity="system")
 
         ensure_job(
@@ -369,7 +380,10 @@ def cancel_extraction(case_id: str, file_id: str, t: Tenant = TenantDep):
     if event is not None:
         event.set()
     durable = _cancel_extraction_job(t, case_id, file_id)
-    return {"cancelled": event is not None or durable}
+    cancelled = event is not None or durable
+    if cancelled:
+        _mark_file_extraction_canceled(t, case_id, file_id)
+    return {"cancelled": cancelled}
 
 
 def _cancel_extraction_job(t: Tenant, case_id: str, file_id: str) -> bool:
@@ -390,12 +404,63 @@ def _cancel_extraction_job(t: Tenant, case_id: str, file_id: str) -> bool:
             t.store, case_id=case_id, kind="pdf_import", phase="queued",
             idempotency_key=f"pdf:{document_id}:{content_hash}",
             parameters={"document_id": document_id, "file_id": file_id,
-                        "profile": "bank_statement"},
+                        "profile": profile.get("document_profile") or "bank_statement",
+                        "engine": _pdf_engine()},
         )
+        if job.get("status") == "canceled":
+            return True
         return cancel_job(t.store, case_id=case_id, job_id=job["job_id"])
     job = ensure_job(
         t.store, case_id=case_id, kind="spreadsheet_extraction", phase="queued",
         idempotency_key=f"spreadsheet:{file_id}:{content_hash}",
         parameters={"file_id": file_id, "content_hash": content_hash},
     )
+    if job.get("status") == "canceled":
+        return True
     return cancel_job(t.store, case_id=case_id, job_id=job["job_id"])
+
+
+def _mark_file_extraction_canceled(t: Tenant, case_id: str, file_id: str) -> None:
+    """Project durable job cancellation into the file/document read models.
+
+    A canceled job is not a successful import, but it is also not still running.
+    Keeping the source uploaded and marking its processing state explicitly lets
+    the file navigator stop showing a permanent spinner after a user cancels.
+    """
+    try:
+        profile = t.store.read("file_profiles", case_id=case_id, id=file_id)
+    except Exception:  # noqa: BLE001 - cancellation should remain best effort
+        return
+    if profile.get("processing_status") in {"imported", "failed"}:
+        return
+    t.store.write(
+        "file_profiles",
+        {**profile, "processing_status": "canceled"},
+        case_id=case_id,
+        id=file_id,
+        by_entity="system",
+    )
+
+    document_id = profile.get("canonical_document_id")
+    if profile.get("source_type") != "pdf" or not document_id:
+        return
+    try:
+        document = t.store.read("evidence_documents", case_id=case_id, id=document_id)
+    except Exception:  # noqa: BLE001 - the document may not exist yet
+        return
+    if document.get("status") != "processing":
+        return
+    t.store.write(
+        "evidence_documents",
+        {**document, "status": "canceled"},
+        case_id=case_id,
+        id=document_id,
+        by_entity="system",
+    )
+
+
+def _pdf_engine() -> str:
+    """Resolve PDF routing once at the upload boundary."""
+    from contracts.config import pdf_extraction_engine  # noqa: PLC0415
+
+    return pdf_extraction_engine()

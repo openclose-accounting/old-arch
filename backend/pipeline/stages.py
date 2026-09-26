@@ -1,6 +1,6 @@
 """Pure P1/P2A2 stage calls shared by the database pipeline.
 
-Persistence and job ownership belong to ``db_runner``. This module only adapts
+Persistence and job ownership belong to `db_runner`. This module only adapts
 the service stages and returns their in-memory results.
 """
 

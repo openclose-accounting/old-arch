@@ -1,5 +1,5 @@
 """recon_repo.py — the one place that reads and writes relationships, runs and
-matches, atomically (D2).
+matches, atomically ().
 
 The generic `Store.write()` writes one artifact at a time; a match is always a
 `recon_data` row *plus* its `recon_data_members` rows, written together or not
@@ -69,7 +69,7 @@ def _now_iso() -> str:
 @runtime_checkable
 class ReconRepo(Protocol):
     """The value pipeline's one door onto Bucket 2's relationship tables. See
-    the T2 method table in `notes/todo.md` — this is its typed shape."""
+    the repository methods expose this typed shape."""
 
     def create_relationship(self, case_id: str, rel: dict) -> str: ...
 
@@ -146,7 +146,7 @@ class PgReconRepo:
     def _next_ref(conn, table: str, case_id: str, prefix: str) -> str:
         """`prefix-NNN`, next after the max on the case. Not an identity
         column: both `relationship-NNN` and `recon-NNN` are text refs matched
-        by a domain regex (`table2.md`), so the numbering lives here, inside
+        by a domain regex (`organization.sql`), so the numbering lives here, inside
         the same transaction as the row it names."""
         # `tuple_row` explicitly, as `PgStore` does for every scalar read. The
         # application's pools are opened with `row_factory=dict_row`
@@ -185,7 +185,7 @@ class PgReconRepo:
 
     def approve_plan(self, case_id: str, plan_id: str, rel: dict,
                      user_id: str | None = None) -> str:
-        """T5's approval step, as ONE transaction: mint the relationship,
+        """Approve one relationship in a single transaction:
         insert it, and flip the `recon_plan` entry that proposed it over to
         `confirmed` in the same breath — never two separate writes an
         observer could catch half-done."""
@@ -250,7 +250,7 @@ class PgReconRepo:
     def open_run(self, case_id: str, rel_id: str, *, session_id: str,
                  by_entity: str, params_hash: str | None = None) -> int:
         """`params_hash` is the relationship's params as this run starts, so the
-        end-of-run gate can prove they did not change under it (`PRD.md` `REL-2`)."""
+        end-of-run gate can prove they did not change while the run was active."""
         with self._pool.connection() as conn:
             with conn.transaction():
                 # `tuple_row` for the same reason as `_next_ref`.
@@ -656,7 +656,7 @@ class JsonReconRepo:
 
     def approve_plan(self, case_id: str, plan_id: str, rel: dict,
                      user_id: str | None = None) -> str:
-        """T5's approval step. `recon_plan` is Bucket 3, not something
+        """Approve one plan entry. `recon_plan` is system-written, not something
         `recon_repo` otherwise touches — reached here through the private
         `JsonStore` this class already wraps for its own locking, so the
         relationship document and the plan update land together under the

@@ -1,4 +1,4 @@
--- 2026-09-18 — `file_relationship_runs.params_hash` (`notes/PRD.md` `REL-2`, `GAT-3`, `V-14`).
+-- 2026-09-18 — `file_relationship_runs.params_hash` (`` `REL-2`, `GA`, ``).
 --
 -- The end-of-run gate's "params unchanged since the run opened" check had nothing to compare
 -- against, so it compared the params with themselves and could never fail. `run_rules` now

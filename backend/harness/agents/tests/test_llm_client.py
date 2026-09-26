@@ -1,8 +1,7 @@
 """test_llm_client.py — `complete_with_tools`'s provider-safe request plumbing.
 
-Phase 3 supplies `temperature=0` through its compatibility interface, but the
-canonical gpt-5.6-luna provider rejects an explicit temperature, so the
-request must omit it while `tags` still reach the audit row.
+Phase 3 supplies `temperature=0` through its compatibility interface. The
+client keeps it only for models that support it, while `tags` stay in the audit row.
 
 The OpenAI SDK itself is stubbed — this checks the request and audit row, not
 that a real model call works.
@@ -28,7 +27,7 @@ import llm_client  # noqa: E402
 
 def test_uses_the_canonical_openai_endpoint_and_model():
     assert llm_client.OPENAI_BASE_URL == "https://api.openai.com/v1"
-    assert llm_client._model() == "gpt-5.6-luna"
+    assert llm_client._model() == "gpt-6-luna"
 
 
 def test_token_limit_uses_the_parameter_supported_by_the_model():
@@ -53,7 +52,7 @@ class _FakeResponse:
         self.usage = SimpleNamespace(prompt_tokens=1, completion_tokens=1, total_tokens=2)
 
 
-def test_complete_with_tools_passes_temperature_and_tags_to_the_audit_row(monkeypatch):
+def test_complete_with_tools_passes_supported_temperature_and_tags_to_the_audit_row(monkeypatch):
     captured_request = {}
 
     def fake_create_with_retry(client, request):
@@ -62,6 +61,7 @@ def test_complete_with_tools_passes_temperature_and_tags_to_the_audit_row(monkey
 
     monkeypatch.setattr(llm_client, "_openai_client", lambda: object())
     monkeypatch.setattr(llm_client, "_create_with_retry", fake_create_with_retry)
+    monkeypatch.setattr(llm_client, "_model", lambda: "gpt-6-luna")
 
     rows = []
     llm_client.set_audit_sink(rows.append)
@@ -74,13 +74,32 @@ def test_complete_with_tools_passes_temperature_and_tags_to_the_audit_row(monkey
     finally:
         llm_client.set_audit_sink(None)
 
-    assert "temperature" not in captured_request
+    assert captured_request["temperature"] == 0
     assert len(rows) == 1
     row = rows[0]
     assert row["relationship_id"] == "relationship-001"
     assert row["run"] == 2
     assert row["batch"] == 5
     assert row["by_entity"] == "agent-recon"   # _ENTITY_OF["agent_recon_batch"]
+
+
+def test_complete_with_tools_omits_temperature_for_gpt5(monkeypatch):
+    captured_request = {}
+
+    def fake_create_with_retry(client, request):
+        captured_request.update(request)
+        return _FakeResponse(_FakeMessage(content="done", tool_calls=None))
+
+    monkeypatch.setattr(llm_client, "_openai_client", lambda: object())
+    monkeypatch.setattr(llm_client, "_create_with_retry", fake_create_with_retry)
+    monkeypatch.setattr(llm_client, "_model", lambda: "gpt-5.6-luna")
+
+    llm_client.complete_with_tools(
+        [{"role": "system", "content": "x"}], [], case_id="case-01",
+        actor="agent_recon_batch", temperature=0,
+    )
+
+    assert "temperature" not in captured_request
 
 
 def test_complete_with_tools_omits_temperature_when_not_given(monkeypatch):

@@ -15,7 +15,7 @@ import {
 import { cn } from "@/lib/utils";
 
 // Centre pane — what the system has concluded. Not recon-specific by design,
-// though reconciliation is the only kind of work that exists today (spec2 F-05).
+// although reconciliation is the only work type implemented today.
 
 function PlanStrip({ plan }: { plan: ReconPlanRow[] }) {
   if (plan.length === 0) return null;

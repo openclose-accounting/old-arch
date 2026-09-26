@@ -12,7 +12,7 @@
 -- `extract_dims` reads `start` and `end` together or not at all.
 --
 -- NOT auto-applied. `provision_organization.py` globs `migrations/organization/*.sql`
--- only, and `001_init.sql` was regenerated from `notes/table2.md` to already have this
+-- only, and `001_init.sql` was regenerated from `backend/store/schema/organization.sql` to already have this
 -- shape — so a NEW organization gets it from 001 and must not run this too. This is the
 -- catch-up for a database provisioned before the change:
 --

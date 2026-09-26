@@ -1,12 +1,12 @@
 """① assemble_records — walk + identity + case_shape byproduct.
 
 Depth-first walk of every file's `4_clean.data`: tab = first level, every
-leaf below (including `None`-valued) becomes one record. The same walk
-retains the labels-only nested tree per file/tab as `case_shape` — resolves
-p2a2-spec.md open question 5 (design.md §① "one walk, two projections").
+leaf below (including `None`-valued) becomes one record. The same walk also
+builds a labels-only nested tree per file and tab as `case_shape`, so the
+detailed records and flattened view come from one traversal.
 
 Identity: `source_infile_path` keeps the client's RAW segments verbatim
-(p2a2-design.md "Identity decision") — no normalization. Real fixture data
+and does not normalize them. Real fixture data
 contains labels with a literal "." (e.g. "Trans. Count", "Gross Amount
 Excl."), so joining raw segments with "." would create a phantom segment if
 anything ever re-split the string. Nothing here ever does — `path_segments`

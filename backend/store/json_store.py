@@ -1,22 +1,21 @@
 """json_store.py — the JSON-file adapter over `sandbox/`.
 
-The engine is files; the schema is `database.md`. Three things here are not
+This adapter stores records as files. The artifact schema is defined in
+`layout.py`. Three things here are not
 conveniences and must survive any rewrite:
 
 1. **The root is a constructor argument.** No module-level path constant
-   anywhere in this file. The counter-example is `RECON_ROOT = CASE_ROOT /
-   "p3" / "session-0"` in the legacy v1 orchestrator (now
-   `archive/backend/agents-legacy-v1/orchestrator.py:41`) — hardcoded, which is
+   anywhere in this file. An earlier orchestrator hardcoded its run directory,
+   which is
    why it could only ever run once, refused to clobber itself, and rebuilt the
    repo's `cases/` tree as a side effect of running the test suite.
 2. **Singleton writes are atomic** (tmp + `os.replace`). A crash mid-write must
    never leave a half-parsed `orch_state.json`, which is the one file the whole
    loop resumes from.
 3. **`append()` allocates `seq` inside the store, under a lock**, held across
-   read-tail → allocate → write. The archived P3 findings logger
-   (`archive/backend/p3-reconciliation-disk/findings_log.py` in the historical
-   implementation) did `seq = _last_seq() + 1` then `open("a")` with no lock — two appends
-   read the same tail and collide. That is R-51, and it is nearly free here.
+   read-tail → allocate → write. The earlier findings logger calculated a
+   sequence number and appended without a lock — two appends could
+   read the same tail and collide. That is, and it is nearly free here.
 """
 
 from __future__ import annotations
@@ -28,7 +27,7 @@ import os
 import shutil
 import threading
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Sequence
 
 from .layout import (
     ANY_WRITER_BUCKETS,
@@ -118,7 +117,7 @@ class JsonStore:
     @property
     def config_root(self) -> Path:
         """`sandbox/config/` — outside the buckets because it is not
-        case-scoped. The only non-bucket path the store exposes; ② snapshots
+        case-scoped. The only non-bucket path the store exposes; snapshots
         the registry into it by version."""
         return self.root / "config"
 
@@ -226,6 +225,23 @@ class JsonStore:
             if p.is_file() and p.name.endswith(suffix)
         )
 
+    def read_many(self, artifact: str, ids: Sequence[str], *, case_id: str,
+                  session: str | None = None, thread: str | None = None) -> list[Any]:
+        spec = self._spec(artifact)
+        if spec.kind != "record":
+            raise ValueError(f"read_many only supports record artifacts: {artifact}")
+        requested_ids = list(dict.fromkeys(ids))
+        records: dict[str, Any] = {}
+        for record_id in requested_ids:
+            try:
+                records[record_id] = self.read(
+                    artifact, case_id=case_id, id=record_id,
+                    session=session, thread=thread,
+                )
+            except NotFound:
+                continue
+        return [records[record_id] for record_id in requested_ids if record_id in records]
+
     def list_threads(self, *, case_id: str, session: str) -> list[str]:
         """Derived from `orch_state`'s own path template, not a second copy of
         it — `{thread}`'s parent directory IS the thread set."""
@@ -265,11 +281,28 @@ class JsonStore:
         self._notify(artifact, ref, case_id=case_id, thread=thread)
         return ref
 
+    def replace_file_transactions(self, *, case_id: str, file_id: str,
+                                  records: list[dict],
+                                  by_entity: str = "system") -> None:
+        """Replace only one file's rows in the logical transaction document."""
+        spec = self._spec("case_all_transactions")
+        self._check_writable(spec, by_entity)
+        path = self._path(spec, case_id=case_id, id=None, session=None, thread=None)
+        with self._lock_for(path):
+            existing: list[dict] = []
+            if path.exists():
+                existing = json.loads(path.read_text()).get("records", [])
+            kept = [row for row in existing if row.get("file_id") != file_id]
+            merged = {"case_id": case_id, "records": kept + list(records)}
+            merged.setdefault("created_at", _now())
+            self._atomic_write(path, json.dumps(merged, indent=2, default=str))
+        self._notify("case_all_transactions", None, case_id=case_id, thread=None)
+
     def ingest_raw(self, artifact: str, record: dict, *, case_id: str,
                    id: str | None = None) -> None:
         """Bucket 1 ingestion — the projection loading raw input.
 
-        # OPEN: `agent-task.md` ①.1 gives `case_manifest` `writable_by: (none)`,
+        # OPEN: `case_manifest` has no writable entity in the storage layout,
         # which is right for entities (B1 is not agent-writable) but leaves ②'s
         # "copied verbatim to b1-raw/case_manifest.json" unimplementable through
         # write(). This method keeps the entity ban absolute — no `by_entity`
@@ -488,6 +521,33 @@ class JsonStore:
             self._atomic_write(path, json.dumps(job, indent=2, default=str))
             return True
 
+    def create_document_review_event(self, *, case_id: str, record: dict,
+                                    by_entity: str = "human") -> bool:
+        """Insert an append-only review event under the case audit lock."""
+        spec = self._spec("document_review_events")
+        self._check_writable(spec, by_entity)
+        event_id = str(record.get("event_id") or "")
+        idempotency_key = str(record.get("idempotency_key") or "")
+        if not event_id or not idempotency_key:
+            raise ValueError("document review events require event_id and idempotency_key")
+        guard = self._lock_for(self._case_root(case_id) / "b5-audit" / "document_review_events")
+        path = self._path(spec, case_id=case_id, id=event_id, session=None, thread=None)
+        with guard:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            for existing in path.parent.glob("*.json"):
+                try:
+                    payload = json.loads(existing.read_text())
+                except (OSError, json.JSONDecodeError):
+                    continue
+                if payload.get("idempotency_key") == idempotency_key:
+                    return False
+            payload = dict(record)
+            payload.setdefault("created_at", _now())
+            payload.setdefault("by_entity", by_entity)
+            self._atomic_write(path, json.dumps(payload, indent=2, default=str))
+        self._notify("document_review_events", None, case_id=case_id, thread=None)
+        return True
+
     @staticmethod
     def _lease_expired(value: str | None, lease_seconds: int) -> bool:
         if not value:
@@ -532,7 +592,7 @@ class JsonStore:
     def _notify(self, artifact: str, ref: Reference | None, *,
                 case_id: str, thread: str | None) -> None:
         """Synchronous, in-process, and fired BEFORE the write returns — so
-        "the write is the trigger" (R-48) holds with no message bus.
+        "the write is the trigger" () holds with no message bus.
 
         A subscriber that raises must not corrupt the write: the write has
         already landed, so every subscriber runs and the first error is

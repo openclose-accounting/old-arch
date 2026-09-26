@@ -17,13 +17,13 @@ needs that the CLI never did:
    `users` row and the `organization_metadata` singleton are written here, in that
    order, because `organization_metadata.by_user_id` is an FK into `users`.
 
-Status is read from `provisioning_events` rather than tracked in memory — the log
-is the source and the `status` columns are its projection (`routing.md §
-Control-plane schema`), so a restarted API still reports the truth.
+Status is read from `provisioning_events` rather than tracked in memory. The
+The event log is the source of truth, and the `status` columns are its projection,
+so a restarted API still reports the current state.
 
 WHAT THIS MODULE DOES NOT DECIDE: which Clerk field identifies an organization.
 It takes `clerk_organization_id` from the caller and stores it in the column
-`routing.py` already looks up (`T-04`).
+`routing.py` already looks up the `clerk_organization_id` column.
 """
 
 from __future__ import annotations
@@ -61,7 +61,7 @@ EVENT_FAILED = "onboarding_failed"
 STALE_AFTER_SECONDS = 600
 
 # The first user of a new organization. `user_ref` is `usr-` + exactly 3 digits
-# (`table2.md` id domains), so this is the format every later user follows.
+# (`organization.sql` id domains), so this is the format every later user follows.
 FIRST_USER_ID = "usr-001"
 
 _SLUG_STRIP = re.compile(r"[^a-z0-9]+")
@@ -113,7 +113,7 @@ def write_secret(credential_ref: str, password: str) -> None:
     function and `Router(secret_resolver=…)` — nothing else knows where secrets live.
 
     The value is never printed, never logged, and never written to the control
-    plane (`routing.md` T-03).
+    control plane.
     """
     os.environ[credential_ref] = password
 
@@ -329,7 +329,7 @@ def _seed(
 
     `organization_metadata` used to be seeded here too. It no longer exists —
     `entity_type` / `country` / `client_notes` moved to `case_metadata`
-    (`notes/table2.md` § "One identity table, not two — resolved reversed"), and a
+    (`backend/store/schema/organization.sql` § "One identity table, not two — resolved reversed"), and a
     case doesn't exist yet at onboarding time for those to attach to.
     """
     store = router().store_for(organization_id)
@@ -344,7 +344,7 @@ def _seed(
     user_id = existing["user_id"] if existing else f"usr-{read.next_user_number():03d}"
 
     # `users` is Bucket 1 — a projection of Clerk, and no entity may "write" it.
-    # `ingest_raw` is the seam table2.md names for exactly this arrival.
+    # `ingest_raw` is the seam organization.sql names for exactly this arrival.
     store.ingest_raw("users", {
         "clerk_user_id": clerk_user_id,
         "email": email,

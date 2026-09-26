@@ -27,7 +27,7 @@ def list_cases(t: Tenant = TenantDep):
     """Every case in the resolved organization.
 
     No organization appears in this path, and none is accepted as a parameter —
-    the connection already points at exactly one (`routing.md` T-02). That is
+    the connection already points at exactly one organization database. That is
     what makes "list all cases" safe to expose without a tenant filter in the
     query: there is nothing else in the database to list.
     """
@@ -154,7 +154,7 @@ class NewCase(BaseModel):
     # The client this case is about — required, unlike period below: an opener
     # rarely knows a workbook's date range up front, but essentially always
     # knows who the client is. Moved here from a singleton `organization_metadata`
-    # row (`notes/table2.md` § "One identity table, not two — resolved reversed")
+    # row (`backend/store/schema/organization.sql` § "One identity table, not two — resolved reversed")
     # because a tenant database holds many cases across many clients, not one;
     # the DB column stays nullable regardless, for the cases (literally) that
     # predate this column and have no correct value to backfill.
@@ -212,7 +212,7 @@ def create_case(body: NewCase, t: Tenant = TenantDep):
          case and a created one must snapshot the registry by one code path, or
          the two drift and only a recon run finds out.
 
-    `spec2.md` F-02's original blocker (p1 being a CLI script) was already gone:
+    The old blocker was that the spreadsheet pipeline only ran as a command-line script. That blocker was already gone:
     `pipeline.db_runner.run_case` is a callable stage. p1 is still NOT kicked
     here, because there is nothing to run it over — see `files` below.
 
@@ -310,7 +310,7 @@ def delete_case(case_id: str, t: Tenant = TenantDep, _admin: None = RequireAdmin
     another organization (or one that never existed) 404s rather than
     reporting success for a delete that deleted nothing — `PgStore.delete_case`
     would happily return `False` for either, but 204-for-nothing-happened is
-    exactly the silent-success shape `agent-task.md`'s no-fallback rule bans.
+    exactly the silent-success shape the no-fallback rule bans.
     """
     require_case(t, case_id)
     t.store.delete_case(case_id)

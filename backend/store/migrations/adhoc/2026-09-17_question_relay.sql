@@ -1,13 +1,13 @@
--- 2026-09-17 — the question relay (`reAct.md` § 10.5, `R-125`–`R-136`).
+-- 2026-09-17 — the question relay (``, ``–``).
 --
 -- Agent-recon can raise a question it cannot answer; the orch authors the questions and asks
 -- them one at a time; the answered set goes back raw. Three schema changes:
 --
---   1. `working_note_type` gains `question_request` — the raise itself (`R-126`).
+--   1. `working_note_type` gains `question_request` — the raise itself (``).
 --   2. `case_state_working_notes_j_content` gains a fourth variant for that note's shape.
 --   3. `questions.raised_by` — which raise a question was assembled from, and therefore what
 --      identifies an assembled SET: rows minted by one `ask_user` call share one value
---      (`R-128`, `R-135`). Null when the orch asked on its own account.
+--      (``, ``). Null when the orch asked on its own account.
 --
 -- NOT auto-applied. `provision_organization.py` globs `migrations/organization/*.sql` only,
 -- and `001_init.sql` already carries all of this — a NEW organization gets it there. This is

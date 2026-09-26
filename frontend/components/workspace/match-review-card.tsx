@@ -16,8 +16,8 @@ import type {
   TransactionDetail,
 } from "@/lib/types";
 
-// agent-recon made these matches itself in Phase 3 (`recon-crux.md` § 5) —
-// every one of them carries `review: "pending"` until a human looks at it.
+// The reconciliation process proposes these matches. Each one stays pending
+// until a person reviews it.
 // This card is that look: one relationship's pending matches, Accept/Reject
 // per match. The question closes itself (`run.py`'s `_handle_event_turn`)
 // once nothing on the relationship is left pending — there is no "done"

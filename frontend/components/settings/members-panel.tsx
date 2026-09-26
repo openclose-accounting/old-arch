@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { Menu } from "@base-ui/react/menu";
 
@@ -347,9 +348,12 @@ function Avatar({ member }: { member: OrgMember }) {
 
   if (member.imageUrl) {
     return (
-      <img
+      <Image
         src={member.imageUrl}
         alt=""
+        width={28}
+        height={28}
+        unoptimized
         className="size-7 shrink-0 rounded-full object-cover"
       />
     );

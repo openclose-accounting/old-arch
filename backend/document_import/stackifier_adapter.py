@@ -10,7 +10,9 @@ from __future__ import annotations
 
 import hashlib
 import importlib
+from math import isfinite
 import sys
+import threading
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -29,6 +31,79 @@ from contracts.evidence import (
 
 class StackifierImportError(ContractError):
     """Raised when Stackifier output cannot be grounded safely."""
+
+
+_REDUCTO_CONSTRUCTOR_LOCK = threading.Lock()
+
+# Stackifier deliberately keeps optional fields in the canonical result so the
+# source shape is preserved.  They should not, however, become human review
+# work when the source document legitimately leaves them blank.  These are the
+# minimum fields needed to identify and reconcile the two supported document
+# profiles; profile-specific additions can remain visible without blocking the
+# review queue.
+_REQUIRED_ROW_FIELDS_BY_PROFILE: dict[str, dict[str, set[str]]] = {
+    "bank_statement": {
+        "transaction": {"date", "description", "balance"},
+    },
+    "invoice": {
+        "line_item": {"description", "line_total"},
+    },
+}
+
+
+def is_optional_blank_field(
+    *,
+    profile: str,
+    row_type: str,
+    field_name: str,
+    value: Any,
+    issues: list[str] | tuple[str, ...] | None,
+) -> bool:
+    """Return whether a blank provider field is outside review scope."""
+    if value is not None:
+        return False
+    required_fields = _REQUIRED_ROW_FIELDS_BY_PROFILE.get(profile, {}).get(row_type)
+    if required_fields is None or field_name in required_fields:
+        return False
+    field_issues = {str(issue) for issue in (issues or ())}
+    return not field_issues or field_issues == {"value_missing"}
+
+
+@contextmanager
+def _bounded_reducto_client(engine: str) -> Iterator[None]:
+    """Give the foreign Reducto SDK a bounded timeout without editing Stackifier.
+
+    Stackifier's reference extractor constructs ``Reducto(api_key=...)``
+    internally and the SDK default read timeout is one hour. OpenClose owns
+    this integration boundary, so temporarily supply our safety limit while
+    Stackifier runs. The lock prevents concurrent provider calls from racing
+    while the SDK constructor is wrapped.
+    """
+    if engine != "reducto":
+        yield
+        return
+    try:
+        import reducto  # type: ignore[import-untyped]
+    except ImportError:
+        yield
+        return
+
+    from contracts.config import REDUCTO_TIMEOUT_SECONDS
+
+    original_constructor = reducto.Reducto
+
+    class BoundedReducto(original_constructor):
+        def __init__(self, *args, **kwargs):
+            kwargs.setdefault("timeout", REDUCTO_TIMEOUT_SECONDS)
+            kwargs.setdefault("max_retries", 0)
+            super().__init__(*args, **kwargs)
+
+    with _REDUCTO_CONSTRUCTOR_LOCK:
+        reducto.Reducto = BoundedReducto
+        try:
+            yield
+        finally:
+            reducto.Reducto = original_constructor
 
 
 @dataclass(frozen=True)
@@ -82,12 +157,24 @@ def _evidence_item(document: EvidenceDocument, raw: Mapping[str, Any]) -> Eviden
     bbox = raw.get("bbox")
     if page is None:
         raise StackifierImportError(f"Stackifier evidence {evidence_id} is missing page_number")
+    if not isinstance(bbox, (list, tuple)) or len(bbox) != 4:
+        raise StackifierImportError(f"Stackifier evidence {evidence_id} is missing bbox")
+    if any(not isinstance(value, (int, float)) or isinstance(value, bool) or not isfinite(value)
+           for value in bbox):
+        raise StackifierImportError(f"Stackifier evidence {evidence_id} has invalid bbox")
+    if raw.get("page_width_px") is None or raw.get("page_height_px") is None:
+        raise StackifierImportError(f"Stackifier evidence {evidence_id} is missing page dimensions")
     locator = SourceLocator(
         source_type="pdf",
         document_id=document.document_id,
         page=int(page),
         bbox=tuple(float(value) for value in bbox) if bbox is not None else None,
         token_ids=tuple(str(value) for value in (raw.get("token_ids") or ())),
+        coordinate_space="pixels" if bbox is not None else None,
+        page_width=float(raw["page_width_px"]) if raw.get("page_width_px") else None,
+        page_height=float(raw["page_height_px"]) if raw.get("page_height_px") else None,
+        rotation=round(float(raw.get("rotation_degrees") or 0))
+        if raw.get("rotation_degrees") is not None else None,
     )
     return EvidenceItem(
         evidence_id=evidence_id,
@@ -100,6 +187,30 @@ def _evidence_item(document: EvidenceDocument, raw: Mapping[str, Any]) -> Eviden
     )
 
 
+def _optional_blank_field(
+    document: EvidenceDocument,
+    raw_row: Mapping[str, Any],
+    field_name: str,
+    value: Any,
+    field: Mapping[str, Any],
+) -> bool:
+    """Return whether a blank field is intentionally outside review scope.
+
+    Blank debit/credit sides, invoice discounts, and similar fields are still
+    retained in ``CanonicalRow.fields``.  They are excluded only when the
+    document profile explicitly defines them as optional and the provider gave
+    no issue other than ``value_missing``.  A blank required field, or a blank
+    field with any other provider issue, remains reviewable.
+    """
+    if value is not None:
+        return False
+    return is_optional_blank_field(
+        profile=str((document.metadata or {}).get("profile") or ""),
+        row_type=str(raw_row.get("type") or ""),
+        field_name=field_name,
+        value=value,
+        issues=field.get("issues") or [],
+    )
 def _row(document: EvidenceDocument, raw: Mapping[str, Any], evidence: Mapping[str, EvidenceItem]) -> CanonicalRow:
     row_id = str(raw.get("row_id") or "")
     if not row_id:
@@ -107,16 +218,20 @@ def _row(document: EvidenceDocument, raw: Mapping[str, Any], evidence: Mapping[s
     fields: dict[str, Any] = {}
     money_fields: dict[str, Money] = {}
     evidence_ids: list[str] = []
+    field_reviews: dict[str, dict[str, Any]] = {}
     issues = list(raw.get("issues") or [])
     locators: list[SourceLocator] = []
     for field_name, raw_field in (raw.get("fields") or {}).items():
         field = _as_mapping(raw_field, f"rows[{row_id}].fields.{field_name}")
         value = _normalised_field_value(field, path=f"rows[{row_id}].fields.{field_name}")
+        optional_blank = _optional_blank_field(document, raw, str(field_name), value, field)
         currency = field.get("currency")
         if currency is not None and value is not None:
             money_fields[str(field_name)] = Money.from_value(value, str(currency))
         fields[str(field_name)] = value
-        issues.extend(str(issue) for issue in (field.get("issues") or []))
+        field_issues = [] if optional_blank else [str(issue) for issue in (field.get("issues") or [])]
+        issues.extend(field_issues)
+        field_evidence_ids: list[str] = []
         for evidence_id in field.get("evidence_ids") or []:
             evidence_id = str(evidence_id)
             if evidence_id not in evidence:
@@ -124,7 +239,23 @@ def _row(document: EvidenceDocument, raw: Mapping[str, Any], evidence: Mapping[s
                     f"row {row_id} references missing Stackifier evidence {evidence_id}"
                 )
             evidence_ids.append(evidence_id)
+            field_evidence_ids.append(evidence_id)
             locators.append(evidence[evidence_id].locator)
+        field_reviews[str(field_name)] = {
+            "field_name": str(field_name),
+            "current_value": value,
+            "raw_text": field.get("raw_text"),
+            "evidence_ids": list(dict.fromkeys(field_evidence_ids)),
+            "confidence": field.get("confidence"),
+            "validation_issues": list(dict.fromkeys(field_issues)),
+            # Provider output often labels an intentionally blank optional
+            # column as ``missing``.  That label must not leak into the
+            # accountant queue: the profile already establishes that the
+            # field is optional, and the blank remains visible in the row.
+            "status": "excluded" if optional_blank else str(
+                field.get("status") or ("missing" if value is None else "needs_review")
+            ),
+        }
 
     return CanonicalRow(
         row_id=row_id,
@@ -133,6 +264,7 @@ def _row(document: EvidenceDocument, raw: Mapping[str, Any], evidence: Mapping[s
         money_fields=money_fields,
         source_locators=tuple(dict.fromkeys(locators)),
         evidence_ids=tuple(dict.fromkeys(evidence_ids)),
+        field_reviews=field_reviews,
         processing_run_id=document.processing_run_id,
         validation_issues=tuple(dict.fromkeys(issues)),
         review_state="needs_review" if raw.get("status") != "accepted" else "accepted",
@@ -227,14 +359,15 @@ class StackifierDocumentImportSkill:
                 )
                 if stackifier_store.load_source_document(document.document_id) is None:
                     stackifier_store.save_source_document(source)
-                outcome = processing.process_document(
-                    path,
-                    source,
-                    profile,
-                    stackifier_store,
-                    engine=engine,
-                    idempotency_key=idempotency_key,
-                )
+                with _bounded_reducto_client(engine):
+                    outcome = processing.process_document(
+                        path,
+                        source,
+                        profile,
+                        stackifier_store,
+                        engine=engine,
+                        idempotency_key=idempotency_key,
+                    )
             except Exception as exc:  # translate the foreign boundary once
                 raise StackifierImportError(f"Stackifier processing failed: {exc}") from exc
             result = outcome.result.model_dump(mode="json")

@@ -31,8 +31,7 @@ export async function listTransactions(
   );
 }
 
-/** One `recon_plan` entry — `plan-approval-card.tsx` (T5) reads a proposed
- *  step's files and params off it. */
+/** One proposed reconciliation step, including its files and settings. */
 export async function getPlanEntry(
   caseId: string,
   planId: string,
@@ -44,8 +43,7 @@ export async function getPlanEntry(
 
 /** The `audit_trail` view, optionally narrowed to one record.
  *
- *  `database.md` decides there is no separate audit event log: every record
- *  already carries `created_at` + `by_entity` and is append-only, so the trail is
+ *  The database keeps creation time and author on each append-only record, so the trail is
  *  a view over those timestamps. This reads it. */
 export async function getAuditTrail(
   caseId: string,

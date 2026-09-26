@@ -3,10 +3,10 @@
 The **whole point of this module** is that the model never sees
 `orch_state.json` and never rewrites it. It emits typed patches; code applies
 them; code renders a terse plan back. If you find yourself serialising the
-state into a prompt, stop — that is the pattern this design replaced
-(`orch-memory.md § A`).
+state into a prompt, stop. The model should receive a short rendered plan
+instead.
 
-Shapes are `orch-memory.md § A1` verbatim: `orch_plan`, **not** `gaps` (R-33).
+The persisted shape uses `orch_plan`, not `gaps`.
 """
 
 from __future__ import annotations
@@ -58,7 +58,7 @@ class Task:
     gap_id: str
     round: int
     entity: str = "agent-recon-001"
-    relationship_ids: list[dict] = field(default_factory=list)   # References (R-43)
+    relationship_ids: list[dict] = field(default_factory=list)   # Reconciliation relationships assigned to this task.
     dispatch: str = ""
     status: str = "queued"
     gate_errors: list[str] = field(default_factory=list)
@@ -75,7 +75,7 @@ class Task:
 class OrchState:
     case_id: str
     session: str
-    answers_turn: str                 # the THREAD KEY — what makes a blocked run resumable (M-03)
+    answers_turn: str                 # Thread id used to resume a blocked run.
     user_intent: str = ""
     objectives: list[Objective] = field(default_factory=list)
     orch_plan: list[Gap] = field(default_factory=list)
@@ -83,7 +83,7 @@ class OrchState:
     orch_working_notes: list[dict] = field(default_factory=list)
     convergence: dict = field(default_factory=lambda: {
         "rounds_without_new_records": 0,
-        # A per-source tuple, never a single seq (R-05) — findings_log is a
+        # Track each source separately. findings_log is a
         # VIEW rebuilt each round, so a seq assigned at build time is not
         # durable across rebuilds.
         "last_seen": {},
@@ -96,8 +96,7 @@ class OrchState:
     resumed_by: list[dict] = field(default_factory=list)
     created_at: str = field(default_factory=_now)
     updated_at: str = field(default_factory=_now)
-    # R-11's stored per-round verdict.
-    # EXPIRES: delete when M-15's fold (A1 = fold(A2)) lands.
+    # Last verdict saved for this run.
     last_verdict: dict | None = None
 
     # ------------------------------------------------------------- lookups --
@@ -140,10 +139,8 @@ class OrchState:
     def state_hash(self) -> str:
         """Gap ids + statuses + the set of dispatched task ids. NOTHING ELSE.
 
-        Include a timestamp or a counter and it never matches, so the stall
-        detector never fires (M-14). An identical hash two rounds running means
-        the loop produced records but changed nothing — ReAct's documented
-        failure mode, which the convergence guard alone misses.
+        Timestamps and counters change every round and would hide a stalled run.
+        If two rounds have the same hash, the run made no progress.
         """
         payload = {
             "gaps": sorted((g.id, g.status) for g in self.orch_plan),
@@ -154,11 +151,11 @@ class OrchState:
     # ------------------------------------------------------------ rendering --
 
     def render_plan(self) -> str:
-        """The terse recitation injected each round.
+        """Return the short plan included in each round.
 
-        Detail is FETCHED, not injected (R-35): no resolution_plan, no full
-        resolved_by, no working-note bodies. If this grows past ~40 lines for a
-        12-gap case, something that should be a read tool is being injected.
+        Full resolution details and working-note text are fetched when needed.
+        Keep this under about 40 lines for a 12-gap case; longer detail belongs
+        in the read tools.
         """
         lines = [f"goal: {self.user_intent}"]
         for o in self.objectives:
@@ -253,8 +250,7 @@ class OrchState:
 # ------------------------------------------------------------------- store --
 
 def load(store, case_id: str, session: str, thread: str) -> OrchState:
-    """Thread key is `answers_turn` — the originating turn, which is what makes
-    a blocked run resumable (M-03)."""
+    """Use the originating turn id to find and resume a blocked run."""
     d = store.read("orch_state", case_id=case_id, session=session, thread=thread)
     return OrchState.from_dict(d)
 

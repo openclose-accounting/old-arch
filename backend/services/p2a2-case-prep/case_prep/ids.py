@@ -1,12 +1,12 @@
 """Deterministic identity — transaction_id (ported verbatim from old p2a's
-shape_board/ids.py, per p2a2-task.md: "its ids.py hash function is ported here
+shape_board/ids.py, per : "its ids.py hash function is ported here
 verbatim") plus pattern_id, which reuses the same short-hash primitive.
 
     transaction_id = short_hash(client_id, source_file_name, source_tab, source_infile_path)
     pattern_id     = short_hash(source_file_name, source_tab, template)
 
 case_id is deliberately excluded from transaction_id's inputs so ids stay
-stable across re-runs and across cases (p2a2-spec.md §1).
+stable across re-runs and across cases.
 """
 
 from __future__ import annotations

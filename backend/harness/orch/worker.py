@@ -1,7 +1,7 @@
 """worker.py — drain user turns that `POST /turns` accepted but nothing answered.
 
 `client-api` writes a `turns` row and returns 202: write-then-enqueue
-(`routing.md` T-05), so the reply does not exist when the request returns. That
+The request is saved and the worker is queued separately, so the reply does not exist when the request returns. That
 contract has always had a missing half — *something* has to pick the turn up. Until
 now the only thing that did was a human typing `run.py turn`, which means the chat
 pane accepted messages and silently never answered them.
@@ -80,7 +80,7 @@ def pending_turns(store, read, case_id: str, session: str) -> list[str]:
         """Do not replay a resumed turn after its thread already replied.
 
         Replies point at the original thread turn, not necessarily the later
-        user turn that resumed it. Matching only ``answers_turn`` to ``row``
+        user turn that resumed it. Matching only `answers_turn` to the user's turn
         therefore replays valid work after the five-minute turn lease expires.
         """
         thread_id = row.get("handled_by")
@@ -193,6 +193,7 @@ def drain_workflow_jobs(store, read, case_id: str, *, verbose: bool = True) -> i
                     file_id=str(params["file_id"]),
                     profile=str(params.get("profile") or "bank_statement"),
                     processing_run_id=job_id,
+                    engine=str(params.get("engine") or "deterministic"),
                 )
                 succeed_job(
                     store, case_id=case_id, job_id=job_id, owner=owner,
@@ -339,14 +340,15 @@ def _build_worker(store, case_id: str, *, no_recon: bool = False):
     THIS case's workbooks) and `.no_recon`. A shim rather than a refactor: one
     caller shape, and `run.py` is the one that defines it.
 
-    None on a missing workbook set, deliberately — the normal state of a case
+    None on a missing source set, deliberately — the normal state of a case
     someone just opened and has not finished uploading. Refusing to answer
     "what files are on this case?" because a reconciliation could not be
     prepared is the wrong trade: the loop runs plan-only, and the failure is
-    printed rather than hidden. The `try` stays even though `_worker`'s current
-    check (`list_workbooks`) does not itself raise `FileNotFoundError` — this
-    call site does not own that guarantee, and failing loud here would turn a
-    plan-only case into a crashed drain loop.
+    printed rather than hidden. The source set includes both historical
+    workbooks and imported PDF documents. The `try` stays even though the
+    current checks do not normally raise `FileNotFoundError` — this call site
+    does not own that guarantee, and failing loud here would turn a plan-only
+    case into a crashed drain loop.
     """
     if no_recon:
         return None

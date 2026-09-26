@@ -1,7 +1,7 @@
 """workspace.py — the centre pane: what the system has concluded about the case.
 
-Mirrors `frontend/lib/api/workspace.ts`. Reconciliation-shaped because
-reconciliation is the only work that exists (`spec2.md` `F-05`).
+Mirrors `frontend/lib/api/workspace.ts`. It currently returns reconciliation
+data only.
 """
 
 from __future__ import annotations

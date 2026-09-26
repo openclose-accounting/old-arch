@@ -17,11 +17,9 @@ import { cn } from "@/lib/utils";
 // A client component because two things here are live: the composer, and the
 // reply arriving in chunks. Everything else on the page is server-rendered.
 
-// `reAct.md` measures ~200 chunks in ten seconds for one reply, so this polls
-// fast while a reply is open and stops entirely when none is. Polling rather
-// than LISTEN/NOTIFY is forced: `routing.md` T-05 rules that mechanism out on
-// Neon (scale-to-zero kills listeners; pooled connections have no session
-// features). See spec2 F-03 — SSE is the other candidate.
+// The pane checks for new reply chunks while a reply is open and stops polling
+// when the reply is complete. This uses the existing HTTP endpoint; live event
+// streaming is not implemented here.
 const STREAM_POLL_MS = 700;
 
 function ReferenceChips({

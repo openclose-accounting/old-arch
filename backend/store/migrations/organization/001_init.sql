@@ -1,5 +1,5 @@
--- GENERATED from notes/add-orch/database-sql.md by backend/store/migrations/generate_from_table2.py — do not edit by hand.
--- Edit database-sql.md and regenerate; it is the source of truth.
+-- GENERATED from backend/store/schema/organization.sql by backend/store/migrations/generate_migrations.py — do not edit by hand.
+-- Edit organization.sql and regenerate; it is the source of truth.
 
 create type entity_kind as enum (
   'intent-classifier','chat','orchestrator','agent-recon','subA-recon',
@@ -7,13 +7,12 @@ create type entity_kind as enum (
 
 create type case_mode as enum ('accounting','tax');
 
--- Computed per relationship by code (`reAct.md` § 9.7), never stored in a column. The
--- type exists so code and the report share one closed list.
+-- Computed by the application for each relationship; it is not stored in a column.
+-- This enum keeps the application and report output on the same fixed set of values.
 create type recon_verdict as enum (
   'MATCHED','MATCHED_WITH_EXPLANATIONS','GENUINE_VARIANCE','PARKED','INVALID_OUTCOME');
 
--- The value pipeline (`recon-crux.md`). The order pipeline is archived, so `value` is the
--- only relationship type.
+-- Only value relationships are active. The older order pipeline is archived.
 create type relationship_type as enum ('value');
 create type recon_status      as enum ('live','undone');
 create type recon_side        as enum ('lhs','rhs');
@@ -33,10 +32,9 @@ create type gate_exit as enum (
 -- `blocked` only on the agent-recon-gate, when a plan or a match review is with the user.
 create type check_result as enum ('pass','fail','skipped','not_applicable','blocked');
 
--- `question_request` is agent-recon raising a question it cannot answer, for the ORCH to author and
--- ask (`reAct.md` § 10.5 `R-126`). Opposite direction to `user_question`, which carries a
--- `question_id` and holds an interpretation of a question ALREADY asked — a `question_request`
--- precedes any question and therefore cannot carry one.
+-- `question_request` asks the orchestrator to create a question the reconciliation agent
+-- cannot answer. `user_question` records an interpretation of a question already asked and
+-- therefore includes a `question_id`.
 create type working_note_type as enum ('hypothesis','user_question','flag','question_request');
 
 create type question_kind as enum ('fact','decision','plan_approval','match_review');
@@ -59,9 +57,8 @@ create type tag_type as enum ('date','tender','measure');
 
 create type turn_type as enum ('user','assistant','event');
 
--- `recon_accept` / `recon_reject` are the user's decision on one agent-recon match, from
--- the review card (`reAct.md` R-119); the payload names the match. `plan_accept` is not
--- reusable for it: that one accepts a plan BEFORE the work, this one a match after.
+-- `recon_accept` and `recon_reject` record the user's decision on a proposed match.
+-- `plan_accept` approves the plan before the work starts.
 create type turn_event as enum (
   'plan_accept','user_answer','recon_accept','recon_reject');
 
@@ -99,10 +96,7 @@ create type assembled_kind as enum (
   'reconciliation','file_explanation','transaction','calculation',
   'hypothesis','user_question','defect');
 
--- NOTE: `defect_class` is deliberately NOT an enum. `database.md` calls it one, but also
--- says it is the profiler's vocabulary, extended as the profiler gains classes. An enum
--- puts an `alter type` migration in the path of every new class the profiler learns —
--- the database gating a vocabulary it does not own. It is `text` on `software_defects` instead.
+-- `defect_class` stays text because the profiler can add new labels without a database migration.
 
 -- WHY A DOMAIN AND NOT `entity_kind` DIRECTLY: the agent actors are numbered instances
 -- (`agent-recon-001`, `subA-crosstie-014`), and an enum cannot express a numbered family
@@ -137,7 +131,7 @@ create domain cell_ref            as text check (value ~ '^file-[0-9]{3}![^!]+![
 -- One id per MATCH now, so no digit cap: a 6k-row case passes recon-999 quickly.
 create domain recon_ref           as text check (value ~ '^recon-[0-9]{3,}$');
 create domain relationship_ref    as text check (value ~ '^relationship-[0-9]{3}$');
--- Per run: a with-duplicates-group (Phase 1) and a grouped row (`sum-grouped-by`).
+-- Identifiers for duplicate groups and groups of rows summed together within a run.
 create domain dup_group_ref       as text check (value ~ '^dup-[0-9]{3,}$');
 create domain sum_group_ref       as text check (value ~ '^grp-[0-9]{3,}$');
 create domain recon_plan_ref      as text check (value ~ '^plan-[0-9]{2}$');
@@ -158,17 +152,14 @@ create domain session_ref         as text check (value ~ '^session-[0-9]+$');
 -- interchangeable. This is the id WE mint; `users.clerk_user_id` is the one Clerk minted.
 create domain user_ref            as text check (value ~ '^usr-[0-9]{3}$');
 
--- Bucket 7 — one domain per p1 stage artifact, so a column's type says which table it
--- points at. Declared here rather than beside those tables because `file_profiles` (B2)
--- carries the pointers and is defined first; a domain must exist before a column uses it.
+-- Internal artifact identifiers for the spreadsheet import pipeline.
 create domain p1_1_fidelity_ref       as text check (value ~ '^fid-[0-9]{3}$');
 create domain p1_2_schema_ref         as text check (value ~ '^sch-[0-9]{3}$');
 create domain p1_3_result_ref         as text check (value ~ '^res-[0-9]{3}$');
 create domain p1_4_clean_ref          as text check (value ~ '^cln-[0-9]{3}$');
 
--- Bucket 7 — one domain per p2a2 stage artifact, named for its table exactly as the p1
--- ones are. `case_metadata` (B2) carries these pointers, so they are declared here for
--- the same reason: the column that uses a domain cannot precede it.
+-- Internal artifact identifiers for case preparation. These legacy names remain in the
+-- database for compatibility with the existing application code.
 create domain p2a2_0_case_ref            as text check (value ~ '^pc0-[0-9]{3}$');
 create domain p2a2_1_records_ref         as text check (value ~ '^pc1-[0-9]{3}$');
 create domain p2a2_2_records_dims_ref    as text check (value ~ '^pc2-[0-9]{3}$');
@@ -179,9 +170,7 @@ create domain p2a2_5_folded_shape_ref    as text check (value ~ '^pc5f-[0-9]{3}$
 create domain p2a2_5_formula_edges_ref   as text check (value ~ '^pc5e-[0-9]{3}$');
 create domain p2a2_5_case_shape_ref      as text check (value ~ '^pc5s-[0-9]{3}$');
 
--- The Reference (`database.md § Data Struct`) as a reusable shape. Every plain
--- `{ref_type, ref_id}` list uses this rather than restating the enum nine times;
--- the ref_type list here is the one place it lives.
+-- Reusable shape for lists of references to records. The allowed reference types live here.
 -- NOTE: `tag_type` values (date/tender/measure) are NOT included — tags are typed
 -- values, not records, and are exempt from the closure test.
 create domain j_reference_list as jsonb check (jsonb_matches_schema($json${
@@ -201,9 +190,7 @@ create domain j_reference_list as jsonb check (jsonb_matches_schema($json${
 }$json$, value));
 
 
--- `normal_side: null` is REQUIRED, not slack: `stats.trans_count` / `stats.guest_count`
--- are `kind: count`, and a count has no debit/credit side. `database.md` says measures
--- were checked against the real file and match; they do not. See divergence #11.
+-- A count has no debit or credit side, so `normal_side` must allow null.
 create domain case_metadata_j_measures as jsonb check (jsonb_matches_schema($json${
   "type": "array",
   "items": {
@@ -276,8 +263,8 @@ create domain case_all_transactions_j_edit_log as jsonb check (jsonb_matches_sch
 }$json$, value));
 
 
--- One source row's cells, keyed by header (`database.md` B2, "A transaction is one source
--- row"). A blank header is keyed by its column letter, a repeated one by
+-- One source row's cells, keyed by header. A blank header is keyed by its column letter,
+-- and a repeated header by
 -- "<header> (<column letter>)". Values as read: a number, a date as an ISO string, or text.
 create domain case_all_transactions_j_columns as jsonb check (jsonb_matches_schema($json${
   "type": "object",
@@ -298,7 +285,7 @@ create domain case_all_transactions_j_cell_addrs as jsonb check (jsonb_matches_s
 }$json$, value));
 
 
--- ---- the value pipeline (`recon-crux.md`) -----------------------------------
+-- Relationship records
 
 -- One side of a relationship: one or more files, each with the sheets that take part.
 create domain file_relationship_j_side as jsonb check (jsonb_matches_schema($json${
@@ -316,11 +303,9 @@ create domain file_relationship_j_side as jsonb check (jsonb_matches_schema($jso
 }$json$, value));
 
 
--- The Phase 0 block, as approved. Keys are recon-crux's own (hyphenated). Every list is
--- closed (`reAct.md` R-107); a value outside it is refused, never coerced. `columns` maps
--- each field to a column in each file — one header, or a list code adds, where a leading
--- minus subtracts ("-Debit"). That every file on both sides is mapped is checked by
--- `propose-relationship`, which can see the files; a domain cannot.
+-- Relationship settings use a fixed set of keys and values. `columns` maps each field to
+-- columns in each file; a leading minus sign means subtract that column. Application code
+-- checks that all files on both sides are mapped.
 create domain file_relationship_j_params as jsonb check (jsonb_matches_schema($json${
   "type": "object",
   "additionalProperties": false,
@@ -454,7 +439,7 @@ create domain append_note_accrued_j_appended_to as jsonb check (jsonb_matches_sc
 }$json$, value));
 
 
--- ---- Bucket 3 ----------------------------------------------------------------
+-- User questions and plans
 
 create domain recon_plan_j_exception as jsonb check (jsonb_matches_schema($json${
   "type": "object",
@@ -472,9 +457,8 @@ create domain recon_plan_j_exception as jsonb check (jsonb_matches_schema($json$
 -- keys are present — `oneOf` rather than a nullable superset. The third variant, `flag`,
 -- is agent-recon handing a group of indistinguishable transactions to a human instead of
 -- guessing (replaces the retired `ambiguous_flags` table — see the divergence log).
--- `resolution: null` while open; resolving it sets `resolution` in place, the one
--- exception to this domain's append-only convention (mirrors `recon_data` being the one
--- Bucket 2 exception, for the same audit-history reason).
+-- `resolution` is null while open and is filled in when the note is resolved. This is an
+-- intentional update to an otherwise append-only list.
 create domain case_state_working_notes_j_content as jsonb check (jsonb_matches_schema($json${
   "type": "array",
   "minItems": 1,
@@ -523,8 +507,7 @@ create domain case_state_working_notes_j_content as jsonb check (jsonb_matches_s
 -- `turn_id` is admitted because the answer came in on a turn and that is the only
 -- record of which one; `additionalProperties: false` was silently rejecting the
 -- provenance the answering path already tried to store.
--- The plan put to the user on a `plan_approval` question (`reAct.md` § 10.2). Plan
--- identity is the ordered `plan_id` sequence (R-99).
+-- A proposed plan is attached to a plan-approval question. Each step has a stable plan id.
 create domain questions_j_proposal as jsonb check (jsonb_matches_schema($json${
   "type": "object",
   "additionalProperties": false,
@@ -558,8 +541,8 @@ create domain recon_plan_j_proposal as jsonb check (jsonb_matches_schema($json${
 }$json$, value));
 
 
--- `verdict` (D4, `notes/todo.md`) — the answer records its own verdict (`reAct.md` R-66),
--- so approval can never be inferred from the mere presence of an answer.
+-- The answer records whether the user approved or amended the plan. Approval is never
+-- inferred from the mere presence of an answer.
 create domain questions_j_answer as jsonb check (jsonb_matches_schema($json${
   "type": "object",
   "additionalProperties": false,
@@ -575,7 +558,7 @@ create domain questions_j_answer as jsonb check (jsonb_matches_schema($json${
 }$json$, value));
 
 
--- ---- Bucket 4 ----------------------------------------------------------------
+-- Reconciliation agent results
 
 -- The agent-recon-gate. Shallower than the suba gate (no exit enum): this one only
 -- reports pass/fail over checks, because a task either came back whole or did not.
@@ -651,10 +634,8 @@ create domain orch_state_j_orch_plan as jsonb check (jsonb_matches_schema($json$
 }$json$, value));
 
 
--- `gate_errors` — why the agent-recon-gate failed this task (`reAct.md` R-45). It is a
--- field on the `Task` dataclass and `OrchState.as_dict` uses `asdict()`, so it is ALWAYS
--- serialised; a domain without it here rejects every write of a real `Task`, the same
--- class of bug the earlier back-port of this field fixed once already.
+-- `gate_errors` records why the reconciliation agent's checks failed. It is included in
+-- every serialized task, so this schema must allow it.
 create domain orch_state_j_tasks as jsonb check (jsonb_matches_schema($json${
   "type": "array",
   "items": {
@@ -889,7 +870,7 @@ create domain orch_state_accrued_j_gaps_snapshot as jsonb check (jsonb_matches_s
 }$json$, value));
 
 
--- ---- Bucket 6 ----------------------------------------------------------------
+-- Organization users and case records
 
 -- One block per assembled reference, tagged by `kind`. `data` is deliberately
 -- unconstrained per-kind: it is an EXPANSION of records already validated at their
@@ -918,15 +899,15 @@ create domain assembler_details_j_assembled as jsonb check (jsonb_matches_schema
 
 -- A PROJECTION OF CLERK, NOT AN AUTH TABLE. Clerk owns identity; nothing here is ever
 -- consulted to authenticate, and no credential, password hash, session or role lands in
--- it. `routing.md` T-04 is explicit that login cannot read a per-organization table —
--- at the login screen the organization is not yet known, so an email lookup here would
+-- Login cannot read a per-organization table. At the login screen the organization is not
+-- yet known, so an email lookup here would
 -- mean probing every organization's database. Rows arrive from Clerk (webhook or
 -- sign-in sync) and are read for attribution and display only.
 create table users (
   -- Ours, not Clerk's. T-04's whole point is that auth stays swappable by repointing one
   -- column — that only holds if our rows keep their identity when the column is repointed.
   user_id        user_ref    primary key,
-  -- The column T-04 would repoint. Deliberately un-regexed: `user_2ab…` is Clerk's format
+  -- The column would repoint. Deliberately un-regexed: `user_2ab…` is Clerk's format
   -- to change, and a domain here would make an auth swap a migration.
   clerk_user_id  text        not null unique,
   -- All three are Clerk's values, copied. Clerk is the source; these go stale between syncs.
@@ -948,10 +929,8 @@ create table users (
   constraint users_last_active_after_created check (last_active_at >= created_at)
 );
 
--- Organization identity is NOT modelled here. `routing.md`'s control plane already holds
--- the one fact about an organization that exists independent of any case — its name — and
--- T-02/T-04 mean this database never needs to ask "which organization am I" at read time:
--- one project per organization, so every row in it belongs to the same one by construction.
+-- Organization identity is not stored here. The hosting control plane already knows the
+-- organization name, and each database belongs to one organization.
 -- What used to live in a table here (`organization_metadata`: `entity_type`/`country`/
 -- `client_notes`) was never actually about the organization — see the note above
 -- `case_metadata`. There is nothing left that belongs at this level.
@@ -981,7 +960,7 @@ create table case_metadata (
   catalogue_version  text                               not null,
   tolerance_policies case_metadata_j_tolerance_policies not null,
   tie_types          case_metadata_j_tie_types          not null,
-  -- On the real file (and on the manifest), absent from database.md's example. No other
+  -- On the real file (and on the manifest), absent from 's example. No other
   -- artifact carries the case period, and deriving it by parsing `case_id` is fragile.
   --
   -- NULLABLE, and no longer collected at case creation. A case is opened from workbooks,
@@ -998,20 +977,14 @@ create table case_metadata (
   created_at         timestamptz                        not null,
   by_entity          entity_ref                         not null,
   by_user_id         user_ref                           references users(user_id),
-  -- B7 pointers — which p2a2 run produced this case's prepared artifacts. Named for the
-  -- table each references, exactly as `file_profiles` names its p1 pointers.
+  -- These legacy columns point to prepared artifacts for this case.
   --
-  -- They sit on `case_metadata` and not on `file_profiles` because p2a2 output is
-  -- CASE-level: one `1_records.json` holds 4993 records drawn from all four workbooks at
-  -- once, so no single `file_id` describes it. `file_profiles` is the index of one
-  -- workbook; `case_metadata` is the index of the case, which is the right scope here.
+  -- The artifacts describe the whole case, so their pointers belong here rather than on
+  -- the per-file `file_profiles` rows.
   --
-  -- FOREIGN KEYS are added by an `alter` in Bucket 7, and here they could not be
-  -- inline for two reasons: the referenced tables are defined later in this file, and
-  -- the reference is CIRCULAR — every p2a2 table points back at `case_metadata.case_id`.
-  -- That cycle is legal and fixes the write order: insert `case_metadata` with these
-  -- null, insert the p2a2 rows, then update the pointers. Nullable is what makes that
-  -- first insert possible at all.
+  -- The referenced tables are declared later in this file and point back to this case.
+  -- Their foreign keys are added after all tables exist. These fields stay nullable so the
+  -- case can be inserted before its prepared artifacts.
   p2a2_0_case_id           p2a2_0_case_ref,
   p2a2_1_records_id        p2a2_1_records_ref,
   p2a2_2_records_dims_id   p2a2_2_records_dims_ref,
@@ -1028,7 +1001,7 @@ create table case_metadata (
   constraint case_metadata_by_entity_actor
     check ((by_entity = 'human') = (by_user_id is not null))
   -- NOT carried over: the manifest's `user_notes` (no consumer anywhere — the same call
-  -- database.md makes for `number_format`), and the real file's `files[]`, which restates
+  --  makes for `number_format`), and the real file's `files[]`, which restates
   -- `file_profiles`. The file list is a query, not a stored column.
 );
 
@@ -1041,8 +1014,8 @@ create table file_profiles (
   key           text                    not null,
   filename      text                    not null,
   content_hash  text                    not null,
-  -- `agent-task.md` P-03 routes the manifest's per-file `outlet` here; it is what
-  -- `case_all_transactions.dims.outlet` is populated from. Nullable — CCR has none.
+  -- The source manifest may provide an outlet name. Application code copies it to
+  -- transaction records when present; some files do not have one.
   outlet        text,
   uploaded_at   timestamptz             not null,
   by_entity     entity_ref              not null,
@@ -1052,14 +1025,11 @@ create table file_profiles (
   sheets        text[]                  not null,
   money_columns text[]                  not null,
   columns       file_profiles_j_columns not null,
-  -- B7 pointers — which p1 extraction produced this profile. Named for the table each
-  -- one references, so the column says where it points without a lookup. Nullable: a
-  -- profile can exist for a file whose p1 output predates Bucket 7.
+  -- Optional pointers to extraction artifacts for this file. These legacy column names
+  -- match the artifact tables below.
   --
-  -- The columns are declared here, with `file_profiles`, because that is where they
-  -- belong. Their FOREIGN KEYS are added by an `alter` in Bucket 7 and cannot live here:
-  -- the referenced tables are defined later in this file, and a forward reference is not
-  -- something Postgres will take.
+  -- Foreign keys are added after the artifact tables are declared because PostgreSQL
+  -- cannot resolve a forward reference.
   p1_1_fidelity_id p1_1_fidelity_ref,
   p1_2_schema_id   p1_2_schema_ref,
   p1_3_result_id   p1_3_result_ref,
@@ -1070,11 +1040,11 @@ create table file_profiles (
 );
 
 
--- A transaction is ONE SOURCE ROW (`database.md` B2): one data row of one sheet, every
--- cell of it in `columns`. It replaces the one-record-per-cell shape (`value`,
+-- A transaction is one source row: one data row from one sheet, with every
+-- cell stored in `columns`. It replaces the older one-record-per-cell shape (`value`,
 -- `source_cell`, `dims`, `measure`), which held one number with no date or name beside it —
--- and matching needs all three from the same row. Which column is the amount, the date or
--- the name is not stored here; the relationship's params map it (`recon-crux.md` Phase 0).
+-- and matching needs all three from the same row. Relationship settings map which column
+-- contains the amount, date, or name.
 -- `file_id`, not the filename, so a re-sent workbook cannot silently take over the rows.
 create table case_all_transactions (
   case_id        text                             not null references case_metadata(case_id) on delete cascade,
@@ -1100,7 +1070,7 @@ create index case_all_transactions_by_file on case_all_transactions (case_id, fi
 
 -- Which files are reconciled against which, with the params the user approved. Written at
 -- approval, by code, from the `recon_plan` proposal; the definition never changes after.
--- The verdict is computed, never stored (`reAct.md` § 9.7).
+-- The application computes the verdict; this table does not store it.
 create table file_relationship (
   case_id           text                       not null references case_metadata(case_id) on delete cascade,
   id                relationship_ref           not null,
@@ -1127,7 +1097,7 @@ create table file_relationship_runs (
   created_at           timestamptz                              not null,
   session_id           session_ref                              not null,
   by_entity            entity_ref                               not null,   -- human: session_metadata.user_id
-  -- 0 until Phase 3 starts, which is how agent-recon's THINK sees "start-batches next"
+  -- Zero until batch processing starts.
   batches              integer                                  not null default 0,
   -- null while the run is going; written once, by code, when it ends
   gate                 file_relationship_runs_j_gate,
@@ -1140,17 +1110,16 @@ create table file_relationship_runs (
   foreign key (case_id, file_relationship_id) references file_relationship(case_id, id) on delete cascade,
   constraint file_relationship_runs_run     check (run >= 1),
   constraint file_relationship_runs_batches check (batches >= 0),
-  -- `checks == []` means `not_gated` and nothing else (`database.md`).
+  -- An empty checks list means the result was not gated.
   constraint file_relationship_runs_not_gated check (
     gate is null
     or ((gate ->> 'exit') = 'not_gated') = (jsonb_array_length(gate -> 'checks') = 0))
 );
 
 
--- Per transaction per run: where it stands in Phase 3 (`reAct.md` R-117). `strike` is the
--- offer the row is on — 0 before its first batch, 3 at most — and `retired` is set after an
--- unmatched strike-3 offer. `dup_group` is its Phase 1 with-duplicates-group, `sum_group`
--- its grouped row from `sum-grouped-by`.
+-- Per transaction and run: the row's status. `strike` counts processing attempts, up to
+-- three; `retired` is set after an unmatched row is offered for review. `dup_group` and
+-- `sum_group` identify its duplicate group and its group of summed rows.
 create table file_relationship_run_rows (
   case_id              text             not null,
   file_relationship_id relationship_ref not null,
@@ -1187,7 +1156,7 @@ create table file_relationship_run_combinations (
 );
 
 
--- One row per MATCH (`recon-crux.md` § 6). The one Bucket 2 table edited in place: undo
+-- One row per match. This table is edited when a match is undone:
 -- sets `status`, accept sets `review`, reject deletes the row. A row with no partner has
 -- no entry — unmatched is `file_relationship_unmatched` below.
 create table recon_data (
@@ -1223,7 +1192,7 @@ create table recon_data (
     check ((review is not null) = (by_entity like 'agent-recon%')),
   constraint recon_data_reviewed_by
     check (coalesce(review = 'accepted', false) = (reviewed_by_user_id is not null)),
-  -- an agent-recon match names its runner-up and its confidence (recon-crux § 5)
+  -- an agent-recon match names its runner-up and its confidence (recon-crux)
   constraint recon_data_agent_claims
     check (by_entity not like 'agent-recon%' or (runner_up is not null and confidence is not null))
 );
@@ -1365,11 +1334,11 @@ create table questions (
   question   text             not null,
   kind       question_kind    not null,
   status     question_status  not null,
-  asked_at   timestamptz,                 -- 🚩 R-132 (2026-09-17): says "null while queued but not
+  asked_at   timestamptz,                 -- 🚩 (2026-09-17): says "null while queued but not
                                          -- yet surfaced"; no producer ever sets it except the
                                          -- intent-classifier. Order questions by created_at
   blocks     j_reference_list not null,
-  -- R-128/R-135: the raise this question was assembled from; null when the orch asked on its
+  -- R-128/: the raise this question was assembled from; null when the orch asked on its
   -- own account. Rows minted by one `ask_user` call share one value, and that shared value IS
   -- the set — no separate set id, because the raise is the only honest name for the group.
   -- Two consumers: the lightning round counts the set, and the hand-back waits on it.
@@ -1385,9 +1354,9 @@ create table questions (
 );
 
 
--- `file_relationship_report` (`database.md` B2): one row per relationship, where it stands.
+-- One row per relationship, showing its current status.
 -- `latest_verdict` is not here: it depends on retired rows and the latest run's gate, and
--- code computes it (`reAct.md` § 9.7).
+-- Application code computes the latest verdict from the rows and latest run gate.
 create view file_relationship_report as
 select
   fr.case_id,
@@ -1545,7 +1514,7 @@ create table llm_calls (
   thread     turn_ref    not null,
   round      integer,
   phase      text,
-  -- Phase 3 batches only: which batch of which run (`reAct.md` R-117), so a batch can be
+  -- Identifies the batch and run so a batch can be
   -- replayed as a dry run. All three or none.
   relationship_id relationship_ref,
   run        integer,
@@ -1652,9 +1621,8 @@ create table orch_submitTo_user (
   case_id      text             not null references case_metadata(case_id) on delete cascade,
   reply_id     reply_ref        not null,
   created_at   timestamptz      not null,
-  -- Not in `database.md`'s example, but its "no separate audit event log" decision rests
-  -- on every record carrying `created_at` + `by_entity`. Always 'orchestrator' per
-  -- `layout.py`'s writable_by. See divergence #10.
+  -- Each record includes its creation time and author, so the record itself provides the
+  -- audit information without a separate event-log row.
   by_entity    entity_ref       not null,
   -- Always null while `by_entity` is always 'orchestrator'. Carried anyway so the pairing
   -- is uniform — an audit view that unions these tables selects the same two columns.
@@ -1674,12 +1642,12 @@ create table orch_submitTo_user (
 );
 
 
--- `reAct.md` R-41/R-48: CLOSE-OUT streams the reply and each fragment is APPENDED as it
--- arrives, so the frontend can render progressively. The append-only source; `reply` is
+-- The close-out flow streams the reply and appends each fragment as it arrives, so the
+-- frontend can render progressively. This is the append-only source; `reply` is
 -- its fold.
 --
 -- A table, not a jsonb array, for the same reason as `file_relationship_runs` — and here the
--- cost is starkest: reAct.md measures ~200 chunks in ten seconds for ONE reply. As an
+-- cost is starkest:  measures ~200 chunks in ten seconds for ONE reply. As an
 -- array that is 200 rewrites of a growing column; as rows it is 200 single-row inserts.
 create table orch_submitTo_user_streamingchunks (
   case_id  text      not null,

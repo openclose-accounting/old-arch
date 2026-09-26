@@ -10,7 +10,7 @@ Three things here are load-bearing:
 
 1. **Ids are derived, never allocated.** `file-003` produces `fid-003`,
    `sch-003`, `res-003`, `cln-003`. A counter would make a re-run mint new ids
-   for the same artifact, and `table2.md`'s 1:1 between a file and its stage
+   for the same artifact, and the database's one-to-one file/stage relationship
    rows would quietly become 1:N.
 2. **p1 gets a real path, because openpyxl needs one.** The bytes come out of
    Postgres into a temp file that is deleted in a `finally`. Nothing else in
@@ -34,8 +34,8 @@ from typing import Any, Callable
 
 from .stages import p1_pair, run_p1, run_p2a2
 
-# p1 phase -> (artifact, id prefix). The four numbered phases `table2.md`
-# Bucket 7 keeps; `5_llm_in`/`5_llm_out` are deliberately not stored.
+# Extraction artifact name -> ID prefix. The model request and response are
+# deliberately not stored as separate artifacts here.
 P1_PHASES: dict[str, tuple[str, str]] = {
     "1_fidelity": ("p1_1_fidelity", "fid"),
     "2_schema": ("p1_2_schema", "sch"),
@@ -45,7 +45,7 @@ P1_PHASES: dict[str, tuple[str, str]] = {
 
 # p2a2 stage -> id prefix. `5_case_all_transactions` is absent on purpose: p1's
 # row builder (`rows.py`) is the only writer of `case_all_transactions` now
-# (D1, `notes/todo.md` T3) — p2a2 still computes its own version internally
+# The preparation stage still computes its own version internally
 # as part of the stage pipeline, but never stores it.
 P2A2_STAGES: dict[str, str] = {
     "0_case": "pc0", "1_records": "pc1", "2_records_dims": "pc2",
@@ -112,9 +112,9 @@ def list_workbooks(store, *, case_id: str) -> list[str]:
 
 
 def _write_csv_as_xlsx(blob: bytes, destination: str | Path) -> None:
-    """Materialize a CSV as a temporary workbook for the shared P1 reader.
+    """Materialize a CSV as a temporary workbook for the shared reader.
 
-    CSV remains an immutable raw source in ``case_workbooks``. This adapter only
+    CSV remains an immutable raw source in `case_workbooks`. This adapter only
     creates the short-lived XLSX representation that lets CSV share the exact
     spreadsheet schema, provenance, reconciliation, and evidence path.
     """
@@ -224,7 +224,7 @@ def _store_p1(store, record: dict, *, case_id: str, file_id: str) -> tuple[dict[
 def _replace_file_rows(store, *, case_id: str, file_id: str, fidelity: dict,
                        schema: dict) -> int:
     """Rebuild this file's transactions and swap them into `case_all_transactions`
-    (D1, `notes/todo.md` T3) — the file boundary p2a2 used to own.
+    The preparation stage used to own this file boundary.
 
     `case_all_transactions` is a singleton document exploded into rows
     (`layout.py`'s `explode_key`); `Store.write()` on it is replace-the-whole-
@@ -233,25 +233,19 @@ def _replace_file_rows(store, *, case_id: str, file_id: str, fidelity: dict,
     read-modify-write across concurrent files — the callers here run one file
     at a time (`run_case`), which is the scope this needs today.
     """
-    from store.port import NotFound  # noqa: PLC0415
-
     from . import rows as row_builder  # noqa: PLC0415
 
     new_rows = row_builder.build_rows(case_id, file_id, fidelity, schema)
-    try:
-        existing = store.read("case_all_transactions", case_id=case_id).get("records") or []
-    except NotFound:
-        existing = []
-    kept = [r for r in existing if r.get("file_id") != file_id]
-    store.write("case_all_transactions", {"records": kept + new_rows},
-               case_id=case_id, by_entity="system")
+    store.replace_file_transactions(
+        case_id=case_id, file_id=file_id, records=new_rows, by_entity="system"
+    )
     return len(new_rows)
 
 
 def _sheet_names(schema_payload: dict) -> list[str]:
     """The workbook's sheet names, straight off p1's own read of the file —
     no tie catalogue involved, unlike `money_columns` / `columns[].measure`
-    (`database.md`: those are catalogue-derived and correctly stay empty
+    The labels depend on reconciliation definitions, so they stay empty
     until a case has one). Listed regardless of per-sheet `status`: a sheet
     that p1 could not map to a table is still a sheet that exists in the
     workbook, and `file_profiles.sheets` says what is THERE, not what parsed.
@@ -279,9 +273,9 @@ def _link_file(store, *, case_id: str, file_id: str, ids: dict[str, str],
     in the write path ever set it, so a file with fully-extracted structure
     in `p1_2_schema` still read as "no sheets found" through the one bucket
     (`file_profiles`) the orch is allowed to query. `money_columns` and
-    `columns` are deliberately left alone here: `database.md` specifies both
-    as derived from `input/tie_catalogue`, which does not exist until a case
-    has recon definitions — inventing values for them from p1 output would be
+    `columns` are deliberately left alone here because both are derived from
+    derived from reconciliation definitions, which do not exist until a case
+    has them. Inventing these fields from extractor output would be
     a plausible-looking guess in an audit product, which is worse than the
     honest `not null` empty array the schema already allows.
     """
@@ -310,7 +304,7 @@ def run_p2a2_for_case(store, *, case_id: str, case: dict | None = None) -> dict:
     """Read every workbook's p1 output back out of Bucket 7, assemble, and write
     the nine Bucket 7 stage rows.
 
-    **Does not touch `case_all_transactions`** (`notes/todo.md` T3, D1):
+    **Does not touch `case_all_transactions`:**
     `run_p1_for_file` builds and swaps in each file's rows the moment its p1
     output exists (`_replace_file_rows`), so by the time p2a2 runs the
     transactions are already there. p2a2's own `case_all_transactions` (inside
@@ -384,7 +378,7 @@ def _load_p1_outputs(store, *, case_id: str, case: dict) -> dict[str, tuple[dict
 def _store_p2a2(store, case_prep, stages: dict, *, case: dict, case_id: str) -> dict[str, str]:
     """The nine Bucket 7 stage payloads, then the pointer update.
 
-    **No `case_all_transactions` here** (`notes/todo.md` T3, D1) — see
+    **No `case_all_transactions` here** — see
     `run_p2a2_for_case`'s docstring. `case_prep.case_all_transactions` (one
     row per CELL, the old shape) is computed by `run_p2a2` as a side effect of
     the stage pipeline and simply never written; p1's row builder is the only
@@ -392,7 +386,8 @@ def _store_p2a2(store, case_prep, stages: dict, *, case: dict, case_id: str) -> 
 
     Order matters and is not cosmetic: `case_metadata` points at these tables
     and they point back at it, so the rows must exist before the pointers can
-    name them. See `table2.md` Bucket 7's circular-reference note.
+    name them. The circular references are resolved by inserting stage records
+    before linking them from the case record.
     """
     payloads = {
         "0_case": stages["0_case"],

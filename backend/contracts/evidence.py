@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
+from math import isfinite
 from typing import Any, Literal, Mapping, Sequence
 
 
@@ -109,6 +110,10 @@ class SourceLocator:
     page: int | None = None
     token_ids: tuple[str, ...] = ()
     bbox: tuple[float, float, float, float] | None = None
+    coordinate_space: str | None = None
+    page_width: float | None = None
+    page_height: float | None = None
+    rotation: int | None = None
 
     def __post_init__(self) -> None:
         if not self.document_id:
@@ -123,6 +128,24 @@ class SourceLocator:
             raise ContractError("source page must be positive")
         if self.bbox is not None and len(self.bbox) != 4:
             raise ContractError("bbox must contain four coordinates")
+        if self.bbox is not None:
+            if any(value < 0 for value in self.bbox):
+                raise ContractError("bbox coordinates cannot be negative")
+            if any(not isfinite(value) for value in self.bbox):
+                raise ContractError("bbox coordinates must be finite")
+            x0, y0, x1, y1 = self.bbox
+            if x1 <= x0 or y1 <= y0:
+                raise ContractError("bbox must have positive width and height")
+            if self.page_width is not None and x1 > self.page_width:
+                raise ContractError("bbox must fit within page width")
+            if self.page_height is not None and y1 > self.page_height:
+                raise ContractError("bbox must fit within page height")
+        if self.page_width is not None and (self.page_width <= 0 or not isfinite(self.page_width)):
+            raise ContractError("page width must be positive")
+        if self.page_height is not None and (self.page_height <= 0 or not isfinite(self.page_height)):
+            raise ContractError("page height must be positive")
+        if self.rotation is not None and self.rotation % 90 != 0:
+            raise ContractError("page rotation must be a multiple of 90 degrees")
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -134,6 +157,10 @@ class SourceLocator:
             "page": self.page,
             "token_ids": list(self.token_ids),
             "bbox": list(self.bbox) if self.bbox is not None else None,
+            "coordinate_space": self.coordinate_space,
+            "page_width": self.page_width,
+            "page_height": self.page_height,
+            "rotation": self.rotation,
         }
 
 
@@ -201,6 +228,7 @@ class CanonicalRow:
     money_fields: Mapping[str, Money] = field(default_factory=dict)
     source_locators: tuple[SourceLocator, ...] = ()
     evidence_ids: tuple[str, ...] = ()
+    field_reviews: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
     processing_run_id: str = ""
     validation_issues: tuple[str, ...] = ()
     review_state: ReviewState = "unreviewed"
@@ -209,6 +237,7 @@ class CanonicalRow:
         if not self.row_id or not self.document_id:
             raise ContractError("canonical rows require row_id and document_id")
         _reject_floats(self.fields, path="fields")
+        _reject_floats(self.field_reviews, path="field_reviews")
         for locator in self.source_locators:
             if locator.document_id != self.document_id:
                 raise ContractError("row locator points to another document")
@@ -221,6 +250,7 @@ class CanonicalRow:
             "money_fields": {key: value.to_dict() for key, value in self.money_fields.items()},
             "source_locators": [locator.to_dict() for locator in self.source_locators],
             "evidence_ids": list(self.evidence_ids),
+            "field_reviews": _json_value(self.field_reviews),
             "processing_run_id": self.processing_run_id,
             "validation_issues": list(self.validation_issues),
             "review_state": self.review_state,
@@ -236,6 +266,57 @@ class ReviewDecision:
     reason: str
     source_version: int
     created_at: str = field(default_factory=_now)
+
+
+@dataclass(frozen=True)
+class DocumentReviewDecision:
+    """One append-only human decision on a canonical document row.
+
+    The original evidence remains immutable. A correction changes the current
+    canonical projection and records this event, so reviewers can see both the
+    before and after values without treating the model output as history.
+    """
+
+    event_id: str
+    document_id: str
+    row_id: str
+    action: Literal["accept", "reject", "correct", "defer"]
+    reviewer_id: str
+    reason: str
+    source_version: int
+    idempotency_key: str
+    field_name: str | None = None
+    evidence_id: str | None = None
+    before_value: Any = None
+    after_value: Any = None
+    created_at: str = field(default_factory=_now)
+
+    def __post_init__(self) -> None:
+        if not self.event_id or not self.document_id or not self.row_id:
+            raise ContractError("document review events require document and row identity")
+        if not self.reviewer_id or not self.idempotency_key:
+            raise ContractError("document review events require reviewer and idempotency key")
+        if self.source_version < 0:
+            raise ContractError("source_version cannot be negative")
+        _reject_floats(self.before_value, path="before_value")
+        _reject_floats(self.after_value, path="after_value")
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "event_id": self.event_id,
+            "document_id": self.document_id,
+            "row_id": self.row_id,
+            "action": self.action,
+            "reviewer_id": self.reviewer_id,
+            "reason": self.reason,
+            "source_version": self.source_version,
+            "idempotency_key": self.idempotency_key,
+            "field_name": self.field_name,
+            "evidence_id": self.evidence_id,
+            "before_value": _json_value(self.before_value),
+            "after_value": _json_value(self.after_value),
+            "created_at": self.created_at,
+        }
 
 
 @dataclass(frozen=True)

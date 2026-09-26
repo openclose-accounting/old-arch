@@ -7,9 +7,9 @@ import { scopedFetch } from "./client";
 /** The session's turns plus the replies they point at.
  *
  *  Replies arrive as a map keyed by `reply_id` rather than inlined on the turn:
- *  a `turns` row of type 'assistant' carries a `reply_id` and never the prose
- *  (`assembler.md` — a message carries references, code resolves them), and
- *  flattening them here would make the wire shape disagree with the table. */
+ *  An assistant turn carries a `reply_id`, not the reply text. Turns also carry
+ *  references to records; the UI fetches those records separately. Keeping the
+ *  reply map separate preserves the API's stored shape. */
 export async function getChat(caseId: string, sessionId: string): Promise<ChatResponse> {
   return scopedFetch<ChatResponse>(
     `/cases/${encodeURIComponent(caseId)}/sessions/${encodeURIComponent(sessionId)}/chat`,
@@ -35,17 +35,16 @@ export interface PostTurnInput {
   /** Set when this turn answers a queued question — that is how an answer is
    *  recorded (`turns.answers_question`), not by mutating `questions`. */
   answers_question?: string | null;
-  /** Only meaningful alongside `answers_question` on a `plan_approval` card
-   *  (D4) — Approve sends `"approved"`, Amend sends `"amended"`. Recorded,
-   *  never inferred from the mere presence of an answer (R-66). */
+  /** Used with `answers_question` when answering a plan approval. Approve sends
+   *  `"approved"`; Amend sends `"amended"`. The backend records this value and
+   *  does not infer it from the answer text. */
   verdict?: "approved" | "amended" | null;
   /** Records `@`-mentioned in the composer. */
   references?: Reference[];
 }
 
-/** Writes a `turns` row of type 'user'. 202: the record lands, then the worker is
- *  told about it (`routing.md` T-05 — write-then-enqueue), so a reply is not
- *  available when this returns. */
+/** Writes a user turn and queues it for the worker. The request returns before
+ *  the worker creates a reply, so no reply is available when this returns. */
 export async function postTurn(
   caseId: string,
   sessionId: string,
@@ -69,7 +68,7 @@ export async function stopSession(
   );
 }
 
-/** Accept or reject one agent-recon match from the review card (T14).
+/** Accept or reject one proposed reconciliation match from the review card.
  *  Synchronous (200, not 202) — unlike `postTurn`, nothing here calls a
  *  model, so there is no reply to poll for; the response IS the new state. */
 export async function reviewMatch(
@@ -85,7 +84,7 @@ export async function reviewMatch(
   );
 }
 
-/** Resolve one ambiguous-flag entry on a relationship (T14). Not a chat turn
+/** Resolve one ambiguous-flag entry on a relationship. This is not a chat turn
  *  — there is no question or plan phase behind it to update. */
 export async function resolveAmbiguousFlag(
   caseId: string,

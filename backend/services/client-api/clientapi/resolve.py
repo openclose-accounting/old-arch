@@ -1,7 +1,7 @@
 """Artifact path resolution + freshness token.
 
 This is the only module that knows where pipeline files live on disk. Every
-fallback chain lives here (client-design.md's ownership seam: joins.py and
+fallback chain lives here (client-'s ownership seam: joins.py and
 api.py get paths only from this module, never hand-coded).
 """
 from __future__ import annotations
@@ -14,7 +14,7 @@ from pathlib import Path
 #
 # The OLD (pre-flip) p3-categorization / p4-reconciliation output used to
 # live at cases/<id>/p3/ and cases/<id>/p4/ directly. Since cases/<id>/p3/
-# is now the NEW p3-recon session tree (session-<N>/ dirs), old output gets
+# is now the current session tree (session-<N>/ directories); old output gets
 # archived to cases/<id>/archive/p3/ + archive/p4/ as part of adopting a
 # case into the new layout — but that's a per-case migration, not atomic
 # across every case directory, so both locations are tried: archive/ first
@@ -177,7 +177,7 @@ def resolve_graphs(case_dir: Path) -> list[Path]:
 def resolve_p1_result(case_dir: Path, source_file_name: str) -> Path | None:
     """`p1/r_<file-stem>/3_result.json` — p1 predates transaction_ids, so the
     journey looks this up by provenance (source_file_name), not by id, then
-    matches source_tab + source_cell within it (audit-ui-shared.md's source
+    matches source_tab + source_cell within it ('s source
     table)."""
     stem = source_file_name.rsplit(".", 1)[0]
     path = case_dir / "p1" / f"r_{stem}" / "3_result.json"

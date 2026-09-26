@@ -1,8 +1,7 @@
-"""verdict.py — the relationship's verdict and the plan phase it implies
-(`notes/todo.md` T11).
+"""Compute a relationship's verdict and the next plan step.
 
-Code computes this from the match table; nothing upstream (agent-recon, a
-batch) ever writes a verdict itself (`reAct.md` R-42 restated, § 9.6).
+The matcher does not set verdicts. This module derives each verdict from the
+latest run, live matches, and unmatched rows.
 """
 
 from __future__ import annotations
@@ -46,6 +45,5 @@ def verdict(repo, case_id: str, rel_id: str) -> str:
 def phase_for(verdict_value: str) -> str | None:
     """The `recon_plan.phase` a verdict implies, or `None` when the plan
     should be left alone (`PARKED`, `INVALID_OUTCOME`) — the caller writes
-    the phase only when this is not `None` ("write the plan phase only
-    when nothing is pending", T11)."""
+    the phase only when this is not `None`."""
     return _PHASE_OF.get(verdict_value)

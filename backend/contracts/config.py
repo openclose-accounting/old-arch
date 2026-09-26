@@ -11,10 +11,8 @@ tenant. Moving it was the fix, and this module is the single reader — `seed_de
 the case-creation route both come through here rather than each joining its own path
 onto a repo root it computed differently.
 
-A `tie_catalogue/` of abstract tie types sat beside the registry and was loaded the same
-way. It is gone (`archive/backend/tie-catalogue/`): it was snapshotted into
-`case_metadata` and read by nothing, and reconciliation is not a finite list of named tie
-types to enumerate.
+A catalogue of fixed tie types once sat beside the registry. The current code does not
+read it; reconciliation settings are supplied by each relationship.
 
 The version IS the filename. That keeps "which registry produced this case" answerable
 from the `registry_version` column alone, with no lookup table: `acct-1.0` is
@@ -41,13 +39,29 @@ REGISTRY_FIELDS = ("registry_version", "measures")
 # but keep provider choice and safety limits in code so every caller uses one
 # predictable OpenAI path instead of inventing its own endpoint/model settings.
 OPENAI_BASE_URL = "https://api.openai.com/v1"
-OPENAI_MODEL = "gpt-5.6-luna"
+OPENAI_MODEL = "gpt-6-luna"
 OPENAI_TIMEOUT_SECONDS = 300.0
 OPENAI_RETRIES = 6
 OPENAI_BACKOFF_BASE_SECONDS = 2.0
 OPENAI_BACKOFF_CAP_SECONDS = 60.0
+REDUCTO_TIMEOUT_SECONDS = 180.0
 P1_SNAPSHOT_CHAR_CAP = 20_000
 P1_SNAPSHOT_MERGE_CAP = 40
+
+# PDF extraction is selected in one place. Deterministic extraction is the
+# safe local/test default; production can opt into Reducto explicitly by
+# setting REDUCTO_API_KEY or OPEN_CLOSE_PDF_EXTRACTION_ENGINE=reducto.
+PDF_EXTRACTION_ENGINE = "deterministic"
+
+
+def pdf_extraction_engine() -> str:
+    """Return the explicit PDF provider without silently hiding failures."""
+    configured = os.environ.get("OPEN_CLOSE_PDF_EXTRACTION_ENGINE", "").strip().lower()
+    if configured:
+        if configured not in {"deterministic", "reducto", "vlm", "fireworks", "auto"}:
+            raise ConfigError(f"unsupported PDF extraction engine: {configured!r}")
+        return configured
+    return "reducto" if os.environ.get("REDUCTO_API_KEY") else PDF_EXTRACTION_ENGINE
 
 
 def read_env_file(path: str | Path) -> dict[str, str]:

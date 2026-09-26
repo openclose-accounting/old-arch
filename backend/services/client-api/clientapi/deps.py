@@ -7,16 +7,16 @@ same rule from the other side: **no resolved organization, no query.**
 
 Why a header and not a path segment
 -----------------------------------
-`database.md` is tenant-blind by construction: no artifact carries an
+The store is tenant-blind by construction: no artifact carries an
 organization identifier, because by the time a `Store` method runs the connection
-already points at exactly one organization (`routing.md` T-02). Putting the
+already points at exactly one organization. Putting the
 organization in the URL would invite exactly the thing that design prevents — a
 case query that names its own tenant, and therefore a case query that can name
 someone else's.
 
 Fail closed, and say which failure it was
 -----------------------------------------
-`routing.md` T-09 and `agent-task.md`'s no-fallback rule both land here, because
+Organization routing and the no-fallback rule both land here, because
 the failure mode this guards is serving one organization another organization's
 data. Every refusal is a distinct status rather than a blanket 500, so the client
 can tell "finish onboarding" from "come back in a minute" from "you are not in an
@@ -53,7 +53,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterator
 
-from fastapi import Depends, Header, HTTPException
+from fastapi import Depends, Header, HTTPException, Request
 
 from .resolve import find_repo_root
 
@@ -136,7 +136,7 @@ def router() -> Any:
 
     One, not one-per-request: it owns the control-plane pool and the per-organization
     pool registry, and rebuilding those per request would open a connection storm
-    against every Neon project the process has touched (T-08, T-12).
+    against every organization database the process has touched.
     """
     global _ROUTER
     if _ROUTER is not None:
@@ -166,6 +166,7 @@ def reset_router() -> None:
 
 
 def require_internal_caller(
+    request: Request,
     x_internal_token: str | None = Header(
         default=None,
         alias="X-Internal-Token",
@@ -179,7 +180,15 @@ def require_internal_caller(
     Fails closed when the secret is unset — a 500 naming the variable, the same
     posture as `CONTROL_PLANE_DATABASE_URL` — rather than quietly accepting
     everyone, which is exactly the hole this closes.
+
+    The liveness endpoint is the one deliberate exception: it reports only that
+    this process can answer HTTP and must remain usable by a load balancer before
+    the internal caller secret is configured. It does not read tenant data or
+    claim database readiness.
     """
+    if request.url.path == "/health":
+        return
+
     expected = os.environ.get("CLIENT_API_SECRET")
     if not expected:
         raise HTTPException(
@@ -258,8 +267,8 @@ def tenant(
     except R.SchemaBehind as exc:
         raise HTTPException(status_code=503, detail=str(exc))
     except R.SecretMissing as exc:
-        # Ours to fix, and the message deliberately names the secret without
-        # resolving it (T-03).
+        # This is a server configuration error. The response names the missing
+        # secret without exposing its value.
         raise HTTPException(status_code=500, detail=str(exc))
 
     pool = r.pool_for(ref)

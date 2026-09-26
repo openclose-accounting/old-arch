@@ -1,11 +1,10 @@
-"""Shared data models — the contract between p2a2's stages and, ultimately,
-p3/p4 (see docs/p2a2-case-prep/p2a2-spec.md §5).
+"""Shared data models for deterministic case preparation.
 
 `Record.path_segments` is deliberately NOT part of any persisted artifact —
 it is the internal, unescaped, un-joined path used by every stage that needs
 to index back into a p1 tree or substitute a single segment (dims, values,
 fold). `source_infile_path` is the persisted, escaped, dot-joined string
-(p2a2-design.md "Identity decision"). Keeping both means no stage ever has to
+Keeping both means no stage ever has to
 re-split a joined path string, which would misparse labels that themselves
 contain a literal "." (e.g. "Trans. Count") — see records.py's escape.
 """

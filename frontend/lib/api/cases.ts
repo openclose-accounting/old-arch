@@ -12,7 +12,7 @@ import { scopedFetch } from "./client";
 /** Every case in the organization, each with its `case_overview` counts.
  *
  *  Scoped by the organization resolved from the Clerk session — never by a path
- *  segment. `database.md` is tenant-blind by construction: by the time a case
+ *  segment. The database connection is already scoped to one organization before a case
  *  query runs, the connection already points at exactly one organization. */
 export async function listCases(): Promise<CasesResponse> {
   return scopedFetch<CasesResponse>("/cases");
@@ -70,8 +70,8 @@ export interface CreateCaseInput {
   files?: Array<{ filename: string; outlet: string | null }>;
 }
 
-/** Creates `case_metadata` + one `file_profiles` row per upload, then kicks p1
- *  extraction. Returns immediately — extraction is watched via `listFiles`'s
+/** Creates the case and its file records, then starts spreadsheet extraction.
+ *  Returns immediately — extraction is watched via `listFiles`'s
  *  `prepped` flag, the same way onboarding watches provisioning. */
 export async function createCase(input: CreateCaseInput): Promise<{ case_id: string }> {
   return scopedFetch<{ case_id: string }>("/cases", {

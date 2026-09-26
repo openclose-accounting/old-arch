@@ -50,7 +50,7 @@ def store(tmp_path):
 def _seed_profile(store) -> None:
     store.write("file_profiles", {
         "file_id": FILE_ID, "key": "CASH IN HAND REPORT", "filename": "CASH IN HAND REPORT.xlsx",
-        "content_hash": "0" * 64, "outlet": None, "uploaded_at": "2026-08-23T00:00:00Z",
+        "content_hash": "0" * 64, "outlet": None, "uploaded_at": "2026-08-23:00:00Z",
         "supersedes": None, "superseded_by": None,
         "sheets": [], "money_columns": [], "columns": [],
     }, case_id=CASE, id=FILE_ID, by_entity="system")
@@ -80,7 +80,7 @@ def test_link_file_backfills_sheets_alongside_the_pointers(store):
     ]
     assert profile["p1_2_schema_id"] == "sch-006"
     # Catalogue-derived fields are untouched — no tie catalogue exists in this
-    # test, and `_link_file` must not invent values for them (`database.md`).
+    # test, and `_link_file` must not invent values for them.
     assert profile["money_columns"] == []
     assert profile["columns"] == []
 

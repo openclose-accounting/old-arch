@@ -13,7 +13,7 @@ import type { CaseMode } from "@/lib/types";
 // form even though the column itself is nullable (see `CreateCaseInput`).
 //
 // entity_type/country/client_notes moved here from a singleton organization-level row
-// (`notes/table2.md` § "One identity table, not two — resolved reversed"): a tenant
+// (`backend/store/schema/organization.sql` § "One identity table, not two — resolved reversed"): a tenant
 // database holds many cases across many clients, and one org-wide value could only
 // ever describe one of them.
 //

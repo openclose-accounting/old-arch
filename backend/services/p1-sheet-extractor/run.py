@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """CLI for the sheet extractor — local testing, no DB, no frontend.
 
-The config-driven full pipeline that used to live at the repo root (`run.py` /
-`run-config.txt` / `make run`) is archived under `archive/root-disk-cli/` — it
-wrote its output to `cases/<id>/`. For p1 + p2a2 against the database, see
+The older config-driven pipeline wrote its output to `cases/<id>/`. To run
+the current spreadsheet pipeline against the database, see
 `pipeline.db_runner.run_case`. This script is for running p1 in isolation, with
 explicit args:
 

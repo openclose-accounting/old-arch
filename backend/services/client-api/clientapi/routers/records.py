@@ -31,8 +31,8 @@ def get_transaction(
 @router.get("/cases/{case_id}/transactions")
 def list_transactions(case_id: str, file_id: str | None = None, t: Tenant = TenantDep):
     """Every transaction, optionally narrowed to one file — the Case Data view's
-    transaction list. `file_id`, a `file_ref`: `case_all_transactions` (D1,
-    `notes/todo.md` T3) carries `file_id` directly, not a raw filename.
+    transaction list. `case_all_transactions` carries `file_id` directly,
+    not a raw filename.
     """
     require_case(t, case_id)
     return {"transactions": t.read.list_transactions(case_id, file_id)}
@@ -40,7 +40,7 @@ def list_transactions(case_id: str, file_id: str | None = None, t: Tenant = Tena
 
 @router.get("/cases/{case_id}/plan/{plan_id}")
 def get_plan_entry(case_id: str, plan_id: str, response: Response, t: Tenant = TenantDep):
-    """One `recon_plan` entry — what `plan-approval-card.tsx` (T5) reads a
+    """One `recon_plan` entry — what `plan-approval-card.tsx` reads a
     proposed step's files and params off, since `questions.proposal.steps[]`
     itself carries only `plan_id`/`about`/`why`."""
     require_case(t, case_id)
@@ -60,7 +60,7 @@ def audit_trail(
 ):
     """The `audit_trail` view, optionally narrowed to one record.
 
-    `database.md` decides there is no separate audit event log: every record
+    There is no separate audit event log: every record
     already carries `created_at` + `by_entity` and is append-only, so the trail is
     a union view over those columns. This reads it and adds nothing.
     """

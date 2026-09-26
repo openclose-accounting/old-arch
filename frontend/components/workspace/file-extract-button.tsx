@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 
 import { extractCaseFile } from "@/app/case/[id]/actions";
 
-// Shown only for a file p1 has not run over yet. Extraction is one model call per
+// Shown only for a file that has not been extracted. Extraction is one model call per
 // sheet, so this is an explicit act with a visible cost rather than something the
 // upload does silently — and a failure says so here instead of leaving a file that
 // is quietly never prepped.

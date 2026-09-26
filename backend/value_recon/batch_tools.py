@@ -1,5 +1,4 @@
-"""batch_tools.py — the seven tools one Phase 3 batch call uses
-(`reAct.md` § 9.5), with every refusal.
+"""Validate actions requested by the reconciliation agent.
 
 `BatchTools` tracks **`shown`** — every id the model has actually been
 handed this batch (the batch rows, every combination member, and whatever
@@ -7,21 +6,15 @@ handed this batch (the batch rows, every combination member, and whatever
 one outside it: an agent-recon match can only ever cite evidence it was
 actually shown, never a row it invented an id for.
 
-**Grouped (`grp-`) rows, a bounded scope decision.** `plusminus-range`
-refuses on a `grp-` id outright — its "other side" pool would have to be
-re-derived through `rules.py`'s grouping logic at call time, and
-`recon-crux.md`'s own three domains never send a `sum-grouped-by` case
-through Phase 3 (stock balances resolves in Phase 2; the other two never
-group at all). `make-match` still accepts a `grp-` id in `lhs`/`rhs` when
-one reaches a batch some other way — `batch_rows` gives it a pre-resolved
-`amount`/`date`/`members`, no `case_all_transactions` lookup needed.
+`plusminus-range` refuses a grouped-row ID (`grp-`) because it cannot rebuild
+the candidate pool from grouped data. `make-match` can accept a grouped-row ID
+when it reaches a batch another way. The batch row must include its resolved
+amount, date, and member transaction IDs, so no transaction lookup is needed.
 
-**`batch_rows` contract** — what T9's batch construction is expected to
-hand this class, one dict per row: `{"id", "side", "strike"}` always;
-`"members"` (defaults `[id]`), `"amount"` (a JSON number), `"date"` (an ISO
-string or a `"YYYY-MM"` month) optionally, present whenever the row is a
-`grp-` fold (a real row's own values are read straight from
-`case_all_transactions` instead, so it need not repeat them here).
+Each `batch_rows` entry contains an ID, side, and retry strike. A grouped row
+also includes its member IDs, numeric amount, and date as an ISO string or
+`YYYY-MM` month. A real transaction's values are read from
+`case_all_transactions` instead.
 """
 
 from __future__ import annotations
@@ -46,9 +39,8 @@ def _bare_entity(name: str) -> str:
     `entity_ref` regex that allows an instance suffix; the existing
     convention throughout `recon_adapter.py` is to write with the bare
     kind. `repo.make_match`/`flag_ambiguous`/etc. bypass that guard
-    entirely (T2), which is where the instance name is actually recorded,
-    per recon-crux: "every match it writes carries the by_entity of its
-    instance, e.g. agent-recon-001"."""
+    entirely. The repository methods record the full agent instance name on
+    each match."""
     return _INSTANCE_SUFFIX.sub("", name)
 
 
@@ -251,7 +243,7 @@ class BatchTools:
 
     def make_match(self, *, lhs: list, rhs: list, reason: str, evidence: list,
                    confidence: str, runner_up: dict, note: str | None = None) -> dict:
-        # 1. closed lists (R-107).
+        # 1. Check that the reason, evidence fields, and confidence are allowed.
         if reason not in _REASONS:
             return {"refused": f"reason must be one of {sorted(_REASONS)}"}
         if not evidence or any(e not in _EVIDENCE_FIELDS for e in evidence):
@@ -271,10 +263,8 @@ class BatchTools:
         lhs_real = [tid for i in lhs for tid in self._members_of(i)]
         rhs_real = [tid for i in rhs for tid in self._members_of(i)]
 
-        # 2a. each row once. A repeated id used to be summed twice — 50.00
-        # recorded as 100.00, with the row listed twice as a member — and only
-        # the end-of-run totals check noticed, invalidating the whole run
-        # (`PRD.md` `BAT-3`, `V-06`). The runner-up must also be a DIFFERENT
+        # 2a. Each row can appear only once. The runner-up must also be a
+        # DIFFERENT
         # candidate, not one of the chosen rows.
         repeated = _repeated(lhs_real + rhs_real)
         if repeated:
@@ -291,9 +281,8 @@ class BatchTools:
         # 2b. at least one row from THIS batch. Every other id reached the model
         # through a batch row (as a combination member or in its space), and
         # the date check below is measured from a batch row's strike — a match
-        # built only from those other ids had no anchor, so that check silently
-        # passed: two rows 145 days apart matched at strike 1 (`PRD.md`
-        # `BAT-2`, `V-07`).
+        # built only from those other ids had no anchor, so the date check could
+        # pass even when the rows were 145 days apart at strike 1.
         if not any(i in self._batch_by_id for i in list(lhs) + list(rhs)):
             return {"refused": "a match must include at least one row from this batch — "
                                "the others are here only as that row's candidates"}
@@ -342,8 +331,7 @@ class BatchTools:
             chosen = self._field_values(lhs_real + rhs_real, field)
             against = self._field_values(runner_real, field)
             if not chosen:
-                # Nothing to separate WITH — a claim no check could ever fail
-                # (`PRD.md` `BAT-4`).
+                # Nothing to separate with: no check could disprove the claim.
                 return {"refused": f"evidence names {field!r}, but the chosen rows have "
                                    f"no value for it"}
             if against and (chosen & against):

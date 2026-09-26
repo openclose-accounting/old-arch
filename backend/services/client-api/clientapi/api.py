@@ -17,27 +17,26 @@ spare terminal. See `embedded_worker.py` for what that does and does not do.
 
 What used to be here
 --------------------
-Everything disk-backed is in `archive/backend/client-api-disk/`: the pattern,
-measure, status-split, case-summary, freshness, refresh, recon-legacy and bug
-routes with the ten modules behind them, and `recon_bridge.py` — the pre-step-D
-session surface that read the harness tree off disk. The frontend replaced that
-last one with the workspace and chat routers, and nothing but this file imported
-it.
-
-`recon_session.py` is preserved under `archive/backend/agents-legacy-v1/`,
-so no module in this package knows a path any more. None of its three former
-importers remains: `agents/session_loop.py` is archived, `agents/recon_runtime.py`
-was deleted with the tie world (2026-09-18), and `agents/llm_client.py` logs
-through the Store instead of the `p3/session-N/` tree.
+The earlier API read files from disk and exposed several reconciliation and
+case-summary routes. The current API uses the workspace and chat routes and
+stores records through the tenant database. The old file-backed session route
+is no longer part of this service.
 """
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from pydantic import BaseModel
 
 from . import deps, embedded_worker, routers as _routers
 from .onboarding import router as onboarding_router
+
+
+class HealthResponse(BaseModel):
+    """Process liveness, intentionally independent of tenant readiness."""
+
+    status: str
 
 
 @asynccontextmanager
@@ -56,6 +55,13 @@ app = FastAPI(
     lifespan=lifespan,
     dependencies=[deps.InternalCallerDep],
 )
+
+
+@app.get("/health", response_model=HealthResponse, tags=["system"])
+def health() -> HealthResponse:
+    """Return process liveness without touching Postgres or tenant routing."""
+
+    return HealthResponse(status="ok")
 
 # Onboarding is the one router that is not case-scoped — it runs before the
 # organization has a database, so it reaches the control plane rather than a

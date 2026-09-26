@@ -1,15 +1,15 @@
 """findings.py — `findings_log` as a VIEW.
 
 Recomputed at OBSERVE from three append-only sources. **Nobody writes to it**
-(M-08 / M-22). This replaces the stored `findings.jsonl`, which could disagree
+This replaces the stored `findings.jsonl`, which could disagree
 with `recon_data` — a stored log and the records it summarises are two copies
 of one fact, and they drift.
 
-The three sources (`orch-memory.md § M-08`, T13):
+The three sources are:
   B2 `file_relationship.runs` · B3 `case_state_working_notes` · B2 `append_note_accrued`
 
 `restates` is a **factual pointer** to an earlier entry for the same ref —
-never `superseded`, never a correctness claim (R-31). Two disagreeing readings
+never `superseded`, never a correctness claim (). Two disagreeing readings
 are a finding; say so, and let the orch decide.
 """
 
@@ -25,7 +25,7 @@ def _working_note_summary(n: dict) -> dict:
     entry's content and `residual_gap`.
 
     `note_content` is an object LIST, appended to as reasoning continues
-    (`database.md` B3), and `residual_gap` lives on each entry — the Postgres
+    (the append-only findings log), and `residual_gap` lives on each entry — the Postgres
     `orch_findings_log` view reads it as `note_content -> -1 -> residual_gap`.
     This used to read a top-level `residual_gap`, which no live note has, so
     every working note reached the orch with `residual_gap: None` — including
@@ -47,7 +47,7 @@ def build_findings_log(store, case_id: str) -> list[dict]:
     """Build the view. Ordered by `created_at`, then seq assigned at build time.
 
     The build-time seq is exactly why the convergence cursor cannot be a single
-    seq into this log (R-05): rebuild the view and the numbers move. The cursor
+    seq into this log (): rebuild the view and the numbers move. The cursor
     records a position in each underlying source instead.
     """
     entries: list[dict] = []
@@ -119,7 +119,7 @@ def build_findings_log(store, case_id: str) -> list[dict]:
 
 
 def cursor_position(store, case_id: str) -> dict:
-    """The per-source cursor (R-05), NOT a single seq into the view.
+    """The per-source cursor (), NOT a single seq into the view.
 
     A timestamp cursor is explicitly rejected: clocks skew across processes and
     several results can commit in the same instant.

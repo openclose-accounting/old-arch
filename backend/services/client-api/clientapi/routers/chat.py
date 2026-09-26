@@ -49,7 +49,7 @@ class NewTurn(BaseModel):
     #: recorded — `questions` is never mutated to hold it.
     answers_question: str | None = None
     #: Only meaningful alongside `answers_question` on a `plan_approval` card
-    #: (D4, R-66 — recorded, never inferred from the mere presence of an
+    #: This is recorded explicitly, never inferred from the mere presence of an
     #: answer). `run.py`'s answer branch reads it back off the turn and acts
     #: on `"approved"`; `"amended"` is just the text the proposing model reads
     #: on its next turn.
@@ -68,7 +68,7 @@ def post_turn(
     """Write a `turns` row of type 'user'.
 
     202, not 201: the row lands and the worker is told about it separately
-    (`routing.md` T-05, write-then-enqueue), so no reply exists when this
+    (save the request, then queue the worker), so no reply exists when this
     returns. The client polls `chat/streaming` for that.
 
     Attribution is not optional, and it is the SESSION that carries it:
@@ -154,7 +154,7 @@ def review_match(
     t: Tenant = TenantDep,
     actor: str = ActorDep,
 ):
-    """Accept or reject one agent-recon match from the review card (T14).
+    """Accept or reject one reconciliation match from the review card.
 
     200, not 202: unlike `post_turn`, there is no model call behind this —
     `run.trigger()`'s event branch (`_handle_event_turn`) is a database
@@ -207,8 +207,7 @@ def resolve_ambiguous_flag(
     t: Tenant = TenantDep,
     _actor: str = ActorDep,
 ):
-    """Resolve one flag (a `case_state_working_notes` entry, `note_type: flag` —
-    T14 item 4; the retired `ambiguous_flags` table folded into it).
+    """Resolve one flag (a `case_state_working_notes` entry, `note_type: flag` — item 4; the retired `ambiguous_flags` table folded into it).
 
     Not a `turns` event: `turn_event` has no member for this (only
     `plan_accept` / `user_answer` / `recon_accept` / `recon_reject`) because

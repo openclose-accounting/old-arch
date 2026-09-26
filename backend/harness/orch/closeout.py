@@ -1,6 +1,6 @@
 """closeout.py — phase 5, the only phase that speaks.
 
-Five stages in a fixed order (R-12). The order is not stylistic: three of the
+Five steps run in a fixed order. The order is not stylistic: three of the
 four bugs this design exists to prevent are ordering bugs.
 
     THINK      how do the resolved gaps actually answer the question?
@@ -9,8 +9,8 @@ four bugs this design exists to prevent are ordering bugs.
     ASSEMBLE   code builds references[] deterministically
     EMIT       orch_submitTo_user + details + an assistant turn
 
-A critic rejection **re-opens a gap; it does not spawn a revision loop**
-(R-13). There is no `revise_reply` tool and no retry counter — the fuse is
+A critic rejection **re-opens a gap; it does not spawn a revision loop**.
+There is no `revise_reply` tool and no retry counter — the limit is
 `max_rounds`, because a rejection costs a round like any other.
 """
 
@@ -189,7 +189,7 @@ def critic(store, state, draft: dict, *, user_query: str) -> CriticVerdict:
 
 
 def reopen_gaps(state, verdict: CriticVerdict, draft: dict) -> list[str]:
-    """A rejection re-opens a gap; it does not spawn a revision loop (R-13).
+    """A rejection re-opens a gap; it does not spawn a revision loop.
 
     Re-opening is **idempotent**: a second rejection naming the same claim
     updates the existing gap rather than minting a duplicate. Without this, a
@@ -277,7 +277,7 @@ def assemble(store, state, manifest, extra_defects=(), extra_references=(),
     """references[] built from WHAT CHANGED IN THE BUCKETS, never from prose.
 
     The user is a PUSH consumer who cannot fetch, which is the entire reason
-    `orch_submitTo_user_assembler_details` exists (R-54). Anything the model
+    `orch_submitTo_user_assembler_details` exists. Anything the model
     'cited' that is not in this set is a claim without a record — which is what
     the critic was for.
     """
@@ -300,7 +300,7 @@ def assemble(store, state, manifest, extra_defects=(), extra_references=(),
 
     # Deterministic and stable: dedupe, then sort by ref_type in REF_TYPES
     # order and ref_id within it. Two runs over the same state must produce the
-    # same list in the same order, or ⑩ compares against a moving target.
+    # same list in the same order, or compares against a moving target.
     order = {rt: i for i, rt in enumerate(REF_TYPES)}
     ordered = sorted(refs, key=lambda r: (order.get(r[0], 99), r[1]))
 
@@ -332,8 +332,8 @@ _ASSEMBLER_KINDS = frozenset({
 
 _KIND_OF = {
     # A relationship, not a single match, is the top-level reconciliation
-    # unit now (T13) — `file-relationship` is what a task's `produced[]`
-    # names (`reAct.md` § 9.7). `recon` (one `recon_data` match) still
+    # unit. A task's `produced[]` lists relationships. `recon`
+    # (one `recon_data` match) still
     # resolves the same kind when something references one directly.
     "file-relationship": "reconciliation",
     "recon": "reconciliation",

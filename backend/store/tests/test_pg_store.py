@@ -2,7 +2,7 @@
 
 Not mocked, and not a fixture schema: every test here runs against the actual
 `migrations/organization/` applied to a throwaway database. A hand-written
-fixture schema would let the adapter and `table2.md` drift, which is the exact
+fixture schema would let the adapter and `organization.sql` drift, which is the exact
 failure `test_every_artifact_maps_to_a_real_relation` exists to catch on the
 registry side.
 

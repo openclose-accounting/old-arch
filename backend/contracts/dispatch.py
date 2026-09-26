@@ -1,7 +1,7 @@
 """Dispatch packet — the Assembler's output, byte-for-byte a subA's first
-prompt (p3-recon-spec.md §4.1). `task` is authored by agent_recon (the
+prompt. `task` is authored by agent_recon (the
 subA_tie tool args); `context` is attached by the Assembler at LAUNCH time,
-not decision time — see p3-recon-design.md "The Assembler".
+not decision time.
 
 Exactly one of `Tie.tie` / `Tie.targets` is present, keyed by `objective`
 (sim finding 4: not every dispatch is a two-sided tie — an

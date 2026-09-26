@@ -13,7 +13,7 @@
 --    top-level errors into the failing check, so nothing is lost — but `blocked_on`
 --    is kept, hence this migration.
 --
--- 2. `blocked` was not a permitted `result`. `reAct.md` §11.1 designs it as the one
+-- 2. `blocked` was not a permitted `result`. `` designs it as the one
 --    state that is neither pass nor fail: agent-recon proposes its plan and stops,
 --    and until the user answers, nothing was dispatched and nothing failed. The
 --    nearest permitted value was `skipped`, which says the check was passed over

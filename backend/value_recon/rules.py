@@ -1,24 +1,19 @@
-"""rules.py — Phases 1–2 of `recon-crux.md`: `run-rules`, by `system`.
+"""Match rows with deterministic rules before the agent reviews remaining rows.
 
-Every row (a real transaction, or a `sum-grouped-by` fold of several) is
-lifted into one `RowView` shape before Phase 1 or 2 ever look at it, so both
-phases — and the candidate search inside Phase 2 — never have to branch on
-"is this a real row or a group". `RowView.fields` holds every value a
-candidate check needs (amount and every `match-within-delta` field),
-resolved once, up front.
+Before matching, each input is converted to the same `RowView` shape. An input
+can be a transaction or a group of transactions. The shape holds its resolved
+amount and every `match-within-delta` field, so matching checks do not need to
+handle the two input types separately.
 
-**Grouping key, one refinement on the spec:** recon-crux groups rows by the
-`sum-grouped-by` field alone. When that field is not also (a subset of)
-`match-exactly`, two rows with the same group value but a DIFFERENT
-`exact_key` could land in the same fold — e.g. grouping by `sku` while
-`match-exactly` is `[sku, location]` genuinely can merge two locations. So
-here the group key is `(field value, exact_key)`: every member of a fold
-already agrees on `match-exactly`, which is what makes "the group's
-exact_key" well-defined at all. Any `match-within-delta` field OTHER than
-the grouping field is left unresolved (`None`) on a grouped row — none of
-`recon-crux.md`'s three domains combine a non-date grouping field with a
-separate date requirement, so this is undesigned territory, not a corner
-this cuts.
+**Grouping key:** rows are grouped by the `sum-grouped-by` field and their
+exact key. When the grouping field is not part of `match-exactly`, two rows
+with the same group value but a different exact key could otherwise land in
+the same group. For example, grouping by `sku` while `match-exactly` is
+`[sku, location]` could combine different locations. For this reason, the
+group key is `(field value, exact_key)`. Every member of a group
+therefore agrees on `match-exactly`, so the group's exact key is well-defined.
+Any other `match-within-delta` field is left unresolved (`None`) on a grouped
+row. Current cases do not cover other combinations of grouping and date fields.
 """
 
 from __future__ import annotations
@@ -77,7 +72,7 @@ def _date_or_month(raw):
 
 
 def _dates_compatible(a_raw, b_raw, delta_range) -> bool:
-    """recon-crux's "dates compare at that level" rule: if EITHER side is
+    """Compare dates at the precision of the less precise value: if either side is
     only month-resolved (a `sum-grouped-by` fold), the other is truncated to
     its month too and they must match exactly — a day delta does not apply
     to a row that no longer has a day."""
@@ -112,7 +107,7 @@ def _row_view(txn: dict, side: str, params: dict, fields_needed: set) -> RowView
 # ------------------------------------------------------------- sum-grouped-by --
 
 def _apply_grouping(rows: list, sgb: dict, next_id: int) -> tuple[list, int]:
-    """recon-crux "operation-grouping": fold rows sharing the field (at month
+    """Group rows that share the selected field (at month
     level, when declared) into one row each, summed. "A side already at
     [one row per group] folds 1-to-1" — a lone member is returned as itself,
     never wrapped in a `grp-` id nobody needed."""
@@ -125,9 +120,8 @@ def _apply_grouping(rows: list, sgb: dict, next_id: int) -> tuple[list, int]:
         if level == "month":
             # `_date_or_month` gives a `date` for a day-level value and a
             # "YYYY-MM" string for one already at month level — both fold to
-            # "YYYY-MM". It used to slice the result directly, which raised
-            # TypeError on every day-level date: the whole day -> month case
-            # (`PRD.md` `V-04`). A value that is not a date at all cannot be
+            # "YYYY-MM". Converting the parsed date avoids slicing a date
+            # object directly. A value that is not a date cannot be
             # placed in a month, so it stays its own row rather than being
             # folded into a `None` bucket with every other unreadable date.
             parsed = _date_or_month(raw)
@@ -156,11 +150,11 @@ def _apply_grouping(rows: list, sgb: dict, next_id: int) -> tuple[list, int]:
     return out, n
 
 
-# --------------------------------------------------------------------- Phase 1 --
+# ---------------------------------------------------------------- Duplicate rows --
 
 def _mark_duplicates(rows: list, next_id: int) -> int:
-    """recon-crux Phase 1: two-or-more rows on one side, same `exact_key` AND
-    same amount, form a with-duplicates-group — excluded from Phase 2 (a
+    """Two or more rows on one side with the same exact key and amount form a
+    duplicate group. Exclude those rows from ordinary matching (a
     with-duplicates row's amount is uninformative on its own)."""
     groups: dict[tuple, list] = {}
     for row in rows:
@@ -176,7 +170,7 @@ def _mark_duplicates(rows: list, next_id: int) -> int:
     return n
 
 
-# --------------------------------------------------------------------- Phase 2 --
+# ------------------------------------------------------------ Exact matching --
 
 def _within_delta_fields(a: RowView, b: RowView, wd: dict) -> bool:
     for field, spec in wd.items():
@@ -203,14 +197,13 @@ def _pair_key(a: RowView, b: RowView) -> tuple:
 def _candidates(lhs_rows: list, rhs_rows: list, params: dict,
                 rejected: frozenset = frozenset()) -> dict:
     """Every eligible row's candidate list, id -> `[RowView, ...]`. Built
-    fully before anything is matched (recon-crux: "candidates are counted
-    before anything is matched, so any order gives the same result").
+    fully before anything is matched, so the result does not depend on row
+    order.
 
     A pair on `rejected` is not a candidate at all — not merely skipped at
     match time — so a row whose only other candidate is a rejected one is
-    still counted correctly (`PRD.md` `RUL-4`, `V-03`: Phase 2 used to
-    re-create a pair the user had rejected, as a `system` match nobody would
-    ever review)."""
+    still counted correctly. A pair rejected by the user is never recreated
+    as an automatic match."""
     sac = params["sum-and-compare"]
     wd = params.get("match-within-delta") or {}
     eligible_lhs = [r for r in lhs_rows if r.dup_group is None]
@@ -243,7 +236,7 @@ def _arithmetic(a: RowView, b: RowView) -> tuple[dict, str]:
 
 def run_rules(store, repo, case_id: str, rel_id: str, *, session: str,
              failed_this_task: set) -> dict:
-    """recon-crux Phases 1–2, code-only, on `rel_id`'s currently-unmatched
+    """Run deterministic matching rules on `rel_id`'s currently-unmatched
     rows. See the module docstring for the grouping refinement."""
     if rel_id in failed_this_task:
         return {"refused": f"{rel_id} failed earlier this task"}
@@ -256,10 +249,8 @@ def run_rules(store, repo, case_id: str, rel_id: str, *, session: str,
     rel = repo.get_relationship(case_id, rel_id)
     params = rel["params"]
 
-    # A run still open is unfinished work, not a reason to start another one:
-    # a second `run-rules` used to open run N+1 with `gate: None` on top of it,
-    # and the task gate then failed "no finished run" on a relationship that
-    # was fine (`PRD.md` `AGT-4`, `V-11`).
+    # An open run is unfinished work. Do not open another run over it, or the
+    # relationship would have multiple runs with unfinished gate results.
     runs = rel.get("runs") or []
     latest = max(runs, key=lambda r: r["run"]) if runs else None
     if latest is not None and latest.get("gate") is None:
@@ -342,11 +333,9 @@ def run_rules(store, repo, case_id: str, rel_id: str, *, session: str,
     out = {"run": run, "matched": matched, "unmatched": unmatched_counts,
            "dup_groups": dup_groups, "sum_groups": sum_groups}
 
-    # "A run is finished when every row is matched or retired, including a run
-    # whose Phase 2 left nothing unmatched" (`reAct.md` § 9.7). Nothing closed
-    # such a run before — only `start-batches` ever did, and the agent is told
-    # not to call it when nothing is unmatched — so a perfect Phase 2 still
-    # failed the task gate "no finished run" (`PRD.md` `GAT-4`).
+    # A run is finished when every row is matched or retired, including when
+    # the deterministic rules leave no unmatched rows. Close it here so a
+    # complete rules-only run also has a finished gate result.
     if not still_unmatched:
         gate = gate_mod.end_of_run_gate(store, repo, case_id, rel_id, run)
         repo.close_run(case_id, rel_id, run, gate)

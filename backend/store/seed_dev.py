@@ -26,7 +26,7 @@ FORMERLY A MODELLING NOTE, now just how it works
 two source manifests genuinely disagree: chua-a is `sdn_bhd`/Malaysia, mike-a is
 `individual`/United States. This seed used to write chua-a's values as the org's
 and record mike-a's as unrepresentable. Both are now columns on `case_metadata`,
-one row per case (`notes/table2.md` § "One identity table, not two — resolved
+one row per case (`backend/store/schema/organization.sql` § "One identity table, not two — resolved
 reversed"), so both seed with their own real values below — nothing invented,
 nothing dropped.
 """
@@ -122,7 +122,7 @@ def build_case_metadata(case: dict) -> dict:
         "name": case["name"],
         "mode": case["mode"],
         # The client this case is about — per case, not per organization
-        # (`notes/table2.md` § "One identity table, not two — resolved
+        # (`backend/store/schema/organization.sql` § "One identity table, not two — resolved
         # reversed"). chua-a and mike-a genuinely disagree (sdn_bhd/Malaysia vs
         # individual/United States); that's exactly why this moved off a
         # singleton row that could only ever represent one of them.

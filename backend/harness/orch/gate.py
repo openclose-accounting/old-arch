@@ -1,11 +1,11 @@
 """gate.py — the orch-gate.
 
 **Pure function, no I/O, no LLM.** That is what makes it testable exhaustively,
-and testability is the point: this is the oracle the entire design rests on
-(`reAct.md § 13`).
+and testability is the point: this function is the final check for whether a
+reconciliation round can safely end.
 
 It is a **router, not an exit** — both destinations produce output. The
-invariant (`reAct.md § 6.1`) is *no silent exit*: every terminating path emits
+invariant is *no silent exit*: every terminating path emits
 an `orch_submitTo_user`. The original bug was answering too early; the opposite
 failure is working and saying nothing.
 """
@@ -36,7 +36,7 @@ class Manifest:
     require_user_action: tuple[dict, ...] = ()
     remaining_require_user_action: tuple[dict, ...] = ()
     # flags come from defects / append-notes written during the run, NOT from
-    # gap statuses. That is the structural reason it is a third field (R-15).
+    # gap statuses. That is why flags are a separate field.
     flags: tuple[dict, ...] = ()
     evidence: tuple[dict, ...] = ()
 
@@ -69,7 +69,7 @@ class GateResult:
 
     def render(self) -> str:
         """`reasons` is not decoration. A bare `false` teaches the model nothing
-        and forces it to re-derive the deficit by rescanning the plan (R-03).
+        and forces it to re-derive the deficit by rescanning the plan.
 
         Second-order benefit: every round then has a recorded reason for
         continuing, so a loop that will not terminate is diagnosable afterwards
@@ -92,7 +92,7 @@ def _failed_tasks_for(state, gap_id: str) -> list:
     """Tasks serving this gap whose **agent-recon-gate** failed, and which no
     later task for the same gap has superseded.
 
-    This is the composition `reAct.md` §13 names in the orch-gate's "basis"
+    This combines the names in the gate's "basis"
     column: *composes task gates*. The three gates are one programmatic chain
     — `suba-recon-gate` judges the numbers, `agent-recon-gate` judges whether
     the task's recons returned valid Outcomes at all, and this one judges the
@@ -102,7 +102,8 @@ def _failed_tasks_for(state, gap_id: str) -> list:
     `failed`, and the gate would pass it because the reference resolved.
 
     A later successful task supersedes an earlier failure deliberately: that
-    is `R-45`'s route working — fail up, orch re-plans, re-dispatch — and it
+    keeps the retry route working: a failed task returns to the orchestrator,
+    which can re-plan and dispatch again. It
     would be perverse for a successful retry to stay blocked by the attempt it
     replaced.
     """
@@ -190,7 +191,7 @@ def gate(state, *, defects=(), notes=(), resolver=None) -> GateResult:
     for e in errors:
         reasons.append(f"error: {e}")
 
-    # -- verdict as a projection of the manifest (R-08). Two axes, never
+    # -- verdict as a projection of the manifest. Two axes, never
     #    collapsed into one field.
     budget = state.budget
     over_budget = budget.get("rounds_used", 0) >= budget.get("max_rounds", 8)

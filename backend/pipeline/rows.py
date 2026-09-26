@@ -1,13 +1,13 @@
-"""rows.py — a table p1 found, turned into transaction rows (D1).
+"""rows.py — convert extracted spreadsheet tables into transaction rows.
 
 `case_all_transactions` used to hold one record per CELL (`value`,
 `source_cell`, `dims`, `measure`) — one number with no date or name beside it,
-which is unusable for matching two sides against each other (`recon-crux.md`
-Phase 1–3 all need amount, date and name off the SAME row). This module builds
+which is unusable for matching two sides against each other.
+Reconciliation needs amount, date, and name on the same row. This module builds
 the replacement: one record per SOURCE ROW of a table p1 mapped, every column
 of it in one `columns` dict.
 
-Built from p1's **schema**, not its **results** (D1): `p1_3_result`'s
+Built from the extractor's **schema**, not its **results**: `p1_3_result`'s
 `Record`s are keyed by label and some table shapes hold one value per record
 rather than one row (`models.py`'s `TableResult` docstring — "period-block
 single-value tables" have no fixed column order at all), so they cannot stand
@@ -32,9 +32,8 @@ no-op: it is what turns a raw span back into real data rows.
 No subtotal/grand-total detection here, unlike the old p2a2 fold (`measures.py`
 `flag_type`) — deliberately: a "Subtotal" line is still one real row of the
 sheet p1 found, and `build_rows` stays a mechanical, literal projection of the
-source. Excluding a total row from a MATCH is a `recon-crux.md` Phase-1..3
-concern (its amount will not find a same-side partner), not a row-building
-one.
+source. Excluding a total row is a reconciliation concern because its amount
+will not find a matching transaction. This module only shapes source rows.
 """
 
 from __future__ import annotations
@@ -50,7 +49,7 @@ _ADDR_RE = re.compile(r"^([A-Za-z]+)(\d+)$")
 class RowBuildError(Exception):
     """Two tables on one sheet claimed the same source row, or two distinct
     rows hashed to the same `transaction_id` — either stops the build rather
-    than silently merging or colliding (`notes/todo.md` T3)."""
+    than silently merging or colliding."""
 
 
 def _split_address(addr: str) -> tuple[str, int]:
@@ -119,7 +118,7 @@ def _parse_number(value) -> float | int | None:
 # Once a phase payload has round-tripped through a `Store` (both adapters
 # serialise with `default=str`, never the ISO-aware encoder `pipeline.py`'s
 # own CLI persister uses), it comes back as `str(datetime(...))` —
-# "2026-02-01 00:00:00", not "2026-02-01T00:00:00". Match the date at the
+# "2026-02-01 00:00:00", not "2026-02-01:00:00". Match the date at the
 # front of either shape rather than assuming one.
 _DATE_HEAD = re.compile(r"^(\d{4}-\d{2}-\d{2})")
 
@@ -161,12 +160,12 @@ def _canonical_value(value):
 def _canonical_cell_value(cell: dict | None, legacy_value):
     """Project a cell into the exact canonical boundary.
 
-    The legacy ``columns`` projection intentionally retains its historical
+    The legacy `columns` projection intentionally retains its historical
     Python number types because the reconciliation/UI path still consumes it.
     Canonical values must not inherit a binary float that was produced while
-    parsing a source string such as ``"0.10"``.  Prefer the original cell
+    parsing a source string such as `"0.10"`. Prefer the original cell
     text for numeric and text-number cells, and only normalize native workbook
-    floats through ``str`` when the source reader has already supplied a
+    floats through `str` when the source reader has already supplied a
     float.  That latter case is still exact for the reader's representation
     and is marked by the adapter when it crosses into a money field.
     """
