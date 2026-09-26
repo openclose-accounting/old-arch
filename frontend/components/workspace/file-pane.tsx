@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 // (browsing everything a file produced), this stays the quick evidence strip.
 //
 // A client component because it owns state a server render cannot — which
-// files THIS browser just kicked p1 for and is waiting on, which one (if any)
+// files this browser just sent for extraction and is waiting on, which one (if any)
 // is mid-delete-confirmation — via `useFileActions`, shared with
 // `CaseDataFileList` so the two surfaces cannot drift on what "processing" or
 // "cancelled" means.
@@ -228,7 +228,7 @@ export function FilePane({
             </p>
           </div>
         ) : !demo ? (
-          // Not an error: p1 has not run over this file (never uploaded through
+          // Not an error: extraction has not run for this file (never uploaded through
           // this feature, or a previous attempt was cancelled or failed).
           // `FileExtractButton` is the manual fallback — auto-extraction only
           // fires once, right after upload; this is what lets the user retry it.

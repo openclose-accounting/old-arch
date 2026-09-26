@@ -1,5 +1,5 @@
 """Session shape — `snapshot/session.json` (view) + `log/session_history.jsonl`
-(accrual), p3-recon-spec.md §4.4. Field list is illustrative, not a closed
+(accrual). Field list is illustrative, not a closed
 schema (sim finding 9) — `findings_summary`/`wake_count`/`dispatch_count` are
 DERIVED, and per finding 11 the orchestrator must recompute-and-compare them
 on every atomic write rather than trust a copy drifting out of `log/`+`work/`.

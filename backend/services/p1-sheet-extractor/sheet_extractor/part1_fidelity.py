@@ -4,7 +4,7 @@ Pure code. The only component that touches the real .xlsx. It copies, never
 interprets. Dual-pass openpyxl: pass 1 (data_only=False) for formula text, pass 2
 (data_only=True) for cached values.
 
-See docs/design-sheet-extraction.md §Part 1.
+See  §Part 1.
 """
 
 from __future__ import annotations
@@ -59,7 +59,7 @@ def _merged_member_map(ws) -> dict[str, str]:
     a non-anchor member (e.g. K1 in a "DEBIT CARD" merge I1:K1) never qualifies as
     a populated `Cell` and would otherwise be invisible everywhere downstream — but
     its MEMBERSHIP in the group is a real structural fact from the file, independent
-    of whether it (or its siblings) happen to carry data. See ADR 1.4 / P-32."""
+    of whether it (or its siblings) happen to carry data. See ADR 1.4 /."""
     out: dict[str, str] = {}
     for rng in ws.merged_cells.ranges:
         span = str(rng)

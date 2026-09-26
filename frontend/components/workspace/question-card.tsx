@@ -8,8 +8,8 @@ import type { QuestionRow } from "@/lib/types";
 // Fact/decision questions (kind !== plan_approval/match_review, which get
 // their own cards) had no answer affordance at all — the user had to type
 // into the shared composer and hope the intent-classifier bound it to the
-// right question, which fails outright once more than one is open (reAct.md
-// §2 — "more than one → ask which"). This mirrors PlanApprovalCard's write
+// right question, which fails outright once more than one is open (
+// — "more than one → ask which"). This mirrors PlanApprovalCard's write
 // path exactly: a chat turn with `answers_question` set, not a mutation on
 // `questions` (same rule, same reason — one path for how an answer reaches
 // the model).

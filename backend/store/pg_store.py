@@ -1,6 +1,6 @@
 """pg_store.py — the Postgres adapter over one organization's project.
 
-The engine is Postgres; the schema is `notes/table2.md`, applied by
+The engine is Postgres; the schema is `backend/store/schema/organization.sql`, applied by
 `migrations/organization/`. `JsonStore` is the sibling adapter over files, and
 `layout.py` is the registry both dispatch on, so the two cannot disagree about
 what an artifact *is*.
@@ -16,14 +16,14 @@ Four things here are load-bearing:
    anyone adds a column. The catalog is the source of truth; unknown keys in a
    record are rejected loudly rather than silently dropped.
 3. **`append()` allocates the cursor inside a transaction**, holding the row
-   lock across read-max → insert. This is the same R-51 collision `JsonStore`
+   lock across read-max → insert. This is the same collision `JsonStore`
    fixes with a mutex, and it is why `seq` is the store's to assign.
 4. **`seq` is per-artifact, because the schema did not give every log one.**
    See `_next_seq`.
 
 `by_user_id` and the `human` constraint
 ---------------------------------------
-`table2.md` divergence #23 put `check ((by_entity = 'human') = (by_user_id is
+`organization.sql` divergence #23 put `check ((by_entity = 'human') = (by_user_id is
 not null))` on 16 tables. This adapter does **not** invent a `by_user_id`: a
 write with `by_entity='human'` and no user id fails at the database, which is
 the intended behaviour — the alternative is attributing a human's action to
@@ -35,7 +35,7 @@ from __future__ import annotations
 import datetime as _dt
 import json
 import threading
-from typing import Any, Callable
+from typing import Any, Callable, Sequence
 
 import psycopg
 from psycopg import sql
@@ -190,7 +190,7 @@ class PgStore:
     def _table(spec: ArtifactSpec) -> str:
         if spec.table is None:
             raise StoreError(
-                f"{spec.name!r} has no table — `table2.md` keeps it on disk as an "
+                f"{spec.name!r} has no table — `organization.sql` keeps it on disk as an "
                 f"ingest input, not a row. Read it from the case directory."
             )
         return spec.table
@@ -326,6 +326,28 @@ class PgStore:
             cur = conn.cursor(row_factory=tuple_row)
             return [r[0] for r in cur.execute(q, params).fetchall()]
 
+    def read_many(self, artifact: str, ids: Sequence[str], *, case_id: str | None = None,
+                  session: str | None = None, thread: str | None = None) -> list[Any]:
+        spec = self._spec(artifact)
+        if spec.kind != "record":
+            raise ValueError(f"read_many only supports record artifacts: {artifact}")
+        if not spec.id_column:
+            raise ValueError(f"record artifact has no id column: {artifact}")
+        requested_ids = list(dict.fromkeys(ids))
+        if not requested_ids:
+            return []
+        table = self._table(spec)
+        scope = self._scope(spec, case_id=case_id, session=session, thread=thread)
+        where, params = self._where(scope)
+        where = sql.SQL("{} and {} = ANY(%s)").format(where, sql.Identifier(spec.id_column))
+        q = sql.SQL("select * from {} where {}").format(sql.Identifier(table), where)
+        with self._pool.connection() as conn:
+            rows = conn.cursor(row_factory=dict_row).execute(
+                q, params + [requested_ids]
+            ).fetchall()
+        by_id = {str(row[spec.id_column]): row for row in rows}
+        return [by_id[record_id] for record_id in requested_ids if record_id in by_id]
+
     def list_threads(self, *, case_id: str, session: str) -> list[str]:
         """`select distinct thread` — the scope column, which is why this is not
         `list_ids`. See `port.Store.list_threads`."""
@@ -409,6 +431,69 @@ class PgStore:
             ref = Reference(rt, id)
         self._notify(spec.name, ref, case_id=case_id, thread=thread)
         return ref
+
+    def replace_file_transactions(self, *, case_id: str, file_id: str,
+                                  records: list[dict],
+                                  by_entity: str = "system") -> None:
+        """Replace one file's rows without deleting other files' rows.
+
+        The generic exploded-document writer intentionally has replace-all
+        semantics.  That is unsafe for transactions because reconciliation
+        rows hold foreign keys to them.  This narrower operation is the only
+        path used by per-file extraction and refuses to remove rows that are
+        already referenced by reconciliation history.
+        """
+        spec = self._spec("case_all_transactions")
+        self._check_writable(spec, by_entity)
+        table = self._table(spec)
+        scope = self._scope(spec, case_id=case_id, session=None, thread=None)
+        prepared = []
+        for record in records:
+            row = dict(record)
+            row.update(scope)
+            prepared.append(self._adapt(table, self._stamp(table, row, spec, by_entity)))
+
+        with self._pool.connection() as conn:
+            with conn.transaction():
+                referenced = conn.execute(
+                    sql.SQL(
+                        "select t.transaction_id "
+                        "from {transactions} t "
+                        "where t.case_id = %s and t.file_id = %s "
+                        "and (exists (select 1 from file_relationship_run_rows r "
+                        "             where r.case_id = t.case_id "
+                        "               and r.transaction_id = t.transaction_id) "
+                        "     or exists (select 1 from recon_data_members m "
+                        "             where m.case_id = t.case_id "
+                        "               and m.transaction_id = t.transaction_id))"
+                    ).format(transactions=sql.Identifier(table)),
+                    (case_id, file_id),
+                ).fetchall()
+                if referenced:
+                    raise FileDeletionConflict(
+                        f"cannot replace transactions for {file_id!r}; "
+                        "existing rows are referenced by reconciliation history"
+                    )
+
+                conn.execute(
+                    sql.SQL("delete from {table} where case_id = %s and file_id = %s")
+                    .format(table=sql.Identifier(table)),
+                    (case_id, file_id),
+                )
+                if not prepared:
+                    return
+                columns = sorted({column for row in prepared for column in row})
+                query = sql.SQL(
+                    "insert into {table} ({columns}) values ({values})"
+                ).format(
+                    table=sql.Identifier(table),
+                    columns=sql.SQL(", ").join(sql.Identifier(column) for column in columns),
+                    values=sql.SQL(", ").join(sql.Placeholder() for _ in columns),
+                )
+                conn.cursor().executemany(
+                    query, [[row.get(column) for column in columns] for row in prepared]
+                )
+        self._notify("case_all_transactions", None, case_id=case_id, thread=None)
 
     def _stamp(self, table: str, row: dict, spec: ArtifactSpec, by_entity: str) -> dict:
         info = self._columns(table)
@@ -581,7 +666,7 @@ class PgStore:
 
         info = self._columns(table)
         with self._pool.connection() as conn:
-            # One transaction across allocate -> insert. This is R-51: two
+            # One transaction across allocate -> insert. This is: two
             # appends that each read the same max and then both write it is
             # exactly the collision `findings_log.py` has, and a transaction
             # is what makes it impossible here.
@@ -801,6 +886,36 @@ class PgStore:
                 return False
             return True
 
+    def create_document_review_event(self, *, case_id: str, record: dict,
+                                    by_entity: str = "human") -> bool:
+        """Insert one append-only review event with database-owned idempotency."""
+        spec = self._spec("document_review_events")
+        self._check_writable(spec, by_entity)
+        event_id = str(record.get("event_id") or "")
+        idempotency_key = str(record.get("idempotency_key") or "")
+        if not event_id or not idempotency_key:
+            raise ValueError("document review events require event_id and idempotency_key")
+        table = self._table(spec)
+        row = dict(record)
+        row.update(self._scope(spec, case_id=case_id, session=None, thread=None))
+        row.setdefault("by_entity", by_entity)
+        row = self._stamp(table, row, spec, by_entity)
+        values = self._adapt(table, row)
+        columns = list(values)
+        query = sql.SQL(
+            "insert into {table} ({columns}) values ({values}) "
+            "on conflict (case_id, idempotency_key) do nothing"
+        ).format(
+            table=sql.Identifier(table),
+            columns=sql.SQL(", ").join(sql.Identifier(column) for column in columns),
+            values=sql.SQL(", ").join(sql.Placeholder() for _ in columns),
+        )
+        with self._pool.connection() as conn:
+            created = bool(conn.execute(query, list(values.values())).rowcount)
+        if created:
+            self._notify(spec.name, None, case_id=case_id, thread=None)
+        return created
+
     def _reset_tables(self, buckets: frozenset[int]) -> set[str]:
         """The case-scoped tables those buckets own.
 
@@ -946,7 +1061,7 @@ class PgStore:
             conn.commit()
             return cur.rowcount > 0
 
-    # Derived rows and evidence are removed before the source profile. `table2.md`'s
+    # Derived rows and evidence are removed before the source profile. `organization.sql`'s
     # `file_profiles_p1_*_fk`s run `file_profiles(case_id, file_id, p1_N_id) ->
     # p1_N(case_id, file_id, id)` with no `on delete` clause — the default `no
     # action` — so a p1 row is removed after its profile pointer is gone.
@@ -963,10 +1078,10 @@ class PgStore:
         artifact write.
 
         A source that participates in an approved or proposed relationship, or
-        has a sign-off report, is rejected with ``FileDeletionConflict``. That
+        has a sign-off report, is rejected with `FileDeletionConflict`. That
         preserves durable reconciliation history instead of cascading away
         transaction rows and making an existing report lie. For an unreferenced
-        source, all transaction, evidence, canonical-row, raw-document, P1,
+        source, all transaction, evidence, canonical-row, raw-document,,
         profile, and workbook rows are removed in one transaction. Workflow-job
         rows remain as audit history; the route cancels an in-flight import first.
 
@@ -1051,6 +1166,10 @@ class PgStore:
                     document_ids.add(str(canonical_document_id))
                 for document_id in document_ids:
                     conn.execute(
+                        "delete from document_review_events where case_id = %s and document_id = %s",
+                        (case_id, document_id),
+                    )
+                    conn.execute(
                         "delete from evidence_items where case_id = %s and document_id = %s",
                         (case_id, document_id),
                     )
@@ -1067,7 +1186,7 @@ class PgStore:
                         (case_id, document_id),
                     )
 
-                # The profile owns pointers to the P1 rows, so remove it before
+                # The profile owns pointers to the rows, so remove it before
                 # those rows. All transaction references are gone above.
                 conn.execute(
                     "delete from file_profiles where case_id = %s and file_id = %s",
@@ -1092,7 +1211,7 @@ class PgStore:
                 case_id: str | None, thread: str | None) -> None:
         """Synchronous, in-process, fired after the write commits.
 
-        `routing.md` T-05 is why this is not `LISTEN`/`NOTIFY`: Neon's
+        This is why this is not `LISTEN`/`NOTIFY`: Neon's
         scale-to-zero terminates listeners, so the wake signal is
         write-then-enqueue. This is the in-process half of that.
         """

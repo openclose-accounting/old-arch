@@ -31,8 +31,8 @@ export function VerdictBadge({ verdict }: { verdict: ReconVerdict | null }) {
   );
 }
 
-/** One row of `file_relationship_report` (T14) — files, matched/unmatched per
- *  side, matches waiting on review, and the computed verdict. */
+/** One reconciliation summary: the files, matched and unmatched items on each
+ *  side, matches waiting for review, and the current result. */
 export function ReconCard({ row, params }: { row: RelationshipRow; params: QueryParams }) {
   return (
     <ParamLink

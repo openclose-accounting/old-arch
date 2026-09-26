@@ -1,4 +1,4 @@
-"""① Store port + JSON adapter — the tests `notes/agent-task.md` ① specifies.
+"""Tests for the storage interface and JSON file adapter.
 
 Run: `python3 -m pytest backend/store/tests -q`
 """
@@ -158,6 +158,17 @@ def test_list_ids_handles_directory_shaped_records(store: JsonStore):
     assert store.list_ids("recon_data", case_id=CASE) == ["recon-001", "recon-004"]
 
 
+def test_read_many_preserves_requested_order_and_omits_missing_records(store: JsonStore):
+    for record_id in ("q-001", "q-002"):
+        store.write("questions", {"id": record_id}, case_id=CASE,
+                    by_entity="orchestrator", id=record_id)
+
+    rows = store.read_many(
+        "questions", ["q-002", "q-missing", "q-001"], case_id=CASE,
+    )
+    assert [row["id"] for row in rows] == ["q-002", "q-001"]
+
+
 def test_log_and_record_apis_do_not_cross(store: JsonStore):
     with pytest.raises(ValueError):
         store.write("append_note_accrued", {}, case_id=CASE, by_entity="system")
@@ -169,7 +180,7 @@ def test_every_artifact_spec_is_wellformed():
     """The registry is transcription, so a transcription slip is what this
     catches: 43 artifacts, every bucket in 1..7, no duplicate paths.
 
-    24 before `table2.md` landed, then 30 (`users`,
+    24 before `organization.sql` landed, then 30 (`users`,
     `orch_submitTo_user_streamingchunks`, four read-only views; the renames
     `client_metadata` / `recon_data_definition` / `defects` kept the count flat
     and live on in `DEPRECATED_ALIASES`). Then 44: Bucket 7 added four p1 stage
@@ -180,8 +191,9 @@ def test_every_artifact_spec_is_wellformed():
     view. The `recon_data_definition` alias went with them. OpenClose then
     added durable session stop requests and orchestration traces.
     """
-    assert len(ARTIFACTS) == 51
-    # 1..7 — `table2.md` added Bucket 7 for pipeline stage output, which is
+    # OpenClose document review history is a first-class Bucket 5 artifact.
+    assert len(ARTIFACTS) == 52
+    # 1..7 — `organization.sql` added Bucket 7 for pipeline stage output, which is
     # what the program EMITTED rather than what the system CONCLUDED (B2).
     assert all(1 <= s.bucket <= 7 for s in ARTIFACTS.values())
     # Views carry no path — they are queries, not files.

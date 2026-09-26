@@ -1,4 +1,4 @@
-"""Event envelope — `log/events_inbox.jsonl` (p3-recon-spec.md §4.7) + the
+"""Event envelope — `log/events_inbox.jsonl` plus the
 audit ordering invariant (sim finding 10, load-bearing): for `audit_log.jsonl`,
 seq order == append order == wall-clock order == causal order. A single
 writer gets this for free at write time, but nothing validated it — the

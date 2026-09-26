@@ -99,6 +99,7 @@ def test_current_dashboard_and_file_projection(seeded):
     files = {row["file_id"]: row for row in seeded.list_files(CASE)}
     assert files["file-001"]["prepped"] is True
     assert files["file-002"]["prepped"] is False
+    assert files["file-001"]["canonical_document_id"] is None
     assert seeded.file_demo(CASE, "file-001")["sheets"][0]["tables"][0]["rows"][0]["cells"]["Amount"]["value"] == 10
     assert seeded.file_demo(CASE, "file-002") is None
 
@@ -127,7 +128,7 @@ def test_current_questions_chat_and_members(seeded):
 def test_working_stops_after_reply_to_a_resumed_thread(seeded):
     """A resumed answer is completed by the thread's later assistant turn.
 
-    The assistant reply intentionally keeps ``answers_turn`` pointed at the
+    The assistant reply intentionally keeps `answers_turn` pointed at the
     original thread turn. The read model must still stop polling after the
     newest user answer has been handled.
     """

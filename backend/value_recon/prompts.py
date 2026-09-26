@@ -1,6 +1,6 @@
-"""prompts.py — the system prompt for one Phase 3 batch (`batches.py`).
+"""Instructions given to the reconciliation agent for each batch.
 
-One fresh model context per batch (`reAct.md` § 9.4): this is the ONLY
+Each batch starts with a fresh model context. This is the only
 message that orients the model, since nothing from an earlier batch reaches
 it except what the database already carries forward (matches, case notes).
 """

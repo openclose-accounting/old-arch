@@ -1,19 +1,18 @@
 """gate.py — the recon-job-gate: `end_of_run_gate`, code only, never an LLM.
 
-Everything re-read from the database at gate time (recon-crux.md § 4,
-reAct.md § 13.3) — never from the batch loop's in-memory state, which is
-exactly what a gate exists to not trust.
+The gate re-reads required data from the database instead of trusting the
+batch loop's in-memory state.
 
 **The `params` check compares against the hash taken when the run opened.**
 `run_rules` stores `params_hash(params)` on the run (`file_relationship_runs.
 params_hash`, added 2026-09-18); this gate hashes the relationship's params
 NOW and compares. Before that column existed the check compared the params to
-themselves and could never fail (`notes/PRD.md` `V-14`). A run opened before
+themselves and could never fail. A run opened before
 the column existed has no stored hash — the check says so in its `note`
 rather than claiming a comparison it could not make.
 
 **A check may be `skipped` or `not_applicable` without failing the run** —
-`start-batches` records a Phase 3 that could not apply, or a combination
+`start-batches` records a batch match that could not run, or a combination
 search that was cut short, as its own check so the reason is on the gate
 rather than lost. Only `fail` fails.
 """
@@ -44,7 +43,7 @@ def params_hash(params: dict) -> str:
 
 def _relationship_rows(rel: dict, txns_by_id: dict) -> dict:
     """Every transaction in the relationship's declared files/sheets, per
-    side — `file_relationship_rows` (`table2.md`), re-derived from
+    side — `file_relationship_rows`, re-derived from
     `case_all_transactions` for the JSON side, since only Postgres has it
     as a real view."""
     out = {"lhs": [], "rhs": []}
@@ -85,11 +84,9 @@ def _check_schema(live: list) -> dict:
     for m in live:
         if m.get("reason") not in _REASONS:
             errors.append(f"{m['id']}: reason {m.get('reason')!r} not in {sorted(_REASONS)}")
-        # `evidence` is `not null default '{}'` (`table2.md`) — a Phase 1/2
-        # system match legitimately carries `[]` (`rules.py`'s own
-        # `make_match` calls), so only a value OUTSIDE the list is an error,
-        # never emptiness itself. `batch_tools.make_match` already refuses an
-        # agent-recon match with empty evidence before it ever reaches here.
+        # The database requires an evidence value, but automatic rule matches
+        # may store an empty list. Reject unsupported evidence fields here;
+        # the agent tool separately rejects an empty list.
         if any(e not in _EVIDENCE_FIELDS for e in (m.get("evidence") or [])):
             errors.append(f"{m['id']}: evidence {m.get('evidence')!r} not a subset of "
                           f"{sorted(_EVIDENCE_FIELDS)}")
@@ -221,7 +218,7 @@ def _check_params(params: dict, stored_hash: str | None) -> dict:
 def end_of_run_gate(store, repo, case_id: str, rel_id: str, run: int, *,
                     extra_checks: list[dict] | None = None) -> dict:
     """`extra_checks` are facts about the run the caller knows and this gate
-    cannot re-derive — a Phase 3 that could not apply, a combination search cut
+    cannot re-derive — a batch match that could not run, a combination search cut
     short. They land on the gate record beside the seven checks; a `fail` among
     them fails the run like any other."""
     rel = repo.get_relationship(case_id, rel_id)

@@ -2,12 +2,12 @@
 
 No paths, cursors, file handles or `Path` objects appear in any signature.
 `since` is a **seq**, not a byte offset, which is what keeps this
-implementable on SQL later (`notes/agent-task.md` ①.2).
+implementable by a SQL-backed adapter.
 """
 
 from __future__ import annotations
 
-from typing import Any, Callable, Protocol, runtime_checkable
+from typing import Any, Callable, Protocol, Sequence, runtime_checkable
 
 from .refs import Reference
 
@@ -60,6 +60,15 @@ class Store(Protocol):
                  session: str | None = None, thread: str | None = None) -> list[str]:
         ...
 
+    def read_many(self, artifact: str, ids: Sequence[str], *, case_id: str,
+                  session: str | None = None, thread: str | None = None) -> list[Any]:
+        """Read multiple records in one store operation, preserving id order.
+
+        Missing records are omitted. This is intentionally a batch primitive:
+        callers that need strict completeness can compare the returned ids.
+        """
+        ...
+
     def list_threads(self, *, case_id: str, session: str) -> list[str]:
         """Which orchestrator threads exist on this case+session.
 
@@ -72,6 +81,18 @@ class Store(Protocol):
     def write(self, artifact: str, record: dict, *, case_id: str, by_entity: str,
               id: str | None = None, session: str | None = None,
               thread: str | None = None) -> Reference:
+        ...
+
+    def replace_file_transactions(self, *, case_id: str, file_id: str,
+                                   records: list[dict],
+                                   by_entity: str = "system") -> None:
+        """Replace one source file's transaction rows without touching others.
+
+        `case_all_transactions` is exposed as one logical case document but is
+        exploded into rows in Postgres.  A normal singleton write therefore
+        cannot be used when another file's rows already participate in a
+        reconciliation foreign key.
+        """
         ...
 
     def append(self, artifact: str, entry: dict, *, case_id: str, by_entity: str,
@@ -92,7 +113,7 @@ class Store(Protocol):
 
         The one mutation in an otherwise append-only log, and it is deliberate:
         the claim is state about a turn, not another event in the stream. A
-        stale claim may be recovered after ``lease_seconds`` so a worker crash
+        stale claim may be recovered after `lease_seconds` so a worker crash
         does not strand the turn forever.
         """
         ...
@@ -129,6 +150,11 @@ class Store(Protocol):
     def update_workflow_job(self, *, case_id: str, job_id: str,
                             patch: dict, lease_owner: str | None = None) -> bool:
         """Update a job, optionally only while owned by the lease holder."""
+        ...
+
+    def create_document_review_event(self, *, case_id: str, record: dict,
+                                    by_entity: str = "human") -> bool:
+        """Insert one review event, ignoring an already-used idempotency key."""
         ...
 
     def reset(self, *, case_id: str, level: str) -> None:

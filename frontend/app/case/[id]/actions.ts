@@ -31,6 +31,16 @@ import {
 } from "@/lib/api/files";
 import { getPlanEntry, getTransaction } from "@/lib/api/records";
 import { getRelationship } from "@/lib/api/workspace";
+import {
+  exportDocument,
+  getDocumentEvidenceCropDataUri,
+  getDocumentPageDataUri,
+  reviewDocumentRow,
+} from "@/lib/api/documents";
+import type {
+  DocumentReviewMutationResponse,
+  DocumentReviewRequest,
+} from "@/lib/types";
 import type { ReconPlanEntry, RelationshipDetail, TransactionDetail, UploadedFile } from "@/lib/types";
 import { singleDatabaseMode } from "@/lib/local-development";
 
@@ -55,7 +65,7 @@ export async function sendTurn(
       text: input.text.trim(),
     });
     // The turn lands immediately; the reply does not (write-then-enqueue,
-    // routing.md T-05). Revalidating shows the user's own turn at once and the
+    //). Revalidating shows the user's own turn at once and the
     // reply arrives through the streaming poll.
     revalidatePath(`/case/${caseId}`);
     return { ok: true, data };
@@ -119,7 +129,7 @@ export async function fetchTransaction(
   }
 }
 
-/** Accept or reject one agent-recon match (T14). Revalidates so the card's
+/** Accept or reject one proposed reconciliation match. Revalidates so the card's
  *  own next fetch (and the relationship's counts elsewhere on the page)
  *  reflect the review immediately — there is no streaming poll to wait on,
  *  since nothing here calls a model. */
@@ -138,7 +148,7 @@ export async function reviewMatchAction(
   }
 }
 
-/** Resolve one ambiguous-flag entry (T14 item 4). */
+/** Resolve one ambiguous-flag entry ( item 4). */
 export async function resolveFlagAction(
   caseId: string,
   relationshipId: string,
@@ -196,7 +206,7 @@ export async function renameSession(
  *  for a 20MB spreadsheet.
  *
  *  Extraction is NOT kicked here — see `extractCaseFile`. Returning the minted
- *  `file_id`s (rather than just a count) is what lets the caller kick p1 for
+ *  file IDs (rather than just a count) so the caller can start spreadsheet extraction for
  *  each one right after, without re-listing the case's files to find them.
  */
 export async function uploadCaseFiles(
@@ -215,7 +225,7 @@ export async function uploadCaseFiles(
   }
 }
 
-/** Run p1 over one uploaded workbook, then re-render so its grid appears. Slow by
+/** Extract rows from one uploaded workbook, then re-render so its grid appears. Slow by
  *  nature — the caller should show that it is working, and may call
  *  `cancelCaseFileExtraction` while this is still pending.
  *
@@ -256,7 +266,59 @@ export async function cancelCaseFileExtraction(
   }
 }
 
-/** Delete one file — its bytes and everything p1 extracted from it. Irreversible.
+export async function loadDocumentPageAction(
+  caseId: string,
+  documentId: string,
+  page: number,
+): Promise<ActionResult<string | null>> {
+  try {
+    return { ok: true, data: await getDocumentPageDataUri(caseId, documentId, page) };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Could not load the PDF page." };
+  }
+}
+
+export async function loadDocumentEvidenceCropAction(
+  caseId: string,
+  documentId: string,
+  evidenceId: string,
+): Promise<ActionResult<string | null>> {
+  try {
+    return {
+      ok: true,
+      data: await getDocumentEvidenceCropDataUri(caseId, documentId, evidenceId),
+    };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Could not load the source crop." };
+  }
+}
+
+export async function reviewDocumentRowAction(
+  caseId: string,
+  documentId: string,
+  request: DocumentReviewRequest,
+): Promise<ActionResult<DocumentReviewMutationResponse>> {
+  try {
+    const data = await reviewDocumentRow(caseId, documentId, request);
+    revalidatePath(`/case/${caseId}`);
+    return { ok: true, data };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Could not save the document review." };
+  }
+}
+
+export async function exportDocumentAction(
+  caseId: string,
+  documentId: string,
+): Promise<ActionResult<{ filename: string; csv: string; row_count: number }>> {
+  try {
+    return { ok: true, data: await exportDocument(caseId, documentId) };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Could not export the document." };
+  }
+}
+
+/** Delete one file, its stored bytes, and the rows extracted from it. Irreversible.
  *
  *  Gated to `org:admin` here AND on the backend (`deps.require_admin`), same
  *  posture as `deleteCase` below: this check produces the clean error message,

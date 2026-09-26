@@ -6,8 +6,8 @@
 Why this exists. `db_runner` has done database-in/database-out since the pipeline
 was ported, but it had no entry point — the only CLI was the repo-root `run.py`,
 which drove the *directory* backend and wrote `cases/<id>/p1|p2a2/`. That CLI is
-archived (`archive/root-disk-cli/`), so without this module there was no way to
-produce derived rows from a terminal at all: `seed_dev.py` deliberately seeds only
+retired. This module provides a way to produce derived rows from a terminal:
+`seed_dev.py` deliberately seeds only
 authored data, on the grounds that a fixture which drifts from its generator is
 worse than none.
 
@@ -147,7 +147,7 @@ def main(argv=None) -> int:
 
 def _report_p2a2(res: dict) -> None:
     # No transaction count here any more: p1's row builder owns
-    # `case_all_transactions` now (D1, `notes/todo.md` T3) — `[p1]` above
+    # `case_all_transactions` now — the extraction output above
     # already reports each file's row count.
     print(f"[p2a2]  {res['formula_edges']} formula edges, {len(res['files'])} file(s)")
 

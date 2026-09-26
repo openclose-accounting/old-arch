@@ -32,7 +32,7 @@ regression.
 
 Tenancy is inherited, never passed. A `PgReadModel` holds a pool that already
 points at exactly one organization's database (`routing.py`), so — as in
-`database.md` — no method here takes an organization identifier, and no query
+no method here takes an organization identifier, and no query
 here can cross one.
 """
 
@@ -276,7 +276,7 @@ class PgReadModel:
     """`ReadModel` over one organization's Postgres database.
 
     Takes the same pool `PgStore` does — one connection pool per organization, not
-    one per port (`routing.md` T-08: each Neon project has its own connection
+    one per port. Each Neon project has its own connection
     ceiling, so a second pool per organization would halve the organizations a
     process can serve).
     """
@@ -361,7 +361,7 @@ class PgReadModel:
         return self._all(
             """
             select file_id, key, filename, outlet, uploaded_at, superseded_by, sheets,
-                   source_type, processing_status,
+                   source_type, processing_status, canonical_document_id, document_profile,
                    (p1_3_result_id is not null
                     or (source_type = 'pdf' and processing_status = 'imported')) as prepped
               from file_profiles
@@ -374,7 +374,7 @@ class PgReadModel:
     def file_demo(self, case_id: str, file_id: str) -> dict | None:
         """The read-only spreadsheet grid, from `p1_3_result.payload`.
 
-        NOT from `case_all_transactions`, which `spec2.md`'s contract table named:
+        NOT from `case_all_transactions`. Transaction records are flat rows:
         transactions are flat rows with no sheet/table/column structure, so the
         grid cannot be rebuilt from them. `p1_3_result` stores `3_result.json`
         verbatim and is `unique (case_id, file_id)` — it is the grid, already in
@@ -518,7 +518,7 @@ class PgReadModel:
 
         A resumed orchestration thread writes its reply against the original
         thread turn, not against every later answer turn. Joining the reply to
-        the newest user's exact ``turn_id`` therefore leaves the UI stuck on
+        the newest user's exact `turn_id` therefore leaves the UI stuck on
         "Responding" after a question is answered. A later assistant turn in
         the same session is the durable completion signal for that newest
         handled turn; an unclaimed newest turn still keeps polling alive.
@@ -685,13 +685,13 @@ class PgReadModel:
     def get_relationships(self, case_id: str) -> dict:
         """`recon_plan` + the `file_relationship_report` view in ONE round
         trip — the centre pane always renders both, and issuing them
-        separately is two full network waits for one screen (T14, replacing
-        the old-system `get_workspace`, which read `recon_data_report`, a
-        view T1/T2 removed).
+        separately is two full network waits for one screen. This replaces
+        the old `get_workspace` query, which read the removed `recon_data_report`
+        view.
 
         Both come back as `jsonb` from a single statement; `relationships`
         defaults to `[]` because the view GROUPs BY case_id and so has no row
-        at all for a case with no relationships yet. `verdict` (T11) is
+        at all for a case with no relationships yet. `verdict` is
         computed per relationship after the fact — it depends on the latest
         run's gate and the live match table, which is a lot of SQL to
         duplicate here when `value_recon.verdict.verdict` already exists and
@@ -824,7 +824,7 @@ class PgReadModel:
         hundred a file can produce, and a list row that wants its notes opens
         the same overlay `get_transaction` already serves.
 
-        Filtered on `file_id` (D1, `notes/todo.md` T3) — `case_all_transactions`
+        Filtered on `file_id` — `case_all_transactions`
         carries `file_id` directly now, not a raw filename.
         """
         sql = """
@@ -840,7 +840,7 @@ class PgReadModel:
         return self._all(sql, tuple(params))
 
     def get_recon_plan_entry(self, case_id: str, plan_id: str) -> dict | None:
-        """One `recon_plan` row, verbatim — `plan-approval-card.tsx` (T5) reads
+        """One `recon_plan` row, verbatim — `plan-approval-card.tsx` reads
         `proposal.lhs`/`rhs`/`params` off it to show what a step actually
         proposes, which `questions.proposal.steps[]` itself does not carry
         (just `plan_id`/`about`/`why` — `questions_j_proposal`)."""
@@ -1014,9 +1014,9 @@ def _reshape_p1_result(payload: Any, file_id: str) -> dict:
     sheet whose columns are Amount then Date.
 
     Not fixable in this function: the information is gone before it arrives. The
-    fix is an explicitly ordered column list, which is exactly what
-    `file_profiles.columns[]` is for — unbuilt today (`dashboard.md` P-01,
-    `spec2.md` F-04). Until then the grid shows the right cells under the right
+    fix is an explicitly ordered column list. The `file_profiles.columns[]`
+    field is intended for that purpose, but it is not implemented. Until then
+    the grid shows the right cells under the right
     headers in the wrong left-to-right order. Sorting them here would be neither
     more correct nor more honest.
     """

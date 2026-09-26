@@ -1,8 +1,8 @@
-"""Coverage-plan entries — `case-memory/coverage_plan.json` (p3-recon-spec.md
-§4.5). Includes the sim finding-8 note: `status=waived` collapses "claimed
-zero this period" and "genuinely unclaimed" into one bucket today (open
-question 4) — `rationale` is where an implementation should carry the
-distinction until the schema grows a third state.
+"""Coverage-plan entries stored in `case-memory/coverage_plan.json`.
+
+`status=waived` currently covers two different outcomes: the user says no
+amount is owed for the period, or the user says nothing is owed. Until these
+have separate statuses, `rationale` should say which outcome applies.
 """
 
 from __future__ import annotations

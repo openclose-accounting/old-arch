@@ -11,7 +11,7 @@
 -- the column silently optional for every future insert, which is the thing this is for.
 --
 -- NOT auto-applied. `provision_organization.py` globs `migrations/organization/*.sql`
--- only, and `001_init.sql` was regenerated from `notes/table2.md` to already carry this
+-- only, and `001_init.sql` was regenerated from `backend/store/schema/organization.sql` to already carry this
 -- column — a NEW organization gets it from 001 and must not run this too. This is the
 -- catch-up for a database provisioned before the change:
 --

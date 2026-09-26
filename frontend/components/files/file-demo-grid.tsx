@@ -14,8 +14,7 @@ function _colNum(letter: string): number {
   return n;
 }
 
-// Read-only rendering of a file's p1 extraction (docs/frontend/specs.md's
-// Files action + the reconciliation file pane) — one block per sheet/table,
+// Read-only rendering of a file's spreadsheet extraction — one block per sheet/table,
 // rows = table rows, columns = the union of value labels seen across rows.
 // `source_cell` rides as a title tooltip since it's provenance, not content.
 //
@@ -136,7 +135,7 @@ function DemoTable({
   const rowNumbers = useMemo(
     () =>
       table.rows.map((row) => {
-        // `row.source_cell` (p1's `ind_var_cell`) is the row label's OWN
+        // `row.source_cell` is the row label's own
         // cell and names its row directly — preferred over scanning the
         // value cells, which only works when at least one happens to carry
         // provenance and can, in principle, sit on a different row than the
@@ -167,7 +166,7 @@ function DemoTable({
   // `demo.columns` happens to list them in (the union of labels seen across
   // rows, built incrementally — not a layout fact). `columnLetters` already
   // carries the one thing that actually encodes column position: the literal
-  // spreadsheet letter from p1's fidelity extraction. A column with no known
+  // spreadsheet letter from the extraction result. A column with no known
   // letter (no cell in it ever got a `source_cell`) sorts after every known
   // one, keeping its place relative to other unknowns rather than guessing.
   const orderedColumns = useMemo(() => {

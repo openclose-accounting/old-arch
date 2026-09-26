@@ -54,7 +54,7 @@ def _looks_numeric(value: Any) -> bool:
 def _redact_columns(value: Mapping[str, Any]) -> dict[str, Any]:
     """Redact values even when a workbook header is not money-shaped.
 
-    Spreadsheet headers are user-controlled (``VISA``, ``Net sales``, etc.),
+    Spreadsheet headers are user-controlled (for example, VISA or Net sales),
     so key-name heuristics alone cannot protect numeric cell values. Dates and
     descriptive text remain useful context; numeric cell authority does not.
     """

@@ -10,9 +10,8 @@ result to the next **in memory** and persists the authoritative artifacts in the
 Store.
 
 Scope is p1 and p2a2 — the two current stages. `p2a` (shape/board) and `p4`
-(reconciliation, old numbering) are superseded; the historical P3 profiler and
-verifier now live under `archive/backend/p3-reconciliation-legacy/` and are not
-part of this package's live stage path.
+(reconciliation, old numbering) are superseded. The old profiler and verifier
+are retired and are not part of this package's live stage path.
 
 The live path has one persistence boundary:
 

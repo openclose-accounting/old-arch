@@ -9,7 +9,7 @@ starting a second log or a second client construction.
 Every call is logged through the context-local audit sink into the Store's session-scoped
 `llm_calls` log (Bucket 5) — one log per session, every agent/actor appending
 to the same place, mirroring the llm_in/llm_out capture convention
-docs/p3-recon/p3-recon-spec.md already specifies per-artifact (§4.1), just
+The contract is per artifact, just
 consolidated per-session instead of split across work/ dirs. Whichever Store
 is open decides where that lands: `b5-audit/<session>/llm_calls.jsonl` on
 files, the `llm_calls` table on Postgres.
@@ -270,7 +270,7 @@ def complete_with_tools(messages: list[dict], tools: list[dict], *, case_id: str
     Phase 3 batches (`value_recon/batches.py`) still supply `0` through that
     interface. `tags` is merged into
     the audit row rather than the request: `relationship_id`/`run`/`batch`
-    are `llm_calls` columns (`table2.md`), not part of what was asked of the
+    are `llm_calls` columns (`organization.sql`), not part of what was asked of the
     model.
     """
     model = _model()

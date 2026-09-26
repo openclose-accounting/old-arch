@@ -1,5 +1,5 @@
 """test_agent_recon.py — agent-recon's task loop (`agent_recon.py`,
-`recon_adapter.py`), `reAct.md` § 9.1–§ 9.7.
+`recon_adapter.py`).
 
 The model is stubbed everywhere — the task loop's own turns AND, where a
 test drives `start-batches`, the batch loop's turns get their own separate
@@ -149,7 +149,7 @@ def _seed_approved_relationship(store, repo):
     # so each match has a real runner-up to cite (the other pair's row, at a
     # genuinely different date) instead of a lone decoy nothing ever resolves
     # — the latter would leave a permanently unmatched row and cap every
-    # relationship's verdict at GENUINE_VARIANCE (T11: retired counts too).
+    # relationship's verdict at GENUINE_VARIANCE (: retired counts too).
     store.write("case_all_transactions", {"records": [
         _txn("a1111111", "file-001", 1, 500), _txn("b1111111", "file-002", 6, 500),
         _txn("a2222222", "file-001", 2, 500), _txn("b2222222", "file-002", 8, 500)]},
@@ -266,7 +266,7 @@ def test_after_acceptance_a_new_task_returns_with_verdict_matched(env):
 # --------------------------------------------------- checkout — promote notes --
 
 def test_checkout_promotes_only_the_fully_resolved_hypothesis(env):
-    """`reAct.md` `R-120`: SUBMIT promotes a `hypothesis` working note this
+    """SUBMIT promotes a `hypothesis` working note this
     task wrote into `append_note_accrued` only once its latest entry has
     `residual_gap: null`. A note with an open gap stays a working note."""
     store, repo = env
@@ -395,7 +395,7 @@ def _write_workbook_bytes(store, file_id: str, blob: bytes = b"not a real xlsx")
     store.ingest_raw("case_workbooks", {
         "file_id": file_id, "filename": f"{file_id}.xlsx",
         "content_hash": _hashlib.sha256(blob).hexdigest(), "byte_size": len(blob),
-        "uploaded_at": "2026-01-01T00:00:00+00:00", "content": blob,
+        "uploaded_at": "2026-01-01:00:00+00:00", "content": blob,
     }, case_id=CASE, id=file_id)
 
 
@@ -439,12 +439,12 @@ def test_get_file_profile_reports_when_it_was_last_profiled(env):
     _mark_profiled(store, "file-001")
     store.write("p1_1_fidelity", {
         "id": "fid-001", "file_id": "file-001", "backend": "ai",
-        "created_at": "2026-02-03T04:05:06+00:00",
+        "created_at": "2026-02-03:05:06+00:00",
         "payload": {"phase": "1_fidelity", "sheets": {}},
     }, case_id=CASE, by_entity="system")
 
     after = VA._file_profile_detail(store, CASE, "file-001")
-    assert after["profiled_at"] == "2026-02-03T04:05:06+00:00"
+    assert after["profiled_at"] == "2026-02-03:05:06+00:00"
 
 
 def test_task_tools_sizes_the_profile_budget_to_what_this_case_actually_needs(env, monkeypatch):

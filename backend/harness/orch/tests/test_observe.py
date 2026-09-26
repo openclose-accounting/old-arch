@@ -1,4 +1,4 @@
-"""⑥ OBSERVE + findings_log — the tests `notes/agent-task.md` ⑥ specifies.
+"""Tests for observation and the findings log.
 
 Run: `python3 -m pytest backend/harness/orch/tests/test_observe.py -q`
 """
@@ -55,7 +55,7 @@ def test_observe_is_deterministic(store):
 
 
 def test_round1_contains_no_case_data(store):
-    """R-26, and it is easy to violate by 'helpfully' including a summary."""
+    """, and it is easy to violate by 'helpfully' including a summary."""
     st = S.OrchState(case_id=CASE, session="session-1", answers_turn="turn-001")
     msgs = O.observe(store, st, round_no=1,
                      user_query="reconcile the card family for February",
@@ -82,7 +82,7 @@ def test_round1_is_system_plus_user_and_round_n_is_a_delta(store):
 
 
 def test_gate_verdict_is_injected_with_its_reasons(store):
-    """A bare false teaches the model nothing (R-03)."""
+    """A bare false teaches the model nothing ()."""
     st = _state()
     st.orch_plan[0].status = "blocked_on_user"
     st.orch_plan[0].blocked_on = {"ref_type": "question", "ref_id": "q-02"}
@@ -130,7 +130,7 @@ def test_findings_summaries_read_the_live_shapes(store):
 
 
 def test_restates_is_set_for_repeat_ref(store):
-    """R-31. Two runs on relationship-001 => the later entry carries `restates`
+    """. Two runs on relationship-001 => the later entry carries `restates`
     pointing at the earlier seq, and NEITHER is marked superseded.
 
     A second RUN is what a repeat reading of one relationship is in the value
@@ -207,7 +207,7 @@ def test_compaction_re_resolves_open_questions(store):
 
 
 def test_returned_task_result_is_hot_but_headline_only(store):
-    """R-29: the result is HOT; its granularity is cold. The headline — run,
+    """: the result is HOT; its granularity is cold. The headline — run,
     exit, batches — is injected; the matches themselves stay behind
     `get_relationship` / `query_matches`."""
     st = _state()

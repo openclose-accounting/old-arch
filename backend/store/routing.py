@@ -1,6 +1,6 @@
 """routing.py — which organization's database a request lands in.
 
-`notes/routing.md` is the design; this is the implementation of its contract.
+This module routes each request to the database for its organization.
 
 The one sentence that explains the whole module:
 
@@ -8,21 +8,21 @@ The one sentence that explains the whole module:
 
 Neon is N independent Postgres projects that do not know about each other. Every
 routing decision is made here, against the control plane, *before* any bucket
-code runs. The corollary is what keeps `database.md` clean: by the time a
+code runs. By the time a
 `Store` method is called, the connection it holds already points at exactly one
-organization, so no bucket artifact ever carries an organization identifier (`routing.md` T-02).
+organization, so stored artifacts do not need to carry an organization identifier.
 
 Three rules that must survive any rewrite:
 
-1. **Fail closed** (`routing.md` T-09). In the production path, an unknown org,
+1. **Fail closed.** In the production path, an unknown organization,
    suspended organization, or database not yet `ready` raises. The only exception is
    the explicit local `single_database_ref` used by the one-operator development
    setup; it is never inferred from a missing route.
-2. **Credentials never come from the control plane** (T-03). It stores
+2. **Credentials never come from the control plane.** It stores
    `credential_ref` — the *name* of a secret. The password is resolved
    separately and assembled into a DSN at connect time. A dump of the control
    plane must not be enough to connect to anything.
-3. **The public entry point is `store_for()`** (T-09). `resolve_organization` and
+3. **Use `store_for()` in application code.** `resolve_organization` and
    `connection_for` are for provisioning and health checks. Application code
    reaching past the port has skipped the seam that makes the storage engine
    swappable.
@@ -81,7 +81,7 @@ class SecretMissing(RoutingError):
 class SchemaBehind(RoutingError):
     """The organization's database is on an older migration than the code requires.
 
-    `routing.md` T-11: a fan-out migration can partially fail, and serving a
+    A migration across organization databases can partially fail. Serving a
     organization whose schema is behind the code produces wrong answers rather than
     errors. Refusing is the only safe reading.
     """
@@ -98,7 +98,7 @@ class OrganizationRef:
     nothing downstream may edit where a request is going.
 
     Note what is absent: no password, and no DSN. Both are assembled at connect
-    time from a secret this object only names (T-03).
+    time from a secret this object only names.
     """
 
     organization_id: str
@@ -284,7 +284,7 @@ class Router:
         # by saying nothing. A local test container speaking plain TCP is the
         # only reason to override, and doing so must be explicit at the call
         # site rather than inferred from the host.
-        # T-08: each Neon project has its own connection limit, so N pools
+        #: each Neon project has its own connection limit, so N pools
         # sized for one project will exhaust it. Small per organization, and the
         # registry is bounded — the working set is *organizations active right now*,
         # not organizations that exist.
@@ -309,8 +309,7 @@ class Router:
         # provisioned, suspended or migrated: essentially never, relative to
         # request rate.
         #
-        # THE TRADEOFF, stated rather than buried, because `routing.md` T-09
-        # is explicit that this module fails closed: a cached route is a
+        # This module fails closed: a cached route is a
         # route that WAS servable up to `organization_ttl` seconds ago. For
         # that window, an organization suspended or taken mid-migration
         # keeps being served. Keep the TTL short enough that the window is
@@ -478,7 +477,7 @@ class Router:
         password = self._secret_resolver(ref.credential_ref)
         if not password:
             # Named, never printed. An error carrying the value would put the
-            # password in logs, which is the one place T-03 exists to keep it out of.
+            # password in logs, which is the one place exists to keep it out of.
             raise SecretMissing(
                 f"secret {ref.credential_ref!r} (organization {ref.organization_id!r}) is not set"
             )
@@ -490,7 +489,7 @@ class Router:
 
     def pool_for(self, ref: OrganizationRef) -> ConnectionPool:
         """The organization's pool, created on first use and LRU-evicted past
-        `max_pools` (T-12 — LRU with a ceiling, written down rather than
+        `max_pools` ( — LRU with a ceiling, written down rather than
         assumed)."""
         with self._lock:
             pool = self._pools.get(ref.organization_id)
@@ -587,7 +586,7 @@ class Router:
         if factory is None:
             # Defaults to Postgres, and still never falls back to JsonStore —
             # a silent switch of storage engine is exactly the "silent
-            # degradation in an audit product" that `agent-task.md § How to
+            # degradation in an audit product" that ` § How to
             # execute` rule 2 forbids. Imported here rather than at module
             # scope so `routing.py` stays importable without the adapter.
             from .pg_store import pg_store_factory

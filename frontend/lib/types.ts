@@ -1,24 +1,23 @@
 // Mirrors the backend's response shapes.
 //
-// The source of truth for every shape here is `notes/table2.md` — these are the
+// The database schema is `backend/store/schema/organization.sql` — these are the
 // wire projections of those tables and views, not a second model. When a shape
-// here and a column there disagree, table2.md wins.
+// here and a column there disagree, the database schema wins.
 //
-// Superseded shapes (p3 categorization, p4 tie-board, the disk-backed p3recon
-// session) live in `archive/frontend/lib/`.
+// Earlier categorization, matching-board, and disk-backed session shapes are
+// not part of the current API.
 
 // --- shared -----------------------------------------------------------------
 
-/** `{ref_type, ref_id}` — `assembler.md`'s Reference. Everything the agent points
- *  at travels as one of these; the UI resolves it, never a copy of the record. */
+/** A reference identifies a record by its type and id. The agent sends these
+ *  references; the UI fetches the record instead of copying it into the message. */
 export interface Reference {
   ref_type: RefType;
   ref_id: string;
 }
 
-// `transaction-group` -> `file-relationship` (T13): the value pipeline
-// removed `transaction_group` outright; a task's `produced[]` and a
-// `match_review` question's `blocks[]` both name a relationship instead.
+// Reconciliation tasks and match-review questions refer to a file relationship
+// directly. They do not use the earlier transaction-group record.
 export type RefType =
   | "recon" | "recon-plan" | "transaction" | "file-relationship"
   | "working-note" | "append-note" | "defect" | "file" | "column" | "cell"
@@ -93,6 +92,11 @@ export interface CaseFileRow {
   /** Durable import state, when the backend has created the new projection. */
   processing_status?: "queued" | "processing" | "imported" | "failed" | string;
   canonical_document_id?: string | null;
+  /** Explicit Stackifier profile for a PDF; null means an older unclassified upload. */
+  document_profile?: "bank_statement" | "invoice" | null;
+  /** Optional review projection fields. Older file-list responses may omit them. */
+  review_status?: "unreviewed" | "needs_review" | "accepted" | "rejected" | string;
+  unresolved_count?: number | null;
 }
 
 /** What `POST /cases/:id/files` echoes back — the ids it minted, so the caller can
@@ -123,7 +127,7 @@ export interface FileDemoCell {
 export interface FileDemoRow {
   key: string;
   cells: Record<string, FileDemoCell>;
-  /** The row label's OWN cell (p1's `ind_var_cell`) — e.g. "A684" for a row
+  /** The spreadsheet cell that contains the row label (for example, "A684") —
    *  whose date/label lived in column A. Separate from `cells`, which only
    *  ever covers the VALUE columns; this is what lets the coordinate frame
    *  show a letter for the row-label column too, not just the value ones. */
@@ -144,6 +148,131 @@ export interface FileDemoSheet {
 export interface FileDemoResponse {
   file: string;
   sheets: FileDemoSheet[];
+}
+
+// --- document review --------------------------------------------------------
+
+export interface DocumentReviewLocator {
+  source_type: "pdf";
+  document_id: string;
+  page: number;
+  token_ids: string[];
+  bbox: [number, number, number, number] | null;
+  coordinate_space?: string | null;
+  page_width?: number | null;
+  page_height?: number | null;
+  rotation?: number | null;
+}
+
+export interface DocumentReviewEvidence {
+  evidence_id: string;
+  document_id: string;
+  payload: {
+    evidence_id?: string;
+    locator?: DocumentReviewLocator;
+    raw_text?: string | null;
+    normalized_value?: unknown;
+    confidence?: string | null;
+    review_state?: string;
+  };
+}
+
+export interface DocumentReviewFieldEvidence {
+  evidence_id?: string;
+  locator?: DocumentReviewLocator | null;
+  raw_text?: string | null;
+  normalized_value?: unknown;
+  confidence?: string | null;
+  page_url?: string | null;
+  crop_url?: string | null;
+}
+
+export interface DocumentReviewFieldReview {
+  document_id: string;
+  row_id: string;
+  field_name: string;
+  current_value: unknown;
+  raw_text: string | null;
+  evidence_ids: string[];
+  evidence: DocumentReviewFieldEvidence[];
+  confidence: string | null;
+  validation_issues: string[];
+  status: "unreviewed" | "needs_review" | "accepted" | "rejected" | string;
+  review_history: DocumentReviewEvent[];
+}
+
+export interface DocumentReviewRow {
+  row_id: string;
+  document_id: string;
+  payload: {
+    row_id?: string;
+    fields?: Record<string, unknown>;
+    money_fields?: Record<string, { amount: string; currency: string }>;
+    evidence_ids?: string[];
+    source_locators?: DocumentReviewLocator[];
+    field_reviews?: Record<string, {
+      current_value?: unknown;
+      status?: string;
+    }>;
+    validation_issues?: string[];
+    review_state?: string;
+    review_version?: number;
+  };
+}
+
+export interface DocumentReviewPage {
+  page: number;
+  width: number;
+  height: number;
+  thumbnail: string;
+}
+
+export interface DocumentReviewEvent {
+  event_id: string;
+  document_id: string;
+  row_id: string;
+  action: "accept" | "reject" | "correct" | "defer";
+  reviewer_id: string;
+  reason: string;
+  source_version: number;
+  field_name?: string | null;
+  evidence_id?: string | null;
+  before_value?: unknown;
+  after_value?: unknown;
+  created_at: string;
+}
+
+export interface DocumentReviewResponse {
+  document: {
+    document_id: string;
+    filename: string;
+    content_hash: string;
+    byte_size: number;
+    status: string;
+    metadata: Record<string, unknown>;
+  };
+  pages: DocumentReviewPage[];
+  evidence: DocumentReviewEvidence[];
+  rows: DocumentReviewRow[];
+  field_reviews: DocumentReviewFieldReview[];
+  review_events: DocumentReviewEvent[];
+}
+
+export interface DocumentReviewRequest {
+  row_id: string;
+  action: "accept" | "reject" | "correct" | "defer";
+  reason: string;
+  expected_version: number;
+  idempotency_key: string;
+  field_name?: string;
+  corrected_value?: unknown;
+  evidence_id?: string;
+}
+
+export interface DocumentReviewMutationResponse {
+  row: DocumentReviewRow;
+  event: DocumentReviewEvent;
+  idempotent: boolean;
 }
 
 // --- sessions ---------------------------------------------------------------
@@ -168,13 +297,13 @@ export type ReconPhase =
   | "proposed" | "confirmed" | "tied" | "tied_with_open_exception"
   | "waived" | "missing_document" | "open_exception";
 
-/** Computed per relationship (`reAct.md` § 9.7), never stored — `recon_verdict`. */
+/** Computed for each relationship; it is not stored as a separate record. */
 export type ReconVerdict =
   | "MATCHED" | "MATCHED_WITH_EXPLANATIONS" | "GENUINE_VARIANCE"
   | "PARKED" | "INVALID_OUTCOME";
 
-/** `recon_plan`. `file_relationship_id` is nullable — a proposed plan can
- *  precede any relationship (T13, replacing the pre-value-recon `recon_id`). */
+/** A proposed reconciliation step. `file_relationship_id` is empty until a
+ *  relationship has been created. */
 export interface ReconPlanRow {
   id: string;
   file_relationship_id: string | null;
@@ -182,8 +311,7 @@ export interface ReconPlanRow {
   phase: ReconPhase;
 }
 
-/** One row of the `file_relationship_report` view, verdict computed alongside
- *  it (T14, replacing the old `recon_data_report`-shaped `ReconRow`). */
+/** One reconciliation summary row, including its computed result. */
 export interface RelationshipRow {
   id: string;
   relationship_type: "value";
@@ -249,8 +377,8 @@ export interface AmbiguousFlag {
   by_entity: EntityRef;
 }
 
-/** One `file_relationship` in full (T14) — files, params, every run with its
- *  gate, its live matches (the review card's data), and its computed verdict. */
+/** Full reconciliation relationship details: the files, settings, run history,
+ *  proposed matches, and current result. */
 export interface RelationshipDetail {
   id: string;
   relationship_type: "value";
@@ -293,10 +421,9 @@ export interface ReconPlanEntry {
   } | null;
 }
 
-/** The structured body of a `plan_approval` question: which `recon_plan`
- *  entries agent-recon intends to run, in order. Present on that kind and
- *  null on every other. `plan_id` is a `recon_plan` id (`plan-NN`) — this
- *  question exists before any `file_relationship` does (T5, D1). */
+/** The ordered reconciliation steps proposed for approval. This is present on
+ *  plan-approval questions and empty on other question types. The plan exists
+ *  before the relationships are created. */
 export interface ProposedPlan {
   summary: string;
   steps: { plan_id: string; about: string | null; why: string }[];
@@ -309,14 +436,13 @@ export interface QuestionRow {
   question: string;
   kind: "fact" | "decision" | "plan_approval" | "match_review";
   status: QuestionStatus;
-  /** Written `null` by every producer except the intent-classifier's
-   *  disambiguation branch — see `reAct.md` R-132. Order by `created_at`
+  /** Written as `null` by every producer except the intent classifier when it
+   *  asks the user to clarify a message. Order by `created_at`
    *  (which the API already sorts on), never by this. */
   asked_at: string | null;
   blocks: Reference[];
-  /** R-128/R-135 — the `question_request` working note(s) this question was
-   *  assembled from, and therefore the identity of its SET: every question
-   *  minted by one `ask_user` call shares this value. `null` when the
+  /** The working notes used to assemble this question. Questions created by
+   *  one request share the same references. `null` when the
    *  orchestrator asked on its own account, which is not part of any set. */
   raised_by: Reference[] | null;
   /** Non-null exactly when `kind === "plan_approval"`. */
@@ -325,8 +451,8 @@ export interface QuestionRow {
     text: string;
     answered_at: string;
     by_entity: EntityRef;
-    /** D4, R-66 — recorded, never inferred. Only meaningful on a
-     *  `plan_approval` answer. */
+    /** The reviewer selected this verdict; it is never inferred from the answer
+     *  text. Used only for a plan-approval answer. */
     verdict?: "approved" | "amended";
   } | null;
 }
@@ -447,8 +573,8 @@ export interface CompactionRow {
 
 // --- transactions -----------------------------------------------------------
 
-/** `case_all_transactions` — one SOURCE ROW of a table p1 mapped (`rows.py`),
- *  every column of it keyed by its header text. Replaces the old
+/** One extracted spreadsheet row. Each column is keyed by its header text.
+ *  This replaces the earlier
  *  one-record-per-cell shape (`value`, `source_cell`, `dims`, `measure`). */
 export interface TransactionRow {
   transaction_id: string;
@@ -523,7 +649,7 @@ export interface SettingsResponse {
 }
 
 // --- onboarding -------------------------------------------------------------
-// Mirrors backend/store/onboarding.py's `onboarding_status()`.
+// Organization setup status returned by the backend.
 //
 // `absent` is a normal answer, not an error: it describes a Clerk user who has
 // signed up but not finished the wizard, and the root route branches on it.
@@ -535,7 +661,7 @@ export interface OnboardingStatus {
   organization_id: string | null;
   name?: string;
   schema_version?: string | null;
-  // the last provisioning step reported — 1..5, see routing.md § Onboarding
+  // The latest setup step reported, from 1 to 5.
   step?: number | null;
   message?: string | null;
   // set only when status is "failed"

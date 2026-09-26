@@ -61,6 +61,7 @@ class SpreadsheetImportSkill:
         money_fields: dict[str, Money] = {}
         evidence: list[EvidenceItem] = []
         locators: list[SourceLocator] = []
+        field_reviews: dict[str, dict[str, Any]] = {}
         cell_addrs = row.get("cell_addrs") or {}
         legacy_columns = row.get("columns") or {}
         exact_columns = row.get("canonical_columns") or legacy_columns
@@ -89,6 +90,18 @@ class SpreadsheetImportSkill:
                     )
                 )
                 locators.append(locator)
+                field_evidence_ids = [evidence_id]
+            else:
+                field_evidence_ids = []
+            field_reviews[name] = {
+                "field_name": name,
+                "current_value": value,
+                "raw_text": None if raw_value is None else str(raw_value),
+                "evidence_ids": field_evidence_ids,
+                "confidence": None,
+                "validation_issues": [],
+                "status": "needs_review" if value is None else "unreviewed",
+            }
             if currency and isinstance(value, (Decimal, int)) and any(
                 hint in name.lower() for hint in _MONEY_HINTS
             ):
@@ -102,6 +115,7 @@ class SpreadsheetImportSkill:
                 money_fields=money_fields,
                 source_locators=tuple(locators),
                 evidence_ids=tuple(item.evidence_id for item in evidence),
+                field_reviews=field_reviews,
                 processing_run_id=document.processing_run_id,
                 validation_issues=tuple(issues),
                 review_state="unreviewed",

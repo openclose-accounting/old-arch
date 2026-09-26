@@ -1,5 +1,5 @@
 -- 2026-09-11 — fold `ambiguous_flags` into `case_state_working_notes`
--- (`notes/add-orch/flag-consolidation-plan.md`).
+-- (``).
 --
 -- `ambiguous_flags` carried no cross-table references anywhere in the codebase — nothing
 -- pointed at a flag by id, unlike `questions`' `q-NN` — and resolving one was a hard
@@ -24,7 +24,7 @@ alter type working_note_type add value 'flag';
 -- `2026-08-26_recon_gate_blocked_state.sql` used for `recon_agent_submitTo_orch_j_gate`.
 -- `orch_findings_log` reads `note_content` directly, so it has to come down and back up
 -- around the swap — its definition below is copied verbatim from `pg_get_viewdef` on the
--- live database, not retyped from `database-sql.md`, so nothing about it actually changes.
+-- live database, not retyped from `organization.sql`, so nothing about it actually changes.
 drop view if exists orch_findings_log;
 
 alter table case_state_working_notes

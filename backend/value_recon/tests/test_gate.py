@@ -1,6 +1,6 @@
 """test_gate.py — `end_of_run_gate` (`gate.py`), re-reading everything from
-the database rather than trusting the loop's memory (`recon-crux.md` § 4,
-`reAct.md` § 13.3).
+the database rather than trusting the loop's memory (database repository
+and working tree state).
 
 Run: `python3 -m pytest backend/value_recon/tests/test_gate.py -q`
 """
@@ -114,7 +114,7 @@ def test_tampering_a_members_amount_fails_re_sum(env):
 def test_a_second_live_match_on_the_same_transaction_fails_one_live_match(env):
     store, repo, rel_id, run = env
     # Bypass `JsonReconRepo.make_match`'s own AlreadyMatched check by writing
-    # straight to the document, the way `notes/todo.md` T10's test asks:
+    # straight to the document:
     # "inserting a second live match (bypassing the index in the JSON repo)".
     path = repo._doc_path(CASE, rel_id)
     doc = repo._read_doc(path)

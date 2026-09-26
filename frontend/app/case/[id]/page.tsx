@@ -18,6 +18,7 @@ import { singleDatabaseMode } from "@/lib/local-development";
 import { getCase, listSessions } from "@/lib/api/cases";
 import { getChat } from "@/lib/api/chat";
 import { getFileDemo, listFiles } from "@/lib/api/files";
+import { getDocumentPageDataUri, getDocumentReview } from "@/lib/api/documents";
 import { getAuditTrail, listTransactions, getTransaction } from "@/lib/api/records";
 import {
   getRelationship,
@@ -110,11 +111,22 @@ export default async function CasePage({
   //
   // The transaction list is only ever needed in the Case Data view — the chat
   // view's `FilePane` shows the raw grid, never the extracted rows.
-  const [demo, chat, transactions] = await Promise.all([
-    selectedFile ? getFileDemo(id, selectedFile.file_id) : Promise.resolve(null),
+  const selectedDocumentId = selectedFile?.source_type === "pdf"
+    ? selectedFile.canonical_document_id
+    : null;
+  const [demo, chat, transactions, documentReview, initialPageImage] = await Promise.all([
+    selectedFile && selectedFile.source_type !== "pdf"
+      ? getFileDemo(id, selectedFile.file_id)
+      : Promise.resolve(null),
     dataView ? Promise.resolve(null) : sessionId ? getChat(id, sessionId) : Promise.resolve(null),
     dataView && selectedFile
       ? listTransactions(id, selectedFile.file_id)
+      : Promise.resolve(null),
+    dataView && selectedDocumentId
+      ? getDocumentReview(id, selectedDocumentId)
+      : Promise.resolve(null),
+    dataView && selectedDocumentId
+      ? getDocumentPageDataUri(id, selectedDocumentId, 1)
       : Promise.resolve(null),
   ]);
 
@@ -158,6 +170,8 @@ export default async function CasePage({
             selected={selectedFile}
             demo={demo}
             transactions={transactions?.transactions ?? []}
+            documentReview={documentReview}
+            initialPageImage={initialPageImage}
             params={sp}
             isAdmin={isAdmin}
           />

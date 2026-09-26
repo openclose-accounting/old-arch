@@ -4,6 +4,7 @@ import { Loader2, PanelLeft, PanelRight } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { FileDemoGrid } from "@/components/files/file-demo-grid";
+import { DocumentReviewView } from "@/components/workspace/document-review-view";
 import { CaseDataFileList } from "@/components/workspace/case-data-file-list";
 import { DeleteFileDialog } from "@/components/workspace/delete-file-dialog";
 import { EdgeTab } from "@/components/workspace/edge-tab";
@@ -12,8 +13,10 @@ import { ParamLink } from "@/components/workspace/param-link";
 import { TransactionsList, type CellHover } from "@/components/workspace/transactions-list";
 import { useFileActions } from "@/components/workspace/use-file-actions";
 import type { CaseFileRow, FileDemoResponse, TransactionRow } from "@/lib/types";
+import type { DocumentReviewResponse } from "@/lib/types";
 import {
   hrefTogglingAutoNav,
+  hrefOpeningChat,
   hrefTogglingCaseFileList,
   hrefTogglingFileView,
   isAutoNavOn,
@@ -24,22 +27,22 @@ import {
 import { cn } from "@/lib/utils";
 
 // The "Case Data" view — everything about getting workbooks in and watching
-// what p1 made of them, separate from the chat workspace (`page.tsx` picks
+// what extraction found, separate from the chat workspace (`page.tsx` picks
 // between the two on the `view` param). A different job than the chat view's
 // file pane: that one is a quick evidence lookup beside a conversation, this
 // one is the whole screen and needs room for a real file list, a processing
 // state, and the extracted data itself.
 //
 // Owns `useFileActions` once, at this level, because both children below need
-// the SAME extracting/confirming state: cancelling from the list must be the
-// same click as cancelling from the main panel, not two states that can
-// disagree about whether a file is still processing.
+// the same delete and cancellation actions.
 export function CaseDataView({
   caseId,
   files,
   selected,
   demo,
   transactions,
+  documentReview,
+  initialPageImage,
   params,
   isAdmin,
 }: {
@@ -48,11 +51,12 @@ export function CaseDataView({
   selected: CaseFileRow | null;
   demo: FileDemoResponse | null;
   transactions: TransactionRow[];
+  documentReview: DocumentReviewResponse | null;
+  initialPageImage: string | null;
   params: QueryParams;
   isAdmin: boolean;
 }) {
   const {
-    extracting,
     errors,
     confirming,
     deleting,
@@ -70,7 +74,7 @@ export function CaseDataView({
   // ordering of its own — the read model sorts by `(sheet, transaction_id)`,
   // and `transaction_id` is a content hash, so that lands in an order with no
   // relationship to where a row actually sits in the workbook. Sheet order
-  // comes from `demo.sheets`, in the order p1 walked them (the workbook's own
+  // comes from `demo.sheets`, in the order the workbook presents them (the workbook's own
   // tab order); row order within a sheet is just `source_row` — one data row
   // is now one real row of the sheet (`rows.py`), not a cell address to
   // parse a row number back out of.
@@ -138,7 +142,6 @@ export function CaseDataView({
           selected={selected}
           params={params}
           isAdmin={isAdmin}
-          extracting={extracting}
           onUploaded={handleUploaded}
           onCancelExtracting={cancelExtracting}
           onRequestDelete={requestDelete}
@@ -152,45 +155,53 @@ export function CaseDataView({
           </p>
         ) : (
           <>
-            <div className="flex items-center justify-between gap-3 border-b border-border px-3 py-2">
-              <span className="text-sm font-medium">{selected.filename}</span>
-              {/* Rightmost point of this bar, not the global header — this is a
-                  Case Data setting, not page chrome. Never disables the local
-                  hover cross-hair (that only ever colors what's already under
-                  the pointer); it just stops a hover on one side from
-                  scrolling the other. Primary green on the track, matched to
-                  the hover highlight color itself, so the switch reads as
-                  "the green thing" toggle rather than needing its own legend. */}
-              <ParamLink
-                href={hrefTogglingAutoNav(params)}
-                role="switch"
-                aria-checked={autoNavOn}
-                aria-label="Auto-Navigate"
-                title="Auto-Navigate"
-                className="flex shrink-0 items-center gap-1.5"
-              >
-                <span className="text-xs text-muted-foreground">Auto-Navigate</span>
-                <span
-                  className={cn(
-                    "relative inline-flex h-5 w-9 items-center rounded-full transition-colors",
-                    autoNavOn ? "bg-primary" : "bg-muted",
-                  )}
+            {selected.source_type !== "pdf" && (
+              <div className="flex items-center justify-between gap-3 border-b border-border px-3 py-2">
+                <span className="text-sm font-medium">{selected.filename}</span>
+                {/* Auto-Navigate belongs to spreadsheet cell linking. PDF
+                    review has its own field-to-evidence selection and should
+                    not show an unrelated toggle. */}
+                <ParamLink
+                  href={hrefTogglingAutoNav(params)}
+                  role="switch"
+                  aria-checked={autoNavOn}
+                  aria-label="Auto-Navigate"
+                  title="Auto-Navigate"
+                  className="flex shrink-0 items-center gap-1.5"
                 >
+                  <span className="text-xs text-muted-foreground">Auto-Navigate</span>
                   <span
                     className={cn(
-                      "inline-block size-3.5 rounded-full bg-background shadow transition-transform",
-                      autoNavOn ? "translate-x-[18px]" : "translate-x-1",
+                      "relative inline-flex h-5 w-9 items-center rounded-full transition-colors",
+                      autoNavOn ? "bg-primary" : "bg-muted",
                     )}
-                  />
-                </span>
-              </ParamLink>
-            </div>
+                  >
+                    <span
+                      className={cn(
+                        "inline-block size-3.5 rounded-full bg-background shadow transition-transform",
+                        autoNavOn ? "translate-x-[18px]" : "translate-x-1",
+                      )}
+                    />
+                  </span>
+                </ParamLink>
+              </div>
+            )}
 
             {selected.source_type === "pdf" ? (
-              <div className="p-4 text-sm text-muted-foreground">
-                PDF evidence is being handled by the durable document-import
-                job and will enter the same reconciliation and review boundary.
-              </div>
+              selected.canonical_document_id && documentReview ? (
+                <DocumentReviewView
+                  caseId={caseId}
+                  documentId={selected.canonical_document_id}
+                  review={documentReview}
+                  initialPageImage={initialPageImage}
+                  continueHref={hrefOpeningChat(params)}
+                />
+              ) : (
+                <div className="flex items-center gap-2 p-4 text-sm text-muted-foreground">
+                  <Loader2 className="size-3.5 animate-spin" />
+                  PDF is being imported into the OpenClose review desk…
+                </div>
+              )
             ) : !demo && !failed ? (
               // Covers both "the effect above just kicked it off" and "the
               // `extracting` flag has flipped true" — no visible gap between

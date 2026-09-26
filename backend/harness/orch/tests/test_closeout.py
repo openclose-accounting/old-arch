@@ -1,4 +1,4 @@
-"""⑨ CLOSE-OUT — the tests `notes/agent-task.md` ⑨ specifies.
+"""Tests for building and writing the orchestration close-out.
 
 Run: `python3 -m pytest backend/harness/orch/tests/test_closeout.py -q`
 """
@@ -102,7 +102,7 @@ def test_critic_rejection_is_idempotent(env, monkeypatch):
 
 def test_no_revision_loop():
     """The rejection branch returns; it does not call think_and_draft again.
-    If you find yourself writing 'critic attempt 2', re-read R-13."""
+    If you find yourself writing 'critic attempt 2', re-read."""
     src = (ROOT / "backend" / "harness" / "orch" / "closeout.py").read_text()
     body = src.split("def close_out(")[1]
     assert body.count("think_and_draft(") == 1
@@ -233,7 +233,7 @@ def test_fallback_emits_an_evidence_linked_reply_after_critic_exhaustion(env):
     st.orch_plan.append(S.Gap("gap-02", "obj-01", "second unresolved gap"))
     store.write("questions", {
         "id": "q-02", "question": "Which files?", "status": "open",
-        "kind": "decision", "session_id": "session-1", "asked_at": "2026-01-01T00:00:00Z",
+        "kind": "decision", "session_id": "session-1", "asked_at": "2026-01-01:00:00Z",
         "answer": None, "blocks": [],
     }, case_id=CASE, by_entity="orchestrator", id="q-02")
 

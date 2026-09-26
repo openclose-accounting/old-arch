@@ -3,9 +3,8 @@ import { PlanApprovalCard } from "@/components/workspace/plan-approval-card";
 import { QuestionCard } from "@/components/workspace/question-card";
 import type { QuestionRow } from "@/lib/types";
 
-// The lightning round (`reAct.md` § 10.5 R-129). The orchestrator assembles a
-// set of questions, each holding exactly one question (R-136), and this gives
-// them to the accountant ONE AT A TIME: a, then b, then c. The next appears only
+// The orchestrator can ask several questions at once. This component shows
+// them one at a time; the next appears only
 // once the current one is answered.
 //
 // Why serialise at all. `WorkspacePane` used to map over every open question and
@@ -22,7 +21,7 @@ import type { QuestionRow } from "@/lib/types";
 // then c" is the sequence it chose, not an accident of when rows landed.
 
 /** `plan_approval` and `match_review` are NOT part of an assembled set and do
- *  not serialise (R-129). Nothing raises them — the workflow mints them one per
+ *  not join this queue. The workflow creates them one per
  *  event — and their answers cannot be misbound in the first place: a plan
  *  approval answers with an explicit verdict against a named plan, a match
  *  review with accept/reject against a named match id. Queuing them would buy

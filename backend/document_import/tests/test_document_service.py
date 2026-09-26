@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "backend"))
 
 from document_import.service import import_pdf  # noqa: E402
+from document_import.stackifier_adapter import StackifierImportError  # noqa: E402
 from store.json_store import JsonStore  # noqa: E402
 from harness.agents.recon_adapter import _files_view, _has_p1_output  # noqa: E402
 
@@ -43,5 +44,109 @@ def test_pdf_service_persists_source_evidence_and_rows(tmp_path):
     profile = store.read("file_profiles", case_id="case-1", id="file-001")
     assert profile["source_type"] == "pdf"
     assert profile["processing_status"] == "imported"
+    assert profile["document_profile"] == "bank_statement"
     assert _has_p1_output(store, "case-1", "file-001")
     assert _files_view(store, "case-1")[0]["profiled"] is True
+
+
+def test_pdf_service_passes_all_pages_to_stackifier(tmp_path):
+    pdf_path = tmp_path / "multi-page-statement.pdf"
+    pdf = fitz.open()
+    pdf.new_page().insert_text((72, 72), "2026-02-01 CARD SETTLEMENT RM 100.10")
+    pdf.new_page().insert_text((72, 72), "2026-02-02 CARD SETTLEMENT RM 200.20")
+    pdf.save(pdf_path)
+    pdf.close()
+    content = pdf_path.read_bytes()
+    store = JsonStore(tmp_path / "case-store")
+    store.ingest_raw(
+        "case_documents",
+        {
+            "document_id": "doc-multi", "filename": pdf_path.name,
+            "source_type": "pdf", "content_hash": hashlib.sha256(content).hexdigest(),
+            "byte_size": len(content), "uploaded_at": "2026-09-19T00:00:00+00:00",
+            "content": content,
+        },
+        case_id="case-1", id="doc-multi",
+    )
+
+    import_pdf(
+        store, case_id="case-1", document_id="doc-multi", file_id="file-multi",
+        processing_run_id="job-multi", profile="bank_statement",
+    )
+
+    metadata = store.read("evidence_documents", case_id="case-1", id="doc-multi")["metadata"]
+    assert metadata["page_count"] == 2
+
+
+def test_pdf_projection_preserves_transactions_from_other_files(tmp_path):
+    pdf_path = tmp_path / "second-statement.pdf"
+    pdf = fitz.open()
+    pdf.new_page().insert_text((72, 72), "2026-02-01 CARD SETTLEMENT RM 100.10 RM 100.10")
+    pdf.save(pdf_path)
+    pdf.close()
+    content = pdf_path.read_bytes()
+    store = JsonStore(tmp_path / "case-store")
+    store.write(
+        "case_all_transactions",
+        {"records": [{
+            "transaction_id": "spreadsheet-row-001",
+            "file_id": "spreadsheet-001",
+            "sheet": "Sales",
+            "source_row": 2,
+            "columns": {"amount": "200.00"},
+            "canonical_columns": {"amount": "200.00"},
+            "cell_addrs": {},
+            "note": None,
+            "edit_log": [],
+        }]},
+        case_id="case-1", by_entity="system",
+    )
+    store.ingest_raw(
+        "case_documents",
+        {
+            "document_id": "statement-001", "filename": pdf_path.name,
+            "source_type": "pdf", "content_hash": hashlib.sha256(content).hexdigest(),
+            "byte_size": len(content), "uploaded_at": "2026-09-19T00:00:00+00:00",
+            "content": content,
+        },
+        case_id="case-1", id="statement-001",
+    )
+
+    import_pdf(
+        store, case_id="case-1", document_id="statement-001", file_id="second-pdf-file",
+        processing_run_id="job-second-statement", profile="bank_statement",
+    )
+
+    records = store.read("case_all_transactions", case_id="case-1")["records"]
+    assert any(row["file_id"] == "spreadsheet-001" for row in records)
+    assert any(row["file_id"] == "second-pdf-file" for row in records)
+
+
+def test_pdf_provider_failure_projects_durable_failed_state(tmp_path, monkeypatch):
+    pdf = fitz.open()
+    pdf.new_page().insert_text((72, 72), "provider failure")
+    content = pdf.tobytes()
+    pdf.close()
+    store = JsonStore(tmp_path / "case-store")
+    digest = hashlib.sha256(content).hexdigest()
+    store.ingest_raw("case_documents", {
+        "document_id": "doc-fail", "filename": "failed.pdf", "source_type": "pdf",
+        "content_hash": digest, "byte_size": len(content), "content": content,
+    }, case_id="case-1", id="doc-fail")
+    store.write("file_profiles", {
+        "file_id": "file-fail", "filename": "failed.pdf", "content_hash": digest,
+        "source_type": "pdf", "processing_status": "uploaded",
+        "canonical_document_id": "doc-fail", "document_profile": "bank_statement",
+        "sheets": [], "money_columns": [], "columns": [], "uploaded_at": "now",
+    }, case_id="case-1", id="file-fail", by_entity="system")
+
+    def fail(*args, **kwargs):
+        raise StackifierImportError("provider timeout")
+
+    monkeypatch.setattr("document_import.service.StackifierDocumentImportSkill.process_pdf", fail)
+    with pytest.raises(StackifierImportError, match="provider timeout"):
+        import_pdf(store, case_id="case-1", document_id="doc-fail", file_id="file-fail",
+                   processing_run_id="job-fail")
+
+    assert store.read("evidence_documents", case_id="case-1", id="doc-fail")["status"] == "failed_retryable"
+    assert store.read("file_profiles", case_id="case-1", id="file-fail")["processing_status"] == "failed"

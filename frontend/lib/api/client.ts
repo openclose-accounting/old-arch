@@ -32,12 +32,10 @@ import { auth } from "@clerk/nextjs/server";
 
 import { developmentOrganizationId, singleDatabaseMode } from "@/lib/local-development";
 
-// 127.0.0.1 rather than "localhost" — Node's fetch resolves "localhost" to ::1
-// first on this machine, which collides with an unrelated process bound on port
-// 8000 over IPv6.
-// The local backend address is application configuration, not a secret. Keep it
-// in code so the frontend env file contains credentials only.
-const API_BASE = "http://127.0.0.1:8000";
+// 127.0.0.1 avoids Node resolving "localhost" to ::1 first. The address is
+// non-secret runtime configuration, so a local checkout can move the API off a
+// port already used by another app without changing source.
+const API_BASE = (process.env.CLIENT_API_BASE ?? "http://127.0.0.1:8000").replace(/\/+$/, "");
 
 function apiUrl(path: string): string {
   return `${API_BASE}${path}`;
@@ -81,8 +79,8 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
 
 /** Every case-data call goes through here, so no call site can forget tenancy.
  *
- *  `routing.md`'s failure mode is serving one organization another's data, and
- *  its answer is to fail closed. This is that rule on the frontend: no resolved
+ *  Serving one organization's data to another is the failure this check prevents.
+ *  The frontend fails closed: with no resolved
  *  organization, no request — except for the explicit local single-database
  *  development mode, which has one named synthetic organization. */
 export async function scopedFetch<T>(path: string, init?: RequestInit): Promise<T> {
@@ -103,7 +101,7 @@ export async function scopedFetch<T>(path: string, init?: RequestInit): Promise<
       ...(init?.headers ?? {}),
       "X-Internal-Token": internalToken(),
       // The organization the backend routes on. A header, not a path segment:
-      // `database.md` is tenant-blind by construction, so an organization id
+      // The database connection is scoped by this header, so an organization id
       // must never appear in a case-scoped URL.
       "X-Clerk-Organization-Id": effectiveOrgId,
       // Who is acting. Sent on every call rather than only on writes, because
@@ -136,10 +134,31 @@ export async function scopedFetch<T>(path: string, init?: RequestInit): Promise<
   return res.json() as Promise<T>;
 }
 
+/** Same server-only tenancy boundary for image bytes. PDF page and crop
+ * previews are binary, so they cannot go through the JSON helper above. */
+export async function scopedFetchBinary(path: string): Promise<ArrayBuffer> {
+  const { orgId, orgRole, userId } = await auth();
+  const effectiveOrgId = orgId ?? (singleDatabaseMode ? developmentOrganizationId : null);
+  if (!effectiveOrgId) throw new ApiError(401, path, "No organization in session.");
+  const res = await fetch(apiUrl(path), {
+    cache: "no-store",
+    headers: {
+      "X-Internal-Token": internalToken(),
+      "X-Clerk-Organization-Id": effectiveOrgId,
+      ...(userId ? { "X-Clerk-User-Id": userId } : {}),
+      ...(orgRole || singleDatabaseMode
+        ? { "X-Clerk-Org-Role": orgRole ?? "org:admin" }
+        : {}),
+    },
+  });
+  if (!res.ok) throw new ApiError(res.status, path);
+  return res.arrayBuffer();
+}
+
 /** For reads whose absence is a normal state rather than an error — a case with
  *  no session yet, a file that was never extracted. Returns null on 404 only;
- *  every other failure still throws, because a 500 rendered as an empty state is
- *  the silent degradation `agent-task.md` forbids. */
+ *  every other failure still throws. Showing a server error as an empty state
+ *  would hide a failure. */
 export async function scopedFetchOrNull<T>(path: string): Promise<T | null> {
   try {
     return await scopedFetch<T>(path);

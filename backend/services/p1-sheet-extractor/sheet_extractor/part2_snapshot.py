@@ -1,10 +1,8 @@
 """Part 2 — Single-call full-sheet snapshot schema.
 
-See `docs.md` (this directory) for the design note and working log of how this
-came to be, and `docs/p1-sheet-extractor/p1-adr.md` (the entry documenting this
-shift, plus ADR 1.1/1.2/1.3 historical context) for why an earlier version of
-this pipeline never showed the AI a real cell value, and why that approach was
-superseded.
+The model receives a bounded sample that includes real cell values. Earlier
+versions sent only spreadsheet structure, which was not enough to identify
+relationships between tables.
 
 ONE LLM call per sheet:
 
@@ -13,10 +11,9 @@ ONE LLM call per sheet:
     and every formula (deduped by shape) from Part 1's fidelity read. If the value
     dump would exceed
     `P1_SNAPSHOT_CHAR_CAP` characters it falls back to a capped, reading-order sample
-    instead of the full dump — a pure size safety valve, not a design choice; see
-    docs.md for the 65KB/429 incident that makes this necessary on large sheets.
-  - **System prompt:** find every table in the sheet and sort each one into its
-    structure — coordinates and labels only, never a value.
+    instead of the full dump to keep requests within the configured size limit.
+  - **System prompt:** find every table and describe its structure, using cell
+    addresses and labels while considering the supplied values.
   - **Output:** the SAME `ind_var`/`data_rows`/etc. Part 3 already consumes, but
     `de_vars` is a NESTED dict mirroring the sheet's own header hierarchy (a merged
     group header's sub-columns nest inside it) instead of a flat list — see
@@ -294,8 +291,7 @@ def build_snapshot(store: CellStore, *, char_cap: int | None = None) -> dict:
     and can't anchor a table on a row that gets dropped. Only truncated if the
     (visible) value dump would exceed `char_cap`, in which case it falls back to a
     capped, reading-order sample from the top-left rather than sending the full dump
-    (see docs.md for why: an earlier version of this experiment sent a 65KB prompt
-    on one sheet and the sheets right after it hit HTTP 429)."""
+    (to keep model requests within the configured size limit)."""
     char_cap = char_cap if char_cap is not None else int(
         P1_SNAPSHOT_CHAR_CAP)
 
@@ -426,7 +422,7 @@ Return strict JSON, nothing else, one entry in "tables" per table you found:
 WORKED EXAMPLE. Given a sheet shaped like this (cell=value pairs, abbreviated):
   A2=REPORT   C2=:   D2=CASH IN HAND
   A3=MONTH    C3=:   D3=FEBRAUARY'26
-  D5=DEBIT (merged D5:F5)          H5=CREDIT (merged H5:J5)
+  D5=DEBIT (merged:F5)          H5=CREDIT (merged H5:J5)
   A5=DATE (merged A5:A6)   C6=BAL B/F   D6=GENERAL   E6=CASHIER (RM)   F6=Total(RM)
                            H6=BANK IN (P)   I6=PETTY CASH   J6=Total (RM)   L6=BAL C/F
   A8=2026-02-01 ...   E8=280.20 ...   (data rows continue)   A35=2026-02-28 ...

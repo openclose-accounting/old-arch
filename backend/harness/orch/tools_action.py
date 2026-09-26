@@ -1,4 +1,4 @@
-"""tools_action.py — the 8 action tools from `tools.md § 4`.
+"""Action tools that let the assistant inspect and update reconciliation work.
 
 These fetch nothing. They are **effects, not data access**, which is why the
 read catalogue is larger than the set of things that can be written.
@@ -6,11 +6,11 @@ read catalogue is larger than the set of things that can be written.
 Two guards live here rather than in a prompt, because both are the shape of
 the original bug:
 
-* `synthesize_and_reply` is **code-gated** — rejected unless the gate has fired
-  *and* the critic has passed (R-14). The rejection is returned **as a tool
+* `synthesize_and_reply` is checked in code. It is rejected unless the gate has
+  fired and the review step has passed. The rejection is returned **as a tool
   result**, not raised: the model needs to see the refusal and continue, and
   the schema list must never churn.
-* `ask_user` is a **state-setter, not a pause** (R-17). It writes a question,
+* `ask_user` saves a question and marks its gap as blocked. It does not pause
   marks the gap blocked, and the run continues to close-out. There is no pause
   primitive, no suspended process, no timeout to manage.
 """
@@ -22,7 +22,7 @@ import re
 from .state import GAP_STATUSES, Gap, Objective, Task
 from store.refs import REF_TYPES
 
-# R-136 — the second arm of the one-question-per-card guard.
+# — the second arm of the one-question-per-card guard.
 #
 # Counting '?' alone is not enough, and the case that proves it is the example the
 # design doc itself uses: "Is E22 a real check, and should the leg target D12/D20?"
@@ -243,7 +243,7 @@ class ActionTools:
         This tool is ROUTING: the ids are the relationships the orch already knows
         serve this gap. On a case nothing has planned yet there are none, and the
         honest dispatch is "here is the gap, I know of nothing that serves it".
-        Deciding what a gap actually needs is agent-recon's job (`reAct.md` §14) — it
+        Deciding what a gap actually needs is the reconciliation agent's job — it
         proposes a relationship itself from what it can see in OBSERVE. A guard here
         rejecting the empty list forced the orch to reason about coverage before it
         was allowed to delegate, which is the one thing this layer is not supposed
@@ -284,7 +284,7 @@ class ActionTools:
 
     @tool("ask_user",
           "Put the assembled set of questions to the user. ONE QUESTION PER ENTRY — "
-          "never two in one (R-136): 'is E22 a real check, and should the leg target "
+          "never two in one entry: 'is E22 a real check, and should the leg target "
           "D12/D20?' is TWO questions and must be two entries. A question carrying more "
           "than one '?' is refused. You AUTHOR these questions: when agent-recon raised "
           "them (a question_request working note) its words are input, not a draft to "
@@ -319,22 +319,20 @@ class ActionTools:
                               "Omit when you are asking on your own account"}},
           ["questions"])
     def ask_user(self, questions: list[dict], raised_by: list[dict] | None = None) -> dict:
-        """Mints the whole assembled set in one call (R-128).
+        """Save the complete set of questions in one call.
 
         The signature was `(gap_id, text, kind)` — one question, one gap. Both
         halves were wrong. One gap per question made *"these three gaps all wait
         on one fact"* inexpressible; one question per call left the rows of a set
         only incidentally related, so nothing could count them, which is what
-        both the lightning round's depth and the R-135 hand-back barrier need.
+        both the lightning round's depth and the hand-back barrier need.
         """
         if not questions:
             raise ToolError("ask_user needs at least one question")
         raised = list(raised_by or [])
 
-        # Validate the WHOLE set before writing any of it. A set is one act of
-        # assembly (R-128); half-writing it would leave the user answering into a
-        # set that was never whole, which is the exact failure the single call
-        # exists to prevent.
+        # Validate the whole set before writing any of it. Saving only part
+        # would leave the user answering questions from an incomplete set.
         for i, q in enumerate(questions):
             text = (q.get("question") or "").strip()
             kind = q.get("kind")
@@ -348,7 +346,7 @@ class ActionTools:
                     "plan_approval questions are created by propose-plan with a persisted "
                     "proposal; use kind=decision for a standalone user choice"
                 )
-            # R-136, enforced here rather than asked for in the prompt.
+            #, enforced here rather than asked for in the prompt.
             why = _compound_question(text)
             if why is not None:
                 raise ToolError(
@@ -372,11 +370,11 @@ class ActionTools:
         ]
         minted: list[str] = []
         for q in questions:
+            requested_gaps = set(q["gap_ids"])
             # Match-review questions represent one decision on one blocked
             # gap. Repeated close-out rounds may phrase that decision
             # differently; do not mint another open card for the same gap.
             if q["kind"] == "match_review":
-                requested_gaps = set(q["gap_ids"])
                 open_match_reviews = [
                     row for row in existing_records
                     if row.get("kind") == "match_review"
@@ -407,6 +405,36 @@ class ActionTools:
                         gap.blocked_on = {"ref_type": "question", "ref_id": qid}
                     minted.append(qid)
                     continue
+            # A long-running round can ask the same fact/decision again after
+            # it has already been placed in the user's queue. Reusing the
+            # open card is safer than minting q-03, q-04, ... for identical
+            # wording: the answer must have one durable target, and the UI
+            # must not make the accountant answer the same question twice.
+            if q["kind"] in {"fact", "decision"}:
+                question_key = " ".join(text.lower().split()).rstrip("?!.")
+                duplicate = next(
+                    (
+                        row for row in existing_records
+                        if row.get("kind") == q["kind"]
+                        and row.get("status") == "open"
+                        and " ".join(str(row.get("question") or "").lower().split())
+                            .rstrip("?!.") == question_key
+                        and requested_gaps.intersection(
+                            block.get("ref_id")
+                            for block in (row.get("blocks") or [])
+                            if block.get("ref_type") == "gap"
+                        )
+                    ),
+                    None,
+                )
+                if duplicate is not None:
+                    qid = duplicate["id"]
+                    for gid in q["gap_ids"]:
+                        gap = self.state.gap(gid)
+                        gap.status = "blocked_on_user"
+                        gap.blocked_on = {"ref_type": "question", "ref_id": qid}
+                    minted.append(qid)
+                    continue
             qid = f"q-{len(existing) + 1:02d}"
             while qid in existing:
                 qid = f"q-{int(qid.split('-')[1]) + 1:02d}"
@@ -426,10 +454,9 @@ class ActionTools:
                 # representation.
                 "session_id": self.session, "asked_at": None, "answer": None,
                 "blocks": [{"ref_type": "gap", "ref_id": gid} for gid in q["gap_ids"]],
-                # The shared value IS the set (R-135) — no separate set id, because the
-                # raise is the only honest name for the group. NULL, not [], when the
-                # orch asked on its own account: `[]` would claim assembly from an empty
-                # set of raises.
+                # This list links the questions to the notes that raised them.
+                # Use NULL when the orchestrator created the questions itself;
+                # an empty list would incorrectly claim there were source notes.
                 "raised_by": raised or None,
             }
             self.store.write("questions", record,

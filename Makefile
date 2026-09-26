@@ -1,20 +1,17 @@
 .PHONY: test install clean help client-api client-web client seed pipeline worker audit
 
-# `run` / `run-file` / `list` are gone with the disk pipeline CLI they drove.
-# The root `run.py`, `run-config.txt` and `client_audit.py` are now under
-# archive/root-disk-cli/: they ran p1/p2a2 through a `Workspace(cases_root=...)`
-# and wrote `cases/<id>/p1|p2a2/`, which was the last thing in the repo that
-# recreated the root `cases/` tree. `pipeline` below replaces them, on the
-# database.
+# The current pipeline command stores spreadsheet extraction and case-preparation
+# results in the database. The older disk-based commands have been retired.
 
 # Authored dev data (organization, user, cases, workbook bytes) straight into a
 # tenant database. Nothing derived: derived rows come from running the pipeline.
 seed:
 	@python3 backend/store/seed_dev.py --organization $(or $(organization),organization-dev)
 
-# p1 + p2a2 into a Store — database in, database out, no cases/ directory.
-# REAL LLM SPEND: p1 makes one call per sheet. stage=p1|p2a2 to run just one.
-#   make pipeline case=chua-a-2026-02 [organization=organization-dev] [stage=p1]
+# Run spreadsheet extraction and case preparation, with inputs and results in
+# the database. Spreadsheet extraction makes one paid model call per sheet.
+# An optional stage setting can run only one pipeline step.
+#   make pipeline case=chua-a-2026-02 [organization=organization-dev]
 pipeline:
 	@PYTHONPATH=backend python3 -m pipeline --case $(case) \
 		--organization $(or $(organization),organization-dev) \
@@ -68,24 +65,21 @@ audit:
 		--case $(case) audit --session $(session) \
 		$(if $(thread),--thread $(thread),) $(if $(full),--full,)
 
-# `reset-recon` is gone with the v1 disk session tree it cleared (reset_session.py
-# is now under archive/backend/agents-legacy-v1/). Sessions live in the Store, so
-# resetting one is the live loop's own subcommand — it takes a level, because
-# "new chat" and "throw away the derived state" are different operations:
+# Sessions live in the database. Use the session command to reset one; choose a
+# level because starting a new chat and clearing prepared data are different actions:
 #   python3 backend/harness/orch/run.py reset --case <id> --level <session|state|derived>
 
 clean:
 	@rm -rf backend/services/p1-sheet-extractor/tests/output/r_* backend/services/p1-sheet-extractor/__pycache__ backend/services/p1-sheet-extractor/*/__pycache__
 	@rm -rf backend/contracts/__pycache__
 	@rm -rf __pycache__
-	@echo "cleaned tests/output + pycache for p1. Nothing else to clean: the"
-	@echo "  historical cases/ tree is now under archive/cases/, and the live"
-	@echo "  system keeps sessions and artifacts in the Store, not on disk."
+	@echo "Removed test output and Python caches."
+	@echo "The current app keeps sessions and processed records in the database."
 
 help:
 	@echo "make seed [organization=id]   authored dev data into a tenant database"
-	@echo "make pipeline case=<id>       p1 + p2a2 into the database (REAL LLM spend)"
-	@echo "make test                     run all test suites (p2a, p3, p4 are archived under archive/backend/)"
+	@echo "make pipeline case=<id>       extract spreadsheet data and prepare case records (LLM cost)"
+	@echo "make test                     run the current test suites"
 	@echo "make install                  install dependencies"
 	@echo "make clean                    remove tests/output results + caches"
 	@echo "make client-api               run the client-api FastAPI server (localhost:8000)"

@@ -1,7 +1,7 @@
 // The centre pane's data — what the system has concluded about the case.
 //
-// Reconciliation is the only kind of work that exists today, so most of this
-// resource is recon-shaped. The route it feeds is not (see spec2.md `F-05`).
+// Reconciliation is the only work type implemented today, so most of this data
+// describes reconciliations. The page can also show case files and conversations.
 
 import type {
   AppendNoteRow,

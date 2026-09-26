@@ -1,55 +1,34 @@
-"""batches.py — `start-batches`: Phase 3, the batch loop (`reAct.md` § 9.4,
-`recon-crux.md`).
+"""Run the agent over bounded batches of unmatched transactions.
 
-One fresh model context per batch: nothing survives from one batch's
-conversation to the next except what the database already carries forward
-(matches already made, case notes, the run rows' strike/retired state,
-which this loop tracks itself since it is the one caller driving the whole
-run start to finish).
+Each batch starts with a fresh model context. The database carries forward
+matches, case notes, and each row's retry and retirement state.
 
-**Scope decision, following `batch_tools.py`'s own precedent.** A
-`sum-grouped-by` group that survives Phase 1–2 unmatched is NOT folded back
-into one `grp-NNN` row for Phase 3 here — it enters the batch queue as its
-individual real transactions, same as any other unmatched row.
-`batch_tools.py` already made this call for the batch tools themselves
-("recon-crux.md's own three domains never send a sum-grouped-by case
-through Phase 3 (stock balances resolves in Phase 2; the other two never
-group at all)"); this loop follows the same decision rather than inventing
-new grouping machinery.
+Rows grouped by `sum-grouped-by` that remain unmatched are sent to the agent
+as individual transactions, not as grouped rows. The batch tools follow the
+same rule.
 
-A row's with-duplicates-group id (`dup_group`, written by `run_rules`,
-T6) is likewise not surfaced in the batch hot context, even though it is
-now readable back (`recon_repo.get_run_rows`, added here to stop this
-loop's own `upsert_run_rows` calls from clobbering it — see below):
-`prompts.BATCH_PROMPT` tells the model the general rule (a
-with-duplicates-group shares one amount) so it can recognise one from the
-batch rows' own values, rather than growing the hot-context shape for
-something none of recon-crux's three domains exercise through Phase 3.
+Duplicate-group IDs are not included in the agent's batch context. The loop
+still reads and carries forward each row's `dup_group` and `sum_group` values
+when it updates run rows, so those values are not erased.
 
-`dup_group`/`sum_group` are read once per run (`get_run_rows`) and carried
-forward on every `upsert_run_rows` call this loop makes — the SQL upsert
-sets both columns unconditionally, so silently omitting them would erase
-what `run_rules` already wrote for a row Phase 3 later touches.
+The batch loop has these safeguards:
 
-**What the 2026-09-18 fixes guarantee** (`notes/PRD.md` § 7, § 15):
-
-- Every batch is bounded by MODEL CALLS (`_MAX_BATCH_TURNS`), not only tool
-  calls. The R-21 nudge path never spent the tool budget, so a model that sent
-  tool calls with no text looped forever (`V-01`).
+- Every batch has a limit on model calls, not only tool calls. The nudge path
+  does not spend the tool-call limit, so this also stops a model from repeating
+  tool calls without text forever.
 - A tool that raises returns an error as its tool result; it does not take the
   batch down (the same rule `agent_recon._invoke` already follows).
 - A model call that fails INTERRUPTS the run instead of stranding it. Strikes
   and retirements are persisted after every batch, so the run stays open
   (`gate: None`, `batches > 0`) and `start-batches` on it RESUMES from the
   database — the queue is rebuilt from what is unmatched and not retired, each
-  row at its persisted strike (`V-05`, `BAT-11`). Only a CLOSED run is refused.
-- A relationship with no date field is closed with a `phase-3:
-  not_applicable` check instead of being refused forever — the rows Phase 2
-  could not place stay unmatched, honestly, and the task can finish
-  (`V-08`). What a dateless space should be is still open (`PRD.md` `Q-3`).
+  row at its saved retry strike. Only a closed run is refused.
+- If a relationship has no date field, this matcher cannot run. The code
+  closes the run with a `not_applicable` check and leaves unmatched rows for
+  review.
 - At the end of a run, code flags every with-duplicates group left
-  unmatched, so "20 rows against 19" reaches the accountant as a flag rather
-  than depending on the model to raise one (`V-15`, recon-crux § 7.1).
+  unmatched, so a case such as 20 identical rows against 19 reaches a person
+  for review rather than relying on the model to notice it.
 - The session reaches `BatchTools`: `case_state_working_notes.session_id` and
   `append_note_accrued.session_id` are NOT NULL on Postgres, so a batch's
   `flag-ambiguous` / `append-note` with no session could never land there.
@@ -67,7 +46,7 @@ from pathlib import Path
 # shadows the `harness` namespace package the instant `harness/agents` is on
 # `sys.path`, which `run.py` itself does unconditionally at import time; a
 # dotted import here would work in an isolated test and break the moment
-# this module is actually reached through the live orch process (T13).
+# this module is reached through the live orchestration process.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "harness" / "agents"))
 import llm_client  # noqa: E402
 import agent_views  # noqa: E402
@@ -227,7 +206,7 @@ def _case_period(store, case_id: str) -> dict:
 def _case_notes(store, case_id: str, rel: dict) -> list[dict]:
     """`append_note_accrued` entries that name one of the relationship's
     files or the relationship itself (TEMPORARY(value-recon): case notes —
-    not otherwise designed, `notes/todo.md`)."""
+    not otherwise designed."""
     from store.port import NotFound
     file_ids = {f["file_id"] for f in (rel.get("lhs") or []) + (rel.get("rhs") or [])}
     wanted = {("file", fid) for fid in file_ids} | {("file-relationship", rel["id"])}
@@ -246,7 +225,7 @@ def _case_notes(store, case_id: str, rel: dict) -> list[dict]:
 
 
 def _row_hot(txn: dict, params: dict) -> dict:
-    """Declared columns only (`reAct.md` § 9.4): amount presence, every
+    """Only include declared columns: amount presence, every
     `match-exactly` field, the date field, the name (raw; `resolved` is
     always null — TEMPORARY(value-recon): name matching), every `show-only`
     field."""
@@ -363,10 +342,10 @@ def _batch_combos(combos: list[dict], batch_ids: set) -> tuple[list[dict], int]:
 
 def _flag_unresolved_duplicates(repo, case_id: str, rel_id: str, params: dict,
                                 by_id: dict, dup_group_of: dict, session) -> int:
-    """recon-crux § 7.1: when rows nothing declared can tell apart are left
-    unmatched — 20 identical rows on one side, 19 on the other — "it will flag
-    that there is one that doesnt have a match". Code raises that flag; it does
-    not depend on the model deciding to (`PRD.md` `DUP-5`, `V-15`).
+    """Flag unmatched rows that have identical declared values.
+
+    For example, if one side has 20 identical rows and the other has 19, code
+    raises a flag for human review. It does not rely on the model to notice.
 
     One flag per (walls, amount) key, covering every still-unmatched row on
     either side with that key. Not re-raised while an unresolved flag names the
@@ -404,9 +383,10 @@ def _flag_unresolved_duplicates(repo, case_id: str, rel_id: str, params: dict,
 
 def start_batches(store, repo, case_id: str, rel_id: str, *, by_entity: str,
                   complete_fn=None, session: str | None = None) -> dict:
-    """`reAct.md` § 9.4. Refused when there is no open run. An open run that
-    Phase 3 already started (and was interrupted) is RESUMED, not refused —
-    see the module docstring."""
+    """Process the next batches for an open run, resuming an interrupted run.
+
+    Refuse the request when there is no open run.
+    """
     complete_fn = complete_fn or llm_client.complete_with_tools
 
     rel = repo.get_relationship(case_id, rel_id)
@@ -430,14 +410,13 @@ def start_batches(store, repo, case_id: str, rel_id: str, *, by_entity: str,
     retired_before = {r["transaction_id"] for r in existing_run_rows if r.get("retired")}
 
     if params_mod._date_field(params) is None:
-        # TEMPORARY(value-recon): no date field — what a dateless space should be
-        # is `PRD.md` `Q-3`. Until decided the run is CLOSED, honestly, with the
-        # reason on its gate, instead of refused forever (`V-08`).
+        # The batch matcher needs a date to build its candidate range. Close
+        # the run with an explicit not-applicable check and leave rows unmatched.
         unmatched = repo.unmatched(case_id, rel_id)
-        note = (f"Phase 3 is not built for relationships without a date field "
-                f"(PRD Q-3); {sum(1 for u in unmatched if u['side'] == 'lhs')} left-side "
-                f"and {sum(1 for u in unmatched if u['side'] == 'rhs')} right-side row(s) "
-                f"Phase 2 could not place are left unmatched")
+        note = (f"Date-based matching is unavailable because this comparison has no date field. "
+                f"{sum(1 for u in unmatched if u['side'] == 'lhs')} rows on the left and "
+                f"{sum(1 for u in unmatched if u['side'] == 'rhs')} rows on the right "
+                f"remain unmatched.")
         gate = end_of_run_gate(store, repo, case_id, rel_id, run, extra_checks=[
             {"check": "phase-3", "result": "not_applicable", "note": note}])
         repo.close_run(case_id, rel_id, run, gate)
@@ -463,7 +442,7 @@ def start_batches(store, repo, case_id: str, rel_id: str, *, by_entity: str,
     report = combos_mod.prepare_with_report(rows_by_side, params)
     combos = report["combos"]
     if combos and not resuming:
-        # Written once, before the first batch (`reAct.md` R-117). A resumed run
+        # Write combinations once, before the first batch. A resumed run
         # recomputes over what is still unmatched but does not append a second
         # copy to the stored list.
         repo.add_combinations(case_id, rel_id, run, combos)
@@ -534,7 +513,7 @@ def start_batches(store, repo, case_id: str, rel_id: str, *, by_entity: str,
             "period": _case_period(store, case_id),
         }
         # Said, not silent: which rows' combination lists are incomplete, so the
-        # model knows to check its own sets with `test-sum` (`PRD.md` `BAT-10`).
+        # model knows to check any additional sets with `test-sum`.
         capped = {i: n for i, n in report["capped"].items() if i in batch_ids_set}
         not_searched = sorted(i for i in report["truncated"] if i in batch_ids_set)
         if capped or not_searched or combos_omitted:

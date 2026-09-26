@@ -1,4 +1,4 @@
-"""run.py — the CLI entry point, turn routing, and the five-phase driver.
+"""CLI entry point, turn routing, and reconciliation loop.
 
 There is no user and no UI, so turns are injected here — but **everything
 downstream of the write is the real harness**, including the router above the
@@ -108,7 +108,7 @@ def _now() -> str:
 
 def _wire_audit_sink(store, case_id: str, *, session: str = SESSION,
                      thread: str, round_of=None) -> None:
-    """Every LLM call lands in Bucket 5 of whichever Store is open — files under
+    """Every LLM call is saved through the open Store — files under
     the sandbox root, or the `llm_calls` table on Postgres. Uses the one
     wrapper's sink hook, not a second client. This is now the ONLY destination:
     llm_client used to also append to the legacy `cases/` tree unconditionally,
@@ -331,7 +331,7 @@ def _is_handled(store, case_id: str, turn_id: str, *, session: str = SESSION) ->
 def _handle_event_turn(store, case_id: str, turn: dict, turn_id: str, *,
                        session: str = SESSION) -> dict:
     """`type: 'event'` turns — `recon_accept` / `recon_reject` from the match
-    review card (T14, `reAct.md` R-119). No orch round: this is a database
+    review card. No orchestration round runs: this is a database
     update and its one side effect (closing the review once nothing on the
     relationship is left pending), never a model decision.
     """
@@ -447,7 +447,7 @@ def trigger(store, case_id: str, turn_id: str, *, session: str = SESSION,
 
     if turn.get("type") == "event":
         # A review-card click, not a message — no text to classify, and no
-        # orch round: `_handle_event_turn` is the whole answer (T14).
+        # There is no message to classify; this handler completes the event.
         return _handle_event_turn(store, case_id, turn, turn_id, session=session)
 
     text = turn.get("text", "")
@@ -515,7 +515,7 @@ def trigger(store, case_id: str, turn_id: str, *, session: str = SESSION,
         # them this write was a CheckViolation, so answering a question — the whole
         # point of the `answer` intent — could never have worked against Postgres.
         #
-        # `verdict` (D4, R-66) comes off the TURN, never inferred from the mere
+        # The verdict comes from the turn, not from the mere
         # presence of an answer — `chat.py`'s `post_turn` puts it in `payload`
         # alongside `references` (an existing, already-used slot on a `type:
         # 'user'` row; `turns_shape`'s check leaves `payload` unconstrained for
@@ -531,7 +531,7 @@ def trigger(store, case_id: str, turn_id: str, *, session: str = SESSION,
         store.write("questions", {**q, "status": "answered", "answer": answer},
                     case_id=case_id, by_entity="human", id=routing.question_id)
 
-        # T5: an `approved` plan_approval writes the relationship(s) it named.
+        # An approved plan review writes the relationship or relationships it named.
         if q.get("kind") == "plan_approval" and verdict == "approved":
             from store.recon_repo import repo_for  # noqa: PLC0415 — see `open_store`'s
             from value_recon import phase0  # noqa: PLC0415 — own comment on lazy psycopg
@@ -540,12 +540,12 @@ def trigger(store, case_id: str, turn_id: str, *, session: str = SESSION,
             phase0.approve(store, repo_for(store), case_id, routing.question_id,
                            session_row.get("user_id"))
 
-        # R-135 — the hand-back barrier. An assembled SET goes back to the raising
+        # — the hand-back barrier. An assembled SET goes back to the raising
         # task whole, not one answer at a time, so an answer that leaves siblings
         # open records itself and exits without running a round. Another answer is
         # coming, and it is that one that wakes the orch.
         #
-        # A COUNT, not a timer: no TTL, no clock, the same shape as § 2.3's wake
+        # A COUNT, not a timer: no TTL, no clock, the same shape as.3's wake
         # guard. `withdrawn` closes a question as surely as `answered` does, which
         # is what stops a lightning round the human never finished from wedging the
         # thread.
@@ -568,13 +568,13 @@ def trigger(store, case_id: str, turn_id: str, *, session: str = SESSION,
 
 
 def _set_still_open(store, case_id: str, answered_q: dict) -> bool:
-    """Does the question just answered have siblings still waiting (`R-135`)?
+    """Does the question just answered have other open questions from the same task?
 
     The set is every question sharing a `raised_by` — that shared value IS the
     set, with no separate set id, because the raise is the only honest name for
     the group. A question with no `raised_by` is not part of a set at all: the
     orch asked it on its own account, there is no task to hand back to, and the
-    existing unblock-and-continue path (`R-17`) is unchanged.
+    the existing unblock-and-continue path is unchanged.
     """
     raised = {r.get("ref_id") for r in (answered_q.get("raised_by") or [])
               if r.get("ref_type") == "working-note"}
@@ -683,12 +683,9 @@ def drive(store, state, *, user_query: str, worker=None,
         S.save(store, state)
 
         if gate_result.should_close:
-            # A critic rejection (R-13) reopens a gap and returns None — it
-            # is NOT a silent exit, it is "back to phase 1": the fuse is
-            # max_rounds, not a critic-local counter, so a rejected attempt
-            # costs a round like any other and the loop continues rather
-            # than returning with no reply. Attempting close-out INSIDE the
-            # round loop (not once, after it) is what makes that possible.
+            # A rejected close-out reopens a gap and returns None. This is not
+            # a silent exit: the loop continues, subject to the same round limit.
+            # Trying again inside the round loop lets the model address the gap.
             llm_client.check_stop()
             reply_id = _attempt_close_out(store, state, gate_result, user_query=user_query,
                                           reads=reads, actions=actions, messages=messages)
@@ -766,9 +763,8 @@ def _run_dispatched_tasks(store, state, actions, *, worker) -> None:
                     output={"reason": "worker_unavailable", "task_status": task.status},
                 )
         return
-    # `repo` needs no CellStore — `worker`'s only remaining job here is the
-    # plan-only gate above (`--no-recon`, or no workbooks yet); agent-recon
-    # reads and writes Bucket 2 directly through `recon_repo`.
+    # The worker only handles the plan-only gate here. The reconciliation agent
+    # reads and writes matches through `recon_repo`.
     from orch.reconciliation_job import (
         ensure_reconciliation_job,
         execute_claimed_job,
@@ -823,8 +819,9 @@ def _defects(store, state) -> list[dict]:
 
 
 def _run_notes(store, state) -> list[dict]:
-    """Flags come from append-notes of type `correction` — a data-quality
-    defect blocks nothing but must be reported (R-15).
+    """Return correction notes as data-quality flags.
+
+    A defect does not block reconciliation, but the result must report it.
 
     `type`, the `append_note_accrued` column. This read `note_type` — the
     legacy projection's key, and the WORKING-note column — which no live
@@ -952,19 +949,22 @@ def _worker(store, args):
     ever tests it `is None`; the real dispatch always goes through
     `agent_recon.run_task` regardless of what this returns.
 
-    Used to build a whole CellStore-backed worker here (`recon_adapter.
-    live_worker`, generation 2, archived at `archive/backend/agents-legacy-v2/`)
-    just to throw it away as a bool. `store` is threaded in for the same reason
+    The older implementation built a whole CellStore-backed worker here just
+    to discard its result as a boolean. `store` is threaded in for the same reason
     that worker was: the check has to run against whichever store this run
     opened, not a second guess at where the workbook bytes live.
 
-    None on a missing workbook set, deliberately (`worker.py::_build_worker`'s
+    None on a missing source set, deliberately (`worker.py::_build_worker`'s
     own docstring) — a case someone just opened and has not finished uploading
-    should still run plan-only, not fail."""
+    should still run plan-only, not fail. PDF documents live in
+    `case_documents` rather than the historical `case_workbooks` bucket,
+    so both source buckets must participate in this readiness check."""
     if getattr(args, "no_recon", False):
         return None
     from pipeline.db_runner import list_workbooks  # noqa: PLC0415
-    return True if list_workbooks(store, case_id=args.case) else None
+    if list_workbooks(store, case_id=args.case):
+        return True
+    return True if store.list_ids("case_documents", case_id=args.case) else None
 
 
 def main(argv=None) -> int:

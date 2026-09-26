@@ -1,6 +1,6 @@
 """The canonical versioned legal document served by the client API.
 
-The document lives under ``docs/legal`` so it is reviewable as a normal artifact
+The document lives under `docs/legal` so it is reviewable as a normal artifact
 and can be linked from release notes. The acceptance table stores the document's
 SHA-256 as well as its version. That means an old acceptance cannot silently
 be treated as acceptance of changed text.

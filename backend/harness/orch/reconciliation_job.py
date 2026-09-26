@@ -1,7 +1,7 @@
 """Durable execution boundary for one reconciliation task.
 
 The orchestrator and the background worker use the same functions.  The job
-record owns claiming and retry policy; ``orch_state`` owns the task and the
+job record owns claiming and retry policy; `orch_state` owns the task and the
 conversation.  Saving the dispatched task before calling the agent makes a
 process crash recoverable without inventing a second reconciliation engine.
 """

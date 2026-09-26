@@ -258,7 +258,7 @@ def test_file_demo_column_order_is_lost_to_jsonb():
 
     Asserted rather than skipped: this is the visible regression from moving p1
     output into Postgres, and the fix is an ordered `file_profiles.columns[]`
-    (`dashboard.md` P-01). When that lands, this test SHOULD fail — that is the
+    until column order is stored explicitly. When that lands, this test SHOULD fail — that is the
     signal to delete it.
     """
     payload = {"sheets": [{"sheet": "S", "tables": [{

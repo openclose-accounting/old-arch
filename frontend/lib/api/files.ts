@@ -14,7 +14,7 @@ export async function listFiles(caseId: string): Promise<CaseFilesResponse> {
   return scopedFetch<CaseFilesResponse>(`/cases/${encodeURIComponent(caseId)}/files`);
 }
 
-/** A file's extraction as a read-only grid. Null when the file exists but p1 has
+/** A file's extracted rows as a read-only grid. Null when extraction has
  *  not run over it — a normal state during upload, not an error, which is why
  *  this is the `OrNull` variant. */
 export async function getFileDemo(
@@ -42,7 +42,7 @@ export async function uploadFiles(
   );
 }
 
-/** Run p1 over one uploaded workbook. Slow — one model call per sheet — and
+/** Extract rows from one uploaded workbook. This is slow — one model call per sheet — and
  *  deliberately not folded into the upload, so a failed extraction does not lose
  *  the bytes and a slow one does not time out the upload.
  *
@@ -60,7 +60,7 @@ export async function extractFile(caseId: string, fileId: string): Promise<unkno
  *  backend answers `{cancelled: false}` rather than erroring when there was
  *  nothing left to cancel (already finished, already failed, never started) —
  *  that is a normal race with the extraction itself, not a caller mistake. */
-/** Delete one file outright — its bytes and everything p1 extracted from it.
+/** Delete one file, its stored bytes, and the rows extracted from it.
  *  403s unless the caller is `org:admin` (`deps.require_admin`, checked again
  *  here even though `case/[id]/actions.ts`'s `deleteCaseFile` already checked
  *  client-side; that check is UX, this one is the boundary). */

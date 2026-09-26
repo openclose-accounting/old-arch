@@ -12,7 +12,7 @@ import { apiFetch } from "@/lib/api/client";
 // because something external posts to it: Clerk.
 //
 // Why it is needed at all: `users` in the tenant database is a PROJECTION of
-// Clerk (`table2.md` B1), not an auth table. Without this, a name changed in
+// Clerk, not an authentication source. Without this, a name changed in
 // Clerk never reaches the database, and a second member invited to an
 // organization has no row for `by_user_id` to reference — which every
 // human-authored record needs.

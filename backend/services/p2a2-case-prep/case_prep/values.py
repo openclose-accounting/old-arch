@@ -1,8 +1,8 @@
-"""③ attach_values — the one value join.
+""" attach_values — the one value join.
 
 Value join: walk `4_clean` by (tab, path) -> value. Records were minted by
-walking this exact tree in ①, so a miss here is a bug, not a gap — loud
-error (p2a2-spec.md §3).
+walking this exact tree in, so a miss here is a bug, not a gap — loud
+error.
 
 Provenance join: `source_cell` / `value_formatted` / `number_format` from
 `3_result`, matching tabs on a whitespace-stripped key (Seam A gap 2:
@@ -13,7 +13,7 @@ A record whose provenance can't be located gets nulls + a
 cover less than `4_clean` (p1's table detection, promoted orphan rows).
 
 One further real-data wrinkle: some sheets carry the same date as an
-ISO-with-time string in `3_result` (`"2026-01-01T00:00:00"` OR, from a
+ISO-with-time string in `3_result` (`"2026-01-01:00:00"` OR, from a
 different openpyxl round-trip path, `"2026-01-01 00:00:00"` with a space
 instead of "T") but a bare ISO date in `4_clean` (`"2026-01-01"`). The
 provenance map registers the bare-date form too for any row key that looks
@@ -66,8 +66,8 @@ finally lets them join — the wrapper-stripping and `.value`-suffix retries
 above take care of whatever shape (single- or multi-column) the row turns
 out to have.
 
-`number_format` is always null today — p1 does not yet emit it (design.md
-Seam A gap 1, tracked as p2a2-task.md precondition 1). Absent-tolerated:
+`number_format` is always null today — p1 does not yet emit it (
+Seam A gap 1, tracked as  precondition 1). Absent-tolerated:
 null field, no error, surfaced only in stats by pipeline.py.
 """
 

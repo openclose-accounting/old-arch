@@ -223,6 +223,16 @@ def test_case_routes_refuse_without_organization_header(monkeypatch):
             assert c.get(path).status_code == 401, path
 
 
+def test_health_is_public_process_liveness():
+    """Health probes must work before caller and tenant configuration exists."""
+
+    with TestClient(app) as c:
+        response = c.get("/health")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+
+
 def test_every_frontend_path_is_registered():
     """`lib/api/*.ts` is the contract; this is the list, spelled out.
 
@@ -297,7 +307,7 @@ def test_terms_acceptance_refuses_without_member_identity(client):
 def test_pdf_upload_marks_profile_uploaded_while_import_job_is_queued(monkeypatch):
     """The profile and the durable job have different lifecycle states.
 
-    The database permits ``uploaded`` before the importer starts; ``queued`` is
+    The database permits `uploaded` before the importer starts; `queued` is
     a workflow-job state, not a file-profile state. Keeping that distinction at
     this boundary prevents a real Postgres check violation on every PDF upload.
     """
@@ -324,13 +334,19 @@ def test_pdf_upload_marks_profile_uploaded_while_import_job_is_queued(monkeypatc
         return deps.Tenant(organization_id="org-1", ref=FakeRef(), store=store, read=read)
 
     app.dependency_overrides[deps.tenant] = _tenant
-    monkeypatch.setattr(files_router, "ensure_job", lambda *args, **kwargs: {"job_id": "job-1"})
+    jobs = []
+
+    def fake_ensure_job(*args, **kwargs):
+        jobs.append(kwargs)
+        return {"job_id": "job-1"}
+
+    monkeypatch.setattr(files_router, "ensure_job", fake_ensure_job)
     try:
         with TestClient(app) as c:
             response = c.post(
                 "/cases/c1/files",
                 headers=HEADERS,
-                data={"outlets": "bank"},
+                data={"outlets": "bank", "pdf_profile": "invoice"},
                 files={"files": ("statement.pdf", b"%PDF-synthetic", "application/pdf")},
             )
             assert response.status_code == 201
@@ -338,6 +354,7 @@ def test_pdf_upload_marks_profile_uploaded_while_import_job_is_queued(monkeypatc
                             if artifact == "file_profiles")
             assert profile["processing_status"] == "uploaded"
             assert profile["outlet"] == "bank"
+            assert jobs[0]["parameters"]["profile"] == "invoice"
 
             store.writes.clear()
             store.ingested.clear()

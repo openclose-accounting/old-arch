@@ -1,20 +1,18 @@
-"""agent_recon.py — the decider: agent-recon's task loop (`reAct.md` § 9.1–§ 9.7).
+"""agent_recon.py — the reconciliation agent's task loop.
 
 This is the only agent-recon in the tree. An earlier generation (measures/roles
 based — `propose_recon`, `ensure_measures_assigned`) was superseded by this
-module during the value-recon rewrite (T2-T17) and lived alongside it for a
-while under the name `value_agent.py`; it is now archived in full at
-`archive/backend/agents-legacy-v2/` (`agent_recon.py`, `recon_adapter.py`,
-`suba_tie.py`, `suba_tie_ai.py`, `suba_crosstie.py`, `assembler.py`,
-`harness.py`) and nothing live imports it. `measure` and `role` are not a
+module during the reconciliation rewrite and lived alongside it for a
+while under the name `value_agent.py`; that older implementation is no longer
+used. `measure` and `role` are not a
 concept anywhere in this file or in `recon_adapter.py` — a relationship names
 files and columns directly (`recon_adapter.observe`'s `files` block reports
 each file's own header row), not a symbolic measure inventory.
 
-THINK is the only model call in this loop (`R-95`) — the five branches of
-§ 9.3, in order, decide whether to propose, ask, run the code phases, start
+THINK is the only model call in this loop. It decides whether to propose, ask,
+run the code checks, start
 a batch run, or stop. `start-batches` itself opens its own fresh model
-contexts per batch (§ 9.4); those are not turns of THIS loop.
+contexts per batch (); those are not turns of THIS loop.
 
 The bare sys.path + bare-import convention below matches its sibling
 `recon_adapter.py` and `run.py` itself, which is what actually reaches this
@@ -258,12 +256,12 @@ class TaskRun:
     errors: list[str] = field(default_factory=list)
     narrative: list[str] = field(default_factory=list)
     # Set from `propose-plan`'s own result, exactly like `agent_recon.TaskRun` —
-    # the loop ends here either way (§ 9.3 branch 2), but the gate wants to know
+    # the loop ends here either way ( branch 2), but the gate wants to know
     # which question, if any, is still open.
     plan_question: str | None = None
     # Read-tool results this task has already seen, keyed by (tool, sorted
     # args) — cleared on every write, since a write is the only thing that can
-    # make one of these stale (`R-94`'s own reobserve-after-every-write rule
+    # make one of these stale. The loop refreshes its view after every write,
     # already assumes reads are otherwise stable between writes). Without
     # this, re-asking about the same relationship or file across THINK
     # iterations spent a real read each time, which is what let a task burn
@@ -291,7 +289,7 @@ def _to_snake(args: dict) -> dict:
 def run(*, case_id: str, dispatch: dict, tools: dict, reobserve, complete_fn=None) -> TaskRun:
     """The THINK loop. `tools` is `{name: callable(**kwargs)}` with snake_case
     keys (`recon_adapter.task_tools`); `reobserve()` rebuilds OBSERVE from the
-    database — called after every write tool (`R-94`), not just some of them,
+    database — called after every write tool, not just some of them,
     since nothing here is exempt the way `ensure_measures_assigned` was in
     `agent_recon.py`."""
     missing = [n.replace("-", "_") for n in TOOL_NAMES if n.replace("-", "_") not in tools]
@@ -414,12 +412,12 @@ def _invoke(name: str, args: dict, *, tools: dict, run_state: TaskRun) -> dict:
 def run_task(store, repo, case_id: str, *, task_id: str, gap_id: str, dispatch: str,
             relationship_ids: list[str], entity: str, session: str,
             complete_fn=None, batch_complete_fn=None) -> recon_adapter.Submission:
-    """One orch task, through agent-recon's five phases (`reAct.md` § 9),
+    """Run one reconciliation task from observation through submission,
     tying `recon_adapter`'s pieces to this module's loop — the entry point
-    `run.py`'s orch wiring calls (T13; before the rename this replaced the
+    `run.py`'s orch wiring calls (; before the rename this replaced the
     archived generation's `recon_adapter.run_task`, same name, old module).
 
-    `relationship_ids` are already-resolved ids (`R-43` — the caller resolves
+    `relationship_ids` are already-resolved ids. The caller resolves
     `task.relationship_ids` References before calling this, the same way the
     archived generation's `recon_adapter.run_task` resolved `task.recon_ids`).
     """
@@ -450,7 +448,7 @@ def run_task(store, repo, case_id: str, *, task_id: str, gap_id: str, dispatch: 
                 + [{"ref_type": "append-note", "ref_id": nid} for nid in promoted_note_ids],
         gate=gate_result,
     )
-    # THE WRITE IS THE UPWARD TRIGGER. No separate signal (`reAct.md` § 9.7).
+    # Writing the submission record is the signal the orchestrator observes.
     store.write("recon_agent_submitTo_orch", sub.as_row(), case_id=case_id,
                by_entity="agent-recon", id=sub.task_id, session=session)
     return sub

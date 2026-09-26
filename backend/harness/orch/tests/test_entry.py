@@ -1,4 +1,4 @@
-"""⑩ Entry point + turn routing — the tests `notes/agent-task.md` ⑩ specifies.
+"""Tests for the orchestration entry point and turn routing.
 
 The LLM is stubbed here; the real end-to-end run lives in test_acceptance.py
 behind the `acceptance` marker because it costs real spend.
@@ -135,7 +135,7 @@ def test_full_turn_reaches_a_reply(store, scripted):
 
 
 def test_critic_rejection_retries_instead_of_silently_returning(store, scripted, monkeypatch):
-    """R-13/⑨: close_out returning None (critic rejected, gaps reopened) must
+    """R-13/: close_out returning None (critic rejected, gaps reopened) must
     cost a round and retry — drive() used to call close_out exactly once,
     after the round loop, so a rejection just returned reply=None with no
     further rounds. Caught by a real end-to-end run hitting it live."""
@@ -295,7 +295,7 @@ def test_new_query_while_blocked_makes_a_new_thread(store, scripted):
 
 
 def test_retrigger_is_idempotent(store, scripted):
-    """At-least-once delivery is safe by construction (R-37)."""
+    """At-least-once delivery is safe by construction ()."""
     turn_id = R.write_turn(store, CASE, text="reconcile the card family")
     R.trigger(store, CASE, turn_id)
     assert R._is_handled(store, CASE, turn_id)
@@ -373,12 +373,12 @@ def test_audit_sink_never_breaks_a_call(store):
 
 
 def test_correction_notes_reach_the_gate_as_flags(store):
-    """R-15 — a data-quality correction blocks nothing but must be reported.
+    """ — a data-quality correction blocks nothing but must be reported.
 
     `_run_notes` is what feeds the orch-gate's `flags`, and so the reply's "Worth
     flagging" section. It selected on `note_type`, a key no live append-note has
     (the column is `type`), so on every real case it returned nothing and the
-    E22 copy-paste bug — the example R-15 was written for — was never flagged.
+    E22 copy-paste bug — the example was written for — was never flagged.
     """
     st = S.OrchState(case_id=CASE, session="session-1", answers_turn="turn-001")
     notes = R._run_notes(store, st)
@@ -415,7 +415,7 @@ def test_reset_requires_an_explicit_level():
 
 
 def test_no_silent_exit(store, scripted):
-    """reAct.md § 6.1: every terminating path emits an orch_submitTo_user. The
+    """: every terminating path emits an orch_submitTo_user. The
     original bug was answering too early; the opposite failure is working and
     saying nothing."""
     turn_id = R.write_turn(store, CASE, text="reconcile")

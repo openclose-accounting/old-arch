@@ -171,6 +171,51 @@ def stackifier_root() -> Path:
     return Path(__file__).resolve().parents[3] / "stackifier-the-wrapper"
 
 
+def _pdf_page_count(content: bytes) -> int:
+    """Read page count once so the Stackifier adapter processes every page."""
+    try:
+        import pymupdf as fitz  # type: ignore[import-not-found]
+    except ImportError as exc:  # pragma: no cover - environment dependent
+        raise ValueError("PDF rendering dependency is unavailable") from exc
+    try:
+        pdf = fitz.open(stream=content, filetype="pdf")
+    except Exception as exc:  # noqa: BLE001
+        raise ValueError("document is not a readable PDF") from exc
+    try:
+        if pdf.page_count < 1:
+            raise ValueError("PDF must contain at least one page")
+        return int(pdf.page_count)
+    finally:
+        pdf.close()
+
+
+def _mark_pdf_import_failure(store, *, case_id: str, document_id: str,
+                             file_id: str, error: Exception) -> None:
+    """Project an import exception into the durable document/file read models."""
+    from store.port import NotFound
+
+    try:
+        document = store.read("evidence_documents", case_id=case_id, id=document_id)
+        store.write(
+            "evidence_documents",
+            {**document, "status": "failed_retryable",
+             "metadata": {**(document.get("metadata") or {}),
+                          "error_code": type(error).__name__, "error": str(error)}},
+            case_id=case_id, id=document_id, by_entity="system",
+        )
+    except NotFound:
+        pass
+    try:
+        profile = store.read("file_profiles", case_id=case_id, id=file_id)
+        store.write(
+            "file_profiles",
+            {**profile, "processing_status": "failed"},
+            case_id=case_id, id=file_id, by_entity="system",
+        )
+    except NotFound:
+        pass
+
+
 def import_pdf(
     store,
     *,
@@ -193,36 +238,66 @@ def import_pdf(
         immutable_source=f"case_documents:{case_id}:{document_id}",
         processing_run_id=processing_run_id,
         status="processing",
-        metadata={"profile": profile, "engine": engine},
+        metadata={"profile": profile, "engine": engine, "storage": "case_documents"},
     )
     store.write(
         "evidence_documents", document.to_dict(),
         case_id=case_id, id=document_id, by_entity="system",
     )
+    try:
+        existing_profile = store.read("file_profiles", case_id=case_id, id=file_id)
+    except Exception:
+        existing_profile = None
+    if existing_profile is not None:
+        store.write("file_profiles", {**existing_profile, "processing_status": "processing"},
+                    case_id=case_id, id=file_id, by_entity="system")
+    try:
+        page_count = _pdf_page_count(bytes(content))
+    except Exception as exc:
+        _mark_pdf_import_failure(store, case_id=case_id, document_id=document_id,
+                                 file_id=file_id, error=exc)
+        raise
+    document = EvidenceDocument(
+        document_id=document.document_id,
+        source_type=document.source_type,
+        filename=document.filename,
+        content_hash=document.content_hash,
+        immutable_source=document.immutable_source,
+        processing_run_id=document.processing_run_id,
+        status=document.status,
+        metadata={**document.metadata, "page_count": page_count},
+    )
+    store.write("evidence_documents", document.to_dict(), case_id=case_id,
+                id=document_id, by_entity="system")
     skill = StackifierDocumentImportSkill()
-    with tempfile.TemporaryDirectory(prefix="openclose-pdf-") as tmp:
-        pdf_path = Path(tmp) / document.filename
-        pdf_path.write_bytes(bytes(content))
-        root = stackifier_root()
-        sys.path.insert(0, str(root))
-        try:
-            from stackifier.result_store import ResultStore  # sibling dependency, lazy boundary
-        finally:
-            sys.path.remove(str(root))
+    try:
+        with tempfile.TemporaryDirectory(prefix="openclose-pdf-") as tmp:
+            pdf_path = Path(tmp) / document.filename
+            pdf_path.write_bytes(bytes(content))
+            root = stackifier_root()
+            sys.path.insert(0, str(root))
+            try:
+                from stackifier.result_store import ResultStore  # sibling dependency, lazy boundary
+            finally:
+                sys.path.remove(str(root))
 
-        result_store = ResultStore(Path(tmp) / "stackifier.sqlite3")
-        try:
-            result = skill.process_pdf(
-                pdf_path=pdf_path,
-                document=document,
-                profile=profile,
-                stackifier_root=stackifier_root(),
-                stackifier_store=result_store,
-                engine=engine,
-                idempotency_key=processing_run_id,
-            )
-        finally:
-            result_store.close()
+            result_store = ResultStore(Path(tmp) / "stackifier.sqlite3")
+            try:
+                result = skill.process_pdf(
+                    pdf_path=pdf_path,
+                    document=document,
+                    profile=profile,
+                    stackifier_root=stackifier_root(),
+                    stackifier_store=result_store,
+                    engine=engine,
+                    idempotency_key=processing_run_id,
+                )
+            finally:
+                result_store.close()
+    except Exception as exc:
+        _mark_pdf_import_failure(store, case_id=case_id, document_id=document_id,
+                                 file_id=file_id, error=exc)
+        raise
 
     completed = EvidenceDocument(
         document_id=document.document_id,
@@ -300,13 +375,10 @@ def _project_pdf_rows_to_reconciliation(store, *, case_id: str, file_id: str,
          "outlet": None, "uploaded_at": uploaded_at, "sheets": pages,
          "money_columns": money_columns, "columns": columns,
          "source_type": "pdf", "processing_status": "imported",
-         "canonical_document_id": document.document_id},
+         "canonical_document_id": document.document_id,
+         "document_profile": document.metadata.get("profile")},
         case_id=case_id, id=file_id, by_entity="system",
     )
-    try:
-        existing = store.read("case_all_transactions", case_id=case_id).get("records", [])
-    except Exception:
-        existing = []
     additions = []
     for ordinal, row in enumerate(rows, start=1):
         payload = row.to_dict()
@@ -327,11 +399,8 @@ def _project_pdf_rows_to_reconciliation(store, *, case_id: str, file_id: str,
             "note": None,
             "edit_log": [],
         })
-    merged = [row for row in existing if row.get("file_id") != file_id]
-    merged.extend(additions)
-    store.write(
-        "case_all_transactions", {"case_id": case_id, "records": merged},
-        case_id=case_id, by_entity="system",
+    store.replace_file_transactions(
+        case_id=case_id, file_id=file_id, records=additions, by_entity="system"
     )
 
 

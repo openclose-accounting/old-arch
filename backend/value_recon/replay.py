@@ -1,15 +1,15 @@
-"""replay.py — the replay test (`recon-crux.md` § 5, `notes/todo.md` T15).
+"""Replay stored reconciliation inputs and verify deterministic outcomes.
 
 Monitoring only. It picks `sample` of a run's already-completed batches,
 rebuilds each one's hot context with its rows shuffled, runs it again
 through a RECORDING `BatchTools` (writes are captured, never applied — the
 real run's own matches, undos and flags are untouched), and compares what
 that replay would have decided against what the batch actually decided at
-the time. `recon-crux.md`'s point in asking for this: a batch's matches
+the time. The replay checks whether a batch's matches
 should not depend on the order its rows happened to arrive in, and this is
 the check that would notice if they did. It never blocks a run and never
-writes anything back — a call to this function has no side effect on
-`recon_data`, `file_relationship_runs`, or anything else Bucket 2 owns.
+writes anything back — a call to this function does not change reconciliation
+data or run records.
 """
 
 from __future__ import annotations
