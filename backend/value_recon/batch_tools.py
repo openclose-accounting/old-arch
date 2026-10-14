@@ -1,20 +1,8 @@
-"""Validate actions requested by the reconciliation agent.
+"""Validate reconciliation-agent actions against one batch's visible records.
 
-`BatchTools` tracks **`shown`** — every id the model has actually been
-handed this batch (the batch rows, every combination member, and whatever
-`plusminus-range` has returned since). Every tool that takes an id refuses
-one outside it: an agent-recon match can only ever cite evidence it was
-actually shown, never a row it invented an id for.
-
-`plusminus-range` refuses a grouped-row ID (`grp-`) because it cannot rebuild
-the candidate pool from grouped data. `make-match` can accept a grouped-row ID
-when it reaches a batch another way. The batch row must include its resolved
-amount, date, and member transaction IDs, so no transaction lookup is needed.
-
-Each `batch_rows` entry contains an ID, side, and retry strike. A grouped row
-also includes its member IDs, numeric amount, and date as an ISO string or
-`YYYY-MM` month. A real transaction's values are read from
-`case_all_transactions` instead.
+Every candidate ID must have been shown to the agent. Match writes also check
+membership, dates, totals, evidence, and the distinct runner-up. Grouped rows
+carry resolved values but cannot be used for candidate-space searches.
 """
 
 from __future__ import annotations
@@ -59,6 +47,8 @@ _CONFIDENCE = frozenset({"high", "medium", "low"})
 
 
 class BatchTools:
+    """Expose batch-scoped reads and validated reconciliation writes to an agent."""
+
     def __init__(self, store, repo, case_id: str, rel: dict, run: int,
                 batch_rows: list[dict], combos: list[dict], params: dict,
                 by_entity: str, undone_this_run: set, *, session: str | None = None):
@@ -153,6 +143,7 @@ class BatchTools:
     # --------------------------------------------------------------- reads --
 
     def plusminus_range(self, *, rows: list) -> dict:
+        """Return bounded amount/date candidates for real rows in this batch."""
         unknown = [r for r in rows if r not in self._batch_by_id]
         if unknown:
             return {"refused": f"not in this batch: {', '.join(unknown)}"}
@@ -179,6 +170,7 @@ class BatchTools:
         return out
 
     def get_row(self, *, id: str) -> dict:
+        """Return a previously shown transaction; refuse unknown and grouped IDs."""
         if id not in self.shown:
             return {"refused": f"{id!r} was not shown to you this batch"}
         if id.startswith("grp-"):
@@ -191,10 +183,12 @@ class BatchTools:
                "columns": txn["columns"]}
 
     def lookup_name(self, *, name: str) -> dict:
+        """Return unresolved until a client alias table exists."""
         # TEMPORARY(value-recon): name matching — alias table not built yet.
         return {"resolved": None, "note": "alias table not built yet"}
 
     def test_sum(self, *, ids: list, target=None, target_ref: str | None = None) -> dict:
+        """Sum shown rows once and compare them with a trusted target amount."""
         not_shown = [i for i in ids if i not in self.shown]
         if not_shown:
             return {"refused": f"not shown to you this batch: {', '.join(not_shown)}"}
@@ -243,6 +237,7 @@ class BatchTools:
 
     def make_match(self, *, lhs: list, rhs: list, reason: str, evidence: list,
                    confidence: str, runner_up: dict, note: str | None = None) -> dict:
+        """Validate evidence, arithmetic, dates, and alternatives before saving a pending match."""
         # 1. Check that the reason, evidence fields, and confidence are allowed.
         if reason not in _REASONS:
             return {"refused": f"reason must be one of {sorted(_REASONS)}"}
@@ -366,6 +361,7 @@ class BatchTools:
         return {"id": match_id, "arithmetic-done": arithmetic_done}
 
     def undo_match(self, *, match_id: str, reason: str) -> dict:
+        """Undo an unaccepted agent match and block recreating it this run."""
         live = self.repo.live_matches(self.case_id, self.rel_id)
         match = next((m for m in live if m["id"] == match_id), None)
         if match is None:
@@ -382,6 +378,7 @@ class BatchTools:
         return {"id": match_id, "status": "undone"}
 
     def flag_ambiguous(self, *, ids: list, note: str) -> dict:
+        """Create a human-review finding for rows already shown in this batch."""
         not_shown = [i for i in ids if i not in self.shown]
         if not_shown:
             return {"refused": f"not shown to you this batch: {', '.join(not_shown)}"}
@@ -392,6 +389,7 @@ class BatchTools:
 
     def append_note(self, *, appended_to: list, type: str, message: str,
                     empirical_evidence: list | None = None) -> dict:
+        """Append a session-scoped note with its supporting evidence."""
         existing = self.store.read("append_note_accrued", case_id=self.case_id)
         nums = [int(n["append_note_id"].split("-", 1)[1]) for n in existing
                if str(n.get("append_note_id", "")).startswith("note-")]

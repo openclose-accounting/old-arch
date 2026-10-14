@@ -1,4 +1,4 @@
-import { auth } from "@clerk/nextjs/server";
+import { auth } from "@/lib/auth/session";
 
 import { CaseCard } from "@/components/dashboard/case-card";
 import { NewCaseDialog } from "@/components/case-new/new-case-dialog";

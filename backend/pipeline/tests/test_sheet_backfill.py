@@ -56,6 +56,17 @@ def _seed_profile(store) -> None:
     }, case_id=CASE, id=FILE_ID, by_entity="system")
 
 
+def _seed_workbook(store) -> None:
+    store.ingest_raw("case_workbooks", {
+        "file_id": FILE_ID,
+        "filename": "CASH IN HAND REPORT.xlsx",
+        "content_hash": "a" * 64,
+        "byte_size": 1,
+        "uploaded_at": "2026-08-23T00:00:00Z",
+        "content": b"x",
+    }, case_id=CASE)
+
+
 def test_sheet_names_dedupes_and_keeps_order_regardless_of_status():
     assert _sheet_names(SCHEMA_PAYLOAD) == [
         "CASH COLLECTION", "CR.CARD COLLECTION", "POS SALES REPORT", "CIH", "Notes",
@@ -102,7 +113,22 @@ def test_link_file_without_schema_payload_only_updates_pointers(store):
     assert profile["p1_2_schema_id"] == "sch-006"
 
 
-def test_link_file_no_profile_yet_is_a_noop(store):
+def test_link_file_builds_profile_from_uploaded_workbook_when_missing(store):
+    _seed_workbook(store)
+
     ok = _link_file(store, case_id=CASE, file_id=FILE_ID, ids=IDS,
                     schema_payload=SCHEMA_PAYLOAD)
+    assert ok is True
+
+    profile = store.read("file_profiles", case_id=CASE, id=FILE_ID)
+    assert profile["filename"] == "CASH IN HAND REPORT.xlsx"
+    assert profile["content_hash"] == "a" * 64
+    assert profile["sheets"] == _sheet_names(SCHEMA_PAYLOAD)
+    assert profile["p1_2_schema_id"] == "sch-006"
+
+
+def test_link_file_without_profile_or_uploaded_workbook_is_a_noop(store):
+    ok = _link_file(store, case_id=CASE, file_id=FILE_ID, ids=IDS,
+                    schema_payload=SCHEMA_PAYLOAD)
+
     assert ok is False

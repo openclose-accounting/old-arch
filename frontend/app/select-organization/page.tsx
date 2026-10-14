@@ -1,6 +1,7 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { localMode } from "@/lib/local-development";
 
 import SelectOrganization from "./select-organization-client";
 
@@ -13,6 +14,7 @@ function OneMoment() {
 }
 
 export default async function SelectOrganizationPage() {
+  if (localMode) redirect("/");
   const { userId } = await auth();
   if (!userId) redirect("/sign-in");
 

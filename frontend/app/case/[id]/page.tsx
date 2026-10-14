@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { auth } from "@clerk/nextjs/server";
+import { auth } from "@/lib/auth/session";
 
 import { CaseDataView } from "@/components/workspace/case-data-view";
 import { CaseHeader } from "@/components/workspace/case-header";

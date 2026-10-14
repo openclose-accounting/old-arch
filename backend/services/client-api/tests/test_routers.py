@@ -306,6 +306,78 @@ def test_terms_acceptance_refuses_without_member_identity(client):
     assert response.status_code == 401
 
 
+@pytest.fixture
+def real_orch_run():
+    import importlib
+    from clientapi.embedded_worker import _ensure_harness_importable
+
+    _ensure_harness_importable()
+    return importlib.import_module("orch.run")
+
+
+def test_stop_route_forwards_case_and_session(client, monkeypatch, real_orch_run):
+    calls = []
+
+    def stop_session(store, case_id, *, session):
+        calls.append((store, case_id, session))
+        return ["turn-001"]
+
+    monkeypatch.setattr(real_orch_run, "stop_session", stop_session)
+    response = client.post(
+        "/cases/c1/sessions/session-1/stop",
+        headers=HEADERS,
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"ok": True, "stopped": ["turn-001"]}
+    assert len(calls) == 1
+    assert calls[0][1:] == ("c1", "session-1")
+
+
+def test_stop_route_requires_authenticated_member(client):
+    response = client.post(
+        "/cases/c1/sessions/session-1/stop",
+        headers={"X-Clerk-Organization-Id": ORG},
+    )
+
+    assert response.status_code == 401
+
+
+def test_stop_route_returns_404_for_unknown_session(client):
+    response = client.post(
+        "/cases/c1/sessions/session-missing/stop",
+        headers=HEADERS,
+    )
+
+    assert response.status_code == 404
+
+
+def test_stop_route_concludes_turn_and_prevents_execution(client, fake, tmp_path, monkeypatch, real_orch_run):
+    from store.json_store import JsonStore
+
+    read, _ = fake
+    store = JsonStore(tmp_path)
+    store.write("case_metadata", {"case_id": "c1", "name": "Test case"},
+                case_id="c1", by_entity="system")
+    turn_id = real_orch_run.write_turn(store, "c1", text="reconcile", session="session-1")
+    app.dependency_overrides[deps.tenant] = lambda: deps.Tenant(
+        organization_id="org-1", ref=FakeRef(), store=store, read=read,
+    )
+    monkeypatch.setattr(real_orch_run.llm_client, "_openai_client",
+                        lambda: pytest.fail("stopped turn attempted provider access"))
+
+    response = client.post("/cases/c1/sessions/session-1/stop", headers=HEADERS)
+    assert response.status_code == 200
+    body = response.json()
+    assert body["stopped"] == [turn_id]
+    outcome = real_orch_run.trigger(store, "c1", turn_id, session="session-1")
+    assert outcome["routing"] == "already_handled"
+    assert len(store.list_ids("orch_submitTo_user", case_id="c1")) == 1
+    repeated = client.post("/cases/c1/sessions/session-1/stop", headers=HEADERS)
+    assert repeated.json()["stopped"] == []
+    assert not store.is_stop_requested(case_id="c1", session="session-1", turn_id=turn_id)
+
+
 def test_pdf_upload_marks_profile_uploaded_while_import_job_is_queued(monkeypatch):
     """The profile and the durable job have different lifecycle states.
 

@@ -131,6 +131,7 @@ def run_round(store, state, *, round_no: int, user_query: str, messages: list[di
         llm_client.check_stop()
         turn = llm_client.complete_with_tools(
             messages, tools, case_id=state.case_id, actor="orchestrator")
+        llm_client.check_stop()
         if rundir:
             rundir.write(round_no, f"think-{iteration}.json",
                          {"messages": messages, "turn": turn})
@@ -173,6 +174,7 @@ def run_round(store, state, *, round_no: int, user_query: str, messages: list[di
         # -- the phase boundary is the TOOL CLASS, not a signal.
         if all(is_read_tool(c["function"]["name"]) for c in calls):
             for c in calls:
+                llm_client.check_stop()
                 name = c["function"]["name"]
                 args = _parse_args(c)
                 # — a cache hit is served for free: it costs nothing new,
@@ -213,6 +215,7 @@ def run_round(store, state, *, round_no: int, user_query: str, messages: list[di
         # -- first action tool => COMMIT => the round ends.
         commit_log = []
         for c in calls:
+            llm_client.check_stop()
             name = c["function"]["name"]
             args = _parse_args(c)
             if is_read_tool(name):

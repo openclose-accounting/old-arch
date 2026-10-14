@@ -8,15 +8,7 @@ import { cn } from "@/lib/utils";
 
 type PdfProfile = "bank_statement" | "invoice";
 
-// The "add files" affordance — the chat view's tab strip (a small dashed
-// chip) and the Case Data view's file list (a full-width first button) both
-// use this, `fullWidth` picking which. A client component because the file
-// picker is browser state — but it does no fetching of its own: the bytes go
-// to a Server Action, which is where the Clerk session is verified.
-//
-// A hidden <input type="file"> behind a button, rather than a styled input,
-// because the native control cannot be made to match either host and its
-// label text is not ours to set.
+/** Shared file picker; uploads run through the authenticated Server Action. */
 
 export function FileUploader({
   caseId,

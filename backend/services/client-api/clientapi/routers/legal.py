@@ -23,6 +23,7 @@ def get_terms_document():
 
 @router.get("/legal/terms/status")
 def get_terms_status(t: Tenant = TenantDep, user_id: str = ActorDep):
+    """Return whether this member accepted the current terms version and hash."""
     accepted = t.read.legal_terms_acceptance(
         user_id, terms_version=TERMS_VERSION, terms_sha256=TERMS_SHA256
     )
@@ -37,6 +38,7 @@ def get_terms_status(t: Tenant = TenantDep, user_id: str = ActorDep):
 
 @router.post("/legal/terms/accept")
 def accept_terms(t: Tenant = TenantDep, user_id: str = ActorDep):
+    """Record this member's explicit acceptance of the current terms."""
     acceptance = t.store.record_legal_terms_acceptance(
         user_id,
         terms_version=TERMS_VERSION,

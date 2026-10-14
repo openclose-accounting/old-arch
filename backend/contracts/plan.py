@@ -1,9 +1,4 @@
-"""Coverage-plan entries stored in `case-memory/coverage_plan.json`.
-
-`status=waived` currently covers two different outcomes: the user says no
-amount is owed for the period, or the user says nothing is owed. Until these
-have separate statuses, `rationale` should say which outcome applies.
-"""
+"""Coverage-plan entries; waived entries use rationale to distinguish outcomes."""
 
 from __future__ import annotations
 
@@ -16,6 +11,8 @@ PLAN_STATUSES = ("proposed", "confirmed", "tied", "tied_with_open_exception", "w
 
 @dataclass
 class PlanEntry:
+    """One coverage item and its evidence-backed lifecycle status."""
+
     id: str
     family: str
     source: str
@@ -46,11 +43,7 @@ class PlanEntry:
 
 @dataclass
 class CoveragePlan:
-    """One `CoveragePlan` per case (planned redesign, 2026-07-22), mutated in
-    place for the case's whole lifetime — no document-level `drafts[]`/
-    `approved` split. `plan.json` is just `{entries: [...]}`; confirmation
-    lives per entry (`PlanEntry.status == "confirmed"`), not on the document.
-    """
+    """One persistent list of coverage entries for a case."""
     entries: list[PlanEntry] = field(default_factory=list)
 
     def all_terminal(self) -> bool:

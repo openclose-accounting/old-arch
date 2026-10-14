@@ -33,6 +33,7 @@ HEADER = ("-- GENERATED from backend/store/schema/organization.sql by "
 
 
 def main() -> None:
+    """Regenerate ordered organization migrations from the schema source."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--source", type=Path, default=SOURCE)
     parser.add_argument("--out", type=Path, default=OUT_DIR)

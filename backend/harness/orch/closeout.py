@@ -387,6 +387,7 @@ def emit(store, state, draft: dict, references: list[dict]) -> str:
     worst case is a reply on disk the conversation has not picked up yet,
     rather than a conversation citing a reply that does not exist.
     """
+    llm_client.check_stop()
     n = len(store.list_ids("orch_submitTo_user", case_id=state.case_id))
     reply_id = f"reply-{n + 1:03d}"
 

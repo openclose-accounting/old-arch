@@ -9,6 +9,7 @@ TURN_LEASE_SECONDS = 300
 
 
 def lease_expired(value, lease_seconds: int = TURN_LEASE_SECONDS, *, now=None) -> bool:
+    """Treat missing or invalid timestamps as expired; otherwise compare elapsed time."""
     if not value:
         return True
     try:

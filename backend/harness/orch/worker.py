@@ -46,9 +46,10 @@ sys.path.insert(0, str(REPO / "backend" / "harness" / "agents"))
 sys.path.insert(0, str(REPO / "backend" / "services" / "client-api"))
 
 from orch.run import _worker, drive, trigger  # noqa: E402
+import llm_client  # noqa: E402
 from clientapi import deps as client_api_deps  # noqa: E402
 from orch.lease import TURN_LEASE_SECONDS, lease_expired  # noqa: E402
-from orch.jobs import claim_job, fail_job, succeed_job  # noqa: E402
+from orch.jobs import cancel_job, claim_job, fail_job, succeed_job  # noqa: E402
 
 
 class _WorkerArgs:
@@ -281,6 +282,7 @@ def drain_workflow_jobs(store, read, case_id: str, *, verbose: bool = True) -> i
             owner = f"workflow-worker:{threading.get_ident()}:{job_id}"
             if not claim_job(store, case_id=case_id, job_id=job_id, owner=owner):
                 continue
+            token = None
             try:
                 from orch import state as state_module
                 from orch.reconciliation_job import (
@@ -305,7 +307,11 @@ def drain_workflow_jobs(store, read, case_id: str, *, verbose: bool = True) -> i
                 state = state_module.load(
                     store, case_id, session_id, thread_id,
                 )
+                turn_id = params.get("turn_id") or thread_id
+                token = llm_client.bind_turn(store, case_id=case_id, session=session_id, turn_id=turn_id)
+                llm_client.check_stop()
                 result = execute_claimed_job(store, job, state, owner=owner)
+                llm_client.check_stop()
                 if not result.failed:
                     # The original process may have died between task execution
                     # and the normal drive gate. The accrued round is still the
@@ -321,6 +327,9 @@ def drain_workflow_jobs(store, read, case_id: str, *, verbose: bool = True) -> i
                 handled += 1
                 if verbose:
                     print(f"[worker] {case_id}/{job_id} reconciliation recovered", flush=True)
+            except llm_client.StopRequested:
+                cancel_job(store, case_id=case_id, job_id=job_id, owner=owner)
+                handled += 1
             except Exception as exc:  # noqa: BLE001
                 fail_job(
                     store, case_id=case_id, job_id=job_id, owner=owner,
@@ -329,6 +338,12 @@ def drain_workflow_jobs(store, read, case_id: str, *, verbose: bool = True) -> i
                 if verbose:
                     print(f"[worker] {case_id}/{job_id} reconciliation job failed", flush=True)
                     traceback.print_exc()
+            finally:
+                if token is not None:
+                    try:
+                        store.clear_stop_request(case_id=case_id, session=session_id, turn_id=turn_id)
+                    finally:
+                        llm_client.unbind_turn(token)
             continue
     return handled
 
@@ -446,6 +461,7 @@ def run_loop(router, *, organizations: list[str] | None, case: str | None,
 
 
 def main(argv=None) -> int:
+    """Drain recoverable workflow jobs and turns for the selected case scope."""
     ap = argparse.ArgumentParser(
         prog="worker.py",
         description="Drain unanswered chat turns. REAL LLM SPEND per turn.",

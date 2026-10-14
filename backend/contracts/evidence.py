@@ -80,6 +80,7 @@ class Money:
 
     @classmethod
     def from_value(cls, value: Any, currency: str) -> "Money":
+        """Parse decimal text without accepting float or null authority."""
         if isinstance(value, float):
             raise ContractError("money cannot be created from float authority")
         if value is None:
@@ -92,6 +93,7 @@ class Money:
 
     @property
     def decimal_text(self) -> str:
+        """Return the exact amount without scientific notation."""
         return format(self.amount, "f")
 
     def to_dict(self) -> dict[str, str]:
@@ -166,6 +168,8 @@ class SourceLocator:
 
 @dataclass(frozen=True)
 class EvidenceDocument:
+    """Immutable source identity and import status for one uploaded document."""
+
     document_id: str
     source_type: SourceType
     filename: str
@@ -195,6 +199,8 @@ class EvidenceDocument:
 
 @dataclass(frozen=True)
 class EvidenceItem:
+    """One extracted value linked to a page, cell, or row in its source."""
+
     evidence_id: str
     document_id: str
     locator: SourceLocator
@@ -222,6 +228,8 @@ class EvidenceItem:
 
 @dataclass(frozen=True)
 class CanonicalRow:
+    """A typed source row with exact money, provenance, and review state."""
+
     row_id: str
     document_id: str
     fields: Mapping[str, Any]
@@ -259,6 +267,8 @@ class CanonicalRow:
 
 @dataclass(frozen=True)
 class ReviewDecision:
+    """One review action tied to a row version and reviewer."""
+
     decision_id: str
     row_id: str
     action: Literal["accept", "reject", "correct", "defer"]
@@ -321,6 +331,8 @@ class DocumentReviewDecision:
 
 @dataclass(frozen=True)
 class WorkflowJob:
+    """Durable job state, retry metadata, and idempotency identity."""
+
     job_id: str
     kind: str
     case_id: str
@@ -366,6 +378,8 @@ class WorkflowJob:
 
 @dataclass(frozen=True)
 class SignoffReport:
+    """A report summary with gate checks, unresolved rows, and signature state."""
+
     report_id: str
     case_id: str
     status: Literal["ready", "needs_review", "blocked", "signed"]

@@ -37,7 +37,8 @@ def _docker_ok() -> bool:
 @pytest.fixture(scope="session")
 def dsn() -> str:
     if os.environ.get("PGSTORE_TEST_DSN"):
-        return os.environ["PGSTORE_TEST_DSN"]
+        yield os.environ["PGSTORE_TEST_DSN"]
+        return
     if not _docker_ok():
         pytest.skip("docker unavailable and PGSTORE_TEST_DSN unset")
 

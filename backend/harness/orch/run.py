@@ -270,7 +270,6 @@ def _conclude_turn(store, case_id: str, turn_id: str, *, thread: str, outcome: s
                    session: str = SESSION, reply_id: str | None = None,
                    round: int | None = None) -> None:
     """THE terminal point of a turn — the only place `handled_by` is set (R-37).
-
     The rule it enforces: **a turn is done the moment the user has something to
     read, and not a moment later.** It is called immediately after the reply (or
     question) is written, before any other bookkeeping, so nothing that runs
@@ -296,8 +295,6 @@ def _conclude_turn(store, case_id: str, turn_id: str, *, thread: str, outcome: s
     llm_client.unbind_turn()
     _trace_concluded(store, case_id, turn_id, thread=thread, session=session,
                      outcome=outcome, reply_id=reply_id, round=round)
-
-
 def _claim_turn(store, case_id: str, turn_id: str, *, thread: str, session: str) -> bool:
     """`claim_turn`, retried on a transient failure. True if THIS call claimed it."""
     for attempt in range(1, _CLAIM_ATTEMPTS + 1):
@@ -345,17 +342,43 @@ def stop_session(store, case_id: str, *, session: str = SESSION) -> list[str]:
     answered). Returns the turn ids this call stopped — empty is a normal
     answer: nothing was running.
     """
+    from orch.jobs import cancel_job
+
     stopped = []
-    for t in store.read("turns", case_id=case_id, session=session):
-        if t.get("type") != "user" or t.get("handled_by"):
+    turns = store.read("turns", case_id=case_id, session=session)
+    answered = set()
+    session_reply_ids = [turn["reply_id"] for turn in turns
+                         if turn.get("type") == "assistant" and turn.get("reply_id")]
+    for reply_id in session_reply_ids:
+        reply = store.read("orch_submitTo_user", case_id=case_id, id=reply_id)
+        if reply.get("answers_turn"):
+            answered.add(reply["answers_turn"])
+    for t in turns:
+        if t.get("type") != "user" or t["turn_id"] in answered:
             continue
         turn_id = t["turn_id"]
-        if not _claim_turn(store, case_id, turn_id, thread=turn_id, session=session):
+        if not t.get("handled_by") and not _claim_turn(
+                store, case_id, turn_id, thread=turn_id, session=session):
+            continue
+        current_turns = store.read("turns", case_id=case_id, session=session)
+        current_reply_ids = [turn["reply_id"] for turn in current_turns
+                             if turn.get("type") == "assistant" and turn.get("reply_id")]
+        if any(store.read("orch_submitTo_user", case_id=case_id, id=reply_id).get("answers_turn") == turn_id
+               for reply_id in current_reply_ids):
             continue
         reply_id = _emit_bare_reply(store, case_id, turn_id, STOPPED_REPLY, session=session)
         _trace_concluded(store, case_id, turn_id, thread=turn_id, session=session,
                          outcome="stopped", reply_id=reply_id)
         stopped.append(turn_id)
+    stopped_set = set(stopped)
+    if stopped_set:
+        for job_id in store.list_ids("workflow_jobs", case_id=case_id):
+            job = store.read("workflow_jobs", case_id=case_id, id=job_id)
+            parameters = job.get("parameters") or {}
+            if (job.get("kind") == "reconciliation"
+                    and parameters.get("session_id") == session
+                    and (parameters.get("turn_id") or parameters.get("thread")) in stopped_set):
+                cancel_job(store, case_id=case_id, job_id=job_id)
     return stopped
 
 
@@ -1052,6 +1075,7 @@ def _resolver(store, state):
 # --------------------------------------------------------------- commands --
 
 def cmd_turn(args) -> int:
+    """Persist a user turn, trigger its workflow, and print the result."""
     store = open_store(args)
     # DATABASE FIRST: write, then trigger with the id — never the text.
     turn_id = write_turn(store, args.case, text=args.text)
@@ -1062,6 +1086,7 @@ def cmd_turn(args) -> int:
 
 
 def cmd_answer(args) -> int:
+    """Persist an answer to one open question and trigger its workflow."""
     store = open_store(args)
     turn_id = write_turn(store, args.case, text=args.text)
     out = trigger(store, args.case, turn_id, explicit_question_id=args.question_id,
@@ -1071,6 +1096,7 @@ def cmd_answer(args) -> int:
 
 
 def cmd_show(args) -> int:
+    """Print one thread's plan, gate, and latest user-facing reply."""
     store = open_store(args)
     threads = store.list_threads(case_id=args.case, session=SESSION)
     thread = args.thread or (threads[-1] if threads else None)
@@ -1132,10 +1158,7 @@ def cmd_audit(args) -> int:
 
 
 def cmd_reset(args) -> int:
-    """Three levels, each strictly wider than the last, and NONE of them
-    touches b1-raw/ or input/. The levels themselves live in `layout.py`, in
-    buckets — a directory list here would be a second definition that only one
-    of the two stores could honour."""
+    """Reset case-derived state to an explicit level while preserving raw sources."""
     store = open_store(args)
     store.reset(case_id=args.case, level=args.level)
     # The debug directory is not the store's, so the store does not clear it.
@@ -1161,6 +1184,7 @@ def _worker(store, args):
 
 
 def main(argv=None) -> int:
+    """Parse the orchestration CLI and dispatch one selected command."""
     ap = argparse.ArgumentParser(prog="run.py")
     # Neither has a default: which store to use must be a choice, and a
     # silent fallback to "sandbox" is how a --organization typo ends up

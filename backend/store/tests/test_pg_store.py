@@ -61,6 +61,54 @@ def test_singleton_roundtrip(store: PgStore):
     assert got["created_at"] is not None
 
 
+def test_stop_http_route_persists_and_cleans_up_on_postgres(store, monkeypatch):
+    from clientapi.embedded_worker import _ensure_harness_importable
+    from clientapi import deps
+    from clientapi.api import app
+    from fastapi.testclient import TestClient
+    from store.read_model import PgReadModel
+
+    _ensure_harness_importable()
+    from orch import run
+
+    store.ingest_raw("users", {"user_id": "usr-001", "clerk_user_id": "user_test"})
+    turn_id = run.write_turn(store, CASE, text="synthetic request", session="session-1", by_user_id="usr-001")
+    monkeypatch.setenv("CLIENT_API_SECRET", "synthetic-test-token")
+    tenant = deps.Tenant(organization_id="org-local-test", ref=None, store=store, read=PgReadModel(store._pool))
+    app.dependency_overrides[deps.tenant] = lambda: tenant
+    monkeypatch.setattr(run.llm_client, "_openai_client", lambda: pytest.fail("unexpected provider call"))
+    headers = {"X-Internal-Token": "synthetic-test-token", "X-Clerk-User-Id": "user_test"}
+    try:
+        client = TestClient(app)
+        response = client.post(f"/cases/{CASE}/sessions/session-1/stop", headers=headers)
+        assert response.status_code == 200, response.text
+        reply_id = response.json()["reply"]
+        assert store.is_stop_requested(case_id=CASE, session="session-1", turn_id=turn_id)
+        assert run.trigger(store, CASE, turn_id, session="session-1")["routing"] == "stopped"
+        assert not store.is_stop_requested(case_id=CASE, session="session-1", turn_id=turn_id)
+        assert client.post(f"/cases/{CASE}/sessions/session-1/stop", headers=headers).json()["stopped"] == []
+        turns = tenant.read.get_chat(CASE, "session-1")["turns"]
+        assert sum(turn["type"] == "assistant" for turn in turns) == 1
+        assert store.list_ids("orch_submitTo_user", case_id=CASE) == [reply_id]
+    finally:
+        app.dependency_overrides.pop(deps.tenant, None)
+        deps._CASE_CACHE.clear()
+
+
+def test_local_operator_is_durable_without_clerk_identity(store, monkeypatch):
+    from clientapi import deps
+    from store.read_model import PgReadModel
+
+    monkeypatch.setenv("OPEN_CLOSE_LOCAL_MODE", "1")
+    monkeypatch.setenv("OPEN_CLOSE_SINGLE_DATABASE", "1")
+    monkeypatch.setenv("CONTROL_PLANE_DATABASE_URL", "host=127.0.0.1 dbname=test user=test")
+    tenant = deps.Tenant(organization_id="local", ref=None, store=store, read=PgReadModel(store._pool))
+    first = deps.actor(tenant, None)
+    assert deps.actor(tenant, None) == first
+    assert tenant.read.user_by_clerk_id("local-operator")["user_id"] == first
+    assert store.list_ids("users", case_id=CASE) == [first]
+
+
 def test_record_roundtrip_and_reference(store: PgStore):
     ref = store.write("questions", {
         "id": "q-01", "session_id": "session-1", "question": "why?",
@@ -98,7 +146,7 @@ def test_none_is_sql_null_not_json_null(store: PgStore):
     store.write("questions", {
         "id": "q-01", "kind": "plan_approval", "status": "open",
         "question": "approve this plan?",
-        "proposal": {"summary": "tie the card family", "steps": []},
+        "proposal": {"summary": "tie the card family", "steps": [{"plan_id": "plan-01", "why": "compare source records"}]},
             "session_id": "session-1", "asked_at": None, "answer": None, "blocks": [],
     }, case_id=CASE, by_entity="agent-recon", id="q-01")
 
@@ -358,7 +406,7 @@ def test_derived_seq_for_a_ref_keyed_log(store: PgStore):
     seqs = [
         store.append("case_state_working_notes", {
             "id": f"wn-{i:03}", "session_id": "session-1", "note_type": "hypothesis",
-            "note_content": {}, "pointed_id": [],
+            "note_content": [{"hypothesis": "synthetic test", "findings": [], "residual_gap": None}], "pointed_id": [],
         }, case_id=CASE, by_entity="agent-recon")
         for i in (1, 2, 3)
     ]
@@ -369,6 +417,7 @@ def test_derived_seq_for_a_ref_keyed_log(store: PgStore):
 def test_partitioned_log_counts_within_its_partition(store: PgStore):
     """The current partitioned log restarts its round cursor per thread."""
     from harness.orch import state as orch_state
+    from harness.orch.gate import Manifest
 
     _session(store)
     for thread in ("turn-001", "turn-002"):
@@ -376,10 +425,10 @@ def test_partitioned_log_counts_within_its_partition(store: PgStore):
         state = orch_state.OrchState(case_id=CASE, session=SESSION,
                                      answers_turn=thread, user_intent="test")
         first = orch_state.append_round(store, state, round_no=1,
-                                        verdict="continue", manifest={},
+                                        verdict="continue", manifest=Manifest().as_dict(),
                                         tasks_dispatched=[], notes_added=0)
         second = orch_state.append_round(store, state, round_no=2,
-                                         verdict="continue", manifest={},
+                                         verdict="continue", manifest=Manifest().as_dict(),
                                          tasks_dispatched=[], notes_added=0)
         assert first is None and second is None
         rows = store.read("orch_state_accrued", case_id=CASE,
@@ -583,11 +632,10 @@ def _turn(store: PgStore, turn_id: str) -> None:
 
 def _thread(store: PgStore, thread: str) -> None:
     """orch_state is FK'd to a real turn, so a thread needs its turn first."""
+    from harness.orch import state
+
     _turn(store, thread)
-    store.write("orch_state", {
-        "resumed_by": [], "goal": {}, "orch_plan": [], "tasks": [],
-        "orch_working_notes": [], "convergence": {}, "budget": {}, "fetched": {},
-    }, case_id=CASE, by_entity="orchestrator", session=SESSION, thread=thread)
+    state.save(store, state.OrchState(case_id=CASE, session=SESSION, answers_turn=thread))
 
 
 def test_list_threads_is_the_scope_not_an_id(store: PgStore):

@@ -120,6 +120,52 @@ def test_stop_request_raises_before_the_first_turn(env):
     assert llm.calls == 0
 
 
+def test_stop_request_prevents_agent_recon_from_starting_a_model_turn(env):
+    store, repo = env
+
+    class StoppedTurn:
+        def is_stop_requested(self, *, case_id, session, turn_id):
+            return True
+
+    llm = StubLLM([_turn("must not be called")])
+    token = VAg.llm_client.bind_turn(
+        StoppedTurn(), case_id=CASE, session=SESSION, turn_id="turn-001",
+    )
+    try:
+        with pytest.raises(VAg.llm_client.StopRequested):
+            _run_task(store, repo, relationship_ids=[], complete_fn=llm)
+    finally:
+        VAg.llm_client.unbind_turn(token)
+
+    assert llm.calls == 0
+
+
+def test_stop_during_agent_call_prevents_relationship_writes(env):
+    store, repo = env
+    store.write("case_all_transactions", {"records": [
+        _txn("a1111111", "file-001", 10, 500), _txn("b1111111", "file-002", 10, 500),
+    ]}, case_id=CASE, by_entity="system")
+
+    def model(*args, **kwargs):
+        store.request_stop(case_id=CASE, session=SESSION, turn_id="turn-001", requested_by="usr-001")
+        return _turn("proposing a relationship", [_call("propose-relationship", {
+            "about": "bank and invoices", "relationship-type": "value",
+            "lhs": [{"file_id": "file-001", "sheets": ["Sheet1"]}],
+            "rhs": [{"file_id": "file-002", "sheets": ["Sheet1"]}], "params": PARAMS,
+        })])
+
+    token = VAg.llm_client.bind_turn(store, case_id=CASE, session=SESSION, turn_id="turn-001")
+    try:
+        with pytest.raises(VAg.llm_client.StopRequested):
+            _run_task(store, repo, relationship_ids=[], complete_fn=model)
+    finally:
+        VAg.llm_client.unbind_turn(token)
+
+    assert repo.list_relationships(CASE) == []
+    assert store.list_ids("recon_plan", case_id=CASE) == []
+    assert store.list_ids("recon_agent_submitTo_orch", case_id=CASE, session=SESSION) == []
+
+
 # ---------------------------------------------------------------- empty task --
 
 def test_empty_relationship_ids_proposes_and_ends_blocked_on_plan_approval(env):

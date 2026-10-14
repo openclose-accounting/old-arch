@@ -6,6 +6,7 @@ import { FileUploader } from "@/components/workspace/file-uploader";
 import { ParamLink } from "@/components/workspace/param-link";
 import { ResizeHandle } from "@/components/workspace/resize-handle";
 import { useResizableWidth } from "@/components/workspace/use-resizable-width";
+import { fileProcessingState } from "@/lib/file-processing-state";
 import type { CaseFileRow, UploadedFile } from "@/lib/types";
 import { hrefSelectingFile, type QueryParams } from "@/lib/url";
 import { cn } from "@/lib/utils";
@@ -15,18 +16,7 @@ const MAX_WIDTH = 420;
 const DEFAULT_WIDTH = 240; // the old fixed grid column, `case-data-view.tsx`
 type PdfProfile = "bank_statement" | "invoice";
 
-// The Case Data view's left panel — every file on the case, as a plain list
-// rather than the chat view's tab strip: this view's whole job is managing
-// files, so the list needs room for a full filename and a per-row action, not
-// a chip that has to fit both in ~10 characters.
-//
-// Processing state comes from the server's `prepped` projection, so it remains
-// correct after a browser reload. Width is local to this component
-// (`useResizableWidth`), same as `NavSheet`'s — a drag preference, not state
-// the parent or a link needs to know about. Returns two flex siblings (panel,
-// handle), not a single wrapping element, so `case-data-view.tsx`'s row can
-// give the handle its own flex slot rather than nesting it inside the panel's
-// own border — see `NavSheet` for the identical shape.
+/** Case Data source list. FilePane shares the same processing-state mapping. */
 export function CaseDataFileList({
   caseId,
   files,
@@ -58,9 +48,11 @@ export function CaseDataFileList({
   );
 
   function row(f: CaseFileRow) {
-    const isCanceled = !f.prepped && f.processing_status === "canceled";
-    const isFailed = !f.prepped && f.processing_status === "failed";
-    const isProcessing = !f.prepped && !isCanceled && !isFailed;
+    const state = fileProcessingState(f);
+    const isCanceled = state === "canceled";
+    const isFailed = state === "failed";
+    const isQueued = state === "queued";
+    const isProcessing = state === "processing";
     const isSelected = f.file_id === selected?.file_id;
     return (
       <div
@@ -86,6 +78,10 @@ export function CaseDataFileList({
               ? `${f.filename} — extraction canceled; upload again to retry`
               : isFailed
                 ? `${f.filename} — extraction failed; upload again to retry`
+                : isQueued
+                  ? `${f.filename} — waiting in the processing queue`
+                  : isProcessing
+                    ? `${f.filename} — extraction in progress`
                 : f.filename
           }
           className={cn(
@@ -96,12 +92,17 @@ export function CaseDataFileList({
           {isProcessing && <Loader2 className="size-3.5 shrink-0 animate-spin" />}
           {(isCanceled || isFailed) && <span className="size-1.5 shrink-0 rounded-full bg-muted-foreground/60" />}
           <span className="truncate">{f.key || f.filename}</span>
+          {(isQueued || isFailed || isCanceled) && (
+            <span className="shrink-0 text-[10px] opacity-80">
+              {state}
+            </span>
+          )}
         </ParamLink>
-        {isProcessing ? (
+        {isProcessing || isQueued ? (
           <button
             type="button"
             onClick={() => onCancelExtracting(f.file_id)}
-            title="Cancel extraction"
+            title={isQueued ? "Cancel queued extraction" : "Cancel extraction"}
             className="flex size-5 shrink-0 items-center justify-center rounded-sm text-orange-700 transition-colors hover:bg-orange-500/20 dark:text-orange-400"
           >
             <X className="size-3.5" />
@@ -127,9 +128,8 @@ export function CaseDataFileList({
     bucketFiles: CaseFileRow[],
     upload: { accept: string; label: string; pdfProfile?: PdfProfile } | null,
   ) {
-    const processing = bucketFiles.filter(
-      (file) => !file.prepped && file.processing_status !== "canceled" && file.processing_status !== "failed",
-    ).length;
+    const queued = bucketFiles.filter((file) => fileProcessingState(file) === "queued").length;
+    const processing = bucketFiles.filter((file) => fileProcessingState(file) === "processing").length;
     return (
       <section className="rounded-md border border-border/70 p-1.5">
         <div className="flex items-start justify-between gap-2 px-1 pb-1">
@@ -138,7 +138,9 @@ export function CaseDataFileList({
             <p className="text-[11px] leading-4 text-muted-foreground">{description}</p>
           </div>
           <span className="shrink-0 text-[10px] text-muted-foreground">
-            {bucketFiles.length}{processing > 0 ? ` · ${processing} processing` : ""}
+            {bucketFiles.length}
+            {queued > 0 ? ` · ${queued} queued` : ""}
+            {processing > 0 ? ` · ${processing} processing` : ""}
           </span>
         </div>
         {bucketFiles.length > 0 && <div className="flex flex-col gap-0.5">{bucketFiles.map(row)}</div>}

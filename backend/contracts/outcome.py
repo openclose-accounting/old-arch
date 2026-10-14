@@ -1,8 +1,4 @@
-"""Outcome — one round entry in `work/tie/<tie_id>.json`'s `3_outcome`
-list (the frozen v1 session-0 fixture still uses
-the older `work/tie/<tie_id>/a<attempt>/3_outcome.json` per-attempt-folder
-layout verbatim). The closed verdict set + the verdict-conditional fields
-the gate enforces before it accepts an outcome."""
+"""Typed reconciliation result with verdict-specific fields checked by the gate."""
 
 from __future__ import annotations
 
@@ -37,6 +33,8 @@ VERDICT_REQUIRED_FIELDS: dict[str, tuple[str, ...]] = {
 
 @dataclass
 class DayGridRow:
+    """One calendar-day comparison of the two reconciliation sides."""
+
     day: str
     lhs: Optional[float]
     rhs: Optional[float]
@@ -44,6 +42,8 @@ class DayGridRow:
 
 @dataclass
 class Outcome:
+    """One gated reconciliation result and the fields required by its verdict."""
+
     proposal_id: str
     attempt: int
     verdict: str

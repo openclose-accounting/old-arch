@@ -86,6 +86,8 @@ class ToolError(Exception):
 
 
 class ActionTools:
+    """Validate and apply model-issued mutations to one orchestration run."""
+
     def __init__(self, store, state, *, session: str, on_dispatch=None):
         self.store = store
         self.state = state

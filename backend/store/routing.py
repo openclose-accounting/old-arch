@@ -162,7 +162,11 @@ def env_secret_resolver(credential_ref: str) -> str | None:
     The indirection is the point — this module never learns a password's value
     from anything it queries.
     """
-    return os.environ.get(credential_ref)
+    val = os.environ.get(credential_ref)
+    if val or credential_ref != "CONTROL_PLANE_DB_PASSWORD":
+        return val
+    dsn = os.environ.get("CONTROL_PLANE_DATABASE_URL")
+    return psycopg.conninfo.conninfo_to_dict(dsn).get("password") if dsn else None
 
 
 # ---------------------------------------------------------------------------
@@ -296,6 +300,13 @@ class Router:
         self._required_schema_version = required_schema_version
         self._sslmode = sslmode
         self._channel_binding = channel_binding
+        if single_database_ref is None and os.environ.get("OPEN_CLOSE_SINGLE_DATABASE") == "1":
+            dev_org = os.environ.get("OPEN_CLOSE_DEV_ORGANIZATION_ID", "organization-dev")
+            single_database_ref = single_database_ref_from_dsn(
+                control_plane_dsn,
+                organization_id=dev_org,
+                clerk_organization_id=dev_org,
+            )
         self._single_database_ref = single_database_ref
 
         # Resolved routes, `cache_key -> (expires_at, OrganizationRef)`.

@@ -40,7 +40,7 @@ def assemble_records(case: dict, cleans: dict) -> tuple[list[Record], dict, dict
     Returns (records, case_shape, stats). case_shape byproduct:
     {file_name: {tab: <labels-only nested tree, leaf -> null>}}.
     """
-    client_id = case["client_id"]
+    client_id = case.get("client_id") or case.get("case_id", "").split("-")[0]
     records: list[Record] = []
     case_shape: dict = {}
     seen_ids: dict[str, tuple] = {}

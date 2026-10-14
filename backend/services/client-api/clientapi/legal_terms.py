@@ -22,6 +22,7 @@ TERMS_SHA256 = hashlib.sha256(TERMS_TEXT.encode("utf-8")).hexdigest()
 
 
 def terms_document() -> dict[str, str]:
+    """Return the canonical terms text and its versioned content hash."""
     return {
         "version": TERMS_VERSION,
         "effective_date": "2026-09-20",

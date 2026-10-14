@@ -1,10 +1,4 @@
-"""Durable execution boundary for one reconciliation task.
-
-The orchestrator and the background worker use the same functions.  The job
-job record owns claiming and retry policy; `orch_state` owns the task and the
-conversation.  Saving the dispatched task before calling the agent makes a
-process crash recoverable without inventing a second reconciliation engine.
-"""
+"""Shared reconciliation execution with durable task snapshots and reusable submissions."""
 
 from __future__ import annotations
 
@@ -14,11 +8,13 @@ from types import SimpleNamespace
 from store.port import NotFound
 
 from . import state as state_module
-from .jobs import ensure_job, fail_job, succeed_job, wait_for_user
+from .jobs import cancel_job, ensure_job, fail_job, succeed_job, wait_for_user
 
 
 @dataclass
 class ExecutionResult:
+    """Persisted task outcome and gate result returned to the orchestration loop."""
+
     state: object
     task: object
     submission: object | None = None
@@ -28,18 +24,20 @@ class ExecutionResult:
 
 def ensure_reconciliation_job(store, state, task) -> dict:
     """Create or reuse the idempotent job with enough context for recovery."""
+    turn_id = state.resumed_by[-1]["ref_id"] if state.resumed_by else state.answers_turn
     return ensure_job(
         store,
         case_id=state.case_id,
         kind="reconciliation",
         phase="queued",
-        idempotency_key=f"reconciliation:{state.session}:{state.answers_turn}:{task.id}",
+        idempotency_key=f"reconciliation:{state.session}:{turn_id}:{task.id}",
         parameters={
             "task_id": task.id,
             "gap_id": task.gap_id,
             "relationship_ids": [r["ref_id"] for r in task.relationship_ids],
             "session_id": state.session,
             "thread": state.answers_turn,
+            "turn_id": turn_id,
             "round": state.budget.get("rounds_used", 0),
             "dispatch": task.dispatch,
             "entity": task.entity,
@@ -66,13 +64,7 @@ def _stored_submission(store, *, case_id: str, session: str, task_id: str):
 
 
 def execute_claimed_job(store, job: dict, state, *, owner: str) -> ExecutionResult:
-    """Run an already-claimed reconciliation job exactly once when possible.
-
-    The task snapshot is saved before the model/provider call.  If the process
-    dies after that point, a replacement worker can load the same state and
-    continue from the durable task.  If the agent already wrote its submission,
-    the submission is reused instead of calling the model again.
-    """
+    """Persist the task before execution; reuse durable submissions instead of repeating model work."""
     params = job.get("parameters") or {}
     task_id = str(params["task_id"])
     task = state.task(task_id)
@@ -107,6 +99,13 @@ def execute_claimed_job(store, job: dict, state, *, owner: str) -> ExecutionResu
                 entity=task.entity,
                 session=state.session,
             )
+        except agent_recon.llm_client.StopRequested:
+            task.status = "queued"
+            try:
+                state_module.save(store, state)
+            finally:
+                cancel_job(store, case_id=state.case_id, job_id=job["job_id"], owner=owner)
+            raise
         except Exception as exc:  # noqa: BLE001
             task.status = "failed"
             task.gate_errors.append(

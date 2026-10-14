@@ -243,11 +243,14 @@ _TOOLS = [
 
 
 def tool_schemas() -> list[dict]:
+    """Return the function schemas exposed to the reconciliation model."""
     return list(_TOOLS)
 
 
 @dataclass
 class TaskRun:
+    """Per-dispatch counters, outputs, and read-cache state."""
+
     turns: int = 0
     tool_calls: int = 0
     orient_reads: int = 0
@@ -314,6 +317,7 @@ def run(*, case_id: str, dispatch: dict, tools: dict, reobserve, complete_fn=Non
                    agent_views.payload_for_agent(dispatch), default=str)}]
 
     for turn in range(_MAX_TURNS):
+        llm_client.check_stop()
         run_state.turns = turn + 1
         # Between turns, not just between orch rounds one level up — a single
         # dispatched task can run up to `_MAX_TURNS` of these before the orch
@@ -323,6 +327,7 @@ def run(*, case_id: str, dispatch: dict, tools: dict, reobserve, complete_fn=Non
         llm_client.check_stop()
         assistant = complete_fn(messages, _TOOLS, case_id=case_id, actor="agent_recon",
                                 max_tokens=1500)
+        llm_client.check_stop()
         messages.append(assistant)
         calls = assistant.get("tool_calls") or []
 
@@ -346,6 +351,7 @@ def run(*, case_id: str, dispatch: dict, tools: dict, reobserve, complete_fn=Non
         wrote = False
 
         for call in calls:
+            llm_client.check_stop()
             name = call["function"]["name"]
             try:
                 args = _json.loads(call["function"].get("arguments") or "{}")
@@ -457,6 +463,7 @@ def run_task(store, repo, case_id: str, *, task_id: str, gap_id: str, dispatch: 
                     reobserve=_reobserve, complete_fn=complete_fn,
                     store=store, session=session)
 
+    llm_client.check_stop()
     gate_result = recon_adapter.agent_recon_gate(store, repo, case_id, requested,
                                                 session=session, by_entity=entity,
                                                 task_id=task_id)

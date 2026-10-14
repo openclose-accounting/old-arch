@@ -15,6 +15,8 @@ HINT_KINDS = ("suppressive", "additive", "parametric")
 
 @dataclass
 class SupportSample:
+    """One dated support result retained in hypothesis history."""
+
     at: str
     support: str
     days: object = None  # list[str] | str ("partial, mid-run")
@@ -22,6 +24,8 @@ class SupportSample:
 
 @dataclass
 class Hypothesis:
+    """A proposed, code-testable explanation with support and use history."""
+
     id: str
     statement: str
     test_spec: str  # must be runnable by code — the harness executes it
@@ -63,6 +67,8 @@ class Hypothesis:
 
 @dataclass
 class Hint:
+    """A scoped human or learned instruction available to later runs."""
+
     id: str
     kind: str
     text: str

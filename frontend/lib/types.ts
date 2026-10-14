@@ -89,8 +89,14 @@ export interface CaseFileRow {
   prepped: boolean;
   /** Spreadsheet or immutable document import. Historical rows may omit it. */
   source_type?: "spreadsheet" | "pdf";
-  /** Durable import state, when the backend has created the new projection. */
-  processing_status?: "queued" | "processing" | "imported" | "failed" | string;
+  /** File-profile state; workflow-job queue state is stored separately. */
+  processing_status?:
+    | "uploaded"
+    | "processing"
+    | "imported"
+    | "failed"
+    | "failed_retryable"
+    | "canceled";
   canonical_document_id?: string | null;
   /** Explicit Stackifier profile for a PDF; null means an older unclassified upload. */
   document_profile?: "bank_statement" | "invoice" | null;

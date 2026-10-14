@@ -260,31 +260,31 @@ def _sheet_names(schema_payload: dict) -> list[str]:
 
 def _link_file(store, *, case_id: str, file_id: str, ids: dict[str, str],
                schema_payload: dict | None = None) -> bool:
-    """Point `file_profiles` at the four rows, if a profile exists yet, and
-    refresh `sheets` from what this run's schema phase actually found.
+    """Link stage rows to a profile, backfilling it from the uploaded source when needed.
 
-    p1 runs before anything profiles a workbook, so on a first pass there is
-    usually nothing to update — that is why the pointers are nullable. When a
-    profile IS present (a re-run), leaving it stale would be worse than either
-    extreme, so it is refreshed here.
-
-    `sheets` used to sit untouched at the `[]` the upload endpoint stamps in
-    before extraction ever runs (`files.py`'s `upload_files`) — nothing else
-    in the write path ever set it, so a file with fully-extracted structure
-    in `p1_2_schema` still read as "no sheets found" through the one bucket
-    (`file_profiles`) the orch is allowed to query. `money_columns` and
-    `columns` are deliberately left alone here because both are derived from
-    derived from reconciliation definitions, which do not exist until a case
-    has them. Inventing these fields from extractor output would be
-    a plausible-looking guess in an audit product, which is worse than the
-    honest `not null` empty array the schema already allows.
+    Return False when both are absent. Refresh sheets from schema output;
+    leave reconciliation-derived columns and money_columns unchanged.
     """
     from store.port import NotFound  # noqa: PLC0415
 
     try:
         profile = store.read("file_profiles", case_id=case_id, id=file_id)
     except NotFound:
-        return False
+        try:
+            wb = store.read("case_workbooks", case_id=case_id, id=file_id)
+        except NotFound:
+            return False
+        profile = {
+            "file_id": file_id,
+            "key": Path(wb["filename"]).stem[:60],
+            "filename": wb["filename"],
+            "content_hash": wb["content_hash"],
+            "outlet": None,
+            "uploaded_at": wb["uploaded_at"],
+            "sheets": [],
+            "money_columns": [],
+            "columns": [],
+        }
     update = {
         "p1_1_fidelity_id": ids["p1_1_fidelity"],
         "p1_2_schema_id": ids["p1_2_schema"],

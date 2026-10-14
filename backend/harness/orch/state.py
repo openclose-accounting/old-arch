@@ -1,12 +1,7 @@
-"""state.py — A1 (`orch_state`), A2 (`orch_state_accrued`), and the plan render.
+"""Typed orchestration state, persisted snapshots, and concise plan rendering.
 
-The **whole point of this module** is that the model never sees
-`orch_state.json` and never rewrites it. It emits typed patches; code applies
-them; code renders a terse plan back. If you find yourself serialising the
-state into a prompt, stop. The model should receive a short rendered plan
-instead.
-
-The persisted shape uses `orch_plan`, not `gaps`.
+Code applies model-proposed patches; the model receives a rendered plan, not
+the persisted state object. The stored plan field is ``orch_plan``.
 """
 
 from __future__ import annotations
@@ -29,6 +24,8 @@ def _now() -> str:
 
 @dataclass
 class Objective:
+    """User goal whose status is derived from its serving gaps."""
+
     id: str
     text: str
     # status is COMPUTED — see OrchState.objective_status. It is written into
@@ -38,6 +35,8 @@ class Objective:
 
 @dataclass
 class Gap:
+    """Work item with dependencies, status, and resolution evidence."""
+
     id: str
     objective_id: str | None = None
     description: str = ""
@@ -54,6 +53,8 @@ class Gap:
 
 @dataclass
 class Task:
+    """Reconciliation dispatch assigned to one gap and tracked through its gate."""
+
     id: str
     gap_id: str
     round: int
@@ -73,6 +74,8 @@ class Task:
 
 @dataclass
 class OrchState:
+    """Mutable in-memory view of one persisted orchestration run."""
+
     case_id: str
     session: str
     answers_turn: str                 # Thread id used to resume a blocked run.
@@ -102,21 +105,25 @@ class OrchState:
     # ------------------------------------------------------------- lookups --
 
     def gap(self, gap_id: str) -> Gap:
+        """Return a planned gap or raise KeyError when it is absent."""
         for g in self.orch_plan:
             if g.id == gap_id:
                 return g
         raise KeyError(f"no gap {gap_id!r}")
 
     def task(self, task_id: str) -> Task:
+        """Return a task or raise KeyError when it is absent."""
         for t in self.tasks:
             if t.id == task_id:
                 return t
         raise KeyError(f"no task {task_id!r}")
 
     def next_gap_id(self) -> str:
+        """Return the next sequential gap identifier for this state."""
         return f"gap-{len(self.orch_plan) + 1:02d}"
 
     def next_task_id(self) -> str:
+        """Return the next sequential task identifier for this state."""
         return f"task-{len(self.tasks) + 1:03d}"
 
     # ---------------------------------------------------------- computation --
@@ -220,6 +227,7 @@ class OrchState:
 
     @classmethod
     def from_dict(cls, d: dict) -> "OrchState":
+        """Load a stored snapshot and recompute derived objective status later."""
         goal = d.get("goal", {})
         s = cls(
             case_id=d["case_id"],

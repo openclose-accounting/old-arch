@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { auth } from "@clerk/nextjs/server";
+import { auth } from "@/lib/auth/session";
 
 import { LegalDocument } from "@/components/legal/legal-document";
 import { TermsAcceptanceForm } from "@/components/legal/terms-acceptance-form";
 import { getTermsDocument, getTermsStatus } from "@/lib/api/legal";
 import { requireReadyOrganization } from "@/lib/auth/require-organization";
 import { safeNext } from "@/lib/auth/next-path";
+import { localMode } from "@/lib/local-development";
 
 export default async function TermsPage({
   searchParams,
@@ -21,7 +22,7 @@ export default async function TermsPage({
     // This page is the one legal exception to the normal gate: it must be
     // reachable before the current document has been accepted.
     await requireReadyOrganization("/legal/terms", { enforceTerms: false });
-    status = await getTermsStatus();
+    if (!localMode) status = await getTermsStatus();
   }
 
   const acceptedAt = status?.accepted_at

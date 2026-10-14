@@ -11,6 +11,7 @@ router = APIRouter(tags=["workflow"])
 
 @router.get("/cases/{case_id}/workflow-jobs")
 def list_workflow_jobs(case_id: str, t: Tenant = TenantDep):
+    """List this case's durable jobs in creation order."""
     require_case(t, case_id)
     jobs = [t.store.read("workflow_jobs", case_id=case_id, id=job_id)
             for job_id in t.store.list_ids("workflow_jobs", case_id=case_id)]
@@ -19,6 +20,7 @@ def list_workflow_jobs(case_id: str, t: Tenant = TenantDep):
 
 @router.get("/cases/{case_id}/documents")
 def list_documents(case_id: str, t: Tenant = TenantDep):
+    """List stored source documents with their current evidence status."""
     require_case(t, case_id)
     documents = []
     for document_id in t.store.list_ids("case_documents", case_id=case_id):

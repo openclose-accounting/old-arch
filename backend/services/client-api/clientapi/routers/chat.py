@@ -17,6 +17,7 @@ router = APIRouter(tags=["chat"])
 
 @router.get("/cases/{case_id}/sessions/{session_id}/chat")
 def get_chat(case_id: str, session_id: str, t: Tenant = TenantDep):
+    """Return one session's turns and current conversation state."""
     require_case(t, case_id)
     chat = t.read.get_chat(case_id, session_id)
     if chat is None:
@@ -44,6 +45,8 @@ class Reference(BaseModel):
 
 
 class NewTurn(BaseModel):
+    """User message plus an optional answer to a queued question."""
+
     text: str = Field(min_length=1)
     #: Set when this turn answers a queued question. That is how an answer is
     #: recorded — `questions` is never mutated to hold it.

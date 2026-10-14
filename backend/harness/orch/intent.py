@@ -1,19 +1,7 @@
-"""intent.py — the `intent-classifier`, the router ABOVE the orchestrator.
+"""Route each user turn to an open-question answer, new request, or status path.
 
-Not a command-line flag, and **not the orchestrator's job**. Given a turn it
-answers one question: *is this an answer to an open question, or a new ask?*
-
-**Code decides first; the LLM is called only when code genuinely cannot.** The
-deterministic cases are the majority and must not cost a call:
-
-    explicit `answer <q-id>`            -> bind            no LLM
-    zero open questions on the case     -> new query       no LLM
-    exactly one open question           -> classify        LLM
-    status/progress question             -> status       no LLM
-    >1 open question, free text         -> classify + ask  LLM
-
-**Ambiguity resolves to asking, never to guessing.** A misrouted answer
-corrupts a thread's evidence and is invisible afterwards.
+Deterministic cases avoid model calls. Ambiguous answers route to clarification,
+not a guessed question binding.
 """
 
 from __future__ import annotations
@@ -62,6 +50,8 @@ low confidence — a misrouted answer is worse than an extra clarification.
 
 @dataclass(frozen=True)
 class Routing:
+    """Classification result and whether the decision used an LLM call."""
+
     intent: str                  # "answer" | "new_query" | "status" | "ambiguous" | "pleasantry"
     question_id: str | None = None
     used_llm: bool = False
@@ -95,18 +85,7 @@ _STATUS_PATTERNS = tuple(re.compile(pattern) for pattern in (
 
 
 def is_pleasantry(text: str) -> bool:
-    """True when the turn asks for nothing at all.
-
-    Why this exists: the orchestrator has no no-op path. `"hi"` was classified
-    `new_query`, which opened a thread, planned gaps, and drafted a reply — and the
-    critic then correctly rejected that reply as invented, because the user had asked
-    nothing to evidence it against. The loop burned its whole round budget and emitted
-    nothing, so a greeting looked exactly like a hung product.
-
-    The critic was right and the draft was wrong; what was missing is the recognition
-    that some turns have no work in them. Answering "hi" with "hi" is the honest
-    response, and it needs no gate, no recon and no evidence.
-    """
+    """Return true for a normalized greeting or thanks with no requested work."""
     t = " ".join(text.lower().split()).strip(" .!,?")
     return bool(t) and t in _PLEASANTRIES
 
@@ -119,6 +98,7 @@ def is_status_query(text: str) -> bool:
 
 def classify(store, case_id: str, *, text: str, explicit_question_id: str | None = None,
              session: str = "session-1") -> Routing:
+    """Route a turn deterministically where possible; clarify ambiguous answers."""
     if explicit_question_id:
         return Routing("answer", explicit_question_id, False, "explicit --answer")
 

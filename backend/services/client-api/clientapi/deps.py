@@ -1,45 +1,8 @@
-"""deps.py — how a request finds its organization's database.
+"""Resolve each API request to one organization-scoped Store.
 
-This is the backend half of the frontend's `scopedFetch`, and it enforces the
-same rule from the other side: **no resolved organization, no query.**
-
-    X-Clerk-Organization-Id  ──▶  Router.resolve_organization  ──▶  (Store, ReadModel)
-
-Why a header and not a path segment
------------------------------------
-The store is tenant-blind by construction: no artifact carries an
-organization identifier, because by the time a `Store` method runs the connection
-already points at exactly one organization. Putting the
-organization in the URL would invite exactly the thing that design prevents — a
-case query that names its own tenant, and therefore a case query that can name
-someone else's.
-
-Fail closed, and say which failure it was
------------------------------------------
-Organization routing and the no-fallback rule both land here, because
-the failure mode this guards is serving one organization another organization's
-data. Every refusal is a distinct status rather than a blanket 500, so the client
-can tell "finish onboarding" from "come back in a minute" from "you are not in an
-organization":
-
-    no header               -> 401  the session has no organization
-    UnknownOrganization     -> 404  signed in, but this organization was never provisioned
-    OrganizationNotReady    -> 409  exists, not servable yet (provisioning, or suspended)
-    SchemaBehind            -> 503  migration fan-out is mid-flight; serving would be wrong
-    SecretMissing           -> 500  ours, not the caller's
-
-Production has no default organization and no fallback connection. Local
-single-database mode is an explicit development switch, so its synthetic route
-is deliberate and never inferred from a missing header in production.
-
-Why any of these headers can be believed
-----------------------------------------
-Every `X-Clerk-*` header is set by the Next server from a verified Clerk
-session, and FastAPI takes them on trust. That is only sound if nothing BUT the
-Next server can reach this service — so `require_internal_caller` makes it
-true rather than hoping the network does: every route requires
-`X-Internal-Token` to equal `CLIENT_API_SECRET`, a secret only the two servers
-hold. A caller without it cannot forge an organization, a user, or `org:admin`.
+Production requires a provisioned Clerk organization and has no fallback.
+Local single-database mode is explicit and restricted to loopback Postgres.
+The internal token ensures only the Next server can supply trusted Clerk headers.
 """
 
 from __future__ import annotations
@@ -56,6 +19,7 @@ from typing import Any, Iterator
 from fastapi import Depends, Header, HTTPException, Request
 
 from .resolve import find_repo_root
+from .local_mode import LOCAL_USER_ID, local_mode
 
 # `store` lives in `backend/`, which is not on the path when uvicorn is started
 # from the service directory. Done once here rather than repeated per module —
@@ -118,6 +82,7 @@ def _single_database_enabled() -> bool:
 
 
 def _single_database_ref() -> Any:
+    local_mode()
     ensure_store_importable()
     from store.routing import single_database_ref_from_dsn
 
@@ -147,7 +112,8 @@ def router() -> Any:
             from store.routing import Router
 
             route = _single_database_ref() if _single_database_enabled() else None
-            _ROUTER = Router(_control_plane_dsn(), single_database_ref=route)
+            options = {"sslmode": "disable", "channel_binding": "disable"} if local_mode() else {}
+            _ROUTER = Router(_control_plane_dsn(), single_database_ref=route, **options)
     return _ROUTER
 
 
@@ -186,8 +152,11 @@ def require_internal_caller(
     the internal caller secret is configured. It does not read tenant data or
     claim database readiness.
     """
-    if request.url.path == "/health":
+    if request.url.path in {"/health", "/", "/docs", "/openapi.json"}:
         return
+
+    if local_mode() and (not request.client or request.client.host not in {"127.0.0.1", "::1"}):
+        raise HTTPException(status_code=403, detail="Local mode only accepts loopback clients")
 
     expected = os.environ.get("CLIENT_API_SECRET")
     if not expected:
@@ -325,6 +294,16 @@ def actor(
     and minting a row here would let any organization's session manufacture a
     member of this one.
     """
+    if local_mode():
+        from .routers.members import upsert_user
+
+        existing = t.read.user_by_clerk_id(LOCAL_USER_ID)
+        if existing:
+            return existing["user_id"]
+        user_id, _ = upsert_user(t.read, t.store, {
+            "clerk_user_id": LOCAL_USER_ID, "email": None, "first_name": "Local", "last_name": "operator",
+        })
+        return user_id
     if not x_clerk_user_id:
         raise HTTPException(
             status_code=401,

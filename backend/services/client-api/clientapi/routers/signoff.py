@@ -14,6 +14,7 @@ router = APIRouter(tags=["signoff"])
 
 @router.post("/cases/{case_id}/signoff")
 def create_signoff(case_id: str, t: Tenant = TenantDep):
+    """Build or return the idempotent code-owned sign-off report for a case."""
     require_case(t, case_id)
     from signoff.report import build_signoff_report  # noqa: PLC0415
     from orch.jobs import claim_job, ensure_job, fail_job, succeed_job  # noqa: PLC0415
@@ -50,6 +51,7 @@ def create_signoff(case_id: str, t: Tenant = TenantDep):
 
 @router.get("/cases/{case_id}/signoff/{report_id}")
 def get_signoff(case_id: str, report_id: str, t: Tenant = TenantDep):
+    """Return a stored report or 404 when the report does not exist."""
     require_case(t, case_id)
     try:
         return t.store.read("signoff_reports", case_id=case_id, id=report_id)["payload"]
@@ -63,6 +65,7 @@ def get_signoff(case_id: str, report_id: str, t: Tenant = TenantDep):
 @router.post("/cases/{case_id}/signoff/{report_id}/sign")
 def sign_report(case_id: str, report_id: str, t: Tenant = TenantDep,
                 reviewer_id: str = ActorDep):
+    """Record the current member's signature after every report gate passes."""
     require_case(t, case_id)
     try:
         record = t.store.read("signoff_reports", case_id=case_id, id=report_id)

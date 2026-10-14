@@ -8,22 +8,12 @@ import { FileExtractButton } from "@/components/workspace/file-extract-button";
 import { FileUploader } from "@/components/workspace/file-uploader";
 import { ParamLink } from "@/components/workspace/param-link";
 import { useFileActions } from "@/components/workspace/use-file-actions";
+import { fileProcessingState } from "@/lib/file-processing-state";
 import type { CaseFileRow, FileDemoResponse } from "@/lib/types";
 import { hrefSelectingFile, type QueryParams } from "@/lib/url";
 import { cn } from "@/lib/utils";
 
-// Left pane of the CHAT view — the evidence. Its whole job is that a claim made
-// in the chat can be checked against the cell it came from without navigating
-// away. Untouched in shape since the Case Data view was added (see
-// `case-data-view.tsx`): that is a different surface for a different job
-// (browsing everything a file produced), this stays the quick evidence strip.
-//
-// A client component because it owns state a server render cannot — which
-// files this browser just sent for extraction and is waiting on, which one (if any)
-// is mid-delete-confirmation — via `useFileActions`, shared with
-// `CaseDataFileList` so the two surfaces cannot drift on what "processing" or
-// "cancelled" means.
-
+/** Chat-side source preview and file selector. */
 export function FilePane({
   caseId,
   files,
@@ -55,8 +45,10 @@ export function FilePane({
   const selectedExtracting = selected
     ? extracting.has(selected.file_id)
     : false;
-  const selectedProcessing =
-    selectedExtracting || (selected ? !selected.prepped : false);
+  const selectedState = selected
+    ? fileProcessingState(selected, selectedExtracting)
+    : "ready";
+  const selectedProcessing = selectedState === "processing";
 
   return (
     <div className="flex h-full flex-col overflow-hidden border-r border-border">
@@ -75,8 +67,8 @@ export function FilePane({
             <button
               type="button"
               title={
-                selectedProcessing
-                  ? `${selected?.filename} — processing`
+                selected && selectedState !== "ready"
+                  ? `${selected.filename} — ${selectedState}`
                   : selected?.filename
               }
               className={cn(
@@ -92,9 +84,9 @@ export function FilePane({
               <span className="min-w-0 flex-1 truncate text-left">
                 {selected ? selected.key || selected.filename : "Select a file"}
               </span>
-              {selectedProcessing && !selectedExtracting && (
+              {selected && selectedState !== "ready" && !selectedExtracting && (
                 <span className="shrink-0 text-[10px] opacity-80">
-                  processing
+                  {selectedState}
                 </span>
               )}
               <ChevronDown className="size-3 shrink-0 opacity-70" />
@@ -116,16 +108,9 @@ export function FilePane({
               <div className="flex max-h-72 w-64 flex-col gap-0.5 overflow-y-auto rounded-md border border-border bg-popover p-1.5 shadow-md">
                 {files.map((f) => {
                   const isExtracting = extracting.has(f.file_id);
-                  // `!f.prepped` catches a file that is not ready for a reason
-                  // THIS tab never saw an extraction request for — auto-extraction
-                  // kicked off from a different session, a reload mid-extraction, a
-                  // prior attempt that failed silently as far as this tab knows.
-                  // `isExtracting` alone is a client-local flag and misses all of
-                  // those, which is what let an unprocessed file render identically
-                  // to a ready one. Same orange reserved for "processing" as
-                  // `CaseDataFileList`'s row — one color means one thing across
-                  // both surfaces.
-                  const isProcessing = isExtracting || !f.prepped;
+                  const state = fileProcessingState(f, isExtracting);
+                  const isProcessing = state === "processing";
+                  const isQueued = state === "queued";
                   return (
                     <span
                       key={f.file_id}
@@ -144,8 +129,8 @@ export function FilePane({
                       <ParamLink
                         href={hrefSelectingFile(params, f.file_id)}
                         title={
-                          isProcessing
-                            ? `${f.filename} — processing`
+                          state !== "ready"
+                            ? `${f.filename} — ${state}`
                             : f.filename
                         }
                         className={cn(
@@ -157,9 +142,9 @@ export function FilePane({
                           <Loader2 className="size-3 shrink-0 animate-spin" />
                         )}
                         <span className="truncate">{f.key || f.filename}</span>
-                        {isProcessing && !isExtracting && (
+                        {state !== "ready" && !isExtracting && (
                           <span className="shrink-0 text-[10px] opacity-80">
-                            processing
+                            {state}
                           </span>
                         )}
                       </ParamLink>
@@ -176,11 +161,11 @@ export function FilePane({
                       >
                         <Trash2 className="size-3" />
                       </button>
-                      {isExtracting && (
+                      {(isExtracting || isQueued) && (
                         <button
                           type="button"
                           onClick={() => cancelExtracting(f.file_id)}
-                          title="Cancel extraction"
+                          title={isQueued ? "Cancel queued extraction" : "Cancel extraction"}
                           className="absolute -top-1.5 -right-1.5 flex size-3.5 items-center justify-center rounded-full bg-background text-muted-foreground ring-1 ring-border transition-colors hover:text-destructive"
                         >
                           <X className="size-2.5" />
@@ -222,9 +207,15 @@ export function FilePane({
         ) : selected.source_type === "pdf" ? (
           <div className="flex flex-col gap-2">
             <p className="text-sm text-muted-foreground">
-              PDF evidence is imported into the OpenClose review workflow. Its
-              source page and token evidence are available to reconciliation
-              and sign-off; it is not rendered as a spreadsheet grid.
+              {selectedState === "queued"
+                ? "PDF import is queued and waiting for a worker."
+                : selectedState === "processing"
+                  ? "PDF import is running. Source evidence will appear when it finishes."
+                  : selectedState === "failed"
+                    ? "PDF import failed. Fix the provider or profile issue, then remove and upload the file again."
+                    : selectedState === "canceled"
+                      ? "PDF import was canceled. Upload a new copy to retry."
+                      : "PDF evidence is imported. Its source page and token evidence are available to reconciliation and sign-off; it is not rendered as a spreadsheet grid."}
             </p>
           </div>
         ) : !demo ? (

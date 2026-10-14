@@ -83,6 +83,38 @@ def _run(env, turns, monkeypatch, **kw):
     return res, stub
 
 
+@pytest.mark.parametrize("stop_before_round", [True, False])
+def test_stop_prevents_the_next_think_call(env, monkeypatch, stop_before_round):
+    store, st, reads, actions, feed = env
+    calls = []
+
+    def request_stop():
+        store.request_stop(case_id=CASE, session=st.session,
+                           turn_id=st.answers_turn, requested_by="usr-001")
+
+    def model(*args, **kwargs):
+        calls.append(kwargs["actor"])
+        if stop_before_round or len(calls) > 1:
+            pytest.fail("the think loop called the model after a stop request")
+        request_stop()
+        return _turn("reading", [_call("case_overview")])
+
+    monkeypatch.setattr(L.llm_client, "complete_with_tools", model)
+    token = L.llm_client.bind_turn(store, case_id=CASE, session=st.session,
+                                  turn_id=st.answers_turn)
+    try:
+        if stop_before_round:
+            request_stop()
+        with pytest.raises(L.llm_client.StopRequested):
+            L.run_round(store, st, round_no=1, user_query="reconcile", messages=[],
+                        reads_tools=reads, action_tools=actions, activity_feed=feed)
+    finally:
+        store.clear_stop_request(case_id=CASE, session=st.session, turn_id=st.answers_turn)
+        L.llm_client.unbind_turn(token)
+
+    assert calls == ([] if stop_before_round else ["orchestrator"])
+
+
 def test_bare_tool_call_is_nudged(env, monkeypatch):
     """content: None beside a tool call gets the correction appended and is
     called again. This is and ⓪ proved it fires on real models."""
@@ -95,6 +127,28 @@ def test_bare_tool_call_is_nudged(env, monkeypatch):
     res, stub = _run(env, turns, monkeypatch)
     assert stub.calls == 3, "the nudged turn must be retried, not accepted"
     assert res.committed
+
+
+def test_stop_during_think_prevents_returned_action(env, monkeypatch):
+    store, st, reads, actions, feed = env
+    original_objectives = [(objective.id, objective.text) for objective in st.objectives]
+
+    def model(*args, **kwargs):
+        store.request_stop(case_id=CASE, session=st.session,
+                           turn_id=st.answers_turn, requested_by="usr-001")
+        return _turn("planning", [_call("set_objectives", {"objectives": [{"text": "new goal"}]})])
+
+    monkeypatch.setattr(L.llm_client, "complete_with_tools", model)
+    token = L.llm_client.bind_turn(store, case_id=CASE, session=st.session, turn_id=st.answers_turn)
+    try:
+        with pytest.raises(L.llm_client.StopRequested):
+            L.run_round(store, st, round_no=1, user_query="reconcile", messages=[],
+                        reads_tools=reads, action_tools=actions, activity_feed=feed)
+    finally:
+        store.clear_stop_request(case_id=CASE, session=st.session, turn_id=st.answers_turn)
+        L.llm_client.unbind_turn(token)
+
+    assert [(objective.id, objective.text) for objective in st.objectives] == original_objectives
 
 
 def test_read_tools_stay_in_think(env, monkeypatch):

@@ -48,6 +48,7 @@ class SpreadsheetImportSkill:
         row: Mapping[str, Any],
         currency: str | None = None,
     ) -> tuple[CanonicalRow, tuple[EvidenceItem, ...]]:
+        """Map one existing P1 row and its available source-cell evidence."""
         if document.source_type != "spreadsheet":
             raise ContractError("spreadsheet adapter requires a spreadsheet document")
         file_id = str(row.get("file_id") or document.document_id)

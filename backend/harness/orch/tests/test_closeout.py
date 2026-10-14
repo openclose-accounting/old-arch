@@ -222,6 +222,57 @@ def test_all_three_records_written_and_turn_is_last(env, monkeypatch):
     assert turns[-1]["reply_id"] == reply_id
 
 
+def test_stop_during_passing_critic_prevents_closeout_writes(env, monkeypatch):
+    store, st, reads, actions = env
+    _stub_draft(monkeypatch)
+
+    def critic(*args, **kwargs):
+        store.request_stop(case_id=CASE, session=st.session,
+                           turn_id=st.answers_turn, requested_by="usr-001")
+        return C.CriticVerdict(True, (), False, "supported")
+
+    monkeypatch.setattr(C, "critic", critic)
+    token = C.llm_client.bind_turn(store, case_id=CASE, session=st.session,
+                                  turn_id=st.answers_turn)
+    try:
+        with pytest.raises(C.llm_client.StopRequested):
+            C.close_out(store, st, manifest=Manifest(), user_query="reconcile",
+                        reads_tools=reads, action_tools=actions, messages=[])
+    finally:
+        C.llm_client.unbind_turn(token)
+
+    assert not actions.critic_passed
+    assert store.list_ids("orch_submitTo_user", case_id=CASE) == []
+    assert store.list_ids("defects", case_id=CASE) == []
+    assert all(turn["type"] != "assistant"
+               for turn in store.read("turns", case_id=CASE, session=st.session))
+
+
+def test_stop_during_fallback_assembly_prevents_reply_writes(env, monkeypatch):
+    store, st, _, _ = env
+    assemble = C.assemble
+
+    def stopped_assembly(*args, **kwargs):
+        references = assemble(*args, **kwargs)
+        store.request_stop(case_id=CASE, session=st.session,
+                           turn_id=st.answers_turn, requested_by="usr-001")
+        return references
+
+    monkeypatch.setattr(C, "assemble", stopped_assembly)
+    token = C.llm_client.bind_turn(store, case_id=CASE, session=st.session,
+                                  turn_id=st.answers_turn)
+    try:
+        with pytest.raises(C.llm_client.StopRequested):
+            C.emit_fallback(store, st, Manifest())
+    finally:
+        C.llm_client.unbind_turn(token)
+
+    assert store.list_ids("orch_submitTo_user", case_id=CASE) == []
+    assert store.list_ids("orch_submitTo_user_assembler_details", case_id=CASE) == []
+    assert all(turn["type"] != "assistant"
+               for turn in store.read("turns", case_id=CASE, session=st.session))
+
+
 def test_fallback_emits_an_evidence_linked_reply_after_critic_exhaustion(env):
     store, st, _, _ = env
     manifest = Manifest(

@@ -45,6 +45,7 @@ def resolve_file(name: str) -> Path:
 
 
 def main(argv=None) -> int:
+    """Run P1 extraction for the requested workbook and sheets."""
     ap = argparse.ArgumentParser(description="Extract structured data from an .xlsx sheet.")
     ap.add_argument("file", nargs="?", help="path/name of the .xlsx")
     ap.add_argument("--sheet", action="append", dest="sheets",

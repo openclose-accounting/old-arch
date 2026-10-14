@@ -108,6 +108,8 @@ def _bounded_reducto_client(engine: str) -> Iterator[None]:
 
 @dataclass(frozen=True)
 class StackifierImportResult:
+    """Stackifier's review result translated to OpenClose evidence contracts."""
+
     document: EvidenceDocument
     evidence: tuple[EvidenceItem, ...]
     rows: tuple[CanonicalRow, ...]
@@ -125,11 +127,19 @@ class StackifierImportResult:
 
 
 class StackifierResultStore(Protocol):
-    def load_source_document(self, source_document_id: str) -> Any | None: ...
+    """Minimal persistence surface required by the Stackifier processor."""
 
-    def save_source_document(self, source: Any) -> Any: ...
+    def load_source_document(self, source_document_id: str) -> Any | None:
+        """Return the saved source document, or None when it is not present."""
+        ...
 
-    def load_evidence_set(self, evidence_set_id: str) -> list[Any] | None: ...
+    def save_source_document(self, source: Any) -> Any:
+        """Persist the source document and return the stored representation."""
+        ...
+
+    def load_evidence_set(self, evidence_set_id: str) -> list[Any] | None:
+        """Return evidence for a saved set, or None when it is not present."""
+        ...
 
 
 def _as_mapping(value: Any, label: str) -> Mapping[str, Any]:
@@ -322,6 +332,7 @@ class StackifierDocumentImportSkill:
         result: Mapping[str, Any] | Any,
         evidence_set: list[Mapping[str, Any]] | list[Any] | None = None,
     ) -> StackifierImportResult:
+        """Validate and adapt one persisted PDF result and its evidence set."""
         if document.source_type != "pdf":
             raise StackifierImportError("Stackifier adapter accepts PDF documents only")
         return adapt_stackifier_result(document, result, evidence_set)

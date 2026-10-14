@@ -36,6 +36,7 @@ def list_cases(t: Tenant = TenantDep):
 
 @router.get("/cases/{case_id}")
 def get_case(case_id: str, t: Tenant = TenantDep):
+    """Return one case's read model or 404 when it does not exist."""
     detail = t.read.get_case(case_id)
     if detail is None:
         raise HTTPException(status_code=404, detail=f"no such case: {case_id!r}")
@@ -44,11 +45,14 @@ def get_case(case_id: str, t: Tenant = TenantDep):
 
 @router.get("/cases/{case_id}/sessions")
 def list_sessions(case_id: str, t: Tenant = TenantDep):
+    """List sessions belonging to one case."""
     require_case(t, case_id)
     return {"sessions": t.read.list_sessions(case_id)}
 
 
 class NewSession(BaseModel):
+    """Validated title for a new conversation on an existing case."""
+
     title: str = Field(min_length=1, max_length=200)
 
 
@@ -124,51 +128,24 @@ def rename_session(
 
 
 class NewCaseFile(BaseModel):
+    """Declared filename metadata accepted by the case form."""
+
     filename: str
     outlet: str | None = None
 
 
 class NewCase(BaseModel):
-    """What the caller supplies. Note what is NOT here: `case_id`.
-
-    An id is minted by the system (`read.next_case_number()` -> `case-NNN`,
-    following the `case` ref_type), never typed by a user. The two are different
-    things and conflating them is a one-way mistake: `case_id` is what findings,
-    turns, questions and every `Reference` point at, so if it doubles as the label
-    then renaming a client rewrites identifiers that history depends on. `name` is
-    free text the user owns and can change; `case_id` is opaque and permanent.
-
-    The existing `chua-a-2026-02` / `mike-a-2024` slugs are from before this split
-    and stay valid — `next_case_number()` skips them rather than renumbering.
-
-    `extra="forbid"` is what makes the rule enforceable rather than aspirational.
-    Pydantic's default is to DROP unknown fields, so a client that posted
-    `case_id` would get a 501/201 back and go on believing it had chosen the id.
-    Rejecting it is the difference between minting ids and merely preferring to.
-    """
+    """Case-creation inputs; the server mints the permanent `case_id`."""
 
     model_config = ConfigDict(extra="forbid")
 
     name: str = Field(min_length=1, max_length=200)
     mode: str
-    # The client this case is about — required, unlike period below: an opener
-    # rarely knows a workbook's date range up front, but essentially always
-    # knows who the client is. Moved here from a singleton `organization_metadata`
-    # row (`backend/store/schema/organization.sql` § "One identity table, not two — resolved reversed")
-    # because a tenant database holds many cases across many clients, not one;
-    # the DB column stays nullable regardless, for the cases (literally) that
-    # predate this column and have no correct value to backfill.
+    # The case owns its client identity; older rows may leave it unknown.
     entity_type: str = Field(min_length=1)
     country: str = Field(min_length=1)
     client_notes: list[str] = Field(default_factory=list)
-    # Both optional, and neither is asked for at `/case/new` any more. `case_metadata`
-    # dropped `not null` on them (see the 2026-08-11 adhoc migration): the opener rarely
-    # knows the period when the workbooks land, and `case_prep.dims` only consults the
-    # bounds to break date ambiguities it cannot break alone — absent them it takes the
-    # documented default and flags the record. Requiring them bought a guess, not a fact.
-    #
-    # Kept on the body rather than deleted because intake still has them when it has
-    # them, and the column is still there to hold them.
+    # Period bounds are optional and must be supplied together.
     period_start: _dt.date | None = None
     period_end: _dt.date | None = None
     # `None` and `[]` mean the same thing here and both are accepted: a case may be opened
@@ -199,34 +176,8 @@ class NewCase(BaseModel):
 
 @router.post("/cases", status_code=201)
 def create_case(body: NewCase, t: Tenant = TenantDep):
-    """Mint a `case_id` and write the one row a case IS: `case_metadata`.
-
-    This was a 501 until both of the gaps it named were closed, and the docstring
-    keeps them written down because the shape of the route follows from them:
-
-      1. `case_metadata.name` now exists (2026-08-11 adhoc migration), so the
-         `name` this route has always accepted has somewhere to go.
-      2. The config-derived `not null` columns now have a producer outside
-         `seed_dev`: `contracts.config.case_metadata_config`. That is the same
-         function `seed_dev.build_case_metadata` calls, deliberately — a seeded
-         case and a created one must snapshot the registry by one code path, or
-         the two drift and only a recon run finds out.
-
-    The old blocker was that the spreadsheet pipeline only ran as a command-line script. That blocker was already gone:
-    `pipeline.db_runner.run_case` is a callable stage. p1 is still NOT kicked
-    here, because there is nothing to run it over — see `files` below.
-
-    `by_entity="system"`, not the requesting user, and that is the schema's call
-    rather than a shortcut: `case_metadata`'s `writable_by` is `('system',)`
-    (`layout.py:75`) and its `case_metadata_by_entity_actor` check ties
-    `by_user_id` to `by_entity = 'human'`. Who opened a case is recorded by the
-    sessions and turns on it, not by the case row.
-    """
-    # Declared filenames are not workbooks. Bytes reach the system through p1
-    # (`put_workbook`), and this service has no upload route yet — so accepting a
-    # `files` list here would return 201 for a case whose files silently do not
-    # exist. Refusing names the missing piece instead; `files: []` and `null`
-    # (the form's default now that workbooks are optional) both pass.
+    """Create case metadata; file bytes are uploaded through the separate file route."""
+    # A filename is not a stored source file; require the multipart upload route.
     if body.files:
         raise HTTPException(
             status_code=501,

@@ -383,6 +383,7 @@ class PgReconRepo:
         return match_id
 
     def get_match(self, case_id: str, match_id: str) -> dict:
+        """Return one match with its members or raise NotFound."""
         with self._pool.connection() as conn:
             row = conn.cursor(row_factory=dict_row).execute(
                 "select case_id, id, file_relationship_id, status, reason, "
@@ -520,6 +521,7 @@ class PgReconRepo:
     # ---- reads used by the batch loop and the review UI --------------
 
     def live_matches(self, case_id: str, rel_id: str) -> list[dict]:
+        """List live matches for a relationship, including their members."""
         with self._pool.connection() as conn:
             matches = conn.cursor(row_factory=dict_row).execute(
                 "select case_id, id, file_relationship_id, status, reason, "
@@ -553,6 +555,7 @@ class PgReconRepo:
             ).fetchall()
 
     def rejected_pairs(self, case_id: str, rel_id: str) -> list[dict]:
+        """List human-rejected member pairs for a relationship."""
         with self._pool.connection() as conn:
             return conn.cursor(row_factory=dict_row).execute(
                 "select case_id, file_relationship_id, seq, "

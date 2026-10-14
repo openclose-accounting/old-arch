@@ -95,6 +95,8 @@ class TableSchema:
 
 @dataclass
 class RelationshipSchema:
+    """Mapped tables and any reason the sheet layout was refused."""
+
     sheet: str
     table_count: int
     tables: list[TableSchema] = field(default_factory=list)
@@ -123,6 +125,8 @@ class Record:
 
 @dataclass
 class TableResult:
+    """Rows and source mapping produced for one spreadsheet table."""
+
     table_title: Optional[str]
     ind_var_label: Optional[str]
     rows: list[Record]

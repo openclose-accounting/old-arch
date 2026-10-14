@@ -139,6 +139,42 @@ def test_log_since_is_a_seq(store: JsonStore):
     assert [e["i"] for e in store.read("append_note_accrued", case_id=CASE, since=3)] == [3, 4]
 
 
+def test_trace_uses_its_declared_identity_cursor(store: JsonStore):
+    for i in range(3):
+        assert store.append("orch_trace", {"event": f"step-{i}"},
+                            case_id=CASE, session="session-1", by_entity="system") == i + 1
+
+    rows = store.read("orch_trace", case_id=CASE, session="session-1", since=1)
+    assert [row["id"] for row in rows] == [2, 3]
+    assert [row["event"] for row in rows] == ["step-1", "step-2"]
+
+
+def test_trace_cursor_preserves_existing_seq_logs(store: JsonStore):
+    spec = store._spec("orch_trace")
+    path = store._path(spec, case_id=CASE, id=None, session="session-1", thread=None)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text('{"event": "old", "seq": 4}\n', encoding="utf-8")
+    original = path.read_bytes()
+
+    assert store.append("orch_trace", {"event": "new"}, case_id=CASE,
+                        session="session-1", by_entity="system") == 5
+    rows = store.read("orch_trace", case_id=CASE, session="session-1", since=3)
+    assert [row["event"] for row in rows] == ["old", "new"]
+    assert rows[1]["id"] == 5
+    assert path.read_bytes().startswith(original)
+
+
+def test_round_log_preserves_supplied_rounds_and_filters_by_round(store: JsonStore):
+    for round_no in (2, 5):
+        assert store.append("orch_state_accrued", {"round": round_no},
+                            case_id=CASE, session="session-1", thread="turn-001",
+                            by_entity="system") == round_no
+
+    rows = store.read("orch_state_accrued", case_id=CASE, session="session-1",
+                      thread="turn-001", since=2)
+    assert [row["round"] for row in rows] == [5]
+
+
 def test_record_id_comes_from_the_id_field(store: JsonStore):
     ref = store.write("questions", {"id": "q-01", "text": "?"},
                       case_id=CASE, by_entity="orchestrator")

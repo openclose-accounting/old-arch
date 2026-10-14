@@ -1,7 +1,8 @@
 import "server-only";
 
 import { redirect } from "next/navigation";
-import { auth, currentUser } from "@clerk/nextjs/server";
+import { currentUser } from "@clerk/nextjs/server";
+import { auth } from "./session";
 
 import { ensureMember } from "@/lib/api/members";
 import { getOnboardingStatus } from "@/lib/api/onboarding";
@@ -9,7 +10,7 @@ import { getTermsStatus } from "@/lib/api/legal";
 import type { OnboardingStatus } from "@/lib/types";
 
 import { withNext } from "./next-path";
-import { developmentOrganizationId, singleDatabaseMode } from "@/lib/local-development";
+import { developmentOrganizationId, localMode, singleDatabaseMode } from "@/lib/local-development";
 
 /** Gate for every page that needs a live organization.
  *
@@ -37,7 +38,7 @@ export async function requireReadyOrganization(
   if (status.status !== "ready") redirect(withNext("/organizations", next));
 
   await ensureMemberOnce(effectiveOrgId, userId);
-  if (options.enforceTerms !== false) {
+  if (!localMode && options.enforceTerms !== false) {
     const terms = await getTermsStatus();
     if (!terms.accepted) redirect(withNext("/legal/terms", next));
   }
@@ -61,6 +62,11 @@ async function ensureMemberOnce(orgId: string, userId: string): Promise<void> {
   if ((ensured.get(key) ?? 0) > Date.now()) return;
 
   try {
+    if (localMode) {
+      await ensureMember({ email: null, first_name: "Local", last_name: "operator" });
+      ensured.set(key, Date.now() + ENSURE_TTL_MS);
+      return;
+    }
     const user = await currentUser();
     await ensureMember({
       email: user?.primaryEmailAddress?.emailAddress ?? null,

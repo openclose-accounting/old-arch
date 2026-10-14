@@ -1,4 +1,4 @@
-import { auth } from "@clerk/nextjs/server";
+import { auth } from "@/lib/auth/session";
 
 export default async function QaAuthPage() {
   const result = await auth();

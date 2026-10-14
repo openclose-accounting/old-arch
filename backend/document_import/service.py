@@ -165,6 +165,7 @@ def refresh_case_transactions(store, read, *, case_id: str) -> None:
 
 
 def stackifier_root() -> Path:
+    """Resolve the configured Stackifier checkout or its workspace sibling."""
     configured = os.environ.get("STACKIFIER_ROOT")
     if configured:
         return Path(configured).resolve()
@@ -226,6 +227,12 @@ def import_pdf(
     processing_run_id: str,
     engine: str = "deterministic",
 ) -> dict[str, Any]:
+    """Import one stored PDF and persist its canonical evidence and rows.
+
+    The selected engine may call Reducto; deterministic mode stays local. On
+    failure, the document and file profile are marked retryable/failed before
+    the exception is re-raised.
+    """
     source = store.read("case_documents", case_id=case_id, id=document_id)
     content = source.get("content")
     if not isinstance(content, (bytes, bytearray)):

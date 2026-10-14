@@ -511,6 +511,113 @@ def test_no_silent_exit(store, scripted):
     assert R._is_handled(store, CASE, turn_id)
 
 
+def test_durable_stop_prevents_model_work_and_emits_one_reply(store, monkeypatch):
+    turn_id = R.write_turn(store, CASE, text="reconcile the statement")
+    stopped = R.stop_session(store, CASE, session=R.SESSION)
+    model_calls = []
+
+    def unexpected_model_call(*args, **kwargs):
+        model_calls.append((args, kwargs))
+        raise AssertionError("a stopped turn reached the model")
+
+    monkeypatch.setattr(R.llm_client, "complete_with_tools", unexpected_model_call)
+
+    assert stopped == [turn_id]
+    result = R.trigger(store, CASE, turn_id, session=R.SESSION)
+    repeated_stop = R.stop_session(store, CASE, session=R.SESSION)
+
+    replies = [
+        store.read("orch_submitTo_user", case_id=CASE, id=reply_id)
+        for reply_id in store.list_ids("orch_submitTo_user", case_id=CASE)
+    ]
+    matching_replies = [reply for reply in replies if reply["answers_turn"] == turn_id]
+
+    assert result["routing"] == "already_handled"
+    assert repeated_stop == []
+    assert model_calls == []
+    assert len(matching_replies) == 1
+    assert matching_replies[0]["reply_id"] == store.list_ids("orch_submitTo_user", case_id=CASE)[0]
+    assert matching_replies[0]["reply"] == R.STOPPED_REPLY
+
+
+def test_stop_targets_running_turn_and_retires_queued_messages(store, monkeypatch):
+    first = R.write_turn(store, CASE, text="first request")
+    assert store.claim_turn(case_id=CASE, session=R.SESSION, turn_id=first, by_thread=first)
+    second = R.write_turn(store, CASE, text="queued request")
+
+    outcome = R.stop_session(store, CASE, session=R.SESSION)
+
+    assert outcome == [first, second]
+    replies = [store.read("orch_submitTo_user", case_id=CASE, id=reply_id)
+               for reply_id in store.list_ids("orch_submitTo_user", case_id=CASE)]
+    assert sorted(reply["answers_turn"] for reply in replies) == [first, second]
+    assert all(turn.get("handled_by") for turn in store.read("turns", case_id=CASE, session=R.SESSION)
+               if turn["type"] == "user")
+    assert R.stop_session(store, CASE, session=R.SESSION) == []
+
+    from orch import worker
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(worker, "lease_expired", lambda *args: True)
+    read = SimpleNamespace(list_questions=lambda *args, **kwargs: [])
+    assert worker.pending_turns(store, read, CASE, R.SESSION) == []
+
+
+def test_stop_conclusion_survives_a_real_process_restart(tmp_path):
+    import subprocess
+
+    script = r'''
+import json, socket, sys
+sys.path[:0] = [sys.argv[2], sys.argv[3]]
+def no_network(*args, **kwargs):
+    raise AssertionError("unexpected network access")
+socket.socket.connect = no_network
+from orch import run, worker
+from store.json_store import JsonStore
+from types import SimpleNamespace
+store = JsonStore(sys.argv[1])
+case, session = "case-process", "session-1"
+run.llm_client._openai_client = no_network
+if sys.argv[4] == "stop":
+    store.write("case_metadata", {"case_id": case, "name": "Synthetic case"}, case_id=case, by_entity="system")
+    turn = run.write_turn(store, case, text="reconcile", session=session)
+    result = run.stop_session(store, case, session=session)
+    assert result == [turn]
+    result = {"reply": store.list_ids("orch_submitTo_user", case_id=case)[0]}
+else:
+    assert run._is_handled(store, case, "turn-001", session=session)
+    result = {"reply": store.list_ids("orch_submitTo_user", case_id=case)[0]}
+    assert worker.pending_turns(store, SimpleNamespace(list_questions=lambda *a, **k: []), case, session) == []
+assert store.list_ids("orch_submitTo_user", case_id=case) == [result["reply"]]
+print(json.dumps({"reply": result["reply"], "assistant_turns": sum(t["type"] == "assistant" for t in store.read("turns", case_id=case, session=session))}))
+'''
+    results = []
+    for phase in ("stop", "restart"):
+        child = subprocess.run(
+            [sys.executable, "-c", script, str(tmp_path), str(ROOT / "backend"),
+             str(ROOT / "backend" / "harness"), phase],
+            check=True, capture_output=True, text=True, timeout=20,
+        )
+        results.append(json.loads(child.stdout))
+
+    assert results == [{"reply": "reply-001", "assistant_turns": 1}] * 2
+
+
+def test_stop_is_scoped_to_session_when_turn_ids_overlap(store):
+    first = R.write_turn(store, CASE, text="first session", session="session-1")
+    completed = R.stop_session(store, CASE, session="session-1")
+    second = R.write_turn(store, CASE, text="second session", session="session-2")
+    assert first == second
+
+    stopped = R.stop_session(store, CASE, session="session-2")
+
+    assert completed == [first]
+    assert stopped == [second]
+    for session in ("session-1", "session-2"):
+        turns = store.read("turns", case_id=CASE, session=session)
+        assert len([t for t in turns if t["type"] == "assistant"]) == 1
+
+
 def _fresh_state(store, thread):
     return S.OrchState(case_id=CASE, session=R.SESSION, answers_turn=thread,
                        user_intent="reconcile")

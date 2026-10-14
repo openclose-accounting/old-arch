@@ -39,7 +39,7 @@ REGISTRY_FIELDS = ("registry_version", "measures")
 # but keep provider choice and safety limits in code so every caller uses one
 # predictable OpenAI path instead of inventing its own endpoint/model settings.
 OPENAI_BASE_URL = "https://api.openai.com/v1"
-OPENAI_MODEL = "gpt-6-luna"
+OPENAI_MODEL = os.environ.get("OPENAI_MODEL", "gpt-6-luna")
 OPENAI_TIMEOUT_SECONDS = 300.0
 OPENAI_RETRIES = 6
 OPENAI_BACKOFF_BASE_SECONDS = 2.0

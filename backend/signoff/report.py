@@ -9,6 +9,7 @@ from contracts.evidence import SignoffReport
 
 
 def build_signoff_report(store, read, *, case_id: str, report_id: str = "signoff-current") -> dict:
+    """Compute, persist, and return one report from current evidence and gates."""
     document_ids = store.list_ids("evidence_documents", case_id=case_id)
     row_ids = store.list_ids("canonical_rows", case_id=case_id)
     rows = [store.read("canonical_rows", case_id=case_id, id=row_id) for row_id in row_ids]

@@ -252,6 +252,81 @@ def test_reconciliation_job_persists_restart_context_and_reuses_submission(tmp_p
     )["status"] == "waiting_for_user"
 
 
+def test_stopped_reconciliation_job_is_not_recovered_automatically(tmp_path, monkeypatch):
+    from orch.worker import pending_workflow_jobs
+    import agent_recon
+
+    store = JsonStore(tmp_path)
+    state = _reconciliation_state(store)
+    job = ensure_reconciliation_job(store, state, state.tasks[0])
+    assert claim_job(store, case_id=state.case_id, job_id=job["job_id"], owner="worker")
+
+    def stopped_task(*args, **kwargs):
+        store.request_stop(case_id=state.case_id, session=state.session,
+                           turn_id=state.answers_turn, requested_by="usr-001")
+        agent_recon.llm_client.check_stop()
+
+    monkeypatch.setattr(agent_recon, "run_task", stopped_task)
+    token = agent_recon.llm_client.bind_turn(store, case_id=state.case_id,
+                                           session=state.session, turn_id=state.answers_turn)
+    try:
+        with pytest.raises(agent_recon.llm_client.StopRequested):
+            execute_claimed_job(store, job, state, owner="worker")
+    finally:
+        agent_recon.llm_client.unbind_turn(token)
+
+    saved = store.read("workflow_jobs", case_id=state.case_id, id=job["job_id"])
+    assert saved["status"] == "canceled"
+    assert saved["lease_owner"] is None
+    assert state_module.load(store, state.case_id, state.session,
+                             state.answers_turn).tasks[0].status == "queued"
+    assert pending_workflow_jobs(store, state.case_id) == []
+
+    resumed_state = state_module.load(store, state.case_id, state.session, state.answers_turn)
+    resumed_state.resumed_by.append({"ref_type": "turn", "ref_id": "turn-003"})
+    resumed_job = ensure_reconciliation_job(store, resumed_state, resumed_state.tasks[0])
+    assert resumed_job["job_id"] != job["job_id"]
+    assert resumed_job["parameters"]["turn_id"] == "turn-003"
+    assert resumed_job["parameters"]["thread"] == state.answers_turn
+    assert claim_job(store, case_id=state.case_id, job_id=resumed_job["job_id"], owner="resumed-worker")
+    assert store.read("workflow_jobs", case_id=state.case_id, id=job["job_id"])["status"] == "canceled"
+
+    calls = []
+
+    def resumed_task(*args, **kwargs):
+        calls.append(kwargs["task_id"])
+        return SimpleNamespace(gate={"passed": True, "checks": []}, produced=[])
+
+    monkeypatch.setattr(agent_recon, "run_task", resumed_task)
+    result = execute_claimed_job(store, resumed_job, resumed_state, owner="resumed-worker")
+    finish_claimed_job(store, resumed_job, result, owner="resumed-worker")
+    assert calls == ["task-001"]
+    assert result.task.status == "returned"
+    assert store.read("workflow_jobs", case_id=state.case_id, id=resumed_job["job_id"])["status"] == "succeeded"
+
+
+def test_stop_cancels_only_reconciliation_jobs_for_the_active_turn(tmp_path):
+    from orch import run
+    from orch.worker import pending_workflow_jobs
+
+    store = JsonStore(tmp_path)
+    state = _reconciliation_state(store)
+    store.append("turns", {"turn_id": "turn-001", "type": "user", "text": "reconcile"},
+                 case_id=state.case_id, session=state.session, by_entity="human")
+    stopped_job = ensure_reconciliation_job(store, state, state.tasks[0])
+    other_job = ensure_job(store, case_id=state.case_id, kind="reconciliation", phase="queued",
+                           idempotency_key="other-session", parameters={"session_id": "session-2", "turn_id": "turn-001"})
+    import_job = ensure_job(store, case_id=state.case_id, kind="spreadsheet_extraction", phase="queued",
+                            idempotency_key="import", parameters={"file_id": "file-001"})
+    assert claim_job(store, case_id=state.case_id, job_id=stopped_job["job_id"], owner="dead-worker")
+
+    result = run.stop_session(store, state.case_id, session=state.session)
+
+    assert result == ["turn-001"]
+    assert store.read("workflow_jobs", case_id=state.case_id, id=stopped_job["job_id"])["status"] == "canceled"
+    assert {job["job_id"] for job in pending_workflow_jobs(store, state.case_id)} == {other_job["job_id"], import_job["job_id"]}
+
+
 def test_worker_recovery_branch_resumes_the_thread_after_task_execution(tmp_path, monkeypatch):
     from harness.orch import worker as worker_module
 
@@ -274,3 +349,29 @@ def test_worker_recovery_branch_resumes_the_thread_after_task_execution(tmp_path
     assert worker_module.drain_workflow_jobs(store, object(), state.case_id, verbose=False) == 1
     assert resumed == [(state.case_id, "returned")]
     assert store.read("workflow_jobs", case_id=state.case_id, id=job["job_id"])["status"] == "waiting_for_user"
+
+
+def test_recovered_reconciliation_observes_stop_and_cleans_up(tmp_path, monkeypatch):
+    from orch import worker
+    import agent_recon
+
+    store = JsonStore(tmp_path)
+    state = _reconciliation_state(store)
+    job = ensure_reconciliation_job(store, state, state.tasks[0])
+    drive_calls = []
+
+    def interrupted_task(*args, **kwargs):
+        store.request_stop(case_id=state.case_id, session=state.session,
+                           turn_id=state.answers_turn, requested_by="usr-001")
+        agent_recon.llm_client.check_stop()
+        return SimpleNamespace(gate={"passed": True, "checks": []}, produced=[])
+
+    monkeypatch.setattr(agent_recon, "run_task", interrupted_task)
+    monkeypatch.setattr(worker, "drive", lambda *args, **kwargs: drive_calls.append(1))
+    monkeypatch.setattr(worker, "_build_worker", lambda *args, **kwargs: True)
+
+    assert worker.drain_workflow_jobs(store, object(), state.case_id, verbose=False) == 1
+    assert drive_calls == []
+    assert store.read("workflow_jobs", case_id=state.case_id, id=job["job_id"])["status"] == "canceled"
+    assert not store.is_stop_requested(case_id=state.case_id, session=state.session, turn_id=state.answers_turn)
+    assert state_module.load(store, state.case_id, state.session, state.answers_turn).tasks[0].status == "queued"

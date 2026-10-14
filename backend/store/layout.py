@@ -18,6 +18,8 @@ GLOBAL: tuple[str, ...] = ()
 
 @dataclass(frozen=True)
 class ArtifactSpec:
+    """Storage, scope, and write-permission contract for one record type."""
+
     name: str                    # what callers pass, e.g. "recon_data_results"
     bucket: int                  # Internal storage group; not a workflow stage
     kind: str                    # "singleton" | "record" | "log"

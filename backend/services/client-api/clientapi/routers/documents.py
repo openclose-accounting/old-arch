@@ -29,6 +29,8 @@ router = APIRouter(tags=["documents"])
 
 
 class DocumentReviewRequest(BaseModel):
+    """Validated action and expected revision for one reviewed row field."""
+
     row_id: str = Field(min_length=1, max_length=200)
     action: Literal["accept", "reject", "correct", "defer"]
     reason: str = Field(min_length=1, max_length=2_000)
@@ -197,6 +199,7 @@ def _field_reviews(t: Tenant, case_id: str, document_id: str,
 
 @router.get("/cases/{case_id}/documents/{document_id}/review")
 def get_document_review(case_id: str, document_id: str, t: Tenant = TenantDep):
+    """Return source pages, canonical rows, evidence, and review history."""
     require_case(t, case_id)
     source = _source(t, case_id, document_id)
     try:
@@ -246,6 +249,7 @@ def get_document_review(case_id: str, document_id: str, t: Tenant = TenantDep):
 @router.get("/cases/{case_id}/documents/{document_id}/pages/{page_number}")
 def get_document_page(case_id: str, document_id: str, page_number: int,
                       t: Tenant = TenantDep):
+    """Render one page of the immutable source PDF as a private PNG response."""
     require_case(t, case_id)
     blob, _, _ = _render_page(_source(t, case_id, document_id), page_number, scale=1.5)
     return Response(content=blob, media_type="image/png",
@@ -255,6 +259,7 @@ def get_document_page(case_id: str, document_id: str, page_number: int,
 @router.get("/cases/{case_id}/documents/{document_id}/evidence/{evidence_id}/crop")
 def get_evidence_crop(case_id: str, document_id: str, evidence_id: str,
                       t: Tenant = TenantDep):
+    """Render a validated evidence bounding box from its source page."""
     require_case(t, case_id)
     source = _source(t, case_id, document_id)
     try:
@@ -357,6 +362,7 @@ def _project_corrected_row(t: Tenant, case_id: str, document_id: str, row_id: st
 @router.post("/cases/{case_id}/documents/{document_id}/review")
 def review_document_row(case_id: str, document_id: str, body: DocumentReviewRequest,
                         t: Tenant = TenantDep, reviewer_id: str = ActorDep):
+    """Append an idempotent review decision and update the canonical row."""
     require_case(t, case_id)
     _source(t, case_id, document_id)
     if not body.field_name:
@@ -506,6 +512,7 @@ def review_document_row(case_id: str, document_id: str, body: DocumentReviewRequ
 
 @router.get("/cases/{case_id}/documents/{document_id}/export")
 def export_document(case_id: str, document_id: str, t: Tenant = TenantDep):
+    """Return a CSV projection of this document's current canonical rows."""
     require_case(t, case_id)
     source = _source(t, case_id, document_id)
     rows = _document_rows(t, case_id, document_id)

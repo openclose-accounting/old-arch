@@ -143,6 +143,7 @@ def build_case_metadata(case: dict) -> dict:
 
 
 def seed(organization_id: str, *, dry_run: bool = False) -> dict:
+    """Seed authored development cases and workbooks; dry-run reports without writes."""
     load_repo_env(REPO / ".env")
     from pipeline.db_runner import put_workbook  # noqa: PLC0415 — needs sys.path above
 

@@ -154,7 +154,7 @@ def test_open_run_and_set_and_close(repo, rel_id):
     assert run == 1
     repo.set_batches(CASE, rel_id, run, 3)
     repo.close_run(CASE, rel_id, run, {
-        "exit": "accepted", "checks": [{"check": "test", "result": True}],
+        "exit": "accepted", "checks": [{"check": "test", "result": "pass"}],
     })
 
     got = repo.get_relationship(CASE, rel_id)

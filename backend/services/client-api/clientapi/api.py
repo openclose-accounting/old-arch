@@ -41,6 +41,9 @@ class HealthResponse(BaseModel):
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    """Validate local routing and start the API-owned workflow worker."""
+    embedded_worker._ensure_harness_importable()
+    deps.local_mode()
     handle = embedded_worker.start()
     try:
         yield
@@ -62,6 +65,21 @@ def health() -> HealthResponse:
     """Return process liveness without touching Postgres or tenant routing."""
 
     return HealthResponse(status="ok")
+
+
+@app.get("/", tags=["system"])
+def root():
+    """Service landing page indicating backend readiness."""
+    return {
+        "status": "ok",
+        "service": "OpenClose client-api",
+        "message": "Backend API is online on port 8001. Frontend Web UI runs on http://localhost:3000",
+        "endpoints": {
+            "health": "/health",
+            "docs": "/docs",
+            "cases": "/cases",
+        },
+    }
 
 # Onboarding is the one router that is not case-scoped — it runs before the
 # organization has a database, so it reaches the control plane rather than a

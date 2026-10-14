@@ -117,22 +117,10 @@ async def upload_files(
     pdf_profile: str = Form(default="bank_statement"),
     t: Tenant = TenantDep,
 ):
-    """Put workbooks on a case. The step `POST /cases` deliberately does not do.
+    """Persist source bytes and enqueue per-file extraction without waiting.
 
-    Two rows per file, and both are needed before the UI can show anything:
-
-      * `case_workbooks` — the bytes, Bucket 1, so it goes through `ingest_raw`.
-        A workbook is an external source and no entity may author one.
-      * `file_profiles` — the index row the file pane lists from. Written with
-        empty `sheets` / `money_columns` / `columns` because nothing has looked
-        inside the file yet; they are `not null` but not "known at upload".
-
-    Extraction is not run IN this request. p1 is one LLM call per sheet —
-    minutes, not the life of an HTTP request — so it is kicked off in a
-    durable workflow job; no request-owned background thread runs extraction.
-    rather than awaited here, and `prepped` on the profile row is how the pane
-    tells "uploaded" from "extracted" apart while that runs. `POST
-    .../extract` below still exists for a manual retry.
+    PDFs use ``case_documents``; spreadsheets use ``case_workbooks``. Each
+    source receives a profile row and a durable processing job.
     """
     require_case(t, case_id)
     if not files:
@@ -294,26 +282,10 @@ async def upload_files(
 
 @router.post("/cases/{case_id}/files/{file_id}/extract")
 def extract_file(case_id: str, file_id: str, t: Tenant = TenantDep):
-    """Run p1 over one uploaded workbook and store the four phase rows, then
-    refresh the case's transactions (p2a2) over every file prepped so far.
+    """Retry extraction for one stored workbook and refresh prepared case rows.
 
-    **p1 is slow and expensive: one LLM call per sheet.** Separate from the
-    upload for exactly that reason — an upload should not be able to time out
-    because the extractor is thinking, and a failed extraction should not lose
-    the bytes. (`upload_files` now fires this same work automatically in the
-    background the moment a file lands, so this route's main job in the
-    ordinary case is a manual retry — but it is still the one that renders a
-    grid synchronously, so the frontend keeps a definite 200/409/502 to act on.)
-
-    Synchronous rather than a background task, from this route's side: a
-    caller that gets a 200 has a grid to render, and a caller that gets a 502
-    knows it.
-
-    Still cancellable: `_run_extraction` runs in this call's own threadpool worker
-    (that is what makes it "synchronous" rather than blocking the whole
-    service), so a concurrent `POST .../extract/cancel` can reach it and flip
-    the flag it polls between sheets. See `_cancel_events` above and
-    `ExtractionCancelled` below.
+    Returns the extraction result. Missing files return 404, cancellation 409,
+    and downstream extraction failures 502. In-flight work can be canceled.
     """
     require_case(t, case_id)
 
@@ -323,17 +295,13 @@ def extract_file(case_id: str, file_id: str, t: Tenant = TenantDep):
     try:
         result = _run_extraction(t, case_id, file_id)
     except PipelineIOError as exc:
-        # The workbook is not in `case_workbooks` — upload it first. The caller's
-        # mistake, not ours.
+        # Require upload before extraction.
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except ExtractionCancelled as exc:
-        # Not an error: the caller asked for this. 409 rather than 200, so the
-        # frontend can tell "cancelled" apart from "extracted" without parsing
-        # the body — and rather than 502, so it doesn't read as a model failure.
+        # Keep cancellation distinct from extraction failure.
         raise HTTPException(status_code=409, detail=str(exc) or "extraction cancelled") from exc
     except Exception as exc:  # noqa: BLE001 — extraction is the untrusted half
-        # openpyxl choking on the file, or the model failing. 502: the request was
-        # fine, the thing it delegated to was not.
+        # The request was valid; the extractor failed.
         raise HTTPException(
             status_code=502,
             detail=f"extraction failed for {file_id}: {type(exc).__name__}: {exc}",

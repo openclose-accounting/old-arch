@@ -42,6 +42,8 @@ class UnknownArtifact(KeyError):
 
 @runtime_checkable
 class Store(Protocol):
+    """Storage operations shared by the JSON and Postgres adapters."""
+
     def read(self, artifact: str, *, case_id: str, id: str | None = None,
              session: str | None = None, thread: str | None = None,
              since: int = 0) -> Any:
@@ -58,6 +60,7 @@ class Store(Protocol):
 
     def list_ids(self, artifact: str, *, case_id: str,
                  session: str | None = None, thread: str | None = None) -> list[str]:
+        """List record IDs within the artifact's case/session/thread scope."""
         ...
 
     def read_many(self, artifact: str, ids: Sequence[str], *, case_id: str,
@@ -81,6 +84,7 @@ class Store(Protocol):
     def write(self, artifact: str, record: dict, *, case_id: str, by_entity: str,
               id: str | None = None, session: str | None = None,
               thread: str | None = None) -> Reference:
+        """Validate and persist one record, returning its typed reference."""
         ...
 
     def replace_file_transactions(self, *, case_id: str, file_id: str,
@@ -168,4 +172,5 @@ class Store(Protocol):
     def subscribe(self, fn: Callable[[str, "Reference | None"], None], *,
                   artifact: str | None = None, case_id: str | None = None,
                   thread: str | None = None) -> None:
+        """Register a callback for matching record changes in this Store."""
         ...

@@ -23,6 +23,8 @@ STATUS_TRANSITIONS = {
 
 @dataclass
 class FindingEntry:
+    """One sequenced finding, outcome, hypothesis, or residual summary."""
+
     seq: int
     ts: str
     type: str  # "finding" | "tie_outcome" | "hypothesis_proposed" | "residual_correlation" | ...

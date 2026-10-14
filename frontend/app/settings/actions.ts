@@ -5,6 +5,7 @@ import { auth, clerkClient } from "@clerk/nextjs/server";
 
 import { listMembers } from "@/lib/auth/organization";
 import { asRole, type OrgRole } from "@/lib/auth/org-roles";
+import { localMode } from "@/lib/local-development";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -37,6 +38,7 @@ function clerkMessage(e: unknown, fallback: string): string {
 async function adminContext(): Promise<
   { ok: true; userId: string; orgId: string } | { ok: false; error: string }
 > {
+  if (localMode) return { ok: false, error: "Hosted account management is disabled in local mode." };
   const { userId, orgId, orgRole } = await auth();
   if (!userId) return { ok: false, error: "Not signed in." };
   if (!orgId) return { ok: false, error: "No organization is open." };
@@ -62,6 +64,7 @@ export async function saveProfile(
   firstName: string,
   lastName: string,
 ): Promise<ActionResult> {
+  if (localMode) return { ok: false, error: "The local operator identity is managed by this installation." };
   const { userId } = await auth();
   if (!userId) return { ok: false, error: "Not signed in." };
 

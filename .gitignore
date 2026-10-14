@@ -8,7 +8,49 @@ __pycache__/
 
 # Secrets
 .env
+.env.*
 !.env.example
+!frontend/.env.local.example
+**/credentials*.json
+**/*service-account*.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local databases, generated reports, and machine output
+*.db
+*.sqlite
+*.sqlite3
+*.log
+*.pid
+*.bak
+*.bak.*
+/.tmp/
+/artifacts/
+/outputs/
+/logs/
+/.pytest_cache/
+/htmlcov/
+.coverage
+.coverage.*
+
+# Private client material must not enter the repository
+/archive/clients/
+/private-data/
+/client-data/
+/notes/openclose-codebase-cleanup-goal.md
+/tests/fixtures/private/
+/tests/fixtures/private-fixtures/
+/tests/fixtures/input/private/
+/tests/fixtures/cases/private/
+
+# Existing client-like fixtures are tracked today; these rules only prevent
+# future untracked copies. Tracked originals need separate removal/replacement.
+/tests/fixtures/input/chua-a-*
+/tests/fixtures/input/mike-a.xlsx
+/tests/fixtures/cases/chua-a-2026-02/
+/tests/fixtures/cases/mike-a-2024/
 
 # client-api derived output (regenerable — client-design.md's ownership seam;
 # client/bugs.json and client/exports/ are human-authored state and stay tracked)
@@ -30,3 +72,8 @@ __pycache__/
 # `run.py` disk pipeline CLI, and llm_client's unconditional append to
 # `cases/<id>/sessions/`. The rules stay as a guard, not a description — a new
 # module-level `ROOT / "cases"` would otherwise silently repopulate the repo.
+# The generated root and archived runtime trees stay local; the curated test
+# fixture tree remains available to tests unless a private case is named above.
+/cases/
+/sandbox/
+/archive/cases/

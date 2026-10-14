@@ -97,10 +97,24 @@ def load_manifest(store, case_id: str, explicit: str | None) -> dict:
             f"them first (make seed, or pipeline.db_runner.put_workbook)")
     names = sorted(store.read("case_workbooks", case_id=case_id, id=fid)["filename"]
                    for fid in file_ids)
-    return {"case_id": case_id, "files": [{"file": n} for n in names]}
+    manifest = {"case_id": case_id, "files": [{"file": n} for n in names]}
+    try:
+        meta = store.read("case_metadata", case_id=case_id)
+        if meta.get("client_id"):
+            manifest["client_id"] = meta["client_id"]
+        if meta.get("mode"):
+            manifest["mode"] = meta["mode"]
+        if meta.get("period_start") and meta.get("period_end"):
+            manifest["period"] = {"start": str(meta["period_start"]), "end": str(meta["period_end"])}
+    except Exception:
+        pass
+    if "client_id" not in manifest:
+        manifest["client_id"] = case_id.split("-")[0]
+    return manifest
 
 
 def main(argv=None) -> int:
+    """Run the requested extraction stages against one case and Store."""
     ap = argparse.ArgumentParser(
         prog="python -m pipeline",
         description="Run p1 / p2a2 against a Store — database in, database out.")

@@ -29,6 +29,7 @@ from contracts.config import load_repo_env  # noqa: E402
 
 
 def main(argv=None) -> int:
+    """Apply one supplied adhoc SQL migration to the selected organization."""
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--organization", default="organization-dev")
     ap.add_argument("--file", required=True, type=Path)

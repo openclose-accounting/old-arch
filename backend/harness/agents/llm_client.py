@@ -1,27 +1,7 @@
-"""llm_client.py — the one shared LLM call wrapper for backend/harness/agents/*.
-Uses the OpenAI SDK. The API key is secret configuration; the endpoint and model
-are code-owned defaults shared with spreadsheet schema inference. agent_intent.py
-and agent_chat.py both call through `complete`;
-suba_tie_ai.py and agent_recon.wake() call through `complete_with_tools` —
-any future sub-agent that gains a real LLM call should too, rather than
-starting a second log or a second client construction.
+"""Shared OpenAI calls with application retries and turn-scoped cancellation.
 
-Every call is logged through the context-local audit sink into the Store's session-scoped
-`llm_calls` log (Bucket 5) — one log per session, every agent/actor appending
-to the same place, mirroring the llm_in/llm_out capture convention
-The contract is per artifact, just
-consolidated per-session instead of split across work/ dirs. Whichever Store
-is open decides where that lands: `b5-audit/<session>/llm_calls.jsonl` on
-files, the `llm_calls` table on Postgres.
-
-There is deliberately NO filesystem fallback. This used to *also* append to
-`cases/<id>/sessions/session-<n>/llm_calls.jsonl` unconditionally, which meant
-a Postgres run still wrote the repo's `cases/` tree on every single LLM call —
-the one write that would have quietly resurrected that tree after it was
-archived. Nothing ever read those files back.
-
-`case_id` and `actor` are required, not optional, precisely so nothing calls
-through here anonymously — every row in that log is attributable.
+Calls require case/actor attribution and use the context-local Store audit sink.
+The selected Store owns persistence; there is no separate filesystem fallback.
 """
 
 from __future__ import annotations
@@ -42,34 +22,27 @@ from contracts.config import (
     load_repo_env,
 )
 
-# The ONE destination for the audit row, set by the orch harness (`run.py`'s
-# `_wire_audit_sink`) so calls land in Bucket 5 of whichever Store is open.
-# It is context-local rather than process-global: two worker threads can run
-# different cases at the same time without one overwriting the other's audit
-# destination. A hook rather than a parameter keeps existing callers thin and
-# still gives every call one canonical provider/audit boundary.
-# Signature: fn(row: dict) -> None. Failures here must never break a call.
+# Context-local sinks keep concurrent cases isolated; sink failures cannot break calls.
 _AUDIT_SINK: ContextVar = ContextVar("openclose_audit_sink", default=None)
 _ACTIVE_TURN: ContextVar = ContextVar("openclose_active_turn", default=None)
 
 
 class StopRequested(BaseException):
-    """The user asked the currently running turn to stop.
-
-    This intentionally derives from BaseException so generic provider-error
-    handlers cannot turn a deliberate stop into a retry or a failure reply.
-    """
+    """Cancellation bypasses generic Exception handlers and provider retries."""
 
 
 def bind_turn(store, *, case_id: str, session: str, turn_id: str):
+    """Bind the active turn so calls can check Stop and attribute audit rows."""
     return _ACTIVE_TURN.set((store, case_id, session, turn_id))
 
 
 def unbind_turn(token) -> None:
+    """Restore the prior active-turn context after a worker finishes."""
     _ACTIVE_TURN.reset(token)
 
 
 def check_stop() -> None:
+    """Raise StopRequested when the bound turn has a durable Stop request."""
     active = _ACTIVE_TURN.get()
     if active is None:
         return
@@ -85,14 +58,11 @@ def check_stop() -> None:
 
 
 def set_audit_sink(fn) -> None:
+    """Set the context-local callback used to persist attributed model calls."""
     _AUDIT_SINK.set(fn)
 
 
-# `actor` is the calling MODULE; `by_entity` is the domain-checked identity the
-# database accepts (`entity_ref`). They are not the same alphabet, and writing the
-# former into the latter is why every append below used to fail. This is the only
-# such table now: the legacy projection kept a second one, for pipeline producers,
-# and went with the tie world (2026-09-18).
+# Module actor names map to database entity identifiers.
 _ENTITY_OF = {
     "agent_recon": "agent-recon",
     "agent_recon_batch": "agent-recon",
@@ -102,9 +72,7 @@ _ENTITY_OF = {
     "critic": "critic",
     "intent-classifier": "intent-classifier",
     "orchestrator": "orchestrator",
-    # Not an agent — a utility call that names a session. `system` is what
-    # `run.py::_maybe_title_session` already writes the session row under, so the
-    # audit log agrees with the record it produced.
+    # Session titles are system-authored, not agent-authored.
     "title-generator": "system",
 }
 
@@ -172,7 +140,15 @@ def check_stop() -> None:
     if bound is None:
         return
     store, case_id, session, turn_id = bound
-    for t in store.read("turns", case_id=case_id, session=session):
+    is_stop_requested = getattr(store, "is_stop_requested", None)
+    if is_stop_requested is not None and is_stop_requested(
+        case_id=case_id, session=session, turn_id=turn_id,
+    ):
+        raise StopRequested(f"stop requested for {turn_id}")
+    read = getattr(store, "read", None)
+    if read is None:
+        return
+    for t in read("turns", case_id=case_id, session=session):
         if t.get("turn_id") == turn_id:
             if t.get("handled_by"):
                 raise StopRequested(f"{case_id}/{session} {turn_id} was stopped")
@@ -180,9 +156,7 @@ def check_stop() -> None:
 
 
 def _usage_of(resp) -> dict:
-    """`usage` is NOT NULL, and it is the column the whole rate-limit question is
-    answered from — without it, "where did the tokens go" needs the prompts
-    re-tokenised by hand. Absent on a failed call, `{}` rather than null."""
+    """Return token usage or an empty object for the non-null audit field."""
     u = getattr(resp, "usage", None)
     if u is None:
         return {}
@@ -197,22 +171,7 @@ def _log_call(*, case_id: str, actor: str, request: dict, model: str,
               latency_ms: int, usage: dict | None = None,
               response=None, error: str | None = None,
               tags: dict | None = None) -> None:
-    """Build the row in the shape `llm_calls` actually has.
-
-    It used to be `{ts, actor, request, response, error}` — none of which are
-    columns except `request` and `response`. Every append raised
-    `StoreError: llm_calls: no such column(s) actor, error, ts`, and the
-    `except Exception: pass` below turned that into silence, so on Postgres this
-    log had never recorded a single call. Debugging a turn meant reconstructing
-    the model's tool calls from the activity feed and inference.
-
-    `case_id` stays required but is not part of the row: the sink is wired per case
-    by the orch, which scopes the append itself. It is kept in the signature so no
-    call site can log anonymously (see the module docstring), and so that a process
-    The sink is bound to the current execution context, so concurrent cases do
-    not share one mutable destination. `thread` is added by the sink for the
-    same reason inverted — only the orch knows which thread a call belongs to.
-    """
+    """Append an attributed call through the case-scoped sink, without propagating sink errors."""
     global _SINK_BROKEN
     sink = _AUDIT_SINK.get()
     if sink is None:
@@ -222,8 +181,7 @@ def _log_call(*, case_id: str, actor: str, request: dict, model: str,
         "by_entity": _ENTITY_OF.get(actor, actor),
         "model": model,
         "request": request,
-        # NOT NULL, so a failure is recorded AS the response rather than dropping the
-        # row. A call that raised is exactly the one worth having in the log.
+        # Failed calls still populate the non-null response field.
         "response": {"error": error} if error is not None else response,
         "usage": usage or {},
         "latency_ms": latency_ms,
@@ -232,9 +190,7 @@ def _log_call(*, case_id: str, actor: str, request: dict, model: str,
     try:
         sink(row)
     except Exception as e:  # noqa: BLE001
-        # Logging must never break the actual call — but it must not be INVISIBLE
-        # either. Once per process: a broken sink is one bug, not one per call, and
-        # a message on every call would bury the run it is describing.
+        # Report once per process without interrupting provider work.
         if not _SINK_BROKEN:
             _SINK_BROKEN = True
             print(f"[llm_client] audit sink is failing, LLM calls are NOT being "
@@ -249,9 +205,7 @@ def _token_limit_parameter(model: str, max_tokens: int) -> dict:
     """Return the completion-limit field accepted by the configured model."""
     key = "max_completion_tokens" if model.startswith("gpt-5") else "max_tokens"
     parameters = {key: max_tokens}
-    # Chat Completions only permits function tools for this GPT-5 model when
-    # reasoning is explicitly disabled. Keep the harness on one endpoint and
-    # make the provider constraint explicit at this single boundary.
+    # This GPT-5 tool contract requires reasoning to be disabled.
     if model.startswith("gpt-5"):
         parameters["reasoning_effort"] = "none"
     return parameters
@@ -267,17 +221,12 @@ def _openai_client():
         api_key=os.environ.get("OPENAI_API_KEY"),
         base_url=OPENAI_BASE_URL,
         timeout=OPENAI_TIMEOUT_SECONDS,
+        max_retries=0,
     )
 
 
 def _create_with_retry(client, request: dict):
-    """Retries the SAME real call on a transient failure (429 rate limit, or
-    a 5xx from the provider) with exponential backoff honoring `Retry-After`
-    when the SDK surfaces one. This is not a fallback in the sense the build
-    forbids — it never changes what is called or fabricates a response, it
-    just re-issues the identical request. A tight per-account TPM cap (seen
-    live: 30000 TPM on gpt-4.1) makes 429s routine on any multi-call run, not
-    an edge case worth crashing the whole turn over."""
+    """Retry identical transient requests with backoff; never retry insufficient quota."""
     import openai
 
     delay = OPENAI_BACKOFF_BASE_SECONDS
@@ -292,7 +241,7 @@ def _create_with_retry(client, request: dict):
             # took ~41s to fail one call, every turn makes at least two, and the worker
             # drains turns one at a time — so a single out-of-credits account left the
             # whole queue unresponsive for minutes per turn. Fail at once instead.
-            if getattr(e, "type", None) == "insufficient_quota":
+            if isinstance(e, openai.RateLimitError) and getattr(e, "type", None) == "insufficient_quota":
                 raise
             if attempt >= OPENAI_RETRIES:
                 raise

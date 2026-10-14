@@ -295,6 +295,7 @@ def _run_one_batch(case_id: str, tools: BatchTools, hot: dict, *,
         except Exception as e:  # noqa: BLE001 — any failure of the call itself
             raise BatchInterrupted(f"model call failed in batch {batch_n}: "
                                    f"{type(e).__name__}: {e}") from e
+        llm_client.check_stop()
         messages.append(assistant)
         calls = assistant.get("tool_calls") or []
         if not calls:
@@ -308,6 +309,7 @@ def _run_one_batch(case_id: str, tools: BatchTools, hot: dict, *,
             continue
 
         for call in calls:
+            llm_client.check_stop()
             name = call["function"]["name"]
             try:
                 args = _json.loads(call["function"].get("arguments") or "{}")

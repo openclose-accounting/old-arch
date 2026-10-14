@@ -25,6 +25,7 @@ def _now() -> str:
 
 
 def job_id_for(case_id: str, kind: str, idempotency_key: str) -> str:
+    """Return the stable job ID for this case, kind, and idempotency key."""
     digest = hashlib.sha256(f"{case_id}|{kind}|{idempotency_key}".encode()).hexdigest()
     return f"job-{digest[:24]}"
 
@@ -52,6 +53,7 @@ def ensure_job(store, *, case_id: str, kind: str, phase: str,
 
 def claim_job(store, *, case_id: str, job_id: str, owner: str,
               lease_seconds: int = LEASE_SECONDS) -> bool:
+    """Claim a queued job and mark it running; false means another worker won."""
     claimed = store.claim_workflow_job(
         case_id=case_id, job_id=job_id, lease_owner=owner, lease_seconds=lease_seconds
     )
@@ -65,6 +67,7 @@ def claim_job(store, *, case_id: str, job_id: str, owner: str,
 
 def wait_for_user(store, *, case_id: str, job_id: str, owner: str,
                   phase: str, result_reference: str | None = None) -> bool:
+    """Release the lease while preserving a job that awaits human input."""
     return store.update_workflow_job(
         case_id=case_id, job_id=job_id,
         patch={"status": "waiting_for_user", "phase": phase,
@@ -76,6 +79,7 @@ def wait_for_user(store, *, case_id: str, job_id: str, owner: str,
 
 def succeed_job(store, *, case_id: str, job_id: str, owner: str,
                 phase: str, result_reference: str | None = None) -> bool:
+    """Complete the job and clear retry and lease state for its current owner."""
     return store.update_workflow_job(
         case_id=case_id, job_id=job_id,
         patch={"status": "succeeded", "phase": phase,
@@ -88,6 +92,7 @@ def succeed_job(store, *, case_id: str, job_id: str, owner: str,
 
 def fail_job(store, *, case_id: str, job_id: str, owner: str,
              phase: str, error_code: str, retryable: bool = True) -> str:
+    """Record failure and schedule bounded backoff or terminal failure."""
     job = store.read("workflow_jobs", case_id=case_id, id=job_id)
     attempts = int(job.get("attempt_count") or 0)
     will_retry = retryable and attempts < MAX_ATTEMPTS
@@ -111,6 +116,7 @@ def fail_job(store, *, case_id: str, job_id: str, owner: str,
 
 
 def cancel_job(store, *, case_id: str, job_id: str, owner: str | None = None) -> bool:
+    """Cancel recoverable work; return false when its state cannot be canceled."""
     current = store.read("workflow_jobs", case_id=case_id, id=job_id)
     if current.get("status") not in {"queued", "claimed", "running", "retryable_failure"}:
         return False

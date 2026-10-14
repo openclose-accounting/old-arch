@@ -1,6 +1,7 @@
 import "server-only";
 
-import { auth, clerkClient } from "@clerk/nextjs/server";
+import { clerkClient } from "@clerk/nextjs/server";
+import { auth } from "./session";
 
 import { asRole, type OrgInvitation, type OrgMember } from "./org-roles";
 

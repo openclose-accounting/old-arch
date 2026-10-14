@@ -89,7 +89,9 @@ class ReadModel(Protocol):
     # -- settings -----------------------------------------------------------
     def list_members(self) -> list[dict]: ...
     def legal_terms_acceptance(self, user_id: str, *, terms_version: str,
-                               terms_sha256: str) -> dict | None: ...
+                               terms_sha256: str) -> dict | None:
+        """Return this member's acceptance for the exact terms version and hash."""
+        ...
 
 
 # `get_chat`'s eight queries, as one. See that method's docstring for why.
