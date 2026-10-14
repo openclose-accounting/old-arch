@@ -74,6 +74,8 @@ The selected engine is determined when the upload job is created: `OPEN_CLOSE_PD
 
 The API starts an embedded worker by default. `CLIENT_API_EMBEDDED_WORKER=0` disables it. The safe UI runner sets that switch to `0`, blanks the OpenAI key, and blocks non-loopback backend sockets; uploads in that runner can remain `queued` until a permitted worker processes them.
 
+PDF cancellation is available while a job is queued or processing. Canceling a queued job prevents the worker from claiming it. During Reducto work, the worker checks the durable job state before and after upload, Parse, and Extract; a canceled import skips later provider calls and does not persist its result. A provider request already in flight cannot be revoked and may still be billed. The original PDF remains stored, and the file status becomes `canceled`.
+
 Case preparation and amount calculations are performed by code. The reconciliation assistant can propose and explain comparisons, but reconciliation state and arithmetic are persisted and checked by the application. Review actions are available for imported PDFs; spreadsheet rows do not currently use the same field-by-field document review screen.
 
 ## User workflow

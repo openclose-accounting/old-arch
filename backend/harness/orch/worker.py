@@ -187,7 +187,14 @@ def drain_workflow_jobs(store, read, case_id: str, *, verbose: bool = True) -> i
                 continue
             try:
                 from document_import.service import import_pdf  # noqa: PLC0415
+                from document_import.stackifier_adapter import PDFImportCancelled  # noqa: PLC0415
+
                 params = job.get("parameters") or {}
+
+                def cancellation_requested() -> bool:
+                    current = store.read("workflow_jobs", case_id=case_id, id=job_id)
+                    return current.get("status") == "canceled"
+
                 result = import_pdf(
                     store, case_id=case_id,
                     document_id=str(params["document_id"]),
@@ -195,6 +202,7 @@ def drain_workflow_jobs(store, read, case_id: str, *, verbose: bool = True) -> i
                     profile=str(params.get("profile") or "bank_statement"),
                     processing_run_id=job_id,
                     engine=str(params.get("engine") or "deterministic"),
+                    cancel_check=cancellation_requested,
                 )
                 succeed_job(
                     store, case_id=case_id, job_id=job_id, owner=owner,
@@ -203,6 +211,8 @@ def drain_workflow_jobs(store, read, case_id: str, *, verbose: bool = True) -> i
                 handled += 1
                 if verbose:
                     print(f"[worker] {case_id}/{job_id} PDF imported: {json.dumps(result)[:300]}", flush=True)
+            except PDFImportCancelled:
+                handled += 1
             except Exception as exc:  # noqa: BLE001
                 fail_job(
                     store, case_id=case_id, job_id=job_id, owner=owner,

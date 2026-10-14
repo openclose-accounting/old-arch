@@ -17,7 +17,7 @@ from datetime import datetime, timezone
 from typing import Any, Callable
 
 from contracts.evidence import EvidenceDocument
-from document_import.stackifier_adapter import StackifierDocumentImportSkill
+from document_import.stackifier_adapter import PDFImportCancelled, StackifierDocumentImportSkill
 from document_import.spreadsheet_adapter import SpreadsheetImportSkill
 
 
@@ -226,6 +226,7 @@ def import_pdf(
     profile: str = "bank_statement",
     processing_run_id: str,
     engine: str = "deterministic",
+    cancel_check: Callable[[], bool] | None = None,
 ) -> dict[str, Any]:
     """Import one stored PDF and persist its canonical evidence and rows.
 
@@ -233,6 +234,14 @@ def import_pdf(
     failure, the document and file profile are marked retryable/failed before
     the exception is re-raised.
     """
+    def check_canceled() -> None:
+        if cancel_check is not None and cancel_check():
+            _mark_pdf_import_canceled(
+                store, case_id=case_id, document_id=document_id, file_id=file_id,
+            )
+            raise PDFImportCancelled("PDF import canceled")
+
+    check_canceled()
     source = store.read("case_documents", case_id=case_id, id=document_id)
     content = source.get("content")
     if not isinstance(content, (bytes, bytearray)):
@@ -259,7 +268,9 @@ def import_pdf(
         store.write("file_profiles", {**existing_profile, "processing_status": "processing"},
                     case_id=case_id, id=file_id, by_entity="system")
     try:
+        check_canceled()
         page_count = _pdf_page_count(bytes(content))
+        check_canceled()
     except Exception as exc:
         _mark_pdf_import_failure(store, case_id=case_id, document_id=document_id,
                                  file_id=file_id, error=exc)
@@ -278,6 +289,7 @@ def import_pdf(
                 id=document_id, by_entity="system")
     skill = StackifierDocumentImportSkill()
     try:
+        check_canceled()
         with tempfile.TemporaryDirectory(prefix="openclose-pdf-") as tmp:
             pdf_path = Path(tmp) / document.filename
             pdf_path.write_bytes(bytes(content))
@@ -298,9 +310,16 @@ def import_pdf(
                     stackifier_store=result_store,
                     engine=engine,
                     idempotency_key=processing_run_id,
+                    cancel_check=cancel_check,
                 )
             finally:
                 result_store.close()
+            check_canceled()
+    except PDFImportCancelled:
+        _mark_pdf_import_canceled(
+            store, case_id=case_id, document_id=document_id, file_id=file_id,
+        )
+        raise
     except Exception as exc:
         _mark_pdf_import_failure(store, case_id=case_id, document_id=document_id,
                                  file_id=file_id, error=exc)
@@ -345,6 +364,29 @@ def import_pdf(
         "status": result.status,
         "validation_issues": list(result.validation_issues),
     }
+
+
+def _mark_pdf_import_canceled(store, *, case_id: str, document_id: str,
+                              file_id: str) -> None:
+    """Project a cooperative worker stop into the file and document states."""
+    try:
+        profile = store.read("file_profiles", case_id=case_id, id=file_id)
+    except Exception:
+        profile = None
+    if profile is not None and profile.get("processing_status") not in {"imported", "failed"}:
+        store.write(
+            "file_profiles", {**profile, "processing_status": "canceled"},
+            case_id=case_id, id=file_id, by_entity="system",
+        )
+    try:
+        document = store.read("evidence_documents", case_id=case_id, id=document_id)
+    except Exception:
+        return
+    if document.get("status") == "processing":
+        store.write(
+            "evidence_documents", {**document, "status": "canceled"},
+            case_id=case_id, id=document_id, by_entity="system",
+        )
 
 
 def _project_pdf_rows_to_reconciliation(store, *, case_id: str, file_id: str,

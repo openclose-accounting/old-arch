@@ -196,6 +196,36 @@ def test_pdf_job_reaches_canonical_and_reconciliation_boundaries(tmp_path):
     assert transactions and transactions[0]["file_id"] == "file-001"
 
 
+def test_worker_keeps_canceled_pdf_job_terminal(monkeypatch, tmp_path):
+    from document_import.stackifier_adapter import PDFImportCancelled
+    from harness.orch.worker import drain_workflow_jobs
+
+    store = JsonStore(tmp_path / "case-store")
+    job = ensure_job(
+        store, case_id="case-cancel", kind="pdf_import", phase="queued",
+        idempotency_key="document:doc-cancel:v1",
+        parameters={"document_id": "doc-cancel", "file_id": "file-cancel",
+                    "profile": "bank_statement"},
+    )
+
+    def cancel_during_provider_call(*_args, cancel_check, **_kwargs):
+        store.update_workflow_job(
+            case_id="case-cancel", job_id=job["job_id"],
+            patch={"status": "canceled", "phase": "canceled"},
+        )
+        assert cancel_check()
+        raise PDFImportCancelled("canceled between provider stages")
+
+    monkeypatch.setattr(
+        "document_import.service.import_pdf", cancel_during_provider_call,
+    )
+
+    assert drain_workflow_jobs(store, SimpleNamespace(), "case-cancel", verbose=False) == 1
+    saved = store.read("workflow_jobs", case_id="case-cancel", id=job["job_id"])
+    assert saved["status"] == "canceled"
+    assert saved["error_code"] is None
+
+
 def _reconciliation_state(store, case_id="case-recovery"):
     state = state_module.OrchState(
         case_id=case_id, session="session-1", answers_turn="turn-001",

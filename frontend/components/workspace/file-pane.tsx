@@ -161,11 +161,11 @@ export function FilePane({
                       >
                         <Trash2 className="size-3" />
                       </button>
-                      {(isExtracting || isQueued) && (
+                      {(isExtracting || isQueued || isProcessing) && (
                         <button
                           type="button"
                           onClick={() => cancelExtracting(f.file_id)}
-                          title={isQueued ? "Cancel queued extraction" : "Cancel extraction"}
+                          title={isQueued ? "Cancel queued import" : "Cancel import; an in-flight provider request may finish"}
                           className="absolute -top-1.5 -right-1.5 flex size-3.5 items-center justify-center rounded-full bg-background text-muted-foreground ring-1 ring-border transition-colors hover:text-destructive"
                         >
                           <X className="size-2.5" />
@@ -214,9 +214,18 @@ export function FilePane({
                   : selectedState === "failed"
                     ? "PDF import failed. Fix the provider or profile issue, then remove and upload the file again."
                     : selectedState === "canceled"
-                      ? "PDF import was canceled. Upload a new copy to retry."
+                      ? "PDF import canceled. An in-flight provider request may still finish; later stages are stopped. Upload a new copy to retry."
                       : "PDF evidence is imported. Its source page and token evidence are available to reconciliation and sign-off; it is not rendered as a spreadsheet grid."}
             </p>
+            {(selectedState === "queued" || selectedState === "processing") && (
+              <button
+                type="button"
+                onClick={() => cancelExtracting(selected.file_id)}
+                className="self-start rounded-md border border-border px-2 py-1 text-xs transition-colors hover:border-ring"
+              >
+                Cancel PDF import
+              </button>
+            )}
           </div>
         ) : !demo ? (
           // Not an error: extraction has not run for this file (never uploaded through

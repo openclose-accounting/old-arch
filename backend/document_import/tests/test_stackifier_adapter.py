@@ -8,8 +8,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from contracts.evidence import EvidenceDocument  # noqa: E402
 from document_import.stackifier_adapter import (  # noqa: E402
+    PDFImportCancelled,
     StackifierImportError,
     StackifierDocumentImportSkill,
+    _bounded_reducto_client,
 )
 
 
@@ -181,6 +183,44 @@ def test_profile_required_blank_remains_reviewable(document):
     assert row.field_reviews["line_total"]["validation_issues"] == ["value_missing"]
     assert row.field_reviews["discount"]["status"] == "excluded"
     assert "value_missing" in row.validation_issues
+
+
+def test_reducto_cancellation_after_parse_skips_extract(monkeypatch):
+    import types
+
+    calls = []
+
+    class FakeReducto:
+        def __init__(self, **_kwargs):
+            self.parse = types.SimpleNamespace(run=self._parse)
+            self.extract = types.SimpleNamespace(run=self._extract)
+
+        def upload(self, **_kwargs):
+            calls.append("upload")
+            return "uploaded"
+
+        def _parse(self, **_kwargs):
+            calls.append("parse")
+            return "parsed"
+
+        def _extract(self, **_kwargs):
+            calls.append("extract")
+            return "extracted"
+
+    reducto = types.SimpleNamespace(Reducto=FakeReducto)
+    monkeypatch.setitem(sys.modules, "reducto", reducto)
+
+    def cancellation_requested():
+        return "parse" in calls
+
+    with pytest.raises(PDFImportCancelled):
+        with _bounded_reducto_client("reducto", cancel_check=cancellation_requested):
+            client = reducto.Reducto(api_key="synthetic")
+            client.upload(file=b"pdf", extension=".pdf")
+            client.parse.run(input="uploaded")
+            client.extract.run(input="parsed")
+
+    assert calls == ["upload", "parse"]
 
 
 def test_provider_missing_status_on_optional_blank_is_excluded(document):

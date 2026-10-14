@@ -12,7 +12,10 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "backend"))
 
 from document_import.service import import_pdf  # noqa: E402
-from document_import.stackifier_adapter import StackifierImportError  # noqa: E402
+from document_import.stackifier_adapter import (  # noqa: E402
+    PDFImportCancelled,
+    StackifierImportError,
+)
 from store.json_store import JsonStore  # noqa: E402
 from harness.agents.recon_adapter import _files_view, _has_p1_output  # noqa: E402
 
@@ -150,3 +153,51 @@ def test_pdf_provider_failure_projects_durable_failed_state(tmp_path, monkeypatc
 
     assert store.read("evidence_documents", case_id="case-1", id="doc-fail")["status"] == "failed_retryable"
     assert store.read("file_profiles", case_id="case-1", id="file-fail")["processing_status"] == "failed"
+
+
+def test_pdf_cancel_preserves_source_without_persisting_partial_evidence(tmp_path, monkeypatch):
+    pdf = fitz.open()
+    pdf.new_page().insert_text((72, 72), "2026-02-01 CARD SETTLEMENT RM 100.10")
+    content = pdf.tobytes()
+    pdf.close()
+    digest = hashlib.sha256(content).hexdigest()
+    store = JsonStore(tmp_path / "case-store")
+    store.ingest_raw("case_documents", {
+        "document_id": "doc-cancel", "filename": "cancel.pdf", "source_type": "pdf",
+        "content_hash": digest, "byte_size": len(content), "content": content,
+    }, case_id="case-1", id="doc-cancel")
+    store.write("file_profiles", {
+        "file_id": "file-cancel", "filename": "cancel.pdf", "content_hash": digest,
+        "source_type": "pdf", "processing_status": "uploaded",
+        "canonical_document_id": "doc-cancel", "document_profile": "bank_statement",
+        "sheets": [], "money_columns": [], "columns": [], "uploaded_at": "now",
+    }, case_id="case-1", id="file-cancel", by_entity="system")
+
+    checks = 0
+
+    def cancel_after_preflight():
+        nonlocal checks
+        checks += 1
+        return checks >= 5
+
+    def cancel_at_stackifier_boundary(_self, **kwargs):
+        assert kwargs["cancel_check"] is cancel_after_preflight
+        assert kwargs["cancel_check"]()
+        raise PDFImportCancelled("PDF import canceled")
+
+    monkeypatch.setattr(
+        "document_import.service.StackifierDocumentImportSkill.process_pdf",
+        cancel_at_stackifier_boundary,
+    )
+
+    with pytest.raises(PDFImportCancelled):
+        import_pdf(
+            store, case_id="case-1", document_id="doc-cancel", file_id="file-cancel",
+            processing_run_id="job-cancel", cancel_check=cancel_after_preflight,
+        )
+
+    assert store.read("case_documents", case_id="case-1", id="doc-cancel")["content"] == content
+    assert store.read("file_profiles", case_id="case-1", id="file-cancel")["processing_status"] == "canceled"
+    assert store.read("evidence_documents", case_id="case-1", id="doc-cancel")["status"] == "canceled"
+    assert store.list_ids("evidence_items", case_id="case-1") == []
+    assert store.list_ids("canonical_rows", case_id="case-1") == []

@@ -17,7 +17,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Iterator, Mapping, Protocol
+from typing import Any, Callable, Iterator, Mapping, Protocol
 
 from contracts.evidence import (
     CanonicalRow,
@@ -31,6 +31,10 @@ from contracts.evidence import (
 
 class StackifierImportError(ContractError):
     """Raised when Stackifier output cannot be grounded safely."""
+
+
+class PDFImportCancelled(BaseException):
+    """Stop the import without letting Stackifier translate it into failure."""
 
 
 _REDUCTO_CONSTRUCTOR_LOCK = threading.Lock()
@@ -70,7 +74,11 @@ def is_optional_blank_field(
 
 
 @contextmanager
-def _bounded_reducto_client(engine: str) -> Iterator[None]:
+def _bounded_reducto_client(
+    engine: str,
+    *,
+    cancel_check: Callable[[], bool] | None = None,
+) -> Iterator[None]:
     """Give the foreign Reducto SDK a bounded timeout without editing Stackifier.
 
     Stackifier's reference extractor constructs ``Reducto(api_key=...)``
@@ -92,11 +100,27 @@ def _bounded_reducto_client(engine: str) -> Iterator[None]:
 
     original_constructor = reducto.Reducto
 
+    def guard(call):
+        def guarded(*args, **kwargs):
+            if cancel_check is not None and cancel_check():
+                raise PDFImportCancelled("PDF import canceled")
+            result = call(*args, **kwargs)
+            if cancel_check is not None and cancel_check():
+                raise PDFImportCancelled("PDF import canceled")
+            return result
+        return guarded
+
     class BoundedReducto(original_constructor):
         def __init__(self, *args, **kwargs):
             kwargs.setdefault("timeout", REDUCTO_TIMEOUT_SECONDS)
             kwargs.setdefault("max_retries", 0)
             super().__init__(*args, **kwargs)
+            self.upload = guard(self.upload)
+            for endpoint_name in ("parse", "extract"):
+                endpoint = getattr(self, endpoint_name, None)
+                run = getattr(endpoint, "run", None)
+                if callable(run):
+                    endpoint.run = guard(run)
 
     with _REDUCTO_CONSTRUCTOR_LOCK:
         reducto.Reducto = BoundedReducto
@@ -347,6 +371,7 @@ class StackifierDocumentImportSkill:
         stackifier_store: StackifierResultStore,
         engine: str = "deterministic",
         idempotency_key: str | None = None,
+        cancel_check: Callable[[], bool] | None = None,
     ) -> StackifierImportResult:
         """Run the existing Stackifier processor, then adapt its persisted result."""
 
@@ -370,7 +395,7 @@ class StackifierDocumentImportSkill:
                 )
                 if stackifier_store.load_source_document(document.document_id) is None:
                     stackifier_store.save_source_document(source)
-                with _bounded_reducto_client(engine):
+                with _bounded_reducto_client(engine, cancel_check=cancel_check):
                     outcome = processing.process_document(
                         path,
                         source,

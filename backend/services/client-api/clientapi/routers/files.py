@@ -360,6 +360,8 @@ def _cancel_extraction_job(t: Tenant, case_id: str, file_id: str) -> bool:
         profile = t.store.read("file_profiles", case_id=case_id, id=file_id)
     except Exception:
         return False
+    if profile.get("processing_status") == "imported":
+        return False
     content_hash = profile.get("content_hash")
     if not content_hash:
         return False

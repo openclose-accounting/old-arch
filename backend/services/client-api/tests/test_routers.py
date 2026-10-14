@@ -533,6 +533,26 @@ def test_file_delete_maps_durable_conflict_to_409(client, fake, monkeypatch):
     assert "approved reconciliation" in response.json()["detail"]
 
 
+def test_cancel_does_not_rewrite_a_completed_pdf_import(fake, monkeypatch):
+    _, store = fake
+    profile = {
+        "file_id": "file-001", "source_type": "pdf", "content_hash": "hash",
+        "canonical_document_id": "doc-001", "processing_status": "imported",
+    }
+    store.read = lambda artifact, **_kwargs: profile if artifact == "file_profiles" else None
+
+    from clientapi.routers import files as files_router
+    monkeypatch.setattr(
+        files_router, "ensure_job",
+        lambda *_args, **_kwargs: pytest.fail("completed import must not be canceled"),
+    )
+    tenant = deps.Tenant(
+        organization_id="org-1", ref=FakeRef(), store=store, read=FakeRead(),
+    )
+
+    assert not files_router._cancel_extraction_job(tenant, "c1", "file-001")
+
+
 def test_questions_status_filter_is_passed_through(client, fake):
     read, _ = fake
     client.get("/cases/c1/questions?status=open", headers=HEADERS)

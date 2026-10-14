@@ -14,6 +14,7 @@ import { TransactionsList, type CellHover } from "@/components/workspace/transac
 import { useFileActions } from "@/components/workspace/use-file-actions";
 import type { CaseFileRow, FileDemoResponse, TransactionRow } from "@/lib/types";
 import type { DocumentReviewResponse } from "@/lib/types";
+import { fileProcessingState } from "@/lib/file-processing-state";
 import {
   hrefTogglingAutoNav,
   hrefOpeningChat,
@@ -69,6 +70,7 @@ export function CaseDataView({
   } = useFileActions(caseId);
 
   const failed = selected != null && Boolean(errors[selected.file_id]);
+  const selectedFileState = selected ? fileProcessingState(selected) : "ready";
 
   // "Top to bottom based on the file": `case_all_transactions` has no row
   // ordering of its own — the read model sorts by `(sheet, transaction_id)`,
@@ -188,7 +190,7 @@ export function CaseDataView({
             )}
 
             {selected.source_type === "pdf" ? (
-              selected.canonical_document_id && documentReview ? (
+              selectedFileState === "ready" && selected.canonical_document_id && documentReview ? (
                 <DocumentReviewView
                   caseId={caseId}
                   documentId={selected.canonical_document_id}
@@ -197,9 +199,30 @@ export function CaseDataView({
                   continueHref={hrefOpeningChat(params)}
                 />
               ) : (
-                <div className="flex items-center gap-2 p-4 text-sm text-muted-foreground">
-                  <Loader2 className="size-3.5 animate-spin" />
-                  PDF is being imported into the OpenClose review desk…
+                <div className="flex flex-col items-start gap-2 p-4 text-sm text-muted-foreground">
+                  {(selectedFileState === "queued" || selectedFileState === "processing") && (
+                    <Loader2 className="size-3.5 animate-spin" />
+                  )}
+                  <p>
+                    {selectedFileState === "queued"
+                      ? "PDF import is queued; cancel now to prevent the worker from starting."
+                      : selectedFileState === "processing"
+                        ? "PDF import is processing. Cancel stops later steps; a provider request already in flight may still finish."
+                        : selectedFileState === "failed"
+                          ? "PDF import failed. Fix the provider or profile issue, then upload the file again."
+                          : selectedFileState === "canceled"
+                            ? "PDF import canceled. An in-flight provider request may still finish; later stages are stopped. The original file is preserved."
+                            : "PDF import finished, but its review data is not available."}
+                  </p>
+                  {(selectedFileState === "queued" || selectedFileState === "processing") && (
+                    <button
+                      type="button"
+                      onClick={() => cancelExtracting(selected.file_id)}
+                      className="rounded-md border border-border px-2 py-1 text-xs text-foreground transition-colors hover:border-ring"
+                    >
+                      Cancel import
+                    </button>
+                  )}
                 </div>
               )
             ) : !demo && !failed ? (
