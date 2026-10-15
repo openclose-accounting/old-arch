@@ -37,6 +37,12 @@ jobs:
           fetch-depth: 0
       - name: Pin Stackifier to a known commit
         run: git -C stackifier-the-wrapper checkout --detach c1e78fa
+      # `stackifier_root()` falls back to `parents[3]` of service.py, which is
+      # the checkout's grandparent on Actions and happens to be the right
+      # sibling folder on a laptop. It is not here, so point the documented
+      # override at the real path instead of relying on that coincidence.
+      - name: Point the import tests at the checkout
+        run: echo "STACKIFIER_ROOT=$GITHUB_WORKSPACE/stackifier-the-wrapper" >> "$GITHUB_ENV"
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
         with:
           python-version: "3.12"
