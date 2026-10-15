@@ -164,6 +164,12 @@ def test_pdf_job_reaches_canonical_and_reconciliation_boundaries(tmp_path):
     """The durable worker path, not just the adapter, completes a PDF import."""
     fitz = pytest.importorskip("fitz")
     from harness.orch.worker import drain_workflow_jobs
+    from document_import.service import stackifier_root
+
+    # Same reason as `test_document_service`: the worker runs the real
+    # processor. Resolved via the production helper so the guard matches.
+    if not (stackifier_root() / "stackifier").is_dir():
+        pytest.skip("Stackifier checkout is not available")
 
     pdf_path = tmp_path / "statement.pdf"
     pdf = fitz.open()

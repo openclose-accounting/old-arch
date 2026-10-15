@@ -17,16 +17,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      # `document_import.service.stackifier_root()` resolves to the workspace
-      # parent, so the PDF import tests need this sibling checkout next to the
-      # repo. Pinned to one commit so CI exercises a known Stackifier, and it
-      # runs offline: the deterministic engine makes no provider call.
-      - name: Check out Stackifier sibling
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          repository: BryanTheLai/stackifier-the-wrapper
-          ref: c1e78fa
-          path: stackifier-the-wrapper
+      # PDF import tests need the private `stackifier-the-wrapper` checkout
+      # beside this repo. CI cannot clone it (no token with access), so those
+      # tests skip here and run wherever that checkout exists. To cover them
+      # in CI, add a PAT as a repository secret and add a checkout step:
+      #   - uses: actions/checkout@<sha>
+      #     with:
+      #       repository: BryanTheLai/stackifier-the-wrapper
+      #       ref: <pinned-commit>
+      #       path: stackifier-the-wrapper
+      #       token: ${{ secrets.STACKIFIER_TOKEN }}
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
         with:
           python-version: "3.12"

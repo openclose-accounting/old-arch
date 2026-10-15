@@ -11,11 +11,19 @@ fitz = pytest.importorskip("fitz")
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "backend"))
 
-from document_import.service import import_pdf  # noqa: E402
+from document_import.service import import_pdf, stackifier_root  # noqa: E402
 from document_import.stackifier_adapter import (  # noqa: E402
     PDFImportCancelled,
     StackifierImportError,
 )
+
+# `import_pdf` runs the real Stackifier processor, so these need that checkout
+# present. Resolved through the production helper rather than a path rebuilt
+# here, so this guard cannot disagree with where the code actually looks.
+# CI has no checkout (the repo is private), so these skip there.
+if not (stackifier_root() / "stackifier").is_dir():
+    pytest.skip("Stackifier checkout is not available", allow_module_level=True)
+
 from store.json_store import JsonStore  # noqa: E402
 from harness.agents.recon_adapter import _files_view, _has_p1_output  # noqa: E402
 
