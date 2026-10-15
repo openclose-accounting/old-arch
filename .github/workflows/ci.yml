@@ -26,11 +26,17 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: BryanTheLai/stackifier-the-wrapper
-          ref: c1e78fa
+          # A branch, not a SHA: the action builds `refs/heads/<ref>*`, which
+          # matches nothing for a raw commit id. The exact commit is pinned in
+          # the next step instead.
+          ref: main
           path: stackifier-the-wrapper
           ssh-key: ${{ secrets.STACKIFIER_SSH_KEY }}
           ssh-known-hosts: ${{ secrets.STACKIFIER_KNOWN_HOSTS }}
           ssh-strict: true
+          fetch-depth: 0
+      - name: Pin Stackifier to a known commit
+        run: git -C stackifier-the-wrapper checkout --detach c1e78fa
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
         with:
           python-version: "3.12"
