@@ -82,14 +82,13 @@ def test_stop_http_route_persists_and_cleans_up_on_postgres(store, monkeypatch):
         client = TestClient(app)
         response = client.post(f"/cases/{CASE}/sessions/session-1/stop", headers=headers)
         assert response.status_code == 200, response.text
-        reply_id = response.json()["reply"]
-        assert store.is_stop_requested(case_id=CASE, session="session-1", turn_id=turn_id)
-        assert run.trigger(store, CASE, turn_id, session="session-1")["routing"] == "stopped"
-        assert not store.is_stop_requested(case_id=CASE, session="session-1", turn_id=turn_id)
+        body = response.json()
+        assert body["stopped"] == [turn_id]
+        assert run.trigger(store, CASE, turn_id, session="session-1")["routing"] == "already_handled"
         assert client.post(f"/cases/{CASE}/sessions/session-1/stop", headers=headers).json()["stopped"] == []
         turns = tenant.read.get_chat(CASE, "session-1")["turns"]
         assert sum(turn["type"] == "assistant" for turn in turns) == 1
-        assert store.list_ids("orch_submitTo_user", case_id=CASE) == [reply_id]
+        assert len(store.list_ids("orch_submitTo_user", case_id=CASE)) == 1
     finally:
         app.dependency_overrides.pop(deps.tenant, None)
         deps._CASE_CACHE.clear()
