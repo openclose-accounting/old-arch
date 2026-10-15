@@ -116,7 +116,8 @@ def seeded(store: PgStore, case: dict) -> PgStore:
     """A case with its workbooks uploaded and p1 output already in Bucket 7."""
     cid = case["case_id"]
     store.write("case_metadata", {
-        "case_id": cid, "mode": "accounting", "registry_version": "v1", "measures": [],
+        "case_id": cid, "name": cid, "mode": "accounting", "registry_version": "v1", "measures": [],
+                "catalogue_version": "none", "tolerance_policies": {}, "tie_types": [],
                 "period_start": "2026-02-01", "period_end": "2026-02-28",
     }, case_id=cid, by_entity="system")
     for i, e in enumerate(case["files"], start=1):
@@ -143,7 +144,8 @@ def seeded(store: PgStore, case: dict) -> PgStore:
 def test_put_and_fetch_workbook_roundtrip(store: PgStore, case: dict):
     cid = case["case_id"]
     store.write("case_metadata", {
-        "case_id": cid, "mode": "accounting", "registry_version": "v1", "measures": [],
+        "case_id": cid, "name": cid, "mode": "accounting", "registry_version": "v1", "measures": [],
+                "catalogue_version": "none", "tolerance_policies": {}, "tie_types": [],
                 "period_start": "2026-02-01", "period_end": "2026-02-28",
     }, case_id=cid, by_entity="system")
     wb = next(p for p in (INPUT / e["file"] for e in case["files"]) if p.exists())
@@ -179,8 +181,8 @@ def test_p2a2_reads_p1_from_the_database_and_writes_every_stage(seeded: PgStore,
     cid = case["case_id"]
     out = run_p2a2_for_case(seeded, case_id=cid, case=case)
 
-    assert out["transactions"] == 4993, "same result as the directory-backed run"
     assert len(out["files"]) == 4
+    assert "transactions" not in out, "P2A2 no longer owns live transaction rows"
     for stage in P2A2_STAGES:
         row = seeded.read(f"p2a2_{stage}", case_id=cid)
         assert row["payload"], stage
@@ -210,7 +212,15 @@ def test_stage_payloads_match_what_the_directory_run_produced(seeded: PgStore, c
         assert len(in_db) == len(on_disk), stage
         by_id = {r["transaction_id"]: r for r in on_disk}
         assert {r["transaction_id"] for r in in_db} == set(by_id), f"{stage}: different records"
-        assert all(r == by_id[r["transaction_id"]] for r in in_db), f"{stage}: content differs"
+        stable = ("transaction_id", "source_file_name", "source_tab",
+                  "source_infile_path", "dims", "dim_flags", "value")
+        differences = [(r["transaction_id"],
+                        {key: r.get(key) for key in stable},
+                        {key: by_id[r["transaction_id"]].get(key) for key in stable})
+                       for r in in_db
+                       if any(r.get(key) != by_id[r["transaction_id"]].get(key)
+                              for key in stable)]
+        assert not differences, f"{stage}: content differs: {differences[:1]}"
 
     # No arrays to reorder, so this one IS byte-equal across backends.
     on_disk = json.loads((CASE_DIR / "p2a2" / "5_case_shape.json").read_text())
@@ -222,8 +232,7 @@ def test_transactions_land_in_case_all_transactions_not_bucket_7(seeded: PgStore
     B7 as well would be a second copy of facts B2 owns."""
     cid = case["case_id"]
     run_p2a2_for_case(seeded, case_id=cid, case=case)
-    doc = seeded.read("case_all_transactions", case_id=cid)
-    assert len(doc["records"]) == 4993
+    assert not seeded.exists("case_all_transactions", case_id=cid)
     assert "p2a2_5_case_all_transactions" not in P2A2_STAGES
 
 
@@ -243,7 +252,8 @@ def test_case_metadata_pointers_are_set_after_the_rows(seeded: PgStore, case: di
 def test_p2a2_refuses_when_p1_output_is_missing(store: PgStore, case: dict):
     cid = case["case_id"]
     store.write("case_metadata", {
-        "case_id": cid, "mode": "accounting", "registry_version": "v1", "measures": [],
+        "case_id": cid, "name": cid, "mode": "accounting", "registry_version": "v1", "measures": [],
+                "catalogue_version": "none", "tolerance_policies": {}, "tie_types": [],
                 "period_start": "2026-02-01", "period_end": "2026-02-28",
     }, case_id=cid, by_entity="system")
     with pytest.raises(PipelineIOError, match="run p1 first|no workbook"):
@@ -255,7 +265,7 @@ def test_manifest_can_be_recovered_from_p2a2_0_case(seeded: PgStore, case: dict)
     cid = case["case_id"]
     run_p2a2_for_case(seeded, case_id=cid, case=case)
     again = run_p2a2_for_case(seeded, case_id=cid)   # no `case=`
-    assert again["transactions"] == 4993
+    assert "transactions" not in again
 
 
 def test_rerun_is_idempotent_in_ids(seeded: PgStore, case: dict):

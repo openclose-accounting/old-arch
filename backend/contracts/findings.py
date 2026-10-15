@@ -1,10 +1,10 @@
-"""Findings-log entries — `log/findings_log.jsonl`, the blackboard
-(p3-recon-spec.md §4.3). Digests only; `detail` points into `work/tie/`.
+"""Findings-log entries stored in `log/findings_log.jsonl`.
 
-`status` is the sim finding-12 addition: dedup must not swallow a genuine
-state transition (E22 went suspect_cross_period_formula -> client-confirmed
-bug under the same dedup_key) — the transition is a `status` write, not a
-new row.
+Each entry is a short summary. Its `detail` field points to the full record in
+`work/tie/`.
+
+`status` records changes to an existing finding. Deduplication must preserve
+those changes instead of dropping them as duplicates.
 """
 
 from __future__ import annotations
@@ -23,6 +23,8 @@ STATUS_TRANSITIONS = {
 
 @dataclass
 class FindingEntry:
+    """One sequenced finding, outcome, hypothesis, or residual summary."""
+
     seq: int
     ts: str
     type: str  # "finding" | "tie_outcome" | "hypothesis_proposed" | "residual_correlation" | ...

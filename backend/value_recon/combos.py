@@ -1,23 +1,19 @@
-"""combos.py — Phase 3 step 1 (`recon-crux.md` "operation-grouping" § 2):
-pre-prepared a+b=c combinations, before agent-recon ever sees a batch.
+"""Prepare possible many-to-one matches before the agent reviews a batch.
 
 For every unmatched row `t`, every set of 2-or-more rows on the OTHER side,
 drawn from `t`'s strike-3 space, whose sum lands inside `t`'s
-`sum-and-compare` tolerance of its own amount. "Code only searches
-many-on-one-side against single rows on the other" (recon-crux) — this is
-that search, run once from each side.
+`sum-and-compare` tolerance of its own amount. The search checks groups of
+rows on one side against single rows on the other, once from each side.
 
 `prepare()` is pure — it returns combos, it does not store them. Storage is
-`repo.add_combinations(case_id, rel_id, run, combos)`, the caller's job
-(`start-batches`, T9) once it has a `run` to attach them to.
+`repo.add_combinations(case_id, rel_id, run, combos)`. The caller stores them
+after it opens a run.
 
-**Bounded, and it degrades rather than dies** (`notes/PRD.md` `BAT-10`, `DUP-6`).
-Three rules, each added after the 2026-09-17 diagnosis (`V-02`, `V-16`):
+The search is bounded and reports incomplete results:
 
 - A zero-cent amount is never a target and never a pool member. Adding 0 to a
   set does not change its sum, so every subset of zero rows "sums" to any zero
-  target — `recon-crux.md` § 2.2's degenerate class, excluded outright rather
-  than tolerated. 30 zero rows a side used to raise `ComboSearchTooLarge` and
+  target. Thirty zero rows on one side used to raise `ComboSearchTooLarge` and
   strand the whole run.
 - A search that outgrows its budget drops THAT ROW's combinations and is
   reported in `truncated`; every other row is still searched. It used to raise
@@ -50,9 +46,7 @@ _MAX_COMBOS_PER_ROW = 25
 
 
 class ComboSearchTooLarge(Exception):
-    """The subset-sum search exceeded its budget. `notes/todo.md` T7: "If
-    the search does not finish on a real case, stop and tell the user" —
-    this is that stop, as a raise rather than a hang."""
+    """The subset-sum search exceeded its work limit and stopped."""
 
 
 def _cents(amount: Decimal) -> int:
@@ -119,7 +113,7 @@ def prepare_with_report(rows_by_side: dict[str, list[dict]], params: dict) -> di
     OTHER side is the pool subset sums are searched over. `truncated` names the
     rows whose search outgrew `_MAX_STATES` (no sets kept for them); `capped`
     names the rows that found more than `_MAX_COMBOS_PER_ROW` sets, and how many
-    were dropped. Both are reported upward, never silent (`PRD.md` `PR-11`).
+    were dropped. The caller receives both limits in the report.
     """
     sac = params["sum-and-compare"]
     seen: set[tuple] = set()

@@ -1,4 +1,4 @@
-import { auth } from "@clerk/nextjs/server";
+import { auth } from "@/lib/auth/session";
 
 import { CaseCard } from "@/components/dashboard/case-card";
 import { NewCaseDialog } from "@/components/case-new/new-case-dialog";
@@ -6,6 +6,7 @@ import { LandingPage } from "@/components/landing/landing-page";
 import { NoCases } from "@/components/dashboard/no-cases";
 import { listCases } from "@/lib/api/cases";
 import { requireReadyOrganization } from "@/lib/auth/require-organization";
+import { singleDatabaseMode } from "@/lib/local-development";
 
 // The organization's cases. Also the gate: a signed-in user whose organization
 // is not provisioned has nothing here that could be legally queried, so they go
@@ -15,7 +16,7 @@ export default async function Dashboard() {
   if (!userId) return <LandingPage />;
 
   const status = await requireReadyOrganization("/");
-  const isAdmin = orgRole === "org:admin";
+  const isAdmin = orgRole === "org:admin" || singleDatabaseMode;
 
   const { cases } = await listCases();
 

@@ -1,4 +1,6 @@
 import { SignIn } from "@clerk/nextjs";
+import { redirect } from "next/navigation";
+import { localMode } from "@/lib/local-development";
 
 // Also the landing page for an organization invitation.
 //
@@ -18,6 +20,7 @@ import { SignIn } from "@clerk/nextjs";
 // to every sign-in including the ones carrying a `redirect_url`, which is how
 // someone bounced here from `/settings` stops being sent back to `/settings`.
 export default function SignInPage() {
+  if (localMode) redirect("/");
   return (
     <main className="flex flex-1 items-center justify-center p-8">
       <SignIn fallbackRedirectUrl="/select-organization" />

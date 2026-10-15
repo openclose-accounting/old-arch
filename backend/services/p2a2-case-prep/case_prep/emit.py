@@ -1,5 +1,5 @@
 """⑤ emit — stamp pattern_id, init p3 fields, compute stats, and shape the
-four §5 artifacts p3/p4 consume (p2a2-spec.md §5). Writing files to disk is
+four output artifacts consumed by later workflows. Writing files to disk is
 pipeline.py's job — this module only builds the four in-memory dicts.
 """
 

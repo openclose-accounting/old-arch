@@ -1,13 +1,16 @@
 import "server-only";
 
 import { redirect } from "next/navigation";
-import { auth, currentUser } from "@clerk/nextjs/server";
+import { currentUser } from "@clerk/nextjs/server";
+import { auth } from "./session";
 
 import { ensureMember } from "@/lib/api/members";
 import { getOnboardingStatus } from "@/lib/api/onboarding";
+import { getTermsStatus } from "@/lib/api/legal";
 import type { OnboardingStatus } from "@/lib/types";
 
 import { withNext } from "./next-path";
+import { developmentOrganizationId, localMode, singleDatabaseMode } from "@/lib/local-development";
 
 /** Gate for every page that needs a live organization.
  *
@@ -22,15 +25,23 @@ import { withNext } from "./next-path";
  *  A backend that can't be reached THROWS here (to `app/error.tsx`) instead of
  *  redirecting: "the API is restarting" is not "your organization is being set
  *  up", and treating it as one sent people mid-case to the welcome screen. */
-export async function requireReadyOrganization(next: string): Promise<OnboardingStatus> {
+export async function requireReadyOrganization(
+  next: string,
+  options: { enforceTerms?: boolean } = {},
+): Promise<OnboardingStatus> {
   const { userId, orgId } = await auth();
   if (!userId) redirect(`/sign-in?redirect_url=${encodeURIComponent(next)}`);
-  if (!orgId) redirect(withNext("/select-organization", next));
+  const effectiveOrgId = orgId ?? (singleDatabaseMode ? developmentOrganizationId : null);
+  if (!effectiveOrgId) redirect(withNext("/select-organization", next));
 
-  const status = await getOnboardingStatus(orgId);
+  const status = await getOnboardingStatus(effectiveOrgId);
   if (status.status !== "ready") redirect(withNext("/organizations", next));
 
-  await ensureMemberOnce(orgId, userId);
+  await ensureMemberOnce(effectiveOrgId, userId);
+  if (!localMode && options.enforceTerms !== false) {
+    const terms = await getTermsStatus();
+    if (!terms.accepted) redirect(withNext("/legal/terms", next));
+  }
   return status;
 }
 
@@ -51,6 +62,11 @@ async function ensureMemberOnce(orgId: string, userId: string): Promise<void> {
   if ((ensured.get(key) ?? 0) > Date.now()) return;
 
   try {
+    if (localMode) {
+      await ensureMember({ email: null, first_name: "Local", last_name: "operator" });
+      ensured.set(key, Date.now() + ENSURE_TTL_MS);
+      return;
+    }
     const user = await currentUser();
     await ensureMember({
       email: user?.primaryEmailAddress?.emailAddress ?? null,

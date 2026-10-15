@@ -17,31 +17,33 @@ spare terminal. See `embedded_worker.py` for what that does and does not do.
 
 What used to be here
 --------------------
-Everything disk-backed is in `archive/backend/client-api-disk/`: the pattern,
-measure, status-split, case-summary, freshness, refresh, recon-legacy and bug
-routes with the ten modules behind them, and `recon_bridge.py` — the pre-step-D
-session surface that read the harness tree off disk. The frontend replaced that
-last one with the workspace and chat routers, and nothing but this file imported
-it.
-
-`recon_session.py` has since moved to `backend/harness/agents/legacy_session.py`,
-so no module in this package knows a path any more. None of its three former
-importers remains: `agents/session_loop.py` is archived, `agents/recon_runtime.py`
-was deleted with the tie world (2026-09-18), and `agents/llm_client.py` logs
-through the Store instead of the `p3/session-N/` tree.
+The earlier API read files from disk and exposed several reconciliation and
+case-summary routes. The current API uses the workspace and chat routes and
+stores records through the tenant database. The old file-backed session route
+is no longer part of this service.
 """
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from pydantic import BaseModel
 
 from . import deps, embedded_worker, routers as _routers
 from .onboarding import router as onboarding_router
 
 
+class HealthResponse(BaseModel):
+    """Process liveness, intentionally independent of tenant readiness."""
+
+    status: str
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    """Validate local routing and start the API-owned workflow worker."""
+    embedded_worker._ensure_harness_importable()
+    deps.local_mode()
     handle = embedded_worker.start()
     try:
         yield
@@ -52,10 +54,32 @@ async def lifespan(app: FastAPI):
 # `InternalCallerDep` app-wide: every route — onboarding and the webhook
 # included — answers only the Next server. See `deps.require_internal_caller`.
 app = FastAPI(
-    title="tax audit client-api",
+    title="OpenClose client-api",
     lifespan=lifespan,
     dependencies=[deps.InternalCallerDep],
 )
+
+
+@app.get("/health", response_model=HealthResponse, tags=["system"])
+def health() -> HealthResponse:
+    """Return process liveness without touching Postgres or tenant routing."""
+
+    return HealthResponse(status="ok")
+
+
+@app.get("/", tags=["system"])
+def root():
+    """Service landing page indicating backend readiness."""
+    return {
+        "status": "ok",
+        "service": "OpenClose client-api",
+        "message": "Backend API is online on port 8001. Frontend Web UI runs on http://localhost:3000",
+        "endpoints": {
+            "health": "/health",
+            "docs": "/docs",
+            "cases": "/cases",
+        },
+    }
 
 # Onboarding is the one router that is not case-scoped — it runs before the
 # organization has a database, so it reaches the control plane rather than a

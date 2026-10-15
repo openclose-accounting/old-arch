@@ -32,7 +32,7 @@ regression.
 
 Tenancy is inherited, never passed. A `PgReadModel` holds a pool that already
 points at exactly one organization's database (`routing.py`), so — as in
-`database.md` — no method here takes an organization identifier, and no query
+no method here takes an organization identifier, and no query
 here can cross one.
 """
 
@@ -46,6 +46,7 @@ from psycopg.types.json import Jsonb
 
 from .port import NotFound
 from .recon_repo import PgReconRepo
+from .lease import TURN_LEASE_SECONDS, lease_expired
 
 
 @runtime_checkable
@@ -87,6 +88,10 @@ class ReadModel(Protocol):
 
     # -- settings -----------------------------------------------------------
     def list_members(self) -> list[dict]: ...
+    def legal_terms_acceptance(self, user_id: str, *, terms_version: str,
+                               terms_sha256: str) -> dict | None:
+        """Return this member's acceptance for the exact terms version and hash."""
+        ...
 
 
 # `get_chat`'s eight queries, as one. See that method's docstring for why.
@@ -113,14 +118,15 @@ t as (
     -- output, since the original turn query never exposed it.
     select tt.turn_id, tt.created_at, tt.type::text as type, tt.by_entity,
            s.user_id as by_user_id, tt.text, tt.answers_question,
-           tt.reply_id, tt.event::text as event, tt.handled_by
+           tt.reply_id, tt.event::text as event, tt.handled_by, tt.handled_at
       from turns tt
       cross join sess s
      where tt.case_id = %(cid)s and tt.session_id = %(sid)s
 ),
 turns_j as (
     select coalesce(
-             jsonb_agg(to_jsonb(x) - 'handled_by' order by x.created_at, x.turn_id),
+             jsonb_agg(to_jsonb(x) - array['handled_by', 'handled_at']::text[]
+                       order by x.created_at, x.turn_id),
              '[]'::jsonb) as v
       from t x
 ),
@@ -182,9 +188,26 @@ stream as (
       from latest l
 ),
 newest_user as (
-    select handled_by from t where type = 'user'
+    select turn_id, created_at, handled_by, handled_at from t where type = 'user'
      order by created_at desc, turn_id desc
      limit 1
+),
+    workflow_state as (
+        select nu.turn_id, nu.handled_by, nu.handled_at,
+               exists (
+                   select 1
+                     from t assistant
+                    where assistant.type = 'assistant'
+                      and assistant.reply_id is not null
+                      and assistant.created_at >= nu.created_at
+               ) as answered
+          from newest_user nu
+    ),
+active_work as (
+    select * from workflow_state
+     where not answered
+       and (handled_by is null
+            or handled_at >= now() - make_interval(secs => %(lease_seconds)s))
 ),
 current_thread as (
     -- The thread actually being worked. `orch_activity` is written from the
@@ -204,9 +227,10 @@ current_thread as (
            ) as thread
 ),
 prog as (
-    -- `get_progress`: in flight iff the newest user turn exists and is
-    -- unclaimed. Gaps and activity are both scoped to `current_thread`, so
-    -- they always describe the SAME thread even if `orch_state` and
+    -- `get_progress`: in flight while the newest user turn has no assistant
+    -- reply and its claim is either absent or still within the shared lease.
+    -- Gaps and activity are both scoped to `current_thread`, so they always
+    -- describe the SAME thread even if `orch_state` and
     -- `orch_activity` briefly disagree about which one is newest. `feed` is
     -- already the one document holding the whole ordered array — no
     -- aggregate, no `order by`, just the column.
@@ -227,7 +251,7 @@ prog as (
            ) as v
       from current_thread ct
      where ct.thread is not null
-       and exists (select 1 from newest_user where handled_by is null)
+       and exists (select 1 from active_work)
 )
 select sess.session_id,
        (select v from turns_j)   as turns,
@@ -244,7 +268,7 @@ select sess.session_id,
        -- "turn posted" and "first round committed" — during which both of
        -- the others are legitimately null and there would otherwise be
        -- nothing telling the client to keep asking.
-       coalesce((select handled_by is null from newest_user), false) as working
+       coalesce((select true from active_work limit 1), false) as working
   from sess
  right join (select 1) _ on true
 """
@@ -254,7 +278,7 @@ class PgReadModel:
     """`ReadModel` over one organization's Postgres database.
 
     Takes the same pool `PgStore` does — one connection pool per organization, not
-    one per port (`routing.md` T-08: each Neon project has its own connection
+    one per port. Each Neon project has its own connection
     ceiling, so a second pool per organization would halve the organizations a
     process can serve).
     """
@@ -339,7 +363,9 @@ class PgReadModel:
         return self._all(
             """
             select file_id, key, filename, outlet, uploaded_at, superseded_by, sheets,
-                   (p1_3_result_id is not null) as prepped
+                   source_type, processing_status, canonical_document_id, document_profile,
+                   (p1_3_result_id is not null
+                    or (source_type = 'pdf' and processing_status = 'imported')) as prepped
               from file_profiles
              where case_id = %s
              order by file_id
@@ -350,7 +376,7 @@ class PgReadModel:
     def file_demo(self, case_id: str, file_id: str) -> dict | None:
         """The read-only spreadsheet grid, from `p1_3_result.payload`.
 
-        NOT from `case_all_transactions`, which `spec2.md`'s contract table named:
+        NOT from `case_all_transactions`. Transaction records are flat rows:
         transactions are flat rows with no sheet/table/column structure, so the
         grid cannot be rebuilt from them. `p1_3_result` stores `3_result.json`
         verbatim and is `unique (case_id, file_id)` — it is the grid, already in
@@ -411,7 +437,8 @@ class PgReadModel:
         read carefully. `test_read_model.py` pins the shape against the
         multi-query original so the two cannot silently diverge.
         """
-        row = self._one(_CHAT_SQL, {"cid": case_id, "sid": session_id})
+        row = self._one(_CHAT_SQL, {"cid": case_id, "sid": session_id,
+                                    "lease_seconds": TURN_LEASE_SECONDS})
         if row is None or row["session_id"] is None:
             return None
         return {
@@ -489,23 +516,38 @@ class PgReadModel:
         }
 
     def _thread_in_flight(self, case_id: str, session_id: str) -> bool:
-        """TRUE iff the newest user turn in this session is unclaimed —
-        `turns.handled_by` is set exactly once, by `orch.run.trigger`, after
-        `drive()` returns. Shared by `working` (the client's poll signal) and
-        `get_progress` (which additionally needs `orch_state` to exist) so the
-        two cannot drift on what "in flight" means.
+        """TRUE while the newest user turn is still being processed.
+
+        A resumed orchestration thread writes its reply against the original
+        thread turn, not against every later answer turn. Joining the reply to
+        the newest user's exact `turn_id` therefore leaves the UI stuck on
+        "Responding" after a question is answered. A later assistant turn in
+        the same session is the durable completion signal for that newest
+        handled turn; an unclaimed newest turn still keeps polling alive.
         """
         newest = self._one(
             """
-            select handled_by
-              from turns
-             where case_id = %s and session_id = %s and type = 'user'
-             order by created_at desc, turn_id desc
+            select u.handled_by, u.handled_at,
+                   exists (
+                       select 1
+                         from turns assistant
+                        where assistant.case_id = u.case_id
+                          and assistant.session_id = u.session_id
+                          and assistant.type = 'assistant'
+                          and assistant.reply_id is not null
+                          and assistant.created_at >= u.created_at
+                   ) as answered
+              from turns u
+             where u.case_id = %s and u.session_id = %s and u.type = 'user'
+             order by u.created_at desc, u.turn_id desc
              limit 1
             """,
             (case_id, session_id),
         )
-        return newest is not None and newest["handled_by"] is None
+        if newest is None or newest["answered"]:
+            return False
+        return newest["handled_by"] is None or not lease_expired(
+            newest["handled_at"], TURN_LEASE_SECONDS)
 
     def get_streaming(self, case_id: str, session_id: str, since: int = 0) -> dict | None:
         """The open reply's chunks, or `None` when nothing is streaming.
@@ -645,13 +687,13 @@ class PgReadModel:
     def get_relationships(self, case_id: str) -> dict:
         """`recon_plan` + the `file_relationship_report` view in ONE round
         trip — the centre pane always renders both, and issuing them
-        separately is two full network waits for one screen (T14, replacing
-        the old-system `get_workspace`, which read `recon_data_report`, a
-        view T1/T2 removed).
+        separately is two full network waits for one screen. This replaces
+        the old `get_workspace` query, which read the removed `recon_data_report`
+        view.
 
         Both come back as `jsonb` from a single statement; `relationships`
         defaults to `[]` because the view GROUPs BY case_id and so has no row
-        at all for a case with no relationships yet. `verdict` (T11) is
+        at all for a case with no relationships yet. `verdict` is
         computed per relationship after the fact — it depends on the latest
         run's gate and the live match table, which is a lot of SQL to
         duplicate here when `value_recon.verdict.verdict` already exists and
@@ -784,7 +826,7 @@ class PgReadModel:
         hundred a file can produce, and a list row that wants its notes opens
         the same overlay `get_transaction` already serves.
 
-        Filtered on `file_id` (D1, `notes/todo.md` T3) — `case_all_transactions`
+        Filtered on `file_id` — `case_all_transactions`
         carries `file_id` directly now, not a raw filename.
         """
         sql = """
@@ -800,7 +842,7 @@ class PgReadModel:
         return self._all(sql, tuple(params))
 
     def get_recon_plan_entry(self, case_id: str, plan_id: str) -> dict | None:
-        """One `recon_plan` row, verbatim — `plan-approval-card.tsx` (T5) reads
+        """One `recon_plan` row, verbatim — `plan-approval-card.tsx` reads
         `proposal.lhs`/`rhs`/`params` off it to show what a step actually
         proposes, which `questions.proposal.steps[]` itself does not carry
         (just `plan_id`/`about`/`why` — `questions_j_proposal`)."""
@@ -848,6 +890,26 @@ class PgReadModel:
         must not read as interchangeable, which is why the schema keeps both."""
         return self._one(
             "select user_id from users where clerk_user_id = %s", (clerk_user_id,)
+        )
+
+    def legal_terms_acceptance(self, user_id: str, *, terms_version: str,
+                               terms_sha256: str) -> dict | None:
+        """Return acceptance for the exact current document, if it exists.
+
+        Version and hash are both checked. A changed document therefore cannot
+        reuse a same-version record accidentally, and older records remain
+        available for audit without making the current version look accepted.
+        """
+        return self._one(
+            """
+            select acceptance_id, user_id, terms_version, terms_sha256,
+                   accepted_at, acceptance_method
+              from legal_terms_acceptances
+             where user_id = %s and terms_version = %s and terms_sha256 = %s
+             order by accepted_at desc, acceptance_id desc
+             limit 1
+            """,
+            (user_id, terms_version, terms_sha256),
         )
 
     # -- id allocation ------------------------------------------------------
@@ -954,9 +1016,9 @@ def _reshape_p1_result(payload: Any, file_id: str) -> dict:
     sheet whose columns are Amount then Date.
 
     Not fixable in this function: the information is gone before it arrives. The
-    fix is an explicitly ordered column list, which is exactly what
-    `file_profiles.columns[]` is for — unbuilt today (`dashboard.md` P-01,
-    `spec2.md` F-04). Until then the grid shows the right cells under the right
+    fix is an explicitly ordered column list. The `file_profiles.columns[]`
+    field is intended for that purpose, but it is not implemented. Until then
+    the grid shows the right cells under the right
     headers in the wrong left-to-right order. Sorting them here would be neither
     more correct nor more honest.
     """

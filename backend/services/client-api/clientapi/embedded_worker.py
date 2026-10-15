@@ -54,6 +54,19 @@ class Handle:
     stop_event: threading.Event
 
 
+def _embedded_worker_organizations() -> list[str] | None:
+    """Return the organization scope the API-owned worker should drain.
+
+    A multi-tenant deployment discovers active organizations from the control
+    plane. Local single-database mode has no separate control-plane tenant
+    registry to discover from, so it must use the configured development
+    organization explicitly.
+    """
+    if os.environ.get("OPEN_CLOSE_SINGLE_DATABASE") == "1":
+        return [os.environ.get("OPEN_CLOSE_DEV_ORGANIZATION_ID", "organization-dev")]
+    return None
+
+
 def _ensure_harness_importable() -> None:
     """`deps.ensure_store_importable()` puts `backend/` on `sys.path`, which is
     enough for `store.routing` but not for `orch.worker` — that lives under
@@ -113,13 +126,15 @@ def start() -> Handle | None:
     stop_event = threading.Event()
 
     def _run() -> None:
-        logger.info("embedded worker draining every active organization every %ss", interval)
-        # `organizations=None`: nothing hands this loop a tenant the way a
-        # request's Clerk header does, so it asks the control plane itself,
-        # every pass — an organization onboarded after this process started
-        # is served without a restart, same as a case created mid-run always
-        # was in the CLI version.
-        run_loop(router, organizations=None, case=None, interval=interval,
+        organizations = _embedded_worker_organizations()
+        if organizations is None:
+            logger.info("embedded worker draining every active organization every %ss", interval)
+        else:
+            logger.info("embedded worker draining %s every %ss", organizations, interval)
+        # Multi-tenant mode discovers organizations on every pass. Local
+        # single-database mode uses its configured development organization;
+        # that database intentionally has no control-plane tenant registry.
+        run_loop(router, organizations=organizations, case=None, interval=interval,
                 no_recon=False, stop_event=stop_event, verbose=True)
 
     thread = threading.Thread(target=_run, name="embedded-drain-loop", daemon=True)

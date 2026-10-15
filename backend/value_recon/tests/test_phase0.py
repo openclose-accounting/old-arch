@@ -52,6 +52,7 @@ PARAMS = {
 CASE_METADATA = {
     "name": "Case One", "mode": "accounting", "registry_version": "v1",
     "measures": [], "period_start": "2026-01-01", "period_end": "2026-01-31",
+    "catalogue_version": "none", "tolerance_policies": {}, "tie_types": [],
 }
 
 
@@ -59,6 +60,7 @@ def _seed_pg_files(pg: PgStore) -> None:
     for fid in ("file-001", "file-002"):
         pg.write("file_profiles", {
             "file_id": fid, "key": fid, "filename": f"{fid}.xlsx", "content_hash": "h",
+            "uploaded_at": "2026-01-01T00:00:00Z",
             "sheets": ["Sheet1"], "money_columns": [], "columns": [],
         }, case_id=CASE, by_entity="system")
 
@@ -120,6 +122,21 @@ def test_propose_relationship_refuses_an_empty_side(env):
     store, _ = env
     out = _propose(store, rhs=[])
     assert out == {"refused": "rhs is empty"}
+
+
+def test_propose_relationship_refuses_unsupported_relationship_type(env):
+    store, _ = env
+    out = _propose(store, relationship_type="value-reconciliation")
+    assert out == {"refused": "relationship_type must be 'value'; it is the only supported "
+                   "relationship type"}
+    assert store.list_ids("recon_plan", case_id=CASE) == []
+
+
+def test_propose_relationship_refuses_a_singular_sheet_key(env):
+    store, _ = env
+    out = _propose(store, lhs=[{"file_id": "file-001", "sheet": "Sheet1"}])
+    assert "refused" in out and "must name one or more sheets" in out["refused"]
+    assert store.list_ids("recon_plan", case_id=CASE) == []
 
 
 def test_propose_relationship_returns_every_validate_params_error(env):
@@ -230,6 +247,23 @@ def test_approve_is_idempotent(env):
     first = phase0.approve(store, repo, CASE, qid, "usr-001")
     second = phase0.approve(store, repo, CASE, qid, "usr-001")
     assert first["created"] == second["created"]
+
+
+def test_approve_normalizes_legacy_singular_sheet_entries(env):
+    """Historical proposals remain approvable after the side-shape migration."""
+    store, repo = env
+    plan_id = _propose(store)["plan_id"]
+    plan = store.read("recon_plan", case_id=CASE, id=plan_id)
+    plan["proposal"]["lhs"] = [{"file_id": "file-001", "sheet": "Sheet1"}]
+    plan["proposal"]["rhs"] = [{"file_id": "file-002", "sheet": "Sheet1"}]
+    store.write("recon_plan", plan, case_id=CASE, id=plan_id, by_entity="agent-recon")
+    qid = phase0.propose_plan(store, CASE, summary="Match them", session="session-1",
+                              steps=[{"plan_id": plan_id, "why": "legacy fixture"}],
+                              by_entity="agent-recon")["question_id"]
+
+    out = phase0.approve(store, repo, CASE, qid, "usr-001")
+    rel = repo.get_relationship(CASE, out["created"][0]["file_relationship_id"])
+    assert rel["lhs"] == LHS and rel["rhs"] == RHS
 
 
 # --------------------------------------------------------- the run.py wiring --

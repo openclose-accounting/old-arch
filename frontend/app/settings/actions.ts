@@ -5,6 +5,7 @@ import { auth, clerkClient } from "@clerk/nextjs/server";
 
 import { listMembers } from "@/lib/auth/organization";
 import { asRole, type OrgRole } from "@/lib/auth/org-roles";
+import { localMode } from "@/lib/local-development";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -37,6 +38,7 @@ function clerkMessage(e: unknown, fallback: string): string {
 async function adminContext(): Promise<
   { ok: true; userId: string; orgId: string } | { ok: false; error: string }
 > {
+  if (localMode) return { ok: false, error: "Hosted account management is disabled in local mode." };
   const { userId, orgId, orgRole } = await auth();
   if (!userId) return { ok: false, error: "Not signed in." };
   if (!orgId) return { ok: false, error: "No organization is open." };
@@ -62,6 +64,7 @@ export async function saveProfile(
   firstName: string,
   lastName: string,
 ): Promise<ActionResult> {
+  if (localMode) return { ok: false, error: "The local operator identity is managed by this installation." };
   const { userId } = await auth();
   if (!userId) return { ok: false, error: "Not signed in." };
 
@@ -99,9 +102,8 @@ export async function saveProfile(
  *  they belong to no organization. Verified against Clerk's API: one accepted
  *  sign-in, zero memberships, invitation still pending.
  *
- *  Without `NEXT_PUBLIC_APP_URL` there is no absolute URL to build, and Clerk
- *  falls back to its own hosted Account Portal — which does redeem the ticket
- *  correctly, just not on this app. */
+ *  Local development uses `http://localhost:3000`; deployments can provide a
+ *  different public origin when invitations must return to a hosted app. */
 export async function inviteMember(email: string, role: OrgRole): Promise<ActionResult> {
   const ctx = await adminContext();
   if (!ctx.ok) return ctx;
@@ -113,7 +115,9 @@ export async function inviteMember(email: string, role: OrgRole): Promise<Action
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emailAddress))
     return { ok: false, error: `"${emailAddress}" doesn't look like an email address.` };
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL;
+  // Local development has a stable default. Deployments may still override it
+  // through the real environment, but it is not a required secret.
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 
   try {
     const clerk = await clerkClient();

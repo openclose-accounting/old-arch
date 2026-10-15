@@ -1,39 +1,14 @@
-// The ONE place this app talks HTTP.
-//
-// Layering, and why it is this way:
-//
-//   Server Component  ──▶  lib/api/<resource>  ──▶  FastAPI
-//   Server Action     ──▶  lib/api/<resource>  ──▶  FastAPI
-//   Client Component  ──▶  Server Action (writes) or props (reads)
-//
-// One-way. Components never build a URL, never call `fetch`, and never learn a
-// backend path — they call a named function that returns a typed record. That is
-// what makes a backend route rename a one-file change instead of a grep.
-//
-// There is no `app/api/*` proxy layer mirroring the backend's routes, on purpose:
-// this app has a real backend, so a Next route handler that forwards to it is a
-// second network hop and a second place for the contract to drift. The single
-// exception is a handler that must physically live on the Next origin because
-// something external posts to it — today that is only the Clerk webhook.
-//
-// Reads happen in Server Components (no client round trip); writes happen in
-// Server Actions (`app/<route>/actions.ts`), which is also where the Clerk
-// session is verified. The backend trusts what it is handed, so a write path that
-// skips an action skips authentication.
-//
-// Server-only, enforced: the browser never talks to FastAPI. Every request
-// carries `CLIENT_API_SECRET` as `X-Internal-Token`, and the backend refuses
-// anything without it (`deps.require_internal_caller`) — that is what makes the
-// `X-Clerk-*` headers below safe to believe.
+/** Server-only FastAPI boundary. Resource modules own routes; calls carry the
+ * internal token and resolved organization context. */
 
 import "server-only";
 
-import { auth } from "@clerk/nextjs/server";
+import { auth } from "@/lib/auth/session";
 
-// 127.0.0.1 rather than "localhost" — Node's fetch resolves "localhost" to ::1
-// first on this machine, which collides with an unrelated process bound on port
-// 8000 over IPv6.
-const API_BASE = process.env.CLIENT_API_BASE ?? "http://127.0.0.1:8000";
+import { developmentOrganizationId, singleDatabaseMode } from "@/lib/local-development";
+
+// Keep the API address configurable for local port conflicts.
+const API_BASE = (process.env.CLIENT_API_BASE ?? "http://127.0.0.1:8000").replace(/\/+$/, "");
 
 function apiUrl(path: string): string {
   return `${API_BASE}${path}`;
@@ -41,8 +16,7 @@ function apiUrl(path: string): string {
 
 function internalToken(): string {
   const token = process.env.CLIENT_API_SECRET;
-  // Thrown rather than sent empty: the backend would refuse it anyway, and
-  // "CLIENT_API_SECRET is not set" says what to fix where a bare 401 would not.
+  // Fail before making a request with an empty internal token.
   if (!token) throw new Error("CLIENT_API_SECRET is not set; cannot call the backend.");
   return token;
 }
@@ -58,9 +32,7 @@ export class ApiError extends Error {
   }
 }
 
-/** Raw call, no tenancy. Onboarding uses this — it runs before the organization
- *  has a database, so there is no organization to scope to yet. Everything else
- *  wants `scopedFetch`. */
+/** Call an onboarding route before an organization database exists. */
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(apiUrl(path), {
     cache: "no-store",
@@ -75,15 +47,14 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
   return res.json() as Promise<T>;
 }
 
-/** Every case-data call goes through here, so no call site can forget tenancy.
- *
- *  `routing.md`'s failure mode is serving one organization another's data, and
- *  its answer is to fail closed. This is that rule on the frontend: no resolved
- *  organization, no request — rather than a request that quietly lands wherever
- *  the backend's default is. */
+/** Call a case route with the resolved organization and actor context. */
 export async function scopedFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const { orgId, orgRole, userId } = await auth();
-  if (!orgId) throw new ApiError(401, path, "No organization in session.");
+  // Local mode uses its configured synthetic organization; hosted mode requires Clerk.
+  const effectiveOrgId =
+    orgId ??
+    (singleDatabaseMode ? developmentOrganizationId : null);
+  if (!effectiveOrgId) throw new ApiError(401, path, "No organization in session.");
 
   const res = await fetch(apiUrl(path), {
     cache: "no-store",
@@ -91,42 +62,47 @@ export async function scopedFetch<T>(path: string, init?: RequestInit): Promise<
     headers: {
       ...(init?.headers ?? {}),
       "X-Internal-Token": internalToken(),
-      // The organization the backend routes on. A header, not a path segment:
-      // `database.md` is tenant-blind by construction, so an organization id
-      // must never appear in a case-scoped URL.
-      "X-Clerk-Organization-Id": orgId,
-      // Who is acting. Sent on every call rather than only on writes, because
-      // the alternative is each write path remembering to add it — and the
-      // schema does not treat this as optional: every human-authored table
-      // carries `check ((by_entity = 'human') = (by_user_id is not null))`, so a
-      // turn posted without it is rejected by Postgres, not stored anonymously.
+      // Tenant scope stays in a trusted header, not the case URL.
+      "X-Clerk-Organization-Id": effectiveOrgId,
+      // Preserve actor attribution for human-authored records.
       ...(userId ? { "X-Clerk-User-Id": userId } : {}),
-      // Their role in that organization — `deps.require_admin`'s trust
-      // boundary, same posture as the two headers above. Sent whenever Clerk
-      // has one; most routes ignore it, and the ones that don't (case
-      // deletion) already checked it before this call was ever made.
-      ...(orgRole ? { "X-Clerk-Org-Role": orgRole } : {}),
-      // JSON unless the body is multipart. `FormData` must set its own
-      // Content-Type, because the header has to carry the generated boundary —
-      // overriding it with application/json makes the backend read the parts as
-      // one unparseable blob.
+      // Admin-only routes verify this role again in the backend.
+      ...(orgRole || singleDatabaseMode
+        ? { "X-Clerk-Org-Role": orgRole ?? "org:admin" }
+        : {}),
+      // Let fetch add the multipart boundary for FormData bodies.
       ...(init?.body && !(init.body instanceof FormData)
         ? { "Content-Type": "application/json" }
         : {}),
     },
   });
   if (!res.ok) throw new ApiError(res.status, path);
-  // 204 (e.g. DELETE) has no body — `.json()` on an empty stream throws a
-  // parse error, not a helpful one. `T` is `void`/`null` at every call site
-  // that expects this status, so undefined is a legitimate `T`, not a lie.
+  // A 204 response has no JSON body.
   if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
 }
 
-/** For reads whose absence is a normal state rather than an error — a case with
- *  no session yet, a file that was never extracted. Returns null on 404 only;
- *  every other failure still throws, because a 500 rendered as an empty state is
- *  the silent degradation `agent-task.md` forbids. */
+/** Fetch source previews as binary data with the same tenant checks. */
+export async function scopedFetchBinary(path: string): Promise<ArrayBuffer> {
+  const { orgId, orgRole, userId } = await auth();
+  const effectiveOrgId = orgId ?? (singleDatabaseMode ? developmentOrganizationId : null);
+  if (!effectiveOrgId) throw new ApiError(401, path, "No organization in session.");
+  const res = await fetch(apiUrl(path), {
+    cache: "no-store",
+    headers: {
+      "X-Internal-Token": internalToken(),
+      "X-Clerk-Organization-Id": effectiveOrgId,
+      ...(userId ? { "X-Clerk-User-Id": userId } : {}),
+      ...(orgRole || singleDatabaseMode
+        ? { "X-Clerk-Org-Role": orgRole ?? "org:admin" }
+        : {}),
+    },
+  });
+  if (!res.ok) throw new ApiError(res.status, path);
+  return res.arrayBuffer();
+}
+
+/** Return null for an expected 404; preserve all other API errors. */
 export async function scopedFetchOrNull<T>(path: string): Promise<T | null> {
   try {
     return await scopedFetch<T>(path);

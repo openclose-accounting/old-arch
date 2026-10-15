@@ -1,10 +1,8 @@
 """Part 2 — Single-call full-sheet snapshot schema.
 
-See `docs.md` (this directory) for the design note and working log of how this
-came to be, and `docs/p1-sheet-extractor/p1-adr.md` (the entry documenting this
-shift, plus ADR 1.1/1.2/1.3 historical context) for why an earlier version of
-this pipeline never showed the AI a real cell value, and why that approach was
-superseded.
+The model receives a bounded sample that includes real cell values. Earlier
+versions sent only spreadsheet structure, which was not enough to identify
+relationships between tables.
 
 ONE LLM call per sheet:
 
@@ -13,10 +11,9 @@ ONE LLM call per sheet:
     and every formula (deduped by shape) from Part 1's fidelity read. If the value
     dump would exceed
     `P1_SNAPSHOT_CHAR_CAP` characters it falls back to a capped, reading-order sample
-    instead of the full dump — a pure size safety valve, not a design choice; see
-    docs.md for the 65KB/429 incident that makes this necessary on large sheets.
-  - **System prompt:** find every table in the sheet and sort each one into its
-    structure — coordinates and labels only, never a value.
+    instead of the full dump to keep requests within the configured size limit.
+  - **System prompt:** find every table and describe its structure, using cell
+    addresses and labels while considering the supplied values.
   - **Output:** the SAME `ind_var`/`data_rows`/etc. Part 3 already consumes, but
     `de_vars` is a NESTED dict mirroring the sheet's own header hierarchy (a merged
     group header's sub-columns nest inside it) instead of a flat list — see
@@ -36,26 +33,46 @@ from __future__ import annotations
 import json
 import os
 import re
+import sys
+from pathlib import Path
 
 from openpyxl.utils import column_index_from_string, get_column_letter
 
 from .addr import split_addr
 from .models import Axis, CellStore, RelationshipSchema, TableSchema
 
+try:
+    from contracts.config import (
+        OPENAI_BACKOFF_BASE_SECONDS,
+        OPENAI_BACKOFF_CAP_SECONDS,
+        OPENAI_BASE_URL,
+        OPENAI_MODEL,
+        OPENAI_RETRIES,
+        OPENAI_TIMEOUT_SECONDS,
+        P1_SNAPSHOT_CHAR_CAP,
+        P1_SNAPSHOT_MERGE_CAP,
+    )
+except ModuleNotFoundError:  # standalone p1 CLI/tests put only this service on sys.path
+    backend = str(Path(__file__).resolve().parents[3])
+    if backend not in sys.path:
+        sys.path.insert(0, backend)
+    from contracts.config import (
+        OPENAI_BACKOFF_BASE_SECONDS,
+        OPENAI_BACKOFF_CAP_SECONDS,
+        OPENAI_BASE_URL,
+        OPENAI_MODEL,
+        OPENAI_RETRIES,
+        OPENAI_TIMEOUT_SECONDS,
+        P1_SNAPSHOT_CHAR_CAP,
+        P1_SNAPSHOT_MERGE_CAP,
+    )
+
 # ---------------------------------------------------------------------------
 # Shared helpers
 # ---------------------------------------------------------------------------
 
-# Read at call-time (not import-time) so a .env loaded at startup is picked up.
-def _anthropic_model() -> str:
-    return os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-4-6")
-
-
 def _openai_cfg() -> tuple[str, str | None, str]:
-    base = os.environ.get("OPENAI_BASE_URL", "https://api.ilmu.ai/v1")
-    key = os.environ.get("OPENAI_API_KEY") or os.environ.get("ILMU_API_KEY")
-    model = os.environ.get("OPENAI_MODEL", "ilmu-glm-5.1")
-    return base, key, model
+    return OPENAI_BASE_URL, os.environ.get("OPENAI_API_KEY"), OPENAI_MODEL
 
 
 def _axis(d) -> Axis:
@@ -122,36 +139,15 @@ def _dumps(obj) -> str:
 # ---------------------------------------------------------------------------
 
 
-def _call_anthropic(system: str, user: str) -> str:
-    try:
-        import anthropic
-    except ImportError as e:  # pragma: no cover
-        raise RuntimeError("anthropic SDK not installed. `pip install anthropic`.") from e
-
-    client = anthropic.Anthropic()  # reads ANTHROPIC_API_KEY
-    msg = client.messages.create(
-        model=_anthropic_model(),
-        max_tokens=int(os.environ.get("ANTHROPIC_MAX_TOKENS", "8192")),
-        system=system,
-        messages=[{"role": "user", "content": user}],
-    )
-    return "".join(b.text for b in msg.content if getattr(b, "type", "") == "text")
-
-
 def _call_openai(system: str, user: str) -> str:
     import socket
     import time
     import urllib.error
     import urllib.request
 
-    call_delay = float(os.environ.get("OPENAI_CALL_DELAY", "0"))
-    if call_delay:
-        time.sleep(call_delay)
-
     base_url, api_key, model = _openai_cfg()
     if not api_key:
-        raise RuntimeError(
-            "no API key: set OPENAI_API_KEY (or ILMU_API_KEY) in .env or the environment.")
+        raise RuntimeError("no API key: set OPENAI_API_KEY in .env or the environment.")
     payload = {
         "model": model,
         "messages": [
@@ -159,7 +155,6 @@ def _call_openai(system: str, user: str) -> str:
             {"role": "user", "content": user},
         ],
         "response_format": {"type": "json_object"},
-        "temperature": 0,
     }
     req = urllib.request.Request(
         f"{base_url.rstrip('/')}/chat/completions",
@@ -170,10 +165,10 @@ def _call_openai(system: str, user: str) -> str:
         },
         method="POST",
     )
-    timeout = float(os.environ.get("OPENAI_TIMEOUT", "300"))
-    retries = int(os.environ.get("OPENAI_RETRIES", "6"))
-    base = float(os.environ.get("OPENAI_BACKOFF_BASE", "2"))
-    backoff_cap = float(os.environ.get("OPENAI_BACKOFF_CAP", "60"))
+    timeout = OPENAI_TIMEOUT_SECONDS
+    retries = OPENAI_RETRIES
+    base = OPENAI_BACKOFF_BASE_SECONDS
+    backoff_cap = OPENAI_BACKOFF_CAP_SECONDS
     last_err = None
     for attempt in range(retries + 1):
         retry_after = None
@@ -216,7 +211,7 @@ def _call_openai(system: str, user: str) -> str:
 # ---------------------------------------------------------------------------
 
 _FORMULA_SAMPLE_CAP = 3
-_MERGE_SAMPLE_CAP = int(os.environ.get("P1_SNAPSHOT_MERGE_CAP", "40"))
+_MERGE_SAMPLE_CAP = P1_SNAPSHOT_MERGE_CAP
 
 
 def _dedup_formulas(store: CellStore) -> tuple[dict[str, str], bool]:
@@ -296,10 +291,9 @@ def build_snapshot(store: CellStore, *, char_cap: int | None = None) -> dict:
     and can't anchor a table on a row that gets dropped. Only truncated if the
     (visible) value dump would exceed `char_cap`, in which case it falls back to a
     capped, reading-order sample from the top-left rather than sending the full dump
-    (see docs.md for why: an earlier version of this experiment sent a 65KB prompt
-    on one sheet and the sheets right after it hit HTTP 429)."""
+    (to keep model requests within the configured size limit)."""
     char_cap = char_cap if char_cap is not None else int(
-        os.environ.get("P1_SNAPSHOT_CHAR_CAP", "20000"))
+        P1_SNAPSHOT_CHAR_CAP)
 
     hidden_rows = _compress_ranges(store.hidden_rows)
     hidden_cols = sorted(store.hidden_cols)
@@ -428,7 +422,7 @@ Return strict JSON, nothing else, one entry in "tables" per table you found:
 WORKED EXAMPLE. Given a sheet shaped like this (cell=value pairs, abbreviated):
   A2=REPORT   C2=:   D2=CASH IN HAND
   A3=MONTH    C3=:   D3=FEBRAUARY'26
-  D5=DEBIT (merged D5:F5)          H5=CREDIT (merged H5:J5)
+  D5=DEBIT (merged:F5)          H5=CREDIT (merged H5:J5)
   A5=DATE (merged A5:A6)   C6=BAL B/F   D6=GENERAL   E6=CASHIER (RM)   F6=Total(RM)
                            H6=BANK IN (P)   I6=PETTY CASH   J6=Total (RM)   L6=BAL C/F
   A8=2026-02-01 ...   E8=280.20 ...   (data rows continue)   A35=2026-02-28 ...
@@ -578,24 +572,16 @@ def _parse_response(sheet: str, text: str) -> RelationshipSchema:
     )
 
 
-def snapshot_schema(store: CellStore, *, backend: str = "ai",
+def snapshot_schema(store: CellStore, *, backend: str = "openai",
                     capture: dict | None = None) -> RelationshipSchema:
     """One LLM call: full-sheet snapshot in, RelationshipSchema out."""
     snapshot = build_snapshot(store)
     user = "Sheet snapshot (real values, size-capped only if large; merges/formulas deduped):\n\n" + _dumps(snapshot)
 
-    # "ai" is the DEFAULT backend (`db_runner.run_p1_for_file`), and it now means
-    # OpenAI. This repo's .env carries OPENAI_API_KEY / OPENAI_BASE_URL / OPENAI_MODEL
-    # and no Anthropic credentials — the orchestrator has always used them, and p1
-    # pointing the other way meant every sheet failed with "Could not resolve
-    # authentication method" while the rest of the system ran fine.
-    #
-    # `anthropic` is still dispatchable by name so the old path is not deleted out from
-    # under anyone, but nothing selects it by default.
+    # `ai` is a historical backend label used by existing rows and callers. It is
+    # an alias for the one supported provider, OpenAI, not a second provider.
     if backend in ("ai", "openai"):
         reply = _call_openai(_SYSTEM, user)
-    elif backend == "anthropic":
-        reply = _call_anthropic(_SYSTEM, user)
     else:
         raise ValueError(f"unknown snapshot backend: {backend!r}")
 

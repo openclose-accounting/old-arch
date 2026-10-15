@@ -4,7 +4,7 @@
 -- Why: `organization_metadata` was a singleton — one row per tenant database — which can
 -- only ever describe one client. Two real manifests already contradicted that: `chua-a` is
 -- `sdn_bhd`/Malaysia, `mike-a` is `individual`/United States, one project, two clients
--- (`seed_dev.py`'s `ORG_MISMATCH` was this sitting unaddressed). `notes/table2.md`'s own
+-- (`seed_dev.py`'s `ORG_MISMATCH` was this sitting unaddressed). `backend/store/schema/organization.sql`'s own
 -- "One identity table, not two" section named this exact failure mode as the condition for
 -- reversing the merge. It happened, so the columns move to `case_metadata` — one row per
 -- case, which is one row per client — and the now-empty `organization_metadata` (nothing
@@ -19,7 +19,7 @@
 -- since an empty note list is a genuine value, not a guess.
 --
 -- NOT auto-applied. `provision_organization.py` globs `migrations/organization/*.sql` only,
--- and `001_init.sql` was regenerated from `notes/table2.md` to already have this shape — a
+-- and `001_init.sql` was regenerated from `backend/store/schema/organization.sql` to already have this shape — a
 -- NEW organization never sees `organization_metadata` and never needs this file. This is the
 -- catch-up for a database provisioned before the change:
 --

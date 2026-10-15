@@ -1,6 +1,5 @@
-"""Orchestration — compose ①→⑤ and persist each stage's output before the
-next stage runs (p2a2-spec.md Interface, p2a2-design.md "Phase outputs on
-disk"). No model call anywhere: p2a2 is byte-reproducible given the same
+"""Compose deterministic case-preparation steps and persist each result before
+the next step runs. No model call is made, so output is reproducible for the same
 inputs.
 
     run(case, p1_outputs) -> CasePrep

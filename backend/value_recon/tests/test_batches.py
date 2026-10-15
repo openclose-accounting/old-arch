@@ -100,6 +100,16 @@ def _open_run(repo, rel_id):
     return repo.open_run(CASE, rel_id, session_id="session-1", by_entity="system")
 
 
+def _bind_stopped_turn():
+    class StoppedTurn:
+        def is_stop_requested(self, *, case_id, session, turn_id):
+            return True
+
+    return batches.llm_client.bind_turn(
+        StoppedTurn(), case_id=CASE, session="session-1", turn_id="turn-001",
+    )
+
+
 # --------------------------------------------------------------- refusals --
 
 def test_refuses_with_no_open_run(env):
@@ -116,6 +126,65 @@ def test_refuses_a_run_that_already_finished(env):
     out = batches.start_batches(store, repo, CASE, rel_id, by_entity="agent-recon-001",
                                 complete_fn=StubLLM([]))
     assert "refused" in out and "finished" in out["refused"]
+
+
+def test_stopped_batch_does_not_make_its_first_model_call():
+    llm = StubLLM([_turn("must not be called")])
+    token = _bind_stopped_turn()
+    try:
+        with pytest.raises(batches.llm_client.StopRequested):
+            batches._run_one_batch(
+                CASE, None, {}, rel_id="rel-001", run=1, batch_n=1,
+                complete_fn=llm,
+            )
+    finally:
+        batches.llm_client.unbind_turn(token)
+
+    assert llm.calls == 0
+
+
+def test_stopped_start_batches_does_not_begin_a_batch(env):
+    store, repo, rel_id = env
+    store.write("case_all_transactions", {"records": [
+        _txn("a1111111", "file-001", 10, 500),
+        _txn("b1111111", "file-002", 10, 500),
+    ]}, case_id=CASE, by_entity="system")
+    _open_run(repo, rel_id)
+    llm = StubLLM([_turn("must not be called")])
+    token = _bind_stopped_turn()
+    try:
+        with pytest.raises(batches.llm_client.StopRequested):
+            batches.start_batches(
+                store, repo, CASE, rel_id, by_entity="agent-recon-001",
+                complete_fn=llm, session="session-1",
+            )
+    finally:
+        batches.llm_client.unbind_turn(token)
+
+    assert llm.calls == 0
+
+
+def test_stop_during_batch_call_prevents_tool_dispatch(env, monkeypatch):
+    store, repo, rel_id = env
+    dispatched = []
+
+    def model(*args, **kwargs):
+        store.request_stop(case_id=CASE, session="session-1", turn_id="turn-001", requested_by="usr-001")
+        return _turn("matching", [_call("make-match", {})])
+
+    def dispatch(*args):
+        dispatched.append(args)
+        return {}, []
+
+    monkeypatch.setattr(batches, "_dispatch", dispatch)
+    token = batches.llm_client.bind_turn(store, case_id=CASE, session="session-1", turn_id="turn-001")
+    try:
+        with pytest.raises(batches.llm_client.StopRequested):
+            batches._run_one_batch(CASE, None, {}, rel_id=rel_id, run=1, batch_n=1, complete_fn=model)
+    finally:
+        batches.llm_client.unbind_turn(token)
+
+    assert dispatched == []
 
 
 def test_V08_a_relationship_with_no_date_field_is_closed_not_refused(env):

@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { auth } from "@clerk/nextjs/server";
+import { auth } from "@/lib/auth/session";
 
 import { CaseDataView } from "@/components/workspace/case-data-view";
 import { CaseHeader } from "@/components/workspace/case-header";
@@ -14,9 +14,11 @@ import {
 } from "@/components/workspace/sheets";
 import { WorkspacePane } from "@/components/workspace/workspace-pane";
 import { ApiError } from "@/lib/api/client";
+import { singleDatabaseMode } from "@/lib/local-development";
 import { getCase, listSessions } from "@/lib/api/cases";
 import { getChat } from "@/lib/api/chat";
 import { getFileDemo, listFiles } from "@/lib/api/files";
+import { getDocumentPageDataUri, getDocumentReview } from "@/lib/api/documents";
 import { getAuditTrail, listTransactions, getTransaction } from "@/lib/api/records";
 import {
   getRelationship,
@@ -49,6 +51,7 @@ export default async function CasePage({
   const { id } = await params;
   const sp = await searchParams;
   const { orgRole } = await auth();
+  const isAdmin = orgRole === "org:admin" || singleDatabaseMode;
 
   let detail;
   try {
@@ -108,11 +111,22 @@ export default async function CasePage({
   //
   // The transaction list is only ever needed in the Case Data view — the chat
   // view's `FilePane` shows the raw grid, never the extracted rows.
-  const [demo, chat, transactions] = await Promise.all([
-    selectedFile ? getFileDemo(id, selectedFile.file_id) : Promise.resolve(null),
+  const selectedDocumentId = selectedFile?.source_type === "pdf"
+    ? selectedFile.canonical_document_id
+    : null;
+  const [demo, chat, transactions, documentReview, initialPageImage] = await Promise.all([
+    selectedFile && selectedFile.source_type !== "pdf"
+      ? getFileDemo(id, selectedFile.file_id)
+      : Promise.resolve(null),
     dataView ? Promise.resolve(null) : sessionId ? getChat(id, sessionId) : Promise.resolve(null),
     dataView && selectedFile
       ? listTransactions(id, selectedFile.file_id)
+      : Promise.resolve(null),
+    dataView && selectedDocumentId
+      ? getDocumentReview(id, selectedDocumentId)
+      : Promise.resolve(null),
+    dataView && selectedDocumentId
+      ? getDocumentPageDataUri(id, selectedDocumentId, 1)
       : Promise.resolve(null),
   ]);
 
@@ -145,7 +159,7 @@ export default async function CasePage({
             sessions={sessions}
             currentSession={sessionId}
             params={sp}
-            isAdmin={orgRole === "org:admin"}
+            isAdmin={isAdmin}
           />
         )}
 
@@ -156,8 +170,10 @@ export default async function CasePage({
             selected={selectedFile}
             demo={demo}
             transactions={transactions?.transactions ?? []}
+            documentReview={documentReview}
+            initialPageImage={initialPageImage}
             params={sp}
-            isAdmin={orgRole === "org:admin"}
+            isAdmin={isAdmin}
           />
         ) : (
           <div className="flex flex-1 flex-col overflow-hidden">
@@ -171,7 +187,7 @@ export default async function CasePage({
                   selected={selectedFile}
                   demo={demo}
                   params={sp}
-                  isAdmin={orgRole === "org:admin"}
+                  isAdmin={isAdmin}
                 />
               )}
 

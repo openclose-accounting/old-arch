@@ -1,4 +1,4 @@
-"""run.py — the CLI entry point, turn routing, and the five-phase driver.
+"""CLI entry point, turn routing, and reconciliation loop.
 
 There is no user and no UI, so turns are injected here — but **everything
 downstream of the write is the real harness**, including the router above the
@@ -26,6 +26,7 @@ from __future__ import annotations
 import argparse
 import datetime as _dt
 import json
+import os
 import shutil
 import sys
 import time
@@ -39,8 +40,7 @@ sys.path.insert(0, str(REPO / "backend" / "harness" / "agents"))
 
 import llm_client  # noqa: E402
 
-from orch import closeout, intent, loop as L, observe as observe_mod, state as S  # noqa: E402
-from orch import trace  # noqa: E402
+from orch import closeout, intent, loop as L, observe as observe_mod, state as S, status, trace  # noqa: E402
 from orch.activity import ActivityFeed  # noqa: E402
 from orch.gate import gate  # noqa: E402
 from orch.tools_action import ActionTools  # noqa: E402
@@ -53,6 +53,7 @@ from store.refs import Reference, UnresolvableReference, resolve  # noqa: E402
 
 SESSION = "session-1"
 DEFAULT_ROOT = "sandbox"
+_CLI_ROUTER = None
 
 
 def open_store(args):
@@ -66,11 +67,37 @@ def open_store(args):
         raise SystemExit(
             "--root and --organization are mutually exclusive: --root runs on "
             "files, --organization runs on that organization's database")
+    global _CLI_ROUTER
     if args.organization:
+        # Local development intentionally uses one database for the control
+        # and tenant data. Keep the CLI aligned with the API's explicit
+        # single-database mode instead of forcing a developer to provision a
+        # second control-plane organization just to inspect a trace.
+        from contracts.config import load_repo_env  # noqa: PLC0415
+        load_repo_env(REPO / ".env")
+        # The single-database shortcut is a CLI deployment option, not a
+        # second routing implementation.  Keep `open_store`'s organization
+        # contract observable for callers that provide a store-shaped args
+        # object (including tests and embeddings); only argparse-created CLI
+        # namespaces have `cmd`.
+        if (
+            getattr(args, "cmd", None) is not None
+            and os.environ.get("OPEN_CLOSE_SINGLE_DATABASE") == "1"
+        ):
+            from store.provision_organization import control_dsn  # noqa: PLC0415
+            from store.routing import Router, single_database_ref_from_dsn  # noqa: PLC0415
+
+            dsn = control_dsn()
+            ref = single_database_ref_from_dsn(
+                dsn, organization_id=args.organization,
+                clerk_organization_id=args.organization,
+            )
+            _CLI_ROUTER = Router(dsn, single_database_ref=ref)
+            return _CLI_ROUTER.store_for(args.organization)
         from store.onboarding import router  # noqa: PLC0415 — see docstring
 
-        _load_env()
-        return router().store_for(args.organization)
+        _CLI_ROUTER = router()
+        return _CLI_ROUTER.store_for(args.organization)
     return JsonStore(args.root or DEFAULT_ROOT)
 
 
@@ -100,7 +127,7 @@ def _now() -> str:
 
 def _wire_audit_sink(store, case_id: str, *, session: str = SESSION,
                      thread: str, round_of=None) -> None:
-    """Every LLM call lands in Bucket 5 of whichever Store is open — files under
+    """Every LLM call is saved through the open Store — files under
     the sandbox root, or the `llm_calls` table on Postgres. Uses the one
     wrapper's sink hook, not a second client. This is now the ONLY destination:
     llm_client used to also append to the legacy `cases/` tree unconditionally,
@@ -200,8 +227,9 @@ def write_turn(store, case_id: str, *, text: str | None = None, session: str = S
 
 
 def _emit_bare_reply(store, case_id: str, turn_id: str, text: str, *,
-                     session: str = SESSION) -> str:
-    """An `orch_submitTo_user` plus its assistant turn, with no claims and no state.
+                     session: str = SESSION,
+                     references: list[dict] | None = None) -> str:
+    """An `orch_submitTo_user` plus its assistant turn, with no claims or state.
 
     Deliberately NOT `closeout.emit`: that one wants an OrchState and an assembler
     pass over references, and a turn with no work behind it has neither. Same two
@@ -213,9 +241,9 @@ def _emit_bare_reply(store, case_id: str, turn_id: str, text: str, *,
         "reply_id": reply_id,
         "answers_turn": turn_id,
         "reply": text,
-        # Empty, not omitted: the record says "this reply rests on nothing", which is
-        # true and checkable, rather than leaving a reader to wonder.
-        "references": [],
+        # An empty list is honest for a pleasantry; a deterministic status reply
+        # may supply typed file/question references.
+        "references": references or [],
     }, case_id=case_id, by_entity="orchestrator", id=reply_id)
 
     turns = store.read("turns", case_id=case_id, session=session)
@@ -242,7 +270,6 @@ def _conclude_turn(store, case_id: str, turn_id: str, *, thread: str, outcome: s
                    session: str = SESSION, reply_id: str | None = None,
                    round: int | None = None) -> None:
     """THE terminal point of a turn — the only place `handled_by` is set (R-37).
-
     The rule it enforces: **a turn is done the moment the user has something to
     read, and not a moment later.** It is called immediately after the reply (or
     question) is written, before any other bookkeeping, so nothing that runs
@@ -260,15 +287,14 @@ def _conclude_turn(store, case_id: str, turn_id: str, *, thread: str, outcome: s
     return from `claim_turn` means another thread claimed it first, which is
     fine — the turn is done either way.
     """
-    assert outcome in TURN_OUTCOMES, outcome
+    if outcome not in TURN_OUTCOMES:
+        raise ValueError(f"unknown turn outcome: {outcome}")
     _claim_turn(store, case_id, turn_id, thread=thread, session=session)
     # Concluded by its own hand: nothing after this is spent on the turn, and a
     # later `check_stop` must not read this conclusion as someone pressing Stop.
     llm_client.unbind_turn()
     _trace_concluded(store, case_id, turn_id, thread=thread, session=session,
                      outcome=outcome, reply_id=reply_id, round=round)
-
-
 def _claim_turn(store, case_id: str, turn_id: str, *, thread: str, session: str) -> bool:
     """`claim_turn`, retried on a transient failure. True if THIS call claimed it."""
     for attempt in range(1, _CLAIM_ATTEMPTS + 1):
@@ -316,17 +342,43 @@ def stop_session(store, case_id: str, *, session: str = SESSION) -> list[str]:
     answered). Returns the turn ids this call stopped — empty is a normal
     answer: nothing was running.
     """
+    from orch.jobs import cancel_job
+
     stopped = []
-    for t in store.read("turns", case_id=case_id, session=session):
-        if t.get("type") != "user" or t.get("handled_by"):
+    turns = store.read("turns", case_id=case_id, session=session)
+    answered = set()
+    session_reply_ids = [turn["reply_id"] for turn in turns
+                         if turn.get("type") == "assistant" and turn.get("reply_id")]
+    for reply_id in session_reply_ids:
+        reply = store.read("orch_submitTo_user", case_id=case_id, id=reply_id)
+        if reply.get("answers_turn"):
+            answered.add(reply["answers_turn"])
+    for t in turns:
+        if t.get("type") != "user" or t["turn_id"] in answered:
             continue
         turn_id = t["turn_id"]
-        if not _claim_turn(store, case_id, turn_id, thread=turn_id, session=session):
+        if not t.get("handled_by") and not _claim_turn(
+                store, case_id, turn_id, thread=turn_id, session=session):
+            continue
+        current_turns = store.read("turns", case_id=case_id, session=session)
+        current_reply_ids = [turn["reply_id"] for turn in current_turns
+                             if turn.get("type") == "assistant" and turn.get("reply_id")]
+        if any(store.read("orch_submitTo_user", case_id=case_id, id=reply_id).get("answers_turn") == turn_id
+               for reply_id in current_reply_ids):
             continue
         reply_id = _emit_bare_reply(store, case_id, turn_id, STOPPED_REPLY, session=session)
         _trace_concluded(store, case_id, turn_id, thread=turn_id, session=session,
                          outcome="stopped", reply_id=reply_id)
         stopped.append(turn_id)
+    stopped_set = set(stopped)
+    if stopped_set:
+        for job_id in store.list_ids("workflow_jobs", case_id=case_id):
+            job = store.read("workflow_jobs", case_id=case_id, id=job_id)
+            parameters = job.get("parameters") or {}
+            if (job.get("kind") == "reconciliation"
+                    and parameters.get("session_id") == session
+                    and (parameters.get("turn_id") or parameters.get("thread")) in stopped_set):
+                cancel_job(store, case_id=case_id, job_id=job_id)
     return stopped
 
 
@@ -342,7 +394,7 @@ def _is_handled(store, case_id: str, turn_id: str, *, session: str = SESSION) ->
 def _handle_event_turn(store, case_id: str, turn: dict, turn_id: str, *,
                        session: str = SESSION) -> dict:
     """`type: 'event'` turns — `recon_accept` / `recon_reject` from the match
-    review card (T14, `reAct.md` R-119). No orch round: this is a database
+    review card. No orchestration round runs: this is a database
     update and its one side effect (closing the review once nothing on the
     relationship is left pending), never a model decision.
     """
@@ -399,7 +451,7 @@ _TITLE_PROMPT = (
 
 def _maybe_title_session(store, case_id: str, session: str, text: str) -> None:
     """Auto-name a session off its first substantive message, the same
-    "first real turn earns a title" pattern Claude/ChatGPT use.
+    "first real turn earns a title" pattern common chat products use.
 
     Gated at the call site on `routing.intent != "pleasantry"`: a "hi" has
     nothing to summarize, and spending a model call (or a rename) on it is
@@ -477,7 +529,7 @@ def _route_turn(store, case_id: str, turn_id: str, *, session: str,
 
     if turn.get("type") == "event":
         # A review-card click, not a message — no text to classify, and no
-        # orch round: `_handle_event_turn` is the whole answer (T14).
+        # There is no message to classify; this handler completes the event.
         return _handle_event_turn(store, case_id, turn, turn_id, session=session)
 
     text = turn.get("text", "")
@@ -485,8 +537,16 @@ def _route_turn(store, case_id: str, turn_id: str, *, session: str,
     routing = intent.classify(store, case_id, text=text,
                               explicit_question_id=explicit_question_id or turn.get("answers_question"),
                               session=session)
+    trace.log_event(
+        store, case_id=case_id, session=session, thread=turn_id,
+        # Intent classification is a read-only observation. Keep it in the
+        # persisted trace vocabulary rather than inventing a route phase.
+        phase="observe", entity="orchestrator", event="intent_classified",
+        input={"turn_id": turn_id},
+        output={"intent": routing.intent, "question_id": routing.question_id},
+    )
 
-    if routing.intent != "pleasantry":
+    if routing.intent not in {"pleasantry", "status"}:
         _maybe_title_session(store, case_id, session, text)
 
     if routing.intent == "pleasantry":
@@ -503,6 +563,18 @@ def _route_turn(store, case_id: str, turn_id: str, *, session: str,
         _conclude_turn(store, case_id, turn_id, thread=turn_id, outcome="replied",
                        session=session, reply_id=reply_id)
         return {"routing": routing.intent, "reply": reply_id, "rounds": 0}
+
+    if routing.intent == "status":
+        snapshot = status.build_case_status(store, case_id)
+        reply_text, references = status.render_case_status(snapshot)
+        reply_id = _emit_bare_reply(
+            store, case_id, turn_id, reply_text, session=session,
+            references=references,
+        )
+        _conclude_turn(store, case_id, turn_id, thread=turn_id, outcome="replied",
+                       session=session, reply_id=reply_id)
+        return {"routing": routing.intent, "reply": reply_id, "rounds": 0,
+                "status": snapshot}
 
     if routing.intent == "ambiguous":
         # Ask which, rather than guessing. A misrouted answer corrupts a
@@ -528,7 +600,7 @@ def _route_turn(store, case_id: str, turn_id: str, *, session: str,
         # them this write was a CheckViolation, so answering a question — the whole
         # point of the `answer` intent — could never have worked against Postgres.
         #
-        # `verdict` (D4, R-66) comes off the TURN, never inferred from the mere
+        # The verdict comes from the turn, not from the mere
         # presence of an answer — `chat.py`'s `post_turn` puts it in `payload`
         # alongside `references` (an existing, already-used slot on a `type:
         # 'user'` row; `turns_shape`'s check leaves `payload` unconstrained for
@@ -544,7 +616,7 @@ def _route_turn(store, case_id: str, turn_id: str, *, session: str,
         store.write("questions", {**q, "status": "answered", "answer": answer},
                     case_id=case_id, by_entity="human", id=routing.question_id)
 
-        # T5: an `approved` plan_approval writes the relationship(s) it named.
+        # An approved plan review writes the relationship or relationships it named.
         if q.get("kind") == "plan_approval" and verdict == "approved":
             from store.recon_repo import repo_for  # noqa: PLC0415 — see `open_store`'s
             from value_recon import phase0  # noqa: PLC0415 — own comment on lazy psycopg
@@ -553,12 +625,12 @@ def _route_turn(store, case_id: str, turn_id: str, *, session: str,
             phase0.approve(store, repo_for(store), case_id, routing.question_id,
                            session_row.get("user_id"))
 
-        # R-135 — the hand-back barrier. An assembled SET goes back to the raising
+        # — the hand-back barrier. An assembled SET goes back to the raising
         # task whole, not one answer at a time, so an answer that leaves siblings
         # open records itself and exits without running a round. Another answer is
         # coming, and it is that one that wakes the orch.
         #
-        # A COUNT, not a timer: no TTL, no clock, the same shape as § 2.3's wake
+        # A COUNT, not a timer: no TTL, no clock, the same shape as.3's wake
         # guard. `withdrawn` closes a question as surely as `answered` does, which
         # is what stops a lightning round the human never finished from wedging the
         # thread.
@@ -587,13 +659,13 @@ def _route_turn(store, case_id: str, turn_id: str, *, session: str,
 
 
 def _set_still_open(store, case_id: str, answered_q: dict) -> bool:
-    """Does the question just answered have siblings still waiting (`R-135`)?
+    """Does the question just answered have other open questions from the same task?
 
     The set is every question sharing a `raised_by` — that shared value IS the
     set, with no separate set id, because the raise is the only honest name for
     the group. A question with no `raised_by` is not part of a set at all: the
     orch asked it on its own account, there is no task to hand back to, and the
-    existing unblock-and-continue path (`R-17`) is unchanged.
+    the existing unblock-and-continue path is unchanged.
     """
     raised = {r.get("ref_id") for r in (answered_q.get("raised_by") or [])
               if r.get("ref_type") == "working-note"}
@@ -680,7 +752,12 @@ def drive(store, state, *, turn_id: str, user_query: str, worker=None,
             # Everything before this point in a resumed thread is durably
             # committed (`S.save` below, once a round finishes), so there is
             # nothing to roll back by stopping here instead of mid-round.
-            llm_client.check_stop()
+            trace.log_event(
+                store, case_id=state.case_id, session=state.session,
+                thread=state.answers_turn, round=rounds,
+                phase="observe", entity="orchestrator", event="round_started",
+                input={"round": rounds},
+            )
 
             L.run_round(store, state, round_no=rounds, user_query=user_query,
                         messages=messages, reads_tools=reads, action_tools=actions,
@@ -698,13 +775,14 @@ def drive(store, state, *, turn_id: str, user_query: str, worker=None,
                                resolver=_resolver(store, state))
             trace.log_event(store, case_id=state.case_id, session=state.session,
                             thread=state.answers_turn, round=rounds, phase="gate",
-                            entity="system", event="gate.compute",
+                            entity="system", event="gate_computed",
                             input={"orch_plan": [{"id": g.id, "status": g.status}
                                                  for g in state.orch_plan],
                                    "objectives": [{"id": o.id, "status": state.objective_status(o.id)}
-                                                 for o in state.objectives],
+                                                  for o in state.objectives],
                                    "budget": dict(state.budget), "stalled": state._stalled},
                             output={"verdict": gate_result.verdict,
+                                   "should_close": gate_result.should_close,
                                    "manifest": gate_result.manifest.as_dict(),
                                    "reasons": gate_result.reasons,
                                    "errors": gate_result.errors})
@@ -715,7 +793,6 @@ def drive(store, state, *, turn_id: str, user_query: str, worker=None,
                     "reasons": gate_result.reasons,
                     "errors": gate_result.errors,
                 })
-
             S.append_round(store, state, round_no=rounds,
                            verdict=gate_result.verdict or "continue",
                            manifest=gate_result.manifest.as_dict(),
@@ -850,6 +927,12 @@ def _attempt_close_out(store, state, gate_result, *, turn_id, user_query, reads,
     reply_id = closeout.close_out(store, state, manifest=gate_result.manifest,
                                   user_query=user_query, reads_tools=reads,
                                   action_tools=actions, messages=messages)
+    trace.log_event(
+        store, case_id=state.case_id, session=state.session,
+        thread=state.answers_turn, round=state.budget.get("rounds_used"),
+        phase="emit", entity="orchestrator", event="closeout_attempted",
+        output={"reply_id": reply_id, "status": "emitted" if reply_id else "rejected"},
+    )
     if reply_id is None:
         # Rejected: the reopened gaps must be durable before the next round, and
         # a failure here is a genuine crash — nothing was sent, so the turn stays
@@ -897,49 +980,63 @@ def _run_dispatched_tasks(store, state, actions, *, worker) -> None:
                     "recon worker unavailable — this run is plan-only, so the task "
                     "was never executed. Do not re-plan around this: the dispatch "
                     "was correct and nothing below it ran.")
-                trace.log_event(store, case_id=state.case_id, session=state.session,
-                                thread=state.answers_turn, round=state.budget.get("rounds_used"),
-                                phase="dispatch", entity="system", event="worker_unavailable",
-                                input={"task": task.id, "gap_id": task.gap_id},
-                                output={"status": "failed"})
+                trace.log_event(
+                    store, case_id=state.case_id, session=state.session,
+                    thread=state.answers_turn,
+                    round=state.budget.get("rounds_used"),
+                    phase="dispatch", entity="system", event="task_failed",
+                    input={"task_id": task.id, "gap_id": task.gap_id},
+                    output={"reason": "worker_unavailable", "task_status": task.status},
+                )
         return
-    import agent_recon
-
-    # `repo` needs no CellStore — `worker`'s only remaining job here is the
-    # plan-only gate above (`--no-recon`, or no workbooks yet); agent-recon
-    # reads and writes Bucket 2 directly through `recon_repo`.
-    repo = repo_for(store)
+    # The worker only handles the plan-only gate here. The reconciliation agent
+    # reads and writes matches through `recon_repo`.
+    from orch.reconciliation_job import (
+        ensure_reconciliation_job,
+        execute_claimed_job,
+        finish_claimed_job,
+    )
+    from orch.jobs import claim_job
 
     for task in state.tasks:
         if task.status != "queued":
             continue
-        task.status = "dispatched"
-        dispatch_input = {"task": task.id, "gap_id": task.gap_id,
-                          "relationship_ids": [r["ref_id"] for r in task.relationship_ids],
-                          "dispatch": task.dispatch}
-        trace.log_event(store, case_id=state.case_id, session=state.session,
-                        thread=state.answers_turn, round=state.budget.get("rounds_used"),
-                        phase="dispatch", entity="orchestrator", event="assign_task.sent",
-                        input=dispatch_input)
-        sub = agent_recon.run_task(
-            store, repo, state.case_id, task_id=task.id, gap_id=task.gap_id,
-            dispatch=task.dispatch,
-            relationship_ids=[r["ref_id"] for r in task.relationship_ids],
-            entity=task.entity, session=state.session)
-        gate_result = sub.gate or {}
-        task.status = "returned" if gate_result.get("passed") else "failed"
-        for check in gate_result.get("checks", []):
-            task.gate_errors.extend(check.get("errors") or [])
-        blocked_on = gate_result.get("blocked_on")
-        if blocked_on:
-            task.gate_errors.append(
-                f"blocked on {blocked_on['ref_type']} {blocked_on['ref_id']}")
-        trace.log_event(store, case_id=state.case_id, session=state.session,
-                        thread=state.answers_turn, round=state.budget.get("rounds_used"),
-                        phase="dispatch", entity="agent-recon", event="recon_agent_submitTo_orch",
-                        input=dispatch_input,
-                        output={"gate": gate_result, "produced": getattr(sub, "produced", None),
-                               "task_status": task.status})
+        job = ensure_reconciliation_job(store, state, task)
+        owner = f"recon:{state.session}:{task.id}"
+        if not claim_job(store, case_id=state.case_id, job_id=job["job_id"], owner=owner):
+            task.status = "failed"
+            task.gate_errors.append("reconciliation workflow job is already owned or complete")
+            trace.log_event(
+                store, case_id=state.case_id, session=state.session,
+                thread=state.answers_turn,
+                round=state.budget.get("rounds_used"),
+                phase="dispatch", entity="system", event="job_claim_failed",
+                input={"job_id": job["job_id"], "task_id": task.id,
+                       "gap_id": task.gap_id},
+                output={"task_status": task.status},
+            )
+            continue
+        trace.log_event(
+            store, case_id=state.case_id, session=state.session,
+            thread=state.answers_turn,
+            round=state.budget.get("rounds_used"),
+            phase="dispatch", entity="system", event="job_claimed",
+            input={"job_id": job["job_id"], "task_id": task.id,
+                   "gap_id": task.gap_id},
+        )
+        result = execute_claimed_job(store, job, state, owner=owner)
+        finish_claimed_job(store, job, result, owner=owner)
+        trace.log_event(
+            store, case_id=state.case_id, session=state.session,
+            thread=state.answers_turn,
+            round=state.budget.get("rounds_used"),
+            phase="dispatch", entity="agent-recon", event="job_finished",
+            input={"job_id": job["job_id"], "task_id": task.id},
+            output={"task_status": result.task.status,
+                     "job_status": store.read(
+                         "workflow_jobs", case_id=state.case_id, id=job["job_id"]
+                     ).get("status")},
+        )
 
 
 def _defects(store, state) -> list[dict]:
@@ -948,8 +1045,9 @@ def _defects(store, state) -> list[dict]:
 
 
 def _run_notes(store, state) -> list[dict]:
-    """Flags come from append-notes of type `correction` — a data-quality
-    defect blocks nothing but must be reported (R-15).
+    """Return correction notes as data-quality flags.
+
+    A defect does not block reconciliation, but the result must report it.
 
     `type`, the `append_note_accrued` column. This read `note_type` — the
     legacy projection's key, and the WORKING-note column — which no live
@@ -977,6 +1075,7 @@ def _resolver(store, state):
 # --------------------------------------------------------------- commands --
 
 def cmd_turn(args) -> int:
+    """Persist a user turn, trigger its workflow, and print the result."""
     store = open_store(args)
     # DATABASE FIRST: write, then trigger with the id — never the text.
     turn_id = write_turn(store, args.case, text=args.text)
@@ -987,6 +1086,7 @@ def cmd_turn(args) -> int:
 
 
 def cmd_answer(args) -> int:
+    """Persist an answer to one open question and trigger its workflow."""
     store = open_store(args)
     turn_id = write_turn(store, args.case, text=args.text)
     out = trigger(store, args.case, turn_id, explicit_question_id=args.question_id,
@@ -996,6 +1096,7 @@ def cmd_answer(args) -> int:
 
 
 def cmd_show(args) -> int:
+    """Print one thread's plan, gate, and latest user-facing reply."""
     store = open_store(args)
     threads = store.list_threads(case_id=args.case, session=SESSION)
     thread = args.thread or (threads[-1] if threads else None)
@@ -1020,17 +1121,11 @@ def cmd_show(args) -> int:
 
 
 def cmd_audit(args) -> int:
-    """`orch_trace` (B5), printed chronologically — one block per event, grouped
-    by round. Reads the whole session's log in one call and filters to one
-    thread in Python rather than pushing `thread` into the store read: both
-    adapters already hand the log back in seq/id order (JsonStore because it is
-    append-only, `PgStore._read_log` via `order by {seq}`), so no re-sort is
-    needed here either way.
-    """
+    """Print the bounded orchestration trace for a session or one turn."""
     store = open_store(args)
-    rows = store.read("orch_trace", case_id=args.case, session=args.session)
+    rows = store.read("orch_trace", case_id=args.case, session=args.session) or []
     if args.thread:
-        rows = [r for r in rows if r.get("thread") == args.thread]
+        rows = [row for row in rows if row.get("thread") == args.thread]
     if not rows:
         scope = f"case={args.case} session={args.session}"
         if args.thread:
@@ -1038,34 +1133,32 @@ def cmd_audit(args) -> int:
         print(f"no orch_trace rows for {scope}")
         return 1
 
-    def _fmt(payload) -> str:
-        text = json.dumps(payload, default=str)
-        return text if args.full or len(text) <= 500 else text[:500] + " …"
+    def format_payload(value) -> str:
+        rendered = json.dumps(value, default=str)
+        if args.full or len(rendered) <= 500:
+            return rendered
+        return rendered[:500] + " …"
 
-    seen_round = False
-    current_round = None
-    for r in rows:
-        if not seen_round or r.get("round") != current_round:
-            current_round = r.get("round")
-            seen_round = True
-            label = f"round {current_round}" if current_round is not None else "(no round)"
+    current_round = object()
+    for row in rows:
+        row_round = row.get("round")
+        if row_round != current_round:
+            current_round = row_round
+            label = f"round {row_round}" if row_round is not None else "(no round)"
             print(f"\n=== {label} ===")
-        print(f"[{r.get('phase', '?'):<8}] {r.get('by_entity', '?'):<13} {r.get('event', '?')}"
-              f"  (thread={r.get('thread')})")
-        if r.get("input") is not None:
-            print(f"    in:   {_fmt(r['input'])}")
-        if r.get("output") is not None:
-            print(f"    out:  {_fmt(r['output'])}")
-        if r.get("meta"):
-            print(f"    meta: {_fmt(r['meta'])}")
+        print(
+            f"[{row.get('phase', '?'):<8}] {row.get('by_entity', '?'):<13} "
+            f"{row.get('event', '?')}  (thread={row.get('thread')})"
+        )
+        for label, key in (("in", "input"), ("out", "output"), ("meta", "meta")):
+            value = row.get(key)
+            if value:
+                print(f"    {label + ':':<6}{format_payload(value)}")
     return 0
 
 
 def cmd_reset(args) -> int:
-    """Three levels, each strictly wider than the last, and NONE of them
-    touches b1-raw/ or input/. The levels themselves live in `layout.py`, in
-    buckets — a directory list here would be a second definition that only one
-    of the two stores could honour."""
+    """Reset case-derived state to an explicit level while preserving raw sources."""
     store = open_store(args)
     store.reset(case_id=args.case, level=args.level)
     # The debug directory is not the store's, so the store does not clear it.
@@ -1077,27 +1170,21 @@ def cmd_reset(args) -> int:
 
 
 def _worker(store, args):
-    """Whether this case can be dispatched to agent-recon at all — the return
-    value is a truthiness sentinel, nothing more. `_run_dispatched_tasks` only
-    ever tests it `is None`; the real dispatch always goes through
-    `agent_recon.run_task` regardless of what this returns.
+    """Return whether this case has a source available for reconciliation work.
 
-    Used to build a whole CellStore-backed worker here (`recon_adapter.
-    live_worker`, generation 2, archived at `archive/backend/agents-legacy-v2/`)
-    just to throw it away as a bool. `store` is threaded in for the same reason
-    that worker was: the check has to run against whichever store this run
-    opened, not a second guess at where the workbook bytes live.
-
-    None on a missing workbook set, deliberately (`worker.py::_build_worker`'s
-    own docstring) — a case someone just opened and has not finished uploading
-    should still run plan-only, not fail."""
+    Both historical workbooks and imported PDFs count as source material. A
+    source-free case still runs plan-only so the assistant can discuss the case.
+    """
     if getattr(args, "no_recon", False):
         return None
     from pipeline.db_runner import list_workbooks  # noqa: PLC0415
-    return True if list_workbooks(store, case_id=args.case) else None
+    if list_workbooks(store, case_id=args.case):
+        return True
+    return True if store.list_ids("case_documents", case_id=args.case) else None
 
 
 def main(argv=None) -> int:
+    """Parse the orchestration CLI and dispatch one selected command."""
     ap = argparse.ArgumentParser(prog="run.py")
     # Neither has a default: which store to use must be a choice, and a
     # silent fallback to "sandbox" is how a --organization typo ends up
@@ -1129,7 +1216,7 @@ def main(argv=None) -> int:
     s.add_argument("--thread")
     s.set_defaults(fn=cmd_show)
 
-    au = sub.add_parser("audit", help="print the orch_trace harness log in chronological order")
+    au = sub.add_parser("audit", help="print the bounded orchestration trace")
     au.add_argument("--session", required=True)
     au.add_argument("--thread", default=None,
                     help="one turn (e.g. turn-003); omit to print the whole session, every thread")
@@ -1143,7 +1230,11 @@ def main(argv=None) -> int:
     r.set_defaults(fn=cmd_reset)
 
     args = ap.parse_args(argv)
-    return args.fn(args)
+    try:
+        return args.fn(args)
+    finally:
+        if _CLI_ROUTER is not None:
+            _CLI_ROUTER.close()
 
 
 if __name__ == "__main__":

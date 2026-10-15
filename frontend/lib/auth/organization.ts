@@ -1,6 +1,7 @@
 import "server-only";
 
-import { auth, clerkClient } from "@clerk/nextjs/server";
+import { clerkClient } from "@clerk/nextjs/server";
+import { auth } from "./session";
 
 import { asRole, type OrgInvitation, type OrgMember } from "./org-roles";
 
@@ -9,7 +10,7 @@ import { asRole, type OrgInvitation, type OrgMember } from "./org-roles";
 // `lib/api/*` is the seam to OUR backend; this is the seam to Clerk, and the
 // two answer different questions. Membership, roles and invitations are Clerk's
 // facts and have no row in either database — the tenant `users` table is a
-// PROJECTION of them (`table2.md` B1), written by the webhook, never read to
+// copy of them, written by the webhook and never read to
 // decide who may do what. So the members screen reads Clerk directly rather
 // than `/settings`, which only knows about users who have already landed.
 //

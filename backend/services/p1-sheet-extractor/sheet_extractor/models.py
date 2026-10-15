@@ -1,15 +1,12 @@
-"""Shared data models — the contract between the three parts.
+"""Shared data models used by spreadsheet extraction.
 
-The whole pipeline composes as:
+Extraction follows three steps:
 
-    extract(sheet) = execute( ai_schema( fidelity(sheet) ), fidelity(sheet) )
-                     └ Part 3 ┘ └─ Part 2 ─┘ └ Part 1 ┘     └── Part 1 ──┘
+1. Read populated cells and sheet layout.
+2. Map headers and rows into a table shape.
+3. Use that shape and the captured cells to create records.
 
-Part 1 produces a `CellStore`. Part 2 produces a `RelationshipSchema` (the seam Part 3
-consumes). Part 3 turns those into `Record`s. Keeping every shape in one module means
-the contract is defined exactly once.
-
-See docs/design-sheet-extraction.md.
+The records below define the shared data shapes for those steps.
 """
 
 from __future__ import annotations
@@ -21,7 +18,7 @@ CellType = Literal["number", "text", "date", "bool", "empty"]
 
 
 # ---------------------------------------------------------------------------
-# Part 1 — Fidelity read output
+# Captured spreadsheet cells
 # ---------------------------------------------------------------------------
 
 @dataclass
@@ -43,12 +40,12 @@ class CellStore:
     """The fidelity read of one sheet: every populated cell, by address.
 
     `merges`: every cell ADDRESS that sits inside a merged range -> that range's
-    string ("I1:K1"), for EVERY member of the range, not just its top-left anchor.
+    string ("I1:K1"), for every member of the range, not just its top-left anchor.
     Kept separate from `cells` because most merge members hold no value at all
     (Excel blanks every cell but the anchor) — they'd never qualify as a
     "populated cell", but their membership is still a real structural fact about
-    the sheet (which columns move together as one group), independent of whether
-    any of them happen to carry data. See ADR 1.4 / P-32.
+    the sheet (which columns move together as one group), even when only the
+    top-left cell contains a value.
 
     `hidden_rows`/`hidden_cols`: row numbers / column letters the sheet's author
     hid (Excel's row/column hide, not a filter) — informational only for now, not
@@ -72,18 +69,18 @@ class CellStore:
 
 
 # ---------------------------------------------------------------------------
-# Part 2 — Relationship schema (THE CONTRACT)
+# Table layout inferred from headers
 # ---------------------------------------------------------------------------
-# Addresses and structure only — never a value. `header_cells` is always a list
+# This schema holds addresses and structure, never cell values. `header_cells` is always a list
 # (top layer first, leaf last); a flat header is a one-element list, a stacked
-# multi-layer header lists every layer. See design §2.4.
+# multi-layer header lists every layer.
 
 @dataclass
 class Axis:
-    """An ind var (key) or de var (value) column, named by its header stack."""
+    """A key or value column, named from its header cells."""
 
     header_cells: list[str] = field(default_factory=list)
-    label: Optional[str] = None   # may be None: Part 3 assembles from header_cells
+    label: Optional[str] = None   # May be assembled from header_cells later.
 
 
 @dataclass
@@ -98,16 +95,18 @@ class TableSchema:
 
 @dataclass
 class RelationshipSchema:
+    """Mapped tables and any reason the sheet layout was refused."""
+
     sheet: str
     table_count: int
     tables: list[TableSchema] = field(default_factory=list)
-    # Set when Part 2 cannot confidently map the sheet — Part 3 refuses to run.
+    # Set when the sheet layout cannot be mapped with enough confidence.
     refused: bool = False
     refuse_reason: Optional[str] = None
 
 
 # ---------------------------------------------------------------------------
-# Part 3 — Final records
+# Extracted records
 # ---------------------------------------------------------------------------
 
 @dataclass
@@ -126,14 +125,16 @@ class Record:
 
 @dataclass
 class TableResult:
+    """Rows and source mapping produced for one spreadsheet table."""
+
     table_title: Optional[str]
     ind_var_label: Optional[str]
     rows: list[Record]
     source: dict
     warnings: list[str] = field(default_factory=list)
-    # The table's true left-to-right de_var order (by column position), as
-    # resolved by Part 3 — Part 4 uses this directly instead of inferring
-    # order from scanning rows, which breaks on sparse rows (P-30). Empty for
+    # The table's left-to-right measure order, based on column position. Later
+    # processing uses this order instead of scanning rows, which fails on sparse
+    # rows. This is empty for
     # table shapes that don't have a fixed column order (uncaptured cells,
     # period-block single-value tables).
     de_var_order: list[str] = field(default_factory=list)

@@ -1,44 +1,8 @@
-"""deps.py — how a request finds its organization's database.
+"""Resolve each API request to one organization-scoped Store.
 
-This is the backend half of the frontend's `scopedFetch`, and it enforces the
-same rule from the other side: **no resolved organization, no query.**
-
-    X-Clerk-Organization-Id  ──▶  Router.resolve_organization  ──▶  (Store, ReadModel)
-
-Why a header and not a path segment
------------------------------------
-`database.md` is tenant-blind by construction: no artifact carries an
-organization identifier, because by the time a `Store` method runs the connection
-already points at exactly one organization (`routing.md` T-02). Putting the
-organization in the URL would invite exactly the thing that design prevents — a
-case query that names its own tenant, and therefore a case query that can name
-someone else's.
-
-Fail closed, and say which failure it was
------------------------------------------
-`routing.md` T-09 and `agent-task.md`'s no-fallback rule both land here, because
-the failure mode this guards is serving one organization another organization's
-data. Every refusal is a distinct status rather than a blanket 500, so the client
-can tell "finish onboarding" from "come back in a minute" from "you are not in an
-organization":
-
-    no header               -> 401  the session has no organization
-    UnknownOrganization     -> 404  signed in, but this organization was never provisioned
-    OrganizationNotReady    -> 409  exists, not servable yet (provisioning, or suspended)
-    SchemaBehind            -> 503  migration fan-out is mid-flight; serving would be wrong
-    SecretMissing           -> 500  ours, not the caller's
-
-There is no default organization and no fallback connection anywhere in this
-module. A missing header is a refusal, never a guess.
-
-Why any of these headers can be believed
-----------------------------------------
-Every `X-Clerk-*` header is set by the Next server from a verified Clerk
-session, and FastAPI takes them on trust. That is only sound if nothing BUT the
-Next server can reach this service — so `require_internal_caller` makes it
-true rather than hoping the network does: every route requires
-`X-Internal-Token` to equal `CLIENT_API_SECRET`, a secret only the two servers
-hold. A caller without it cannot forge an organization, a user, or `org:admin`.
+Production requires a provisioned Clerk organization and has no fallback.
+Local single-database mode is explicit and restricted to loopback Postgres.
+The internal token ensures only the Next server can supply trusted Clerk headers.
 """
 
 from __future__ import annotations
@@ -52,9 +16,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterator
 
-from fastapi import Depends, Header, HTTPException
+from fastapi import Depends, Header, HTTPException, Request
 
 from .resolve import find_repo_root
+from .local_mode import LOCAL_USER_ID, local_mode
 
 # `store` lives in `backend/`, which is not on the path when uvicorn is started
 # from the service directory. Done once here rather than repeated per module —
@@ -65,33 +30,11 @@ _PATH_READY = False
 
 
 def load_env() -> None:
-    """Export the repo-root .env into the process, once, at import.
+    """Load the repo-root .env through the shared configuration helper."""
+    ensure_store_importable()
+    from contracts.config import load_repo_env
 
-    Not optional, and not a convenience. While this service read case data off
-    disk it needed no credentials at all; now that every route goes through
-    `Router`, it needs `CONTROL_PLANE_DATABASE_URL` to route and the per-organization
-    password to connect. `make client-api` is plain uvicorn and exports neither, so
-    without this EVERY case route answers 500 — "CONTROL_PLANE_DATABASE_URL is not
-    set" from `_control_plane_dsn`, or `SecretMissing` from the secret resolver —
-    which reads like a server fault rather than an unconfigured process.
-
-    Same stdlib loader the rest of the repo carries (`store/seed_dev.py`,
-    `agents/llm_client.py`, `pipeline/__main__.py`, `sheet_extractor/env.py`); no
-    python-dotenv in this repo. `setdefault`, so a real environment variable — a
-    container's injected secret, a test's monkeypatch — always wins over the file.
-    """
-    path = find_repo_root() / ".env"
-    if not path.exists():
-        return
-    for raw in path.read_text().splitlines():
-        line = raw.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        key, _, val = line.partition("=")
-        os.environ.setdefault(key.strip(), val.strip().strip('"').strip("'"))
-
-
-load_env()
+    load_repo_env(find_repo_root() / ".env")
 
 
 def ensure_store_importable() -> None:
@@ -105,6 +48,9 @@ def ensure_store_importable() -> None:
         if backend not in sys.path:
             sys.path.insert(0, backend)
         _PATH_READY = True
+
+
+load_env()
 
 
 # ---------------------------------------------------------------------------
@@ -125,12 +71,37 @@ def _control_plane_dsn() -> str:
     return dsn
 
 
+def _single_database_enabled() -> bool:
+    """Return whether this local process intentionally uses one Postgres database.
+
+    This is an explicit development switch, not an implicit fallback. Production
+    keeps the control-plane organization lookup and fails closed when routing is
+    missing.
+    """
+    return os.environ.get("OPEN_CLOSE_SINGLE_DATABASE") == "1"
+
+
+def _single_database_ref() -> Any:
+    local_mode()
+    ensure_store_importable()
+    from store.routing import single_database_ref_from_dsn
+
+    organization_id = os.environ.get(
+        "OPEN_CLOSE_DEV_ORGANIZATION_ID", "organization-dev"
+    )
+    return single_database_ref_from_dsn(
+        _control_plane_dsn(),
+        organization_id=organization_id,
+        clerk_organization_id=organization_id,
+    )
+
+
 def router() -> Any:
     """One `Router` per process, created on first use.
 
     One, not one-per-request: it owns the control-plane pool and the per-organization
     pool registry, and rebuilding those per request would open a connection storm
-    against every Neon project the process has touched (T-08, T-12).
+    against every organization database the process has touched.
     """
     global _ROUTER
     if _ROUTER is not None:
@@ -140,7 +111,9 @@ def router() -> Any:
             ensure_store_importable()
             from store.routing import Router
 
-            _ROUTER = Router(_control_plane_dsn())
+            route = _single_database_ref() if _single_database_enabled() else None
+            options = {"sslmode": "disable", "channel_binding": "disable"} if local_mode() else {}
+            _ROUTER = Router(_control_plane_dsn(), single_database_ref=route, **options)
     return _ROUTER
 
 
@@ -159,6 +132,7 @@ def reset_router() -> None:
 
 
 def require_internal_caller(
+    request: Request,
     x_internal_token: str | None = Header(
         default=None,
         alias="X-Internal-Token",
@@ -172,7 +146,18 @@ def require_internal_caller(
     Fails closed when the secret is unset — a 500 naming the variable, the same
     posture as `CONTROL_PLANE_DATABASE_URL` — rather than quietly accepting
     everyone, which is exactly the hole this closes.
+
+    The liveness endpoint is the one deliberate exception: it reports only that
+    this process can answer HTTP and must remain usable by a load balancer before
+    the internal caller secret is configured. It does not read tenant data or
+    claim database readiness.
     """
+    if request.url.path in {"/health", "/", "/docs", "/openapi.json"}:
+        return
+
+    if local_mode() and (not request.client or request.client.host not in {"127.0.0.1", "::1"}):
+        raise HTTPException(status_code=403, detail="Local mode only accepts loopback clients")
+
     expected = os.environ.get("CLIENT_API_SECRET")
     if not expected:
         raise HTTPException(
@@ -221,7 +206,7 @@ def tenant(
     verification happens there. What makes that safe is `require_internal_caller`:
     only the Next server holds the secret every request must carry.
     """
-    if not x_clerk_organization_id:
+    if not x_clerk_organization_id and not _single_database_enabled():
         raise HTTPException(
             status_code=401,
             detail="no organization in session (X-Clerk-Organization-Id is required)",
@@ -232,7 +217,10 @@ def tenant(
 
     r = router()
     try:
-        ref = r.resolve_organization(x_clerk_organization_id)
+        lookup_id = x_clerk_organization_id or os.environ.get(
+            "OPEN_CLOSE_DEV_ORGANIZATION_ID", "organization-dev"
+        )
+        ref = r.resolve_organization(lookup_id)
     except R.UnknownOrganization:
         raise HTTPException(
             status_code=404,
@@ -248,8 +236,8 @@ def tenant(
     except R.SchemaBehind as exc:
         raise HTTPException(status_code=503, detail=str(exc))
     except R.SecretMissing as exc:
-        # Ours to fix, and the message deliberately names the secret without
-        # resolving it (T-03).
+        # This is a server configuration error. The response names the missing
+        # secret without exposing its value.
         raise HTTPException(status_code=500, detail=str(exc))
 
     pool = r.pool_for(ref)
@@ -306,6 +294,16 @@ def actor(
     and minting a row here would let any organization's session manufacture a
     member of this one.
     """
+    if local_mode():
+        from .routers.members import upsert_user
+
+        existing = t.read.user_by_clerk_id(LOCAL_USER_ID)
+        if existing:
+            return existing["user_id"]
+        user_id, _ = upsert_user(t.read, t.store, {
+            "clerk_user_id": LOCAL_USER_ID, "email": None, "first_name": "Local", "last_name": "operator",
+        })
+        return user_id
     if not x_clerk_user_id:
         raise HTTPException(
             status_code=401,

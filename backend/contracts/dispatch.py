@@ -1,12 +1,7 @@
-"""Dispatch packet — the Assembler's output, byte-for-byte a subA's first
-prompt (p3-recon-spec.md §4.1). `task` is authored by agent_recon (the
-subA_tie tool args); `context` is attached by the Assembler at LAUNCH time,
-not decision time — see p3-recon-design.md "The Assembler".
+"""Typed reconciliation packet passed from the assembler to a sub-agent.
 
-Exactly one of `Tie.tie` / `Tie.targets` is present, keyed by `objective`
-(sim finding 4: not every dispatch is a two-sided tie — an
-`internal_consistency` objective decodes single-file hardcoded cells against
-their formula-derivable sources and has no lhs/rhs).
+Most objectives use either a two-sided tie or single-file targets; cross-tie
+work uses neither and carries its members in context.
 """
 
 from __future__ import annotations
@@ -17,6 +12,8 @@ from typing import Optional
 
 @dataclass
 class Anchor:
+    """Identify one source workbook and its selected sheet/date axis."""
+
     file_sha256: str
     sheet_name: str
     file_name: str = ""  # resolved by the Assembler from the case map; needed to hit CellStore
@@ -26,6 +23,8 @@ class Anchor:
 
 @dataclass
 class Selector:
+    """Select columns and resolved row/date bounds from an anchored source."""
+
     columns: list[str]
     rows: dict = field(default_factory=dict)  # {"date_range": ["2026-02-01","2026-02-28"]}
     # The Assembler resolves `rows.date_range` to concrete spreadsheet rows
@@ -38,12 +37,16 @@ class Selector:
 
 @dataclass
 class Transform:
+    """Describe the aggregation and column combination applied to one side."""
+
     agg: str = "none"  # "none" | "sum" | ...
     combine: Optional[list[str]] = None  # composite side, e.g. ["AL","Z"] for VISA+MASTER
 
 
 @dataclass
 class SideSpec:
+    """Bind one source anchor to its selection and transform."""
+
     anchor: Anchor
     selector: Selector
     transform: Transform = field(default_factory=Transform)
@@ -81,6 +84,8 @@ class Window:
 
 @dataclass
 class Tie:
+    """Describe two-sided reconciliation inputs and their comparison policy."""
+
     relationship_type: str
     lhs: SideSpec
     rhs: SideSpec
@@ -106,6 +111,8 @@ class TargetSpec:
 
 @dataclass
 class Budgets:
+    """Per-dispatch limits for turns, tool calls, and reverse lookups."""
+
     turns: int = 12
     tool_calls: int = 10
     reverse_lookups: int = 3
@@ -113,6 +120,8 @@ class Budgets:
 
 @dataclass
 class DispatchPacket:
+    """Assembler output consumed as the sub-agent's first prompt."""
+
     tie_id: str
     attempt: int
     objective: str  # "verify_and_diagnose" | "cross_tie_resolve" | "internal_consistency"

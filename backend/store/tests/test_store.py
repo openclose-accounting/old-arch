@@ -1,4 +1,4 @@
-"""① Store port + JSON adapter — the tests `notes/agent-task.md` ① specifies.
+"""Tests for the storage interface and JSON file adapter.
 
 Run: `python3 -m pytest backend/store/tests -q`
 """
@@ -139,6 +139,42 @@ def test_log_since_is_a_seq(store: JsonStore):
     assert [e["i"] for e in store.read("append_note_accrued", case_id=CASE, since=3)] == [3, 4]
 
 
+def test_trace_uses_its_declared_identity_cursor(store: JsonStore):
+    for i in range(3):
+        assert store.append("orch_trace", {"event": f"step-{i}"},
+                            case_id=CASE, session="session-1", by_entity="system") == i + 1
+
+    rows = store.read("orch_trace", case_id=CASE, session="session-1", since=1)
+    assert [row["id"] for row in rows] == [2, 3]
+    assert [row["event"] for row in rows] == ["step-1", "step-2"]
+
+
+def test_trace_cursor_preserves_existing_seq_logs(store: JsonStore):
+    spec = store._spec("orch_trace")
+    path = store._path(spec, case_id=CASE, id=None, session="session-1", thread=None)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text('{"event": "old", "seq": 4}\n', encoding="utf-8")
+    original = path.read_bytes()
+
+    assert store.append("orch_trace", {"event": "new"}, case_id=CASE,
+                        session="session-1", by_entity="system") == 5
+    rows = store.read("orch_trace", case_id=CASE, session="session-1", since=3)
+    assert [row["event"] for row in rows] == ["old", "new"]
+    assert rows[1]["id"] == 5
+    assert path.read_bytes().startswith(original)
+
+
+def test_round_log_preserves_supplied_rounds_and_filters_by_round(store: JsonStore):
+    for round_no in (2, 5):
+        assert store.append("orch_state_accrued", {"round": round_no},
+                            case_id=CASE, session="session-1", thread="turn-001",
+                            by_entity="system") == round_no
+
+    rows = store.read("orch_state_accrued", case_id=CASE, session="session-1",
+                      thread="turn-001", since=2)
+    assert [row["round"] for row in rows] == [5]
+
+
 def test_record_id_comes_from_the_id_field(store: JsonStore):
     ref = store.write("questions", {"id": "q-01", "text": "?"},
                       case_id=CASE, by_entity="orchestrator")
@@ -158,6 +194,17 @@ def test_list_ids_handles_directory_shaped_records(store: JsonStore):
     assert store.list_ids("recon_data", case_id=CASE) == ["recon-001", "recon-004"]
 
 
+def test_read_many_preserves_requested_order_and_omits_missing_records(store: JsonStore):
+    for record_id in ("q-001", "q-002"):
+        store.write("questions", {"id": record_id}, case_id=CASE,
+                    by_entity="orchestrator", id=record_id)
+
+    rows = store.read_many(
+        "questions", ["q-002", "q-missing", "q-001"], case_id=CASE,
+    )
+    assert [row["id"] for row in rows] == ["q-002", "q-001"]
+
+
 def test_log_and_record_apis_do_not_cross(store: JsonStore):
     with pytest.raises(ValueError):
         store.write("append_note_accrued", {}, case_id=CASE, by_entity="system")
@@ -169,7 +216,7 @@ def test_every_artifact_spec_is_wellformed():
     """The registry is transcription, so a transcription slip is what this
     catches: 44 artifacts, every bucket in 1..7, no duplicate paths.
 
-    24 before `table2.md` landed, then 30 (`users`,
+    24 before `organization.sql` landed, then 30 (`users`,
     `orch_submitTo_user_streamingchunks`, four read-only views; the renames
     `client_metadata` / `recon_data_definition` / `defects` kept the count flat
     and live on in `DEPRECATED_ALIASES`). Then 44: Bucket 7 added four p1 stage
@@ -179,10 +226,13 @@ def test_every_artifact_spec_is_wellformed():
     covered — and added `file_relationship` and its `file_relationship_report`
     view. The `recon_data_definition` alias went with them. Now 44 again:
     `orch_trace` (B5) — the harness's own observe/read/action/gate/critic/
-    dispatch/emit trace, entity-tagged, beside `llm_calls`.
+    dispatch/emit trace, entity-tagged, beside `llm_calls`. OpenClose adds six
+    source, evidence, row, workflow-job, and sign-off artifacts, followed by
+    durable session stop requests, bringing the count to 51.
     """
-    assert len(ARTIFACTS) == 44
-    # 1..7 — `table2.md` added Bucket 7 for pipeline stage output, which is
+    # OpenClose document review history is a first-class Bucket 5 artifact.
+    assert len(ARTIFACTS) == 52
+    # 1..7 — `organization.sql` added Bucket 7 for pipeline stage output, which is
     # what the program EMITTED rather than what the system CONCLUDED (B2).
     assert all(1 <= s.bucket <= 7 for s in ARTIFACTS.values())
     # Views carry no path — they are queries, not files.
@@ -209,13 +259,14 @@ def test_every_artifact_maps_to_a_real_relation():
     that does not exist in the migration is caught here rather than at the
     first query against a live organization."""
     import re
-    sql = (ROOT / "backend" / "store" / "migrations" / "organization"
-           / "001_init.sql").read_text()
+    sql = "\n".join(p.read_text() for p in sorted(
+        (ROOT / "backend" / "store" / "migrations" / "organization").glob("*.sql")))
     # Lowercased on both sides: the DDL writes `orch_submitTo_user` unquoted,
     # and Postgres folds unquoted identifiers, so the real relation name is
     # `orch_submitto_user`. `spec.table` holds what the catalog holds, because
     # `sql.Identifier` quotes it and a quoted camelCase name matches nothing.
-    relations = {r.lower() for r in re.findall(r"^create (?:table|view) (\w+)", sql, re.M)}
+    relations = {r.lower() for r in re.findall(
+        r"^create (?:table|view) (?:if not exists )?(\w+)", sql, re.M)}
     for spec in ARTIFACTS.values():
         if spec.table is None:
             continue  # disk-only, e.g. case_manifest

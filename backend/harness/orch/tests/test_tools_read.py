@@ -1,4 +1,4 @@
-"""④ Read tools — the tests `notes/agent-task.md` ④ specifies, against the real
+"""Tests for read tools against the real
 projected case.
 
 Run: `python3 -m pytest backend/harness/orch/tests/test_tools_read.py -q`
@@ -150,9 +150,9 @@ def test_tool_array_is_static_and_deduped():
 
 
 def test_catalogue_matches_tools_md():
-    """Exactly the value-recon names (T13), no more and no fewer —
+    """Exactly the value-recon names (), no more and no fewer —
     `query_recons`/`get_recon`/`get_transaction_group`/`query_transaction_groups`
-    read tables T1/T2 removed; `query_relationships`/`get_relationship`/
+    read tables T1/ removed; `query_relationships`/`get_relationship`/
     `query_matches` replace them onto `file_relationship`/`recon_data`."""
     assert set(READ_TOOL_NAMES) == {
         "case_overview",
@@ -191,7 +191,7 @@ def test_every_read_appends_to_fetched(env):
 
 
 def test_fetched_outcome_tells_success_from_empty_from_error(env):
-    """R-122 — the ledger entry must say what the read found, not just that a
+    """ — the ledger entry must say what the read found, not just that a
     read happened, or the model has no way to tell a refusal from an empty
     result from success without re-fetching to find out."""
     _, tools, st, _ = env

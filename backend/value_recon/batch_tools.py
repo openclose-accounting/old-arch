@@ -1,27 +1,8 @@
-"""batch_tools.py — the seven tools one Phase 3 batch call uses
-(`reAct.md` § 9.5), with every refusal.
+"""Validate reconciliation-agent actions against one batch's visible records.
 
-`BatchTools` tracks **`shown`** — every id the model has actually been
-handed this batch (the batch rows, every combination member, and whatever
-`plusminus-range` has returned since). Every tool that takes an id refuses
-one outside it: an agent-recon match can only ever cite evidence it was
-actually shown, never a row it invented an id for.
-
-**Grouped (`grp-`) rows, a bounded scope decision.** `plusminus-range`
-refuses on a `grp-` id outright — its "other side" pool would have to be
-re-derived through `rules.py`'s grouping logic at call time, and
-`recon-crux.md`'s own three domains never send a `sum-grouped-by` case
-through Phase 3 (stock balances resolves in Phase 2; the other two never
-group at all). `make-match` still accepts a `grp-` id in `lhs`/`rhs` when
-one reaches a batch some other way — `batch_rows` gives it a pre-resolved
-`amount`/`date`/`members`, no `case_all_transactions` lookup needed.
-
-**`batch_rows` contract** — what T9's batch construction is expected to
-hand this class, one dict per row: `{"id", "side", "strike"}` always;
-`"members"` (defaults `[id]`), `"amount"` (a JSON number), `"date"` (an ISO
-string or a `"YYYY-MM"` month) optionally, present whenever the row is a
-`grp-` fold (a real row's own values are read straight from
-`case_all_transactions` instead, so it need not repeat them here).
+Every candidate ID must have been shown to the agent. Match writes also check
+membership, dates, totals, evidence, and the distinct runner-up. Grouped rows
+carry resolved values but cannot be used for candidate-space searches.
 """
 
 from __future__ import annotations
@@ -46,9 +27,8 @@ def _bare_entity(name: str) -> str:
     `entity_ref` regex that allows an instance suffix; the existing
     convention throughout `recon_adapter.py` is to write with the bare
     kind. `repo.make_match`/`flag_ambiguous`/etc. bypass that guard
-    entirely (T2), which is where the instance name is actually recorded,
-    per recon-crux: "every match it writes carries the by_entity of its
-    instance, e.g. agent-recon-001"."""
+    entirely. The repository methods record the full agent instance name on
+    each match."""
     return _INSTANCE_SUFFIX.sub("", name)
 
 
@@ -67,6 +47,8 @@ _CONFIDENCE = frozenset({"high", "medium", "low"})
 
 
 class BatchTools:
+    """Expose batch-scoped reads and validated reconciliation writes to an agent."""
+
     def __init__(self, store, repo, case_id: str, rel: dict, run: int,
                 batch_rows: list[dict], combos: list[dict], params: dict,
                 by_entity: str, undone_this_run: set, *, session: str | None = None):
@@ -161,6 +143,7 @@ class BatchTools:
     # --------------------------------------------------------------- reads --
 
     def plusminus_range(self, *, rows: list) -> dict:
+        """Return bounded amount/date candidates for real rows in this batch."""
         unknown = [r for r in rows if r not in self._batch_by_id]
         if unknown:
             return {"refused": f"not in this batch: {', '.join(unknown)}"}
@@ -187,6 +170,7 @@ class BatchTools:
         return out
 
     def get_row(self, *, id: str) -> dict:
+        """Return a previously shown transaction; refuse unknown and grouped IDs."""
         if id not in self.shown:
             return {"refused": f"{id!r} was not shown to you this batch"}
         if id.startswith("grp-"):
@@ -199,10 +183,12 @@ class BatchTools:
                "columns": txn["columns"]}
 
     def lookup_name(self, *, name: str) -> dict:
+        """Return unresolved until a client alias table exists."""
         # TEMPORARY(value-recon): name matching — alias table not built yet.
         return {"resolved": None, "note": "alias table not built yet"}
 
-    def test_sum(self, *, ids: list, target) -> dict:
+    def test_sum(self, *, ids: list, target=None, target_ref: str | None = None) -> dict:
+        """Sum shown rows once and compare them with a trusted target amount."""
         not_shown = [i for i in ids if i not in self.shown]
         if not_shown:
             return {"refused": f"not shown to you this batch: {', '.join(not_shown)}"}
@@ -215,7 +201,21 @@ class BatchTools:
         for tid in real_ids:
             amt, _ = self._row_amount_date(tid)
             total += amt or Decimal(0)
-        target_dec = _to_decimal(target) or Decimal(0)
+        if target_ref is not None:
+            prefix = "target-row:"
+            if not target_ref.startswith(prefix):
+                return {"refused": "target_ref must be an opaque target-row reference"}
+            target_id = target_ref[len(prefix):]
+            if target_id not in self.shown:
+                return {"refused": "target_ref names a row not shown this batch"}
+            target_amount, _ = self._row_amount_date(target_id)
+            if target_amount is None:
+                return {"refused": "target_ref row has no authoritative amount"}
+            target_dec = target_amount
+        else:
+            # Direct callers and replay fixtures may still pass a numeric target.
+            # The model-facing tool schema exposes only target_ref.
+            target_dec = _to_decimal(target) or Decimal(0)
         delta = total - target_dec
         sac = self.params["sum-and-compare"]
         within = params_mod.within(total, target_dec, sac["delta-type"], sac["delta-range"])
@@ -237,7 +237,8 @@ class BatchTools:
 
     def make_match(self, *, lhs: list, rhs: list, reason: str, evidence: list,
                    confidence: str, runner_up: dict, note: str | None = None) -> dict:
-        # 1. closed lists (R-107).
+        """Validate evidence, arithmetic, dates, and alternatives before saving a pending match."""
+        # 1. Check that the reason, evidence fields, and confidence are allowed.
         if reason not in _REASONS:
             return {"refused": f"reason must be one of {sorted(_REASONS)}"}
         if not evidence or any(e not in _EVIDENCE_FIELDS for e in evidence):
@@ -257,10 +258,8 @@ class BatchTools:
         lhs_real = [tid for i in lhs for tid in self._members_of(i)]
         rhs_real = [tid for i in rhs for tid in self._members_of(i)]
 
-        # 2a. each row once. A repeated id used to be summed twice — 50.00
-        # recorded as 100.00, with the row listed twice as a member — and only
-        # the end-of-run totals check noticed, invalidating the whole run
-        # (`PRD.md` `BAT-3`, `V-06`). The runner-up must also be a DIFFERENT
+        # 2a. Each row can appear only once. The runner-up must also be a
+        # DIFFERENT
         # candidate, not one of the chosen rows.
         repeated = _repeated(lhs_real + rhs_real)
         if repeated:
@@ -277,9 +276,8 @@ class BatchTools:
         # 2b. at least one row from THIS batch. Every other id reached the model
         # through a batch row (as a combination member or in its space), and
         # the date check below is measured from a batch row's strike — a match
-        # built only from those other ids had no anchor, so that check silently
-        # passed: two rows 145 days apart matched at strike 1 (`PRD.md`
-        # `BAT-2`, `V-07`).
+        # built only from those other ids had no anchor, so the date check could
+        # pass even when the rows were 145 days apart at strike 1.
         if not any(i in self._batch_by_id for i in list(lhs) + list(rhs)):
             return {"refused": "a match must include at least one row from this batch — "
                                "the others are here only as that row's candidates"}
@@ -319,8 +317,7 @@ class BatchTools:
         delta = lhs_total - rhs_total
         sac = self.params["sum-and-compare"]
         if not params_mod.within(lhs_total, rhs_total, sac["delta-type"], sac["delta-range"]):
-            return {"refused": f"totals differ by more than delta-range: "
-                               f"{lhs_total} vs {rhs_total}"}
+            return {"refused": "totals differ by more than delta-range; code-only validation failed"}
         if reason == "exact" and delta != 0:
             return {"refused": "reason 'exact' requires a difference of 0"}
 
@@ -329,8 +326,7 @@ class BatchTools:
             chosen = self._field_values(lhs_real + rhs_real, field)
             against = self._field_values(runner_real, field)
             if not chosen:
-                # Nothing to separate WITH — a claim no check could ever fail
-                # (`PRD.md` `BAT-4`).
+                # Nothing to separate with: no check could disprove the claim.
                 return {"refused": f"evidence names {field!r}, but the chosen rows have "
                                    f"no value for it"}
             if against and (chosen & against):
@@ -365,6 +361,7 @@ class BatchTools:
         return {"id": match_id, "arithmetic-done": arithmetic_done}
 
     def undo_match(self, *, match_id: str, reason: str) -> dict:
+        """Undo an unaccepted agent match and block recreating it this run."""
         live = self.repo.live_matches(self.case_id, self.rel_id)
         match = next((m for m in live if m["id"] == match_id), None)
         if match is None:
@@ -381,6 +378,7 @@ class BatchTools:
         return {"id": match_id, "status": "undone"}
 
     def flag_ambiguous(self, *, ids: list, note: str) -> dict:
+        """Create a human-review finding for rows already shown in this batch."""
         not_shown = [i for i in ids if i not in self.shown]
         if not_shown:
             return {"refused": f"not shown to you this batch: {', '.join(not_shown)}"}
@@ -391,6 +389,7 @@ class BatchTools:
 
     def append_note(self, *, appended_to: list, type: str, message: str,
                     empirical_evidence: list | None = None) -> dict:
+        """Append a session-scoped note with its supporting evidence."""
         existing = self.store.read("append_note_accrued", case_id=self.case_id)
         nums = [int(n["append_note_id"].split("-", 1)[1]) for n in existing
                if str(n.get("append_note_id", "")).startswith("note-")]

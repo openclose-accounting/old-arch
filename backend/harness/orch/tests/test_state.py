@@ -1,4 +1,4 @@
-"""③ Orch state — the tests `notes/agent-task.md` ③ specifies.
+"""Tests for orchestration state.
 
 Run: `python3 -m pytest backend/harness/orch/tests/test_state.py -q`
 """
@@ -75,8 +75,8 @@ def test_state_hash_ignores_time(store):
     """Same gaps, different timestamps => same hash. Same gaps, one status
     changed => different hash. (M-14)"""
     a, b = _state(), _state()
-    b.created_at = "2099-01-01T00:00:00+00:00"
-    b.updated_at = "2099-01-01T00:00:00+00:00"
+    b.created_at = "2099-01-01:00:00+00:00"
+    b.updated_at = "2099-01-01:00:00+00:00"
     b.budget["rounds_used"] = 5
     b.fetched.append({"ref_type": "recon", "ref_id": "recon-004"})
     assert a.state_hash() == b.state_hash()
@@ -143,7 +143,7 @@ def test_is_stalled_false_while_plan_is_still_empty(store):
 
 
 def test_thread_resume(store):
-    """M-03, and ⑩ depends on it: save with a gap blocked_on_user, reload by the
+    """M-03, and depends on it: save with a gap blocked_on_user, reload by the
     same answers_turn, assert the plan and resolved_by evidence survive."""
     st = _state()
     st.orch_plan[0].status = "resolved"
@@ -163,7 +163,7 @@ def test_thread_resume(store):
 
 
 def test_render_plan_omits_detail():
-    """Detail is fetched, not injected (R-35)."""
+    """Detail is fetched, not injected ()."""
     st = _state()
     st.orch_plan[0].resolution_plan = "agent-recon reconciles a<->b in detail"
     st.orch_plan[0].status = "resolved"
@@ -213,7 +213,7 @@ def test_a2_snapshot_is_status_only(store):
 
 
 def test_last_seen_is_a_per_source_cursor():
-    """Never a single seq (R-05): findings_log is a view rebuilt each round, so
+    """Never a single seq (): findings_log is a view rebuilt each round, so
     a build-time seq is not durable."""
     st = _state()
     assert st.convergence["last_seen"] == {}

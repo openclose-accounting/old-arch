@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Script from "next/script";
 import "./globals.css";
 import { Geist_Mono, Newsreader, Ubuntu } from "next/font/google";
 import { cn } from "@/lib/utils";
@@ -8,6 +9,14 @@ import { ClerkProvider, Show } from "@clerk/nextjs";
 import { AppMenu } from "@/components/shell/app-menu";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 import { COMPANY_NAME } from "@/lib/brand";
+import { localMode } from "@/lib/local-development";
+
+function AuthShell({ children, header }: { children: React.ReactNode; header: React.ReactNode }) {
+  if (localMode) return <>{header}{children}</>;
+  return <ClerkProvider signInUrl="/sign-in" signUpUrl="/sign-up" signInFallbackRedirectUrl="/" signUpFallbackRedirectUrl="/select-organization">
+    <Show when="signed-in">{header}</Show>{children}
+  </ClerkProvider>;
+}
 
 const geistMono = Geist_Mono({subsets:['latin'],variable:'--font-geist-mono'});
 // Intellectual serif for assistant/agent text (Newsreader ≈ Tiempos editorial),
@@ -30,7 +39,7 @@ const ubuntu = Ubuntu({
 
 export const metadata: Metadata = {
   title: COMPANY_NAME,
-  description: "Audit UI for the tax pipeline",
+  description: "Evidence-first reconciliation workspace",
 };
 
 export default function RootLayout({
@@ -57,21 +66,10 @@ export default function RootLayout({
             script blocks rendering of its later siblings, which is what
             keeps the page from flashing light before switching to dark
             (`lib/theme.ts`). Must stay the first thing here. */}
-        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
-        {/* signInUrl/signUpUrl: without them Clerk's buttons and redirects go to
-            its hosted Account Portal, while the page gates sent people to this
-            app's own `/sign-in` — two different sign-in screens for one app.
-            (`proxy.ts` sets the same pair for middleware redirects.) */}
-        <ClerkProvider
-          signInUrl="/sign-in"
-          signUpUrl="/sign-up"
-          signInFallbackRedirectUrl="/"
-          signUpFallbackRedirectUrl="/select-organization"
-        >
-          {/* Signed-in only. Signed out, every page is a sign-in surface of its
-              own (the landing page, Clerk's forms), and a header offering
-              "Sign in" above a sign-in form was a second, redundant copy. */}
-          <Show when="signed-in">
+        <Script id="openclose-theme-boot" strategy="beforeInteractive">
+          {THEME_BOOT_SCRIPT}
+        </Script>
+        <AuthShell header={
             <header className="flex h-(--app-header-h) shrink-0 items-center justify-between gap-3 border-b px-4">
               <div className="flex items-center gap-2">
                 <Link href="/" className="font-heading text-sm font-semibold">
@@ -91,12 +89,12 @@ export default function RootLayout({
                     surfaces of their own that competed with `/settings`; the
                     organization you are in is now the first line of this menu.
                     See `app-menu.tsx`. */}
-                <AppMenu />
+                {localMode ? <Link href="/settings/profile" className="text-sm">Local mode</Link> : <AppMenu />}
               </div>
             </header>
-          </Show>
+          }>
           {children}
-        </ClerkProvider>
+        </AuthShell>
       </body>
     </html>
   );

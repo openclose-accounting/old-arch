@@ -6,7 +6,7 @@ Mirrors `frontend/lib/api/settings.ts`.
 metadata) — Clerk owns it, and `webhooks.py`'s `organization.updated` handler
 is the only writer, so nothing here needs to write it either. There is
 nothing else to show at the organization level any more: `entity_type` /
-`country` / `client_notes` moved to `case_metadata` (`notes/table2.md` §
+`country` / `client_notes` moved to `case_metadata` (`backend/store/schema/organization.sql` §
 "One identity table, not two — resolved reversed") — a case's own creation
 flow is where those are collected and edited now, not this route.
 """

@@ -24,33 +24,36 @@ REPO = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(REPO / "backend"))
 
 from store.provision_organization import control_dsn  # noqa: E402
-from store.routing import Router  # noqa: E402
-
-
-def _load_env() -> None:
-    path = REPO / ".env"
-    if not path.exists():
-        return
-    for line in path.read_text().splitlines():
-        line = line.strip()
-        if line and not line.startswith("#") and "=" in line:
-            k, v = line.split("=", 1)
-            os.environ.setdefault(k.strip(), v.strip())
+from store.routing import Router, single_database_ref_from_dsn  # noqa: E402
+from contracts.config import load_repo_env  # noqa: E402
 
 
 def main(argv=None) -> int:
+    """Apply one supplied adhoc SQL migration to the selected organization."""
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--organization", default="organization-dev")
     ap.add_argument("--file", required=True, type=Path)
     args = ap.parse_args(argv)
 
-    _load_env()
+    load_repo_env(REPO / ".env")
     sql = args.file.read_text()
-    store = Router(control_dsn()).store_for(args.organization)
+    dsn = control_dsn()
+    single_ref = None
+    if os.environ.get("OPEN_CLOSE_SINGLE_DATABASE") == "1":
+        single_ref = single_database_ref_from_dsn(
+            dsn,
+            organization_id=os.environ.get("OPEN_CLOSE_DEV_ORGANIZATION_ID", args.organization),
+            clerk_organization_id=os.environ.get("OPEN_CLOSE_DEV_ORGANIZATION_ID", args.organization),
+        )
     # The file carries its own begin/commit; a failure anywhere rolls back the lot.
-    with store._pool.connection() as conn:
-        conn.execute(sql)
-        conn.commit()
+    # Close both pools explicitly: this is a short-lived CLI, not a process-owned
+    # application router, so leaving a pool for interpreter shutdown can emit a
+    # destructor warning from its worker thread.
+    with Router(dsn, single_database_ref=single_ref) as router:
+        store = router.store_for(args.organization)
+        with store._pool.connection() as conn:
+            conn.execute(sql)
+            conn.commit()
     print(f"applied {args.file.name} to {args.organization}")
     return 0
 

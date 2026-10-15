@@ -117,7 +117,11 @@ export function AppMenu() {
                   Settings
                 </Menu.Item>
 
-                {/* 3 */}
+                <Menu.Item render={<Link href="/legal/terms" />} className={itemClass}>
+                  Terms & privacy
+                </Menu.Item>
+
+                {/* 4 */}
                 <Menu.Item
                   onClick={() => clerk.signOut({ redirectUrl: "/" })}
                   className={itemClass}

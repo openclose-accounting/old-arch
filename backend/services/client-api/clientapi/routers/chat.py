@@ -17,6 +17,7 @@ router = APIRouter(tags=["chat"])
 
 @router.get("/cases/{case_id}/sessions/{session_id}/chat")
 def get_chat(case_id: str, session_id: str, t: Tenant = TenantDep):
+    """Return one session's turns and current conversation state."""
     require_case(t, case_id)
     chat = t.read.get_chat(case_id, session_id)
     if chat is None:
@@ -44,12 +45,14 @@ class Reference(BaseModel):
 
 
 class NewTurn(BaseModel):
+    """User message plus an optional answer to a queued question."""
+
     text: str = Field(min_length=1)
     #: Set when this turn answers a queued question. That is how an answer is
     #: recorded — `questions` is never mutated to hold it.
     answers_question: str | None = None
     #: Only meaningful alongside `answers_question` on a `plan_approval` card
-    #: (D4, R-66 — recorded, never inferred from the mere presence of an
+    #: This is recorded explicitly, never inferred from the mere presence of an
     #: answer). `run.py`'s answer branch reads it back off the turn and acts
     #: on `"approved"`; `"amended"` is just the text the proposing model reads
     #: on its next turn.
@@ -68,7 +71,7 @@ def post_turn(
     """Write a `turns` row of type 'user'.
 
     202, not 201: the row lands and the worker is told about it separately
-    (`routing.md` T-05, write-then-enqueue), so no reply exists when this
+    (save the request, then queue the worker), so no reply exists when this
     returns. The client polls `chat/streaming` for that.
 
     Attribution is not optional, and it is the SESSION that carries it:
@@ -154,7 +157,7 @@ def review_match(
     t: Tenant = TenantDep,
     actor: str = ActorDep,
 ):
-    """Accept or reject one agent-recon match from the review card (T14).
+    """Accept or reject one reconciliation match from the review card.
 
     200, not 202: unlike `post_turn`, there is no model call behind this —
     `run.trigger()`'s event branch (`_handle_event_turn`) is a database
@@ -170,10 +173,33 @@ def review_match(
     from orch import run as orch_run  # noqa: PLC0415 — heavy import, deferred like elsewhere here
 
     event = "recon_accept" if body.action == "accept" else "recon_reject"
+    from orch.jobs import claim_job, ensure_job, fail_job, succeed_job  # noqa: PLC0415
+    review_key = f"review:{session_id}:{match_id}:{body.action}"
+    job = ensure_job(
+        t.store, case_id=case_id, kind="review", phase="queued",
+        idempotency_key=review_key,
+        parameters={"session_id": session_id, "match_id": match_id, "action": body.action,
+                    "actor": actor},
+    )
+    owner = f"review:{actor}:{match_id}"
+    if not claim_job(t.store, case_id=case_id, job_id=job["job_id"], owner=owner):
+        raise HTTPException(status_code=409, detail="review action is already being processed")
     turn_id = orch_run.write_turn(
         t.store, case_id, session=session_id, type_="event", by_entity="human",
         by_user_id=actor, extra={"event": event, "payload": {"match_id": match_id}})
-    return orch_run.trigger(t.store, case_id, turn_id, session=session_id)
+    try:
+        result = orch_run.trigger(t.store, case_id, turn_id, session=session_id)
+        succeed_job(
+            t.store, case_id=case_id, job_id=job["job_id"], owner=owner,
+            phase="review_applied", result_reference=f"turn:{turn_id}",
+        )
+        return result
+    except Exception as exc:  # noqa: BLE001
+        fail_job(
+            t.store, case_id=case_id, job_id=job["job_id"], owner=owner,
+            phase="review", error_code=type(exc).__name__,
+        )
+        raise
 
 
 @router.post("/cases/{case_id}/relationships/{relationship_id}/flags/{flag_id}/resolve")
@@ -184,8 +210,7 @@ def resolve_ambiguous_flag(
     t: Tenant = TenantDep,
     _actor: str = ActorDep,
 ):
-    """Resolve one flag (a `case_state_working_notes` entry, `note_type: flag` —
-    T14 item 4; the retired `ambiguous_flags` table folded into it).
+    """Resolve one flag (a `case_state_working_notes` entry, `note_type: flag` — item 4; the retired `ambiguous_flags` table folded into it).
 
     Not a `turns` event: `turn_event` has no member for this (only
     `plan_accept` / `user_answer` / `recon_accept` / `recon_reject`) because

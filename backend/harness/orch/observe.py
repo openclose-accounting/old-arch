@@ -5,15 +5,15 @@ call, no fetching on the model's behalf. That is what makes a round debuggable
 and replayable, and it is why dumping the result to
 `runs/<run_id>/round-<n>/observe.md` is worth doing.
 
-**Round 1 injects nothing about the case** (R-26): system prompt, `user_query`
+**Round 1 injects nothing about the case**: the system prompt, `user_query`
 verbatim, `chat_compaction`, the inherited plan render, `fetched[]`, tool
 schemas. That is all. The orch opens knowing what *kinds* of thing exist (the
 schemas) and nothing about what *is* there; `case_overview()` is how it finds
 out.
 
-**Round N delivers deltas** (R-04), never a re-dump: questions answered since
+**Later rounds deliver changes** rather than a full re-dump: questions answered since
 the cursor, findings since the cursor, the plan render, convergence, budget,
-and the previous round's gate verdict WITH ITS REASONS (R-03) — a bare `false`
+and the previous round's gate verdict with its reasons — a bare `false`
 teaches the model nothing.
 """
 

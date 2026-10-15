@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
 import { submitCase } from "@/app/case/new/actions";
+import { uploadCaseFiles } from "@/app/case/[id]/actions";
 import { Button } from "@/components/ui/button";
 import type { CaseMode } from "@/lib/types";
 
@@ -12,7 +13,7 @@ import type { CaseMode } from "@/lib/types";
 // form even though the column itself is nullable (see `CreateCaseInput`).
 //
 // entity_type/country/client_notes moved here from a singleton organization-level row
-// (`notes/table2.md` § "One identity table, not two — resolved reversed"): a tenant
+// (`backend/store/schema/organization.sql` § "One identity table, not two — resolved reversed"): a tenant
 // database holds many cases across many clients, and one org-wide value could only
 // ever describe one of them.
 //
@@ -72,14 +73,23 @@ export function NewCaseForm() {
         entity_type: entityType.trim(),
         country: country.trim(),
         client_notes: clientNotes.split("\n").filter((n) => n.trim()),
-        files: uploads.map((u) => ({
-          filename: u.file.name,
-          // Nullable on `file_profiles` — CCR has no outlet, and an empty string
-          // is not the same fact as "none".
-          outlet: u.outlet.trim() || null,
-        })),
       });
       if (!res.ok) return setError(res.error);
+
+      if (uploads.length > 0) {
+        const form = new FormData();
+        uploads.forEach((upload) => {
+          form.append("files", upload.file, upload.file.name);
+          form.append("outlets", upload.outlet.trim());
+        });
+        const uploadResult = await uploadCaseFiles(res.data.case_id, form);
+        if (!uploadResult.ok) {
+          return setError(
+            `${uploadResult.error} Case ${res.data.case_id} was created; open it from Cases to retry.`,
+          );
+        }
+      }
+
       router.push(`/case/${encodeURIComponent(res.data.case_id)}`);
     });
   }
@@ -108,7 +118,7 @@ export function NewCaseForm() {
             onChange={(e) => setMode(e.target.value as CaseMode)}
           >
             <option value="accounting">accounting</option>
-            <option value="tax">tax</option>
+            <option value="tax">OpenClose reconciliation</option>
           </select>
         </label>
         <label className="flex flex-col gap-1.5">

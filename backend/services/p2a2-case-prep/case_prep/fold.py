@@ -5,7 +5,7 @@ replaced by `{period}` (null index -> path verbatim, i.e. identity fold).
 Group by `(source_file_name, source_tab, template)`; `pattern_id` is a
 stable short hash of that group key. `member_ids` partitions the case's
 transaction_ids by construction — every record contributes to exactly one
-group (p2a2-spec.md §4 invariant).
+group.
 """
 
 from __future__ import annotations

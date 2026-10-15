@@ -3,7 +3,7 @@
 --
 -- SCOPE: which accounting organizations exist, and where each organization's OWN Postgres
 -- project lives. No case data ever lands here — that belongs in the per-organization
--- projects, which hold the database.md buckets 1-6.
+-- projects, which hold the  buckets 1-6.
 --
 -- AUTH: Clerk owns users and sessions. This schema stores only the LINK
 -- (clerk_organization_id) — never user records, passwords, or sessions.
@@ -16,7 +16,7 @@
 -- ----------------------------------------------------------------------------
 -- organizations — the tenant. One row per accounting organization (your paying customer).
 -- NB: an organization's own end-clients are NOT here; they are `client_id` inside that
---     organization's project (database.md B2 `client_metadata`). Different axis.
+--     organization's project ( B2 `client_metadata`). Different axis.
 -- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS organizations (
   organization_id                TEXT        PRIMARY KEY,
@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS organizations (
   created_at             TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at             TIMESTAMPTZ NOT NULL DEFAULT now(),
 
-  -- never hard-delete (database.md's own rule for session.phase); mark instead
+  -- never hard-delete ('s own rule for session.phase); mark instead
   CONSTRAINT organizations_status_valid
     CHECK (status IN ('active', 'suspended', 'deleted'))
 );
@@ -76,7 +76,7 @@ CREATE TABLE IF NOT EXISTS organization_databases (
 
 -- ----------------------------------------------------------------------------
 -- provisioning_events — append-only log of onboarding / migration activity.
--- Same event-sourcing habit as database.md's append-only buckets: the log is
+-- Same event-sourcing habit as 's append-only buckets: the log is
 -- the truth, the `status` columns above are the projection.
 -- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS provisioning_events (

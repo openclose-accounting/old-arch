@@ -1,13 +1,7 @@
-"""gate.py — the orch-gate.
+"""Pure terminal gate for orchestration rounds.
 
-**Pure function, no I/O, no LLM.** That is what makes it testable exhaustively,
-and testability is the point: this is the oracle the entire design rests on
-(`reAct.md § 13`).
-
-It is a **router, not an exit** — both destinations produce output. The
-invariant (`reAct.md § 6.1`) is *no silent exit*: every terminating path emits
-an `orch_submitTo_user`. The original bug was answering too early; the opposite
-failure is working and saying nothing.
+It derives a manifest and verdict without I/O or model calls. Every terminal
+verdict must route a response to the user.
 """
 
 from __future__ import annotations
@@ -28,6 +22,8 @@ VERDICTS = ("goal_met", "goal_met_with_exceptions", "converged", "budget_hit")
 
 @dataclass(frozen=True)
 class Manifest:
+    """Code-derived summary of user actions, remaining work, flags, and evidence."""
+
     # gap.status -> manifest field, derived mechanically:
     #   blocked_on_user   -> require_user_action
     #   queued / assigned -> remaining_require_user_action
@@ -36,7 +32,7 @@ class Manifest:
     require_user_action: tuple[dict, ...] = ()
     remaining_require_user_action: tuple[dict, ...] = ()
     # flags come from defects / append-notes written during the run, NOT from
-    # gap statuses. That is the structural reason it is a third field (R-15).
+    # gap statuses. That is why flags are a separate field.
     flags: tuple[dict, ...] = ()
     evidence: tuple[dict, ...] = ()
 
@@ -54,6 +50,8 @@ class Manifest:
 
 @dataclass(frozen=True)
 class GateResult:
+    """Gate verdict, manifest, and reasons for continuing or closing."""
+
     # None means "not terminal — keep looping". The four VERDICTS are all
     # terminal; there is deliberately no fifth enum value for "still going",
     # because a verdict is a projection of the manifest and an unfinished run
@@ -68,13 +66,7 @@ class GateResult:
         return self.verdict is not None
 
     def render(self) -> str:
-        """`reasons` is not decoration. A bare `false` teaches the model nothing
-        and forces it to re-derive the deficit by rescanning the plan (R-03).
-
-        Second-order benefit: every round then has a recorded reason for
-        continuing, so a loop that will not terminate is diagnosable afterwards
-        rather than only observable while it spins.
-        """
+        """Render the verdict and reasons the orchestrator uses to continue or close."""
         head = f"verdict = {self.verdict or 'continue'}"
         return "\n".join([head] + [f"  {r}" for r in self.reasons])
 
@@ -89,23 +81,7 @@ def _ref_ok(ref: dict, resolver) -> bool:
 
 
 def _failed_tasks_for(state, gap_id: str) -> list:
-    """Tasks serving this gap whose **agent-recon-gate** failed, and which no
-    later task for the same gap has superseded.
-
-    This is the composition `reAct.md` §13 names in the orch-gate's "basis"
-    column: *composes task gates*. The three gates are one programmatic chain
-    — `suba-recon-gate` judges the numbers, `agent-recon-gate` judges whether
-    the task's recons returned valid Outcomes at all, and this one judges the
-    round, asking the wider question on top of both. Without this step the
-    chain broke at the last link: a gap could be claimed resolved citing a
-    recon that exists, while the task that was supposed to verify it came back
-    `failed`, and the gate would pass it because the reference resolved.
-
-    A later successful task supersedes an earlier failure deliberately: that
-    is `R-45`'s route working — fail up, orch re-plans, re-dispatch — and it
-    would be perverse for a successful retry to stay blocked by the attempt it
-    replaced.
-    """
+    """Return unsuperseded failed tasks serving this gap."""
     serving = [t for t in state.tasks if t.gap_id == gap_id]
     if any(t.status == "returned" for t in serving):
         return []
@@ -190,7 +166,7 @@ def gate(state, *, defects=(), notes=(), resolver=None) -> GateResult:
     for e in errors:
         reasons.append(f"error: {e}")
 
-    # -- verdict as a projection of the manifest (R-08). Two axes, never
+    # -- verdict as a projection of the manifest. Two axes, never
     #    collapsed into one field.
     budget = state.budget
     over_budget = budget.get("rounds_used", 0) >= budget.get("max_rounds", 8)

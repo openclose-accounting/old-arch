@@ -1,20 +1,18 @@
-"""agent_recon.py — the decider: agent-recon's task loop (`reAct.md` § 9.1–§ 9.7).
+"""agent_recon.py — the reconciliation agent's task loop.
 
 This is the only agent-recon in the tree. An earlier generation (measures/roles
 based — `propose_recon`, `ensure_measures_assigned`) was superseded by this
-module during the value-recon rewrite (T2-T17) and lived alongside it for a
-while under the name `value_agent.py`; it is now archived in full at
-`archive/backend/agents-legacy-v2/` (`agent_recon.py`, `recon_adapter.py`,
-`suba_tie.py`, `suba_tie_ai.py`, `suba_crosstie.py`, `assembler.py`,
-`harness.py`) and nothing live imports it. `measure` and `role` are not a
+module during the reconciliation rewrite and lived alongside it for a
+while under the name `value_agent.py`; that older implementation is no longer
+used. `measure` and `role` are not a
 concept anywhere in this file or in `recon_adapter.py` — a relationship names
 files and columns directly (`recon_adapter.observe`'s `files` block reports
 each file's own header row), not a symbolic measure inventory.
 
-THINK is the only model call in this loop (`R-95`) — the five branches of
-§ 9.3, in order, decide whether to propose, ask, run the code phases, start
+THINK is the only model call in this loop. It decides whether to propose, ask,
+run the code checks, start
 a batch run, or stop. `start-batches` itself opens its own fresh model
-contexts per batch (§ 9.4); those are not turns of THIS loop.
+contexts per batch (); those are not turns of THIS loop.
 
 The bare sys.path + bare-import convention below matches its sibling
 `recon_adapter.py` and `run.py` itself, which is what actually reaches this
@@ -32,6 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import llm_client  # noqa: E402
 import recon_adapter  # noqa: E402
+import agent_views  # noqa: E402
 
 _MAX_TOOL_CALLS = 48
 _WRAP_UP_MARGIN = 4
@@ -60,16 +59,18 @@ _SYSTEM = """You are agent-recon, working the value-reconciliation task loop. Th
 
 Decide which of these six applies, in this order, and act on the first that does:
 
-1. Nothing proposed yet serves this gap. Check `profiled` on each file in OBSERVE first — `false` means call `ensure-file-profiled` for it before anything else; sampling an unprofiled file only wastes the call. Once profiled, read the file headers (already in OBSERVE) and about 20 sample rows from each side with `get-fidelity-snapshot`, then call `propose-relationship` with the files on each side and the params (which column is which, the deltas, the space bounds). You may propose more than one. If `get-fidelity-snapshot` ever refuses with "no p1 output" anyway — the file changed since OBSERVE was built, or `profiled` was stale — call `ensure-file-profiled` for that file and retry the same sheet; do not stop or report the gap as unreconcilable on the strength of one refusal.
+1. Nothing proposed yet serves this gap. Check `profiled` on each file in OBSERVE first — `false` means call `ensure-file-profiled` for it before anything else; sampling an unprofiled file only wastes the call. Once profiled, read the file headers (already in OBSERVE) and about 20 sample rows from each side with `get-fidelity-snapshot`, then call `propose-relationship` with `relationship-type: "value"`, side entries shaped as `{"file_id":"file-001","sheets":["Sheet1"]}`, and the params (which column is which, the deltas, the space bounds). You may propose more than one. If `get-fidelity-snapshot` ever refuses with "no p1 output" anyway — the file changed since OBSERVE was built, or `profiled` was stale — call `ensure-file-profiled` for that file and retry the same sheet; do not stop or report the gap as unreconcilable on the strength of one refusal.
 2. One or more proposals are waiting to be put to the user. Call `propose-plan` with a summary and the steps, and then stop calling tools — the task ends here. The orchestrator mints the card; the answer reaches you next time in OBSERVE's `approval` block. If you already proposed the same set and it is still open or was just answered, call `propose-plan` again with the identical steps to pick up the outcome.
 3. An approved relationship (it has a phase in OBSERVE, not just a proposal) needs a run — it has none yet, a human rejected matches since the latest one, or the latest run failed its gate earlier in this task. Call `run-rules`. It refuses by itself when nothing is actually approved; read the refusal rather than retrying blindly.
 4. The latest run has not started Phase 3 (`batches: 0`) and rows are still unmatched. Call `start-batches`. This runs a whole batch loop in a fresh context per batch and returns only when the run ends.
 5. Something here can only be settled by the human and you cannot ask them yourself. Call `add-case-state-working-note` with `note-type: question_request`, the `question` and `why-blocking`, then stop calling tools — the task ends here. The orchestrator authors the wording, splits it if it is really several questions, asks them one at a time, and hands you back every question with its answer in OBSERVE's `questions_answered`. This also covers the case where an answer you were already given did NOT resolve the gap: work out for yourself which answer settles which problem, proceed on whatever it did settle, and raise again NARROWER for what it did not — saying what the answer did settle and what is still open. Nothing maps answers to your problems for you; that judgment is yours.
 6. Nothing above applies. Stop calling tools. Code runs the gate and decides whether the stop was earned — you do not declare completion yourself, and you never write a verdict.
 
-Coverage you cannot build is worth reporting. A file with nothing on the other side to compare against, or one you had to leave unprofiled this task, is not the same as "nothing to do here" — say so with `amend-plan` (`missing_document`) or `append-note` rather than letting it pass silently. Nothing checks that every file got a proposal; that is your judgment call to make and to account for, not code's to catch.
+Coverage you cannot build is worth reporting. A file with nothing on the other side to compare against, or one you had to leave unprofiled this task, is not the same as "nothing to do here" — record the rationale with `amend-plan` or `append-note` and request human review rather than silently changing coverage. The agent may never confirm, waive, or mark a document missing by itself. Nothing checks that every file got a proposal; that is your judgment call to make and to account for, not code's to catch.
 
-Every message with tool calls needs a plain-text reason alongside them — why this branch, on which relationship. `amend-plan`, `append-note` and `add-case-state-working-note` are available throughout: use `amend-plan` to waive an entry or mark a document missing, `append-note` to record something worth every later run knowing (a settlement lag, a confirmed alias), `add-case-state-working-note` to record a hypothesis that is still being tested, your interpretation of a queued question, or a `question_request` for the human — set `residual-gap` to `null` only once nothing about it is still open; a fully-resolved hypothesis is promoted to a case note automatically when the task ends."""
+When proposing a value relationship, the only accepted `relationship-type` is exactly `"value"` (not `value-reconciliation` or `value_reconciliation`). Side entries must include `file_id` and `sheets`, not a singular `sheet`. Use this canonical parameter shape. It is a schema example, not source data: `columns` maps logical fields to headers per file; `sum-and-compare` names the amount field; `match-within-delta.date` names the date field; `match-exactly` and `show-only` may be empty; and the three space arrays always contain three entries. For an exact date-and-amount comparison use: {"columns":{"amount":{"file-001":"Gross","file-002":"Amount"},"date":{"file-001":"Date","file-002":"Date"}},"sum-and-compare":{"field":"amount","delta-type":"absolute","delta-range":0},"match-exactly":[],"match-within-delta":{"date":{"delta-type":"days","delta-range":0}},"match-by-name":null,"show-only":[],"space-nearest":[1,1,1],"max-days-before":[0,0,0],"max-days-after":[0,0,0],"batch-size":20}. Replace file ids and headers with OBSERVE values. Do not copy source amounts or totals into params; tolerances are policy and code owns arithmetic.
+
+Every message with tool calls needs a plain-text reason alongside them — why this branch, on which relationship. `amend-plan`, `append-note` and `add-case-state-working-note` are available throughout: use `amend-plan` only to attach rationale or request a human decision; it cannot change a plan's approval, waiver, or missing-document state. Use `append-note` to record something worth every later run knowing (a settlement lag, a confirmed alias), and `add-case-state-working-note` for a hypothesis that is still being tested, your interpretation of a queued question, or a `question_request` for the human — set `residual-gap` to `null` only once nothing about it is still open; a fully-resolved hypothesis is promoted to a case note automatically when the task ends."""
 
 _TOOLS = [
     {"type": "function", "function": {
@@ -127,15 +128,25 @@ _TOOLS = [
         "parameters": {"type": "object", "properties": {}}}},
     {"type": "function", "function": {
         "name": "propose-relationship",
-        "description": "Create a recon_plan entry proposing a relationship: which files on "
-                       "each side, and the params (columns, deltas, space bounds). Refused "
-                       "when a file id does not exist, a side is empty, or params do not "
-                       "check out.",
+        "description": "Create a recon_plan entry proposing a relationship. Params must use "
+                       "the canonical shape in the system instructions: columns, "
+                       "sum-and-compare, match-exactly, optional match-within-delta and "
+                       "match-by-name, show-only, three space arrays, and batch-size. "
+                       "Refused when a file id does not exist, a side is empty, or params "
+                       "do not check out.",
         "parameters": {"type": "object", "properties": {
             "about": {"type": "string"},
-            "relationship-type": {"type": "string"},
-            "lhs": {"type": "array", "items": {"type": "object"}},
-            "rhs": {"type": "array", "items": {"type": "object"}},
+            "relationship-type": {"type": "string", "enum": ["value"]},
+            "lhs": {"type": "array", "items": {"type": "object",
+                    "additionalProperties": False,
+                    "properties": {"file_id": {"type": "string"},
+                                   "sheets": {"type": "array", "items": {"type": "string"}}},
+                    "required": ["file_id", "sheets"]}},
+            "rhs": {"type": "array", "items": {"type": "object",
+                    "additionalProperties": False,
+                    "properties": {"file_id": {"type": "string"},
+                                   "sheets": {"type": "array", "items": {"type": "string"}}},
+                    "required": ["file_id", "sheets"]}},
             "params": {"type": "object"}},
             "required": ["about", "relationship-type", "lhs", "rhs", "params"]}}},
     {"type": "function", "function": {
@@ -151,8 +162,9 @@ _TOOLS = [
             "required": ["summary", "steps"]}}},
     {"type": "function", "function": {
         "name": "amend-plan",
-        "description": "Record a planning decision on the coverage plan: waive an entry, "
-                       "mark a document missing, or attach rationale.",
+        "description": "Attach rationale to a coverage-plan entry or report that a "
+                       "human decision is required. This tool cannot confirm, waive, "
+                       "or mark a document missing.",
         "parameters": {"type": "object", "properties": {
             "entries": {"type": "array", "items": {"type": "object", "properties": {
                 "plan_id": {"type": "string"},
@@ -231,11 +243,14 @@ _TOOLS = [
 
 
 def tool_schemas() -> list[dict]:
+    """Return the function schemas exposed to the reconciliation model."""
     return list(_TOOLS)
 
 
 @dataclass
 class TaskRun:
+    """Per-dispatch counters, outputs, and read-cache state."""
+
     turns: int = 0
     tool_calls: int = 0
     orient_reads: int = 0
@@ -244,12 +259,12 @@ class TaskRun:
     errors: list[str] = field(default_factory=list)
     narrative: list[str] = field(default_factory=list)
     # Set from `propose-plan`'s own result, exactly like `agent_recon.TaskRun` —
-    # the loop ends here either way (§ 9.3 branch 2), but the gate wants to know
+    # the loop ends here either way ( branch 2), but the gate wants to know
     # which question, if any, is still open.
     plan_question: str | None = None
     # Read-tool results this task has already seen, keyed by (tool, sorted
     # args) — cleared on every write, since a write is the only thing that can
-    # make one of these stale (`R-94`'s own reobserve-after-every-write rule
+    # make one of these stale. The loop refreshes its view after every write,
     # already assumes reads are otherwise stable between writes). Without
     # this, re-asking about the same relationship or file across THINK
     # iterations spent a real read each time, which is what let a task burn
@@ -278,7 +293,7 @@ def run(*, case_id: str, dispatch: dict, tools: dict, reobserve, complete_fn=Non
        store=None, session: str | None = None) -> TaskRun:
     """The THINK loop. `tools` is `{name: callable(**kwargs)}` with snake_case
     keys (`recon_adapter.task_tools`); `reobserve()` rebuilds OBSERVE from the
-    database — called after every write tool (`R-94`), not just some of them,
+    database — called after every write tool, not just some of them,
     since nothing here is exempt the way `ensure_measures_assigned` was in
     `agent_recon.py`.
 
@@ -293,10 +308,16 @@ def run(*, case_id: str, dispatch: dict, tools: dict, reobserve, complete_fn=Non
 
     run_state = TaskRun()
     idle_nudges = 0
+    # The model-facing context is a distinct view.  `observe()` is assembled
+    # from authoritative store state, so never serialize it directly: doing
+    # so would bypass the same numeric/source-value redaction used for tool
+    # results.
     messages = [{"role": "system", "content": _SYSTEM},
-               {"role": "user", "content": _json.dumps(dispatch, default=str)}]
+               {"role": "user", "content": _json.dumps(
+                   agent_views.payload_for_agent(dispatch), default=str)}]
 
     for turn in range(_MAX_TURNS):
+        llm_client.check_stop()
         run_state.turns = turn + 1
         # Between turns, not just between orch rounds one level up — a single
         # dispatched task can run up to `_MAX_TURNS` of these before the orch
@@ -306,6 +327,7 @@ def run(*, case_id: str, dispatch: dict, tools: dict, reobserve, complete_fn=Non
         llm_client.check_stop()
         assistant = complete_fn(messages, _TOOLS, case_id=case_id, actor="agent_recon",
                                 max_tokens=1500)
+        llm_client.check_stop()
         messages.append(assistant)
         calls = assistant.get("tool_calls") or []
 
@@ -329,6 +351,7 @@ def run(*, case_id: str, dispatch: dict, tools: dict, reobserve, complete_fn=Non
         wrote = False
 
         for call in calls:
+            llm_client.check_stop()
             name = call["function"]["name"]
             try:
                 args = _json.loads(call["function"].get("arguments") or "{}")
@@ -345,7 +368,8 @@ def run(*, case_id: str, dispatch: dict, tools: dict, reobserve, complete_fn=Non
                 run_state.plan_question = result.get("question_id") or run_state.plan_question
 
         if wrote:
-            messages.append({"role": "user", "content": _json.dumps(reobserve(), default=str)})
+            messages.append({"role": "user", "content": _json.dumps(
+                agent_views.payload_for_agent(reobserve()), default=str)})
 
         left = _MAX_TOOL_CALLS - run_state.tool_calls
         if 0 < left <= _WRAP_UP_MARGIN:
@@ -406,20 +430,21 @@ def _invoke(name: str, args: dict, *, tools: dict, run_state: TaskRun) -> dict:
         run_state.errors.append(f"{name}: {e}")
         return {"error": f"{name} failed: {e}"}
 
+    visible = agent_views.tool_result_for_agent(name, result) if isinstance(result, dict) else result
     if cache_key is not None:
-        run_state.cache[cache_key] = result
-    return result
+        run_state.cache[cache_key] = visible
+    return visible
 
 
 def run_task(store, repo, case_id: str, *, task_id: str, gap_id: str, dispatch: str,
             relationship_ids: list[str], entity: str, session: str,
             complete_fn=None, batch_complete_fn=None) -> recon_adapter.Submission:
-    """One orch task, through agent-recon's five phases (`reAct.md` § 9),
+    """Run one reconciliation task from observation through submission,
     tying `recon_adapter`'s pieces to this module's loop — the entry point
-    `run.py`'s orch wiring calls (T13; before the rename this replaced the
+    `run.py`'s orch wiring calls (; before the rename this replaced the
     archived generation's `recon_adapter.run_task`, same name, old module).
 
-    `relationship_ids` are already-resolved ids (`R-43` — the caller resolves
+    `relationship_ids` are already-resolved ids. The caller resolves
     `task.relationship_ids` References before calling this, the same way the
     archived generation's `recon_adapter.run_task` resolved `task.recon_ids`).
     """
@@ -438,6 +463,7 @@ def run_task(store, repo, case_id: str, *, task_id: str, gap_id: str, dispatch: 
                     reobserve=_reobserve, complete_fn=complete_fn,
                     store=store, session=session)
 
+    llm_client.check_stop()
     gate_result = recon_adapter.agent_recon_gate(store, repo, case_id, requested,
                                                 session=session, by_entity=entity,
                                                 task_id=task_id)
@@ -451,7 +477,7 @@ def run_task(store, repo, case_id: str, *, task_id: str, gap_id: str, dispatch: 
                 + [{"ref_type": "append-note", "ref_id": nid} for nid in promoted_note_ids],
         gate=gate_result,
     )
-    # THE WRITE IS THE UPWARD TRIGGER. No separate signal (`reAct.md` § 9.7).
+    # Writing the submission record is the signal the orchestrator observes.
     store.write("recon_agent_submitTo_orch", sub.as_row(), case_id=case_id,
                by_entity="agent-recon", id=sub.task_id, session=session)
     return sub

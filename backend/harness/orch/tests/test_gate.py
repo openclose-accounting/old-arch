@@ -1,4 +1,4 @@
-"""⑦ orch-gate — the module `notes/agent-task.md` ⑦ says deserves the most
+"""Tests for the orchestration gate, which has the most
 tests in the build, because it is the oracle everything else rests on.
 
 Run: `python3 -m pytest backend/harness/orch/tests/test_gate.py -q`
@@ -81,7 +81,7 @@ def test_goal_met():
 
 def test_flags_come_from_defects_not_gaps():
     """A defect with every gap resolved still populates flags, and the verdict
-    is goal_met_with_exceptions (R-15)."""
+    is goal_met_with_exceptions ()."""
     r = gate(_state(_gap("gap-01", "resolved", resolved_by=[REC4])),
              defects=[{"id": "def-002", "message": "SUMMARY!E22 is hardcoded"}])
     assert r.verdict == "goal_met_with_exceptions"
@@ -216,7 +216,7 @@ def test_wake_guard_is_a_counting_barrier():
 
 
 def test_reasons_are_grounded():
-    """A bare false teaches the model nothing (R-03)."""
+    """A bare false teaches the model nothing ()."""
     st = _state(
         _gap("gap-03", "queued"),
         _gap("gap-05", "blocked_on_user", blocked_on={"ref_type": "question", "ref_id": "q-02"}),
@@ -252,7 +252,7 @@ def _task(tid, gap_id, status, errors=()):
 
 
 def test_a_resolved_gap_whose_task_failed_the_agent_recon_gate_is_not_evidence():
-    """`reAct.md` §13's chain: three gates, all programmatic, each composing
+    """The three gates form a programmatic chain, each checking a
     the one below. Without this the chain broke at the last link — a gap could
     be claimed resolved citing a recon that exists, while the task meant to
     verify it came back `failed`, and the reference resolving was enough to

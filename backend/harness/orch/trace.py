@@ -1,48 +1,65 @@
-"""trace.py — the `orch_trace` write (B5): one row per harness event.
-
-Every OBSERVE/READ/ACTION/GATE/CRITIC/DISPATCH/EMIT step already has its input
-and output sitting in a local variable at the call site the moment it happens —
-this module's only job is to shape that into one row and append it. No LLM
-call, no judgement, nothing derived that was not already computed by the step
-itself: a copier, the same role `activity.py::describe()` plays for the
-human-readable feed.
-
-`round` is nullable and OMITTED means "no round yet" — pass it explicitly as
-`None` for phases that predate round 1 (there currently are none, but the
-column stays nullable rather than defaulted to 0 so "no round" is never
-confused with "round zero").
-"""
+"""Persist typed orchestration summaries without raw source payloads."""
 
 from __future__ import annotations
 
 import datetime as _dt
+import logging
+import re
 from typing import Any
 
+from store.port import Store
+
+logger = logging.getLogger(__name__)
+_ID_PREFIXES = {"turn_id": "turn", "thread": "turn", "job_id": "job", "task_id": "task",
+                "relationship_id": "relationship", "gap_id": "gap", "question_id": "q",
+                "reply_id": "reply"}
+_JOB_STATUSES = {"queued", "claimed", "running", "waiting_for_user", "retryable_failure",
+                 "terminal_failure", "succeeded", "canceled"}
+_CODES = {
+    "intent": {"answer", "new_query", "status", "ambiguous", "pleasantry"},
+    "verdict": {"goal_met", "goal_met_with_exceptions", "converged", "budget_hit"},
+    "outcome": {"replied", "failed", "asked", "awaiting", "event", "stopped"},
+    "status": _JOB_STATUSES | {"emitted", "rejected"},
+    "task_status": {"queued", "dispatched", "returned", "failed"},
+    "job_status": _JOB_STATUSES,
+    "reason": {"worker_unavailable"},
+}
 
 def _now() -> str:
     return _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="milliseconds")
 
 
-def log_event(store, *, case_id: str, session: str, thread: str,
+def _summary(value: Any) -> dict:
+    if not isinstance(value, dict):
+        return {}
+    summary = {}
+    for key, item in value.items():
+        if key in _ID_PREFIXES and isinstance(item, str):
+            suffix = r"[0-9a-f]{24}" if key == "job_id" else r"[0-9]{1,20}"
+            if re.fullmatch(_ID_PREFIXES[key] + "-" + suffix, item):
+                summary[key] = item
+        if key in _CODES and isinstance(item, str) and item in _CODES[key]:
+            summary[key] = item
+        if key in {"count", "round"} and type(item) is int and 0 <= item <= 2**31 - 1:
+            summary[key] = item
+        if key == "should_close" and type(item) is bool:
+            summary[key] = item
+    return summary
+
+
+def log_event(store: Store, *, case_id: str, session: str, thread: str,
               phase: str, entity: str, event: str, round: int | None = None,
-              input: Any = None, output: Any = None, meta: dict | None = None) -> None:
-    """Append one `orch_trace` row. Failures here must never break the harness
-    step being traced — the same rule `llm_client.AUDIT_SINK` follows — so a
-    broken store write is swallowed after one message, not raised.
-    """
-    row = {
-        "thread": thread,
-        "round": round,
-        "phase": phase,
-        "by_entity": entity,
-        "event": event,
-        "input": input,
-        "output": output,
-        "meta": meta or {},
-        "created_at": _now(),
-    }
+              input: Any = None, output: Any = None, meta: Any = None) -> None:
+    """Append one best-effort trace record without affecting business work."""
     try:
-        store.append("orch_trace", row, case_id=case_id, by_entity=entity, session=session)
-    except Exception as e:  # noqa: BLE001
-        print(f"[trace] orch_trace write failed for {phase}/{event}: "
-              f"{type(e).__name__}: {e}", flush=True)
+        store.append(
+            "orch_trace",
+            {"created_at": _now(), "thread": thread, "round": round,
+              "phase": phase, "by_entity": entity, "event": event,
+              "input": _summary(input), "output": _summary(output), "meta": _summary(meta)},
+            case_id=case_id, by_entity=entity, session=session,
+        )
+    except Exception as exc:  # noqa: BLE001 - observability must not break a run
+        logger.warning("orchestration trace write failed (%s)", type(exc).__name__,
+                       extra={"case_id": case_id, "session_id": session,
+                              "thread_id": thread, "event": event})

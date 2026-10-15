@@ -1,6 +1,6 @@
 """pg_store.py — the Postgres adapter over one organization's project.
 
-The engine is Postgres; the schema is `notes/table2.md`, applied by
+The engine is Postgres; the schema is `backend/store/schema/organization.sql`, applied by
 `migrations/organization/`. `JsonStore` is the sibling adapter over files, and
 `layout.py` is the registry both dispatch on, so the two cannot disagree about
 what an artifact *is*.
@@ -16,14 +16,14 @@ Four things here are load-bearing:
    anyone adds a column. The catalog is the source of truth; unknown keys in a
    record are rejected loudly rather than silently dropped.
 3. **`append()` allocates the cursor inside a transaction**, holding the row
-   lock across read-max → insert. This is the same R-51 collision `JsonStore`
+   lock across read-max → insert. This is the same collision `JsonStore`
    fixes with a mutex, and it is why `seq` is the store's to assign.
 4. **`seq` is per-artifact, because the schema did not give every log one.**
    See `_next_seq`.
 
 `by_user_id` and the `human` constraint
 ---------------------------------------
-`table2.md` divergence #23 put `check ((by_entity = 'human') = (by_user_id is
+`organization.sql` divergence #23 put `check ((by_entity = 'human') = (by_user_id is
 not null))` on 16 tables. This adapter does **not** invent a `by_user_id`: a
 write with `by_entity='human'` and no user id fails at the database, which is
 the intended behaviour — the alternative is attributing a human's action to
@@ -35,7 +35,7 @@ from __future__ import annotations
 import datetime as _dt
 import json
 import threading
-from typing import Any, Callable
+from typing import Any, Callable, Sequence
 
 import psycopg
 from psycopg import sql
@@ -51,12 +51,40 @@ from .layout import (
     buckets_for_level,
     spec_for,
 )
-from .port import BucketViolation, NotFound, StoreError, UnknownArtifact
+from .port import (
+    BucketViolation,
+    FileDeletionConflict,
+    NotFound,
+    StoreError,
+    UnknownArtifact,
+)
 from .refs import Reference
 
 
 def _now() -> _dt.datetime:
     return _dt.datetime.now(_dt.timezone.utc)
+
+
+def _parse_timestamp(value: Any) -> _dt.datetime | None:
+    if value is None:
+        return None
+    if isinstance(value, _dt.datetime):
+        return value if value.tzinfo else value.replace(tzinfo=_dt.timezone.utc)
+    try:
+        parsed = _dt.datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=_dt.timezone.utc)
+
+
+def _expired(value: Any) -> bool:
+    parsed = _parse_timestamp(value)
+    return parsed is None or parsed <= _now()
+
+
+def _due(value: Any) -> bool:
+    parsed = _parse_timestamp(value)
+    return parsed is None or parsed <= _now()
 
 
 def _jsonb(value: Any) -> Jsonb:
@@ -162,7 +190,7 @@ class PgStore:
     def _table(spec: ArtifactSpec) -> str:
         if spec.table is None:
             raise StoreError(
-                f"{spec.name!r} has no table — `table2.md` keeps it on disk as an "
+                f"{spec.name!r} has no table — `organization.sql` keeps it on disk as an "
                 f"ingest input, not a row. Read it from the case directory."
             )
         return spec.table
@@ -298,6 +326,28 @@ class PgStore:
             cur = conn.cursor(row_factory=tuple_row)
             return [r[0] for r in cur.execute(q, params).fetchall()]
 
+    def read_many(self, artifact: str, ids: Sequence[str], *, case_id: str | None = None,
+                  session: str | None = None, thread: str | None = None) -> list[Any]:
+        spec = self._spec(artifact)
+        if spec.kind != "record":
+            raise ValueError(f"read_many only supports record artifacts: {artifact}")
+        if not spec.id_column:
+            raise ValueError(f"record artifact has no id column: {artifact}")
+        requested_ids = list(dict.fromkeys(ids))
+        if not requested_ids:
+            return []
+        table = self._table(spec)
+        scope = self._scope(spec, case_id=case_id, session=session, thread=thread)
+        where, params = self._where(scope)
+        where = sql.SQL("{} and {} = ANY(%s)").format(where, sql.Identifier(spec.id_column))
+        q = sql.SQL("select * from {} where {}").format(sql.Identifier(table), where)
+        with self._pool.connection() as conn:
+            rows = conn.cursor(row_factory=dict_row).execute(
+                q, params + [requested_ids]
+            ).fetchall()
+        by_id = {str(row[spec.id_column]): row for row in rows}
+        return [by_id[record_id] for record_id in requested_ids if record_id in by_id]
+
     def list_threads(self, *, case_id: str, session: str) -> list[str]:
         """`select distinct thread` — the scope column, which is why this is not
         `list_ids`. See `port.Store.list_threads`."""
@@ -381,6 +431,69 @@ class PgStore:
             ref = Reference(rt, id)
         self._notify(spec.name, ref, case_id=case_id, thread=thread)
         return ref
+
+    def replace_file_transactions(self, *, case_id: str, file_id: str,
+                                  records: list[dict],
+                                  by_entity: str = "system") -> None:
+        """Replace one file's rows without deleting other files' rows.
+
+        The generic exploded-document writer intentionally has replace-all
+        semantics.  That is unsafe for transactions because reconciliation
+        rows hold foreign keys to them.  This narrower operation is the only
+        path used by per-file extraction and refuses to remove rows that are
+        already referenced by reconciliation history.
+        """
+        spec = self._spec("case_all_transactions")
+        self._check_writable(spec, by_entity)
+        table = self._table(spec)
+        scope = self._scope(spec, case_id=case_id, session=None, thread=None)
+        prepared = []
+        for record in records:
+            row = dict(record)
+            row.update(scope)
+            prepared.append(self._adapt(table, self._stamp(table, row, spec, by_entity)))
+
+        with self._pool.connection() as conn:
+            with conn.transaction():
+                referenced = conn.execute(
+                    sql.SQL(
+                        "select t.transaction_id "
+                        "from {transactions} t "
+                        "where t.case_id = %s and t.file_id = %s "
+                        "and (exists (select 1 from file_relationship_run_rows r "
+                        "             where r.case_id = t.case_id "
+                        "               and r.transaction_id = t.transaction_id) "
+                        "     or exists (select 1 from recon_data_members m "
+                        "             where m.case_id = t.case_id "
+                        "               and m.transaction_id = t.transaction_id))"
+                    ).format(transactions=sql.Identifier(table)),
+                    (case_id, file_id),
+                ).fetchall()
+                if referenced:
+                    raise FileDeletionConflict(
+                        f"cannot replace transactions for {file_id!r}; "
+                        "existing rows are referenced by reconciliation history"
+                    )
+
+                conn.execute(
+                    sql.SQL("delete from {table} where case_id = %s and file_id = %s")
+                    .format(table=sql.Identifier(table)),
+                    (case_id, file_id),
+                )
+                if not prepared:
+                    return
+                columns = sorted({column for row in prepared for column in row})
+                query = sql.SQL(
+                    "insert into {table} ({columns}) values ({values})"
+                ).format(
+                    table=sql.Identifier(table),
+                    columns=sql.SQL(", ").join(sql.Identifier(column) for column in columns),
+                    values=sql.SQL(", ").join(sql.Placeholder() for _ in columns),
+                )
+                conn.cursor().executemany(
+                    query, [[row.get(column) for column in columns] for row in prepared]
+                )
+        self._notify("case_all_transactions", None, case_id=case_id, thread=None)
 
     def _stamp(self, table: str, row: dict, spec: ArtifactSpec, by_entity: str) -> dict:
         info = self._columns(table)
@@ -491,6 +604,48 @@ class PgStore:
         self._upsert(table, self._stamp(table, row, spec, by_entity="system"))
         self._notify(spec.name, None, case_id=case_id, thread=None)
 
+    # ---------------------------------------------------------- legal evidence --
+
+    def record_legal_terms_acceptance(self, user_id: str, *, terms_version: str,
+                                      terms_sha256: str,
+                                      acceptance_method: str) -> dict:
+        """Insert an immutable acceptance record and return the stored row.
+
+        The timestamp is generated by Postgres. Repeating the same acceptance
+        is idempotent, while a different document hash creates a separate
+        historical record rather than overwriting evidence.
+        """
+        with self._pool.connection() as conn:
+            with conn.transaction():
+                row = conn.cursor(row_factory=dict_row).execute(
+                    """
+                    insert into legal_terms_acceptances
+                        (user_id, terms_version, terms_sha256, acceptance_method)
+                    values (%s, %s, %s, %s)
+                    on conflict (user_id, terms_version, terms_sha256)
+                    do nothing
+                    returning acceptance_id, user_id, terms_version, terms_sha256,
+                              accepted_at, acceptance_method
+                    """,
+                    (user_id, terms_version, terms_sha256, acceptance_method),
+                ).fetchone()
+                if row is not None:
+                    return row
+                existing = conn.cursor(row_factory=dict_row).execute(
+                    """
+                    select acceptance_id, user_id, terms_version, terms_sha256,
+                           accepted_at, acceptance_method
+                      from legal_terms_acceptances
+                     where user_id = %s and terms_version = %s and terms_sha256 = %s
+                     order by accepted_at desc, acceptance_id desc
+                     limit 1
+                    """,
+                    (user_id, terms_version, terms_sha256),
+                ).fetchone()
+                if existing is None:  # pragma: no cover - defensive race guard
+                    raise RuntimeError("legal terms acceptance was not persisted")
+                return existing
+
     # ---------------------------------------------------------------- append --
 
     def append(self, artifact: str, entry: dict, *, case_id: str | None = None,
@@ -511,7 +666,7 @@ class PgStore:
 
         info = self._columns(table)
         with self._pool.connection() as conn:
-            # One transaction across allocate -> insert. This is R-51: two
+            # One transaction across allocate -> insert. This is: two
             # appends that each read the same max and then both write it is
             # exactly the collision `findings_log.py` has, and a transaction
             # is what makes it impossible here.
@@ -570,7 +725,7 @@ class PgStore:
     # ------------------------------------------------------------ claim/reset --
 
     def claim_turn(self, *, case_id: str, session: str, turn_id: str,
-                   by_thread: str) -> bool:
+                   by_thread: str, lease_seconds: int = 300) -> bool:
         """One conditional UPDATE. See `port.Store.claim_turn`.
 
         `where handled_by is null` IS the compare-and-set: the loser's update
@@ -581,11 +736,14 @@ class PgStore:
         table = self._table(spec)
         idc = sql.Identifier(spec.id_column)
         with self._pool.connection() as conn:
+            now = _now()
+            cutoff = now - _dt.timedelta(seconds=max(0, lease_seconds))
             cur = conn.execute(
                 sql.SQL("update {t} set handled_by = %s, handled_at = %s "
                         "where case_id = %s and session_id = %s and {id} = %s "
-                        "and handled_by is null").format(t=sql.Identifier(table), id=idc),
-                (by_thread, _now(), case_id, session, turn_id),
+                        "and (handled_by is null or handled_at < %s)").format(
+                            t=sql.Identifier(table), id=idc),
+                (by_thread, now, case_id, session, turn_id, cutoff),
             )
             if cur.rowcount:
                 return True
@@ -599,6 +757,164 @@ class PgStore:
         if present is None:
             raise NotFound(f"turn {turn_id!r} not found in {session} of case {case_id!r}")
         return False
+
+    def request_stop(self, *, case_id: str, session: str, turn_id: str,
+                     requested_by: str) -> None:
+        self.write(
+            "session_stop_requests",
+            {"turn_id": turn_id, "requested_at": _now(),
+             "requested_by": requested_by, "cleared_at": None},
+            case_id=case_id, by_entity="system", session=session,
+        )
+
+    def is_stop_requested(self, *, case_id: str, session: str,
+                          turn_id: str) -> bool:
+        try:
+            request = self.read("session_stop_requests", case_id=case_id,
+                                session=session)
+        except NotFound:
+            return False
+        return request.get("turn_id") == turn_id and request.get("cleared_at") is None
+
+    def clear_stop_request(self, *, case_id: str, session: str,
+                           turn_id: str) -> None:
+        try:
+            request = self.read("session_stop_requests", case_id=case_id,
+                                session=session)
+        except NotFound:
+            return
+        if request.get("turn_id") != turn_id or request.get("cleared_at") is not None:
+            return
+        self.write(
+            "session_stop_requests",
+            {**request, "cleared_at": _now()},
+            case_id=case_id, by_entity="system", session=session,
+        )
+
+    def create_workflow_job(self, *, case_id: str, record: dict,
+                            by_entity: str = "system") -> bool:
+        """Insert a job once; the database owns the idempotency race."""
+        spec = self._spec("workflow_jobs")
+        self._check_writable(spec, by_entity)
+        job_id = str(record.get("job_id") or "")
+        idem = str(record.get("idempotency_key") or "")
+        if not job_id or not idem:
+            raise ValueError("workflow jobs require job_id and idempotency_key")
+        scope = self._scope(spec, case_id=case_id, session=None, thread=None)
+        row = dict(record)
+        row.update(scope)
+        row[spec.id_column] = job_id
+        row.setdefault("by_entity", by_entity)
+        row = self._stamp(self._table(spec), row, spec, by_entity)
+        values = self._adapt(self._table(spec), row)
+        cols = list(values)
+        q = sql.SQL("insert into {t} ({c}) values ({v}) on conflict (case_id, idempotency_key) do nothing").format(
+            t=sql.Identifier(self._table(spec)),
+            c=sql.SQL(", ").join(sql.Identifier(c) for c in cols),
+            v=sql.SQL(", ").join(sql.Placeholder() for _ in cols),
+        )
+        with self._pool.connection() as conn:
+            cur = conn.execute(q, list(values.values()))
+            created = bool(cur.rowcount)
+        if created:
+            self._notify("workflow_jobs", None, case_id=case_id, thread=None)
+        return created
+
+    def claim_workflow_job(self, *, case_id: str, job_id: str,
+                           lease_owner: str, lease_seconds: int = 300) -> bool:
+        """Lock, inspect, and claim a queued or expired job in one transaction."""
+        table = self._table(self._spec("workflow_jobs"))
+        with self._pool.connection() as conn:
+            with conn.transaction():
+                row = conn.cursor(row_factory=dict_row).execute(
+                    sql.SQL("select status, next_retry_at, lease_expires_at, attempt_count "
+                            "from {t} where case_id = %s and job_id = %s for update").format(
+                        t=sql.Identifier(table)),
+                    (case_id, job_id),
+                ).fetchone()
+                if row is None:
+                    raise NotFound(f"workflow job {job_id!r} not found")
+                status = row["status"]
+                eligible = status in {"queued", "retryable_failure"}
+                expired = status in {"claimed", "running"} and _expired(row["lease_expires_at"])
+                if not (eligible or expired):
+                    return False
+                if status == "retryable_failure" and not _due(row["next_retry_at"]):
+                    return False
+                now = _now()
+                conn.execute(
+                    sql.SQL("update {t} set status = %s, lease_owner = %s, "
+                            "lease_expires_at = %s, attempt_count = %s, updated_at = %s "
+                            "where case_id = %s and job_id = %s").format(t=sql.Identifier(table)),
+                    ("claimed", lease_owner,
+                     (now + _dt.timedelta(seconds=max(1, lease_seconds))).isoformat(),
+                     int(row["attempt_count"] or 0) + 1, now,
+                     case_id, job_id),
+                )
+                return True
+
+    def update_workflow_job(self, *, case_id: str, job_id: str,
+                            patch: dict, lease_owner: str | None = None) -> bool:
+        allowed = {"status", "phase", "lease_owner", "lease_expires_at", "next_retry_at",
+                   "error_code", "result_reference", "parameters"}
+        unknown = set(patch) - allowed
+        if unknown:
+            raise ValueError(f"unknown workflow job fields: {', '.join(sorted(unknown))}")
+        if not patch:
+            return True
+        table = self._table(self._spec("workflow_jobs"))
+        values = self._adapt(table, dict(patch))
+        assignments = [sql.SQL("{} = %s").format(sql.Identifier(k)) for k in values]
+        where = "case_id = %s and job_id = %s"
+        params = list(values.values()) + [case_id, job_id]
+        if lease_owner is not None:
+            where += " and lease_owner = %s"
+            params.append(lease_owner)
+        with self._pool.connection() as conn:
+            cur = conn.execute(
+                sql.SQL("update {t} set {a}, updated_at = %s where {w}").format(
+                    t=sql.Identifier(table), a=sql.SQL(", ").join(assignments), w=sql.SQL(where)),
+                params[:-2] + [_now(), *params[-2:]] if lease_owner is None
+                else params[:-3] + [_now(), *params[-3:]],
+            )
+            if cur.rowcount == 0:
+                present = conn.execute(
+                    sql.SQL("select 1 from {t} where case_id = %s and job_id = %s").format(
+                        t=sql.Identifier(table)), (case_id, job_id)).fetchone()
+                if present is None:
+                    raise NotFound(f"workflow job {job_id!r} not found")
+                return False
+            return True
+
+    def create_document_review_event(self, *, case_id: str, record: dict,
+                                    by_entity: str = "human") -> bool:
+        """Insert one append-only review event with database-owned idempotency."""
+        spec = self._spec("document_review_events")
+        self._check_writable(spec, by_entity)
+        event_id = str(record.get("event_id") or "")
+        idempotency_key = str(record.get("idempotency_key") or "")
+        if not event_id or not idempotency_key:
+            raise ValueError("document review events require event_id and idempotency_key")
+        table = self._table(spec)
+        row = dict(record)
+        row.update(self._scope(spec, case_id=case_id, session=None, thread=None))
+        row.setdefault("by_entity", by_entity)
+        row = self._stamp(table, row, spec, by_entity)
+        values = self._adapt(table, row)
+        columns = list(values)
+        query = sql.SQL(
+            "insert into {table} ({columns}) values ({values}) "
+            "on conflict (case_id, idempotency_key) do nothing"
+        ).format(
+            table=sql.Identifier(table),
+            columns=sql.SQL(", ").join(sql.Identifier(column) for column in columns),
+            values=sql.SQL(", ").join(sql.Placeholder() for _ in columns),
+        )
+        with self._pool.connection() as conn:
+            created = bool(conn.execute(query, list(values.values())).rowcount)
+        if created:
+            self._notify(spec.name, None, case_id=case_id, thread=None)
+        return created
 
     def _reset_tables(self, buckets: frozenset[int]) -> set[str]:
         """The case-scoped tables those buckets own.
@@ -745,31 +1061,29 @@ class PgStore:
             conn.commit()
             return cur.rowcount > 0
 
-    # `file_profiles` first, then the leaves it points at. `table2.md`'s
+    # Derived rows and evidence are removed before the source profile. `organization.sql`'s
     # `file_profiles_p1_*_fk`s run `file_profiles(case_id, file_id, p1_N_id) ->
     # p1_N(case_id, file_id, id)` with no `on delete` clause — the default `no
-    # action` — so a p1 row is undeletable while `file_profiles` still points at
-    # it. `case_workbooks` has no FK to any of these and could go anywhere in
-    # the list; it is last for no reason beyond matching upload order in reverse.
+    # action` — so a p1 row is removed after its profile pointer is gone.
     _FILE_DELETE_TABLES = (
         "file_profiles", "p1_1_fidelity", "p1_2_schema", "p1_3_result",
         "p1_4_clean", "case_workbooks",
     )
 
     def delete_file(self, case_id: str, file_id: str) -> bool:
-        """Delete one file — its bytes, its profile, and its four p1 phase rows.
+        """Delete one unreferenced source and all of its derived projections.
 
         Not part of the `Store` protocol, same reasoning as `delete_case`: this
-        is about the artifact container (`file_profiles` + `case_workbooks` +
-        the p1_* rows keyed to it), not a single artifact write.
+        is about the source container and its derived projections, not a single
+        artifact write.
 
-        Deliberately does NOT touch `case_all_transactions` or any `p2a2_*`
-        table: those are case-wide output keyed by `source_file_name`, not
-        `file_id`, with no FK back to `file_profiles` — there is nothing here
-        that could enforce "belongs to this file" even if it tried, and this
-        service has no p2a2 route yet for a re-run to fix up after. A file
-        deleted before p2a2 ever ran (the only case this app's UI can produce
-        today) leaves nothing behind to clean up.
+        A source that participates in an approved or proposed relationship, or
+        has a sign-off report, is rejected with `FileDeletionConflict`. That
+        preserves durable reconciliation history instead of cascading away
+        transaction rows and making an existing report lie. For an unreferenced
+        source, all transaction, evidence, canonical-row, raw-document,,
+        profile, and workbook rows are removed in one transaction. Workflow-job
+        rows remain as audit history; the route cancels an in-flight import first.
 
         Returns whether `file_profiles` had a row for this file, so the route
         can 404 a file that never existed or was already deleted rather than
@@ -777,18 +1091,114 @@ class PgStore:
         """
         with self._pool.connection() as conn:
             with conn.transaction():
-                cur = conn.execute(
+                profile = conn.cursor(row_factory=tuple_row).execute(
+                    """
+                    select source_type, canonical_document_id
+                      from file_profiles
+                     where case_id = %s and file_id = %s
+                     for update
+                    """,
+                    (case_id, file_id),
+                ).fetchone()
+                if profile is None:
+                    return False
+
+                # Check durable source references at the destructive boundary,
+                # not from a read-model snapshot. Array containment matches a
+                # file object even when the relationship stores extra fields.
+                file_ref = json.dumps([{"file_id": file_id}])
+                relationship = conn.execute(
+                    """
+                    select 1
+                      from file_relationship
+                     where case_id = %s
+                       and (lhs @> %s::jsonb or rhs @> %s::jsonb)
+                     limit 1
+                    """,
+                    (case_id, file_ref, file_ref),
+                ).fetchone()
+                if relationship is not None:
+                    raise FileDeletionConflict(
+                        f"file {file_id!r} is used by an approved reconciliation relationship"
+                    )
+
+                proposed = conn.execute(
+                    """
+                    select 1
+                      from recon_plan
+                     where case_id = %s
+                       and proposal is not null
+                       and ((proposal -> 'lhs') @> %s::jsonb
+                            or (proposal -> 'rhs') @> %s::jsonb)
+                     limit 1
+                    """,
+                    (case_id, file_ref, file_ref),
+                ).fetchone()
+                if proposed is not None:
+                    raise FileDeletionConflict(
+                        f"file {file_id!r} is used by a pending reconciliation proposal"
+                    )
+
+                signoff = conn.execute(
+                    """
+                    select 1
+                      from signoff_reports
+                     where case_id = %s
+                     limit 1
+                    """,
+                    (case_id,),
+                ).fetchone()
+                if signoff is not None:
+                    raise FileDeletionConflict(
+                        "the case has a sign-off report; regenerate or delete the case before removing a file"
+                    )
+
+                # case_all_transactions has a foreign key to file_profiles.
+                # Remove those projections before removing the source profile.
+                conn.execute(
+                    "delete from case_all_transactions where case_id = %s and file_id = %s",
+                    (case_id, file_id),
+                )
+
+                document_ids = {file_id}
+                canonical_document_id = profile[1]
+                if canonical_document_id:
+                    document_ids.add(str(canonical_document_id))
+                for document_id in document_ids:
+                    conn.execute(
+                        "delete from document_review_events where case_id = %s and document_id = %s",
+                        (case_id, document_id),
+                    )
+                    conn.execute(
+                        "delete from evidence_items where case_id = %s and document_id = %s",
+                        (case_id, document_id),
+                    )
+                    conn.execute(
+                        "delete from canonical_rows where case_id = %s and document_id = %s",
+                        (case_id, document_id),
+                    )
+                    conn.execute(
+                        "delete from evidence_documents where case_id = %s and document_id = %s",
+                        (case_id, document_id),
+                    )
+                    conn.execute(
+                        "delete from case_documents where case_id = %s and document_id = %s",
+                        (case_id, document_id),
+                    )
+
+                # The profile owns pointers to the rows, so remove it before
+                # those rows. All transaction references are gone above.
+                conn.execute(
                     "delete from file_profiles where case_id = %s and file_id = %s",
                     (case_id, file_id),
                 )
-                existed = cur.rowcount > 0
                 for t in self._FILE_DELETE_TABLES[1:]:
                     conn.execute(
                         sql.SQL("delete from {} where case_id = %s and file_id = %s").format(
                             sql.Identifier(t)),
                         (case_id, file_id),
                     )
-                return existed
+                return True
 
     # ------------------------------------------------------------- subscribe --
 
@@ -801,7 +1211,7 @@ class PgStore:
                 case_id: str | None, thread: str | None) -> None:
         """Synchronous, in-process, fired after the write commits.
 
-        `routing.md` T-05 is why this is not `LISTEN`/`NOTIFY`: Neon's
+        This is why this is not `LISTEN`/`NOTIFY`: Neon's
         scale-to-zero terminates listeners, so the wake signal is
         write-then-enqueue. This is the in-process half of that.
         """

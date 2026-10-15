@@ -1,15 +1,11 @@
-"""params.py — a relationship's Phase 0 block (`recon-crux.md`): read it,
-check it, and turn one transaction row into the values the rules use.
+"""Validate relationship settings and resolve transaction fields.
 
-`validate_params` re-validates against the SAME schema the database enforces
-(`file_relationship_j_params`, pulled straight out of `001_init.sql` — never
-hand-duplicated, for the same reason `store/layout.py` is the one registry
-`JsonStore` and `PgStore` both dispatch on: two copies of a closed list is
-exactly how they drift). That covers every allowed key and every enum value
-(R-107 — closed, refused rather than coerced). What it cannot check from the
-schema alone — a field actually named in `columns`, every file on both sides
-mapped, a mapped header that exists on the file — is checked here, against
-`files_by_side`.
+`validate_params` checks settings against the schema enforced by the database.
+It loads that schema from `001_init.sql` rather than maintaining a second
+copy. This checks allowed keys and enum values; invalid values are refused.
+The function also checks that referenced fields exist in `columns`, that
+files on both sides are mapped, and that each mapped header exists in the
+file, using `files_by_side`.
 """
 
 from __future__ import annotations
@@ -38,8 +34,8 @@ def _load_params_schema() -> dict:
         if name == "file_relationship_j_params":
             return json.loads(body)
     raise RuntimeError(
-        f"file_relationship_j_params not found in {_INIT_SQL} — has table2.md's "
-        f"domain been renamed?"
+        f"file_relationship_j_params was not found in the generated database schema at "
+        f"{_INIT_SQL}. Check that the schema and migrations are up to date."
     )
 
 
@@ -157,7 +153,10 @@ def resolve(row: dict, field: str, params: dict):
     if spec is None:
         raise KeyError(f"{field!r} has no column mapping for file {row['file_id']!r}")
 
-    cells = row.get("columns") or {}
+    # Use exact imported values when available. The legacy `columns` map stays
+    # available for compatibility and display, but its floats are not used for
+    # reconciliation decisions.
+    cells = row.get("canonical_columns") or row.get("columns") or {}
     if isinstance(spec, str):
         return cells.get(spec)
 
@@ -178,9 +177,10 @@ def amount(row: dict, params: dict) -> Decimal | None:
 
 
 def _date_field(params: dict) -> str | None:
-    """The one `match-within-delta` field whose `delta-type` is `days` — the
-    date field, per `notes/todo.md`'s TEMPORARY rule (there is at most one:
-    "Phase 3 needs A date field"). `None` when the relationship has none."""
+    """Return the field used for date comparisons, or `None` if there is none.
+
+    The settings allow at most one field with `delta-type: days`.
+    """
     for field, spec in (params.get("match-within-delta") or {}).items():
         if spec.get("delta-type") == "days":
             return field
@@ -221,7 +221,7 @@ def name(row: dict, params: dict) -> str | None:
 def exact_key(row: dict, params: dict) -> tuple[str, ...]:
     """A tuple of `match-exactly`'s fields, each a trimmed string — the key
     two rows must share (verbatim, both sides) to be a with-duplicates
-    candidate (Phase 1) or a Phase 2 candidate pair at all."""
+    candidate in the first rule pass or a pair in the second rule pass."""
     out = []
     for field in params.get("match-exactly") or []:
         value = resolve(row, field, params)
@@ -238,7 +238,7 @@ def within(lhs, rhs, delta_type: str, delta_range) -> bool:
     `"days"` — `lhs`/`rhs` are `date`s, `delta_range` a day count.
     `"absolute"` — `lhs`/`rhs` are `Decimal` amounts, `delta_range` the same
     unit.
-    `"percent"` (D5) — `delta_range` a percentage of the LARGER absolute
+    `"percent"` — `delta_range` is a percentage of the larger absolute
     total: `|lhs - rhs| <= delta_range / 100 * max(|lhs|, |rhs|)`, not the
     smaller or either side alone.
     """
@@ -258,7 +258,7 @@ def within(lhs, rhs, delta_type: str, delta_range) -> bool:
 def space_bounds(params: dict, strike: int) -> tuple[int, int, int]:
     """`(nearest, days_before, days_after)` for this strike — strike 1, 2, 3
     index 0, 1, 2 of `space-nearest` / `max-days-before` / `max-days-after`
-    (`reAct.md` § 9.5's `plusminus-range`)."""
+    (the candidate search range) for a retry strike."""
     if strike not in (1, 2, 3):
         raise ValueError(f"strike must be 1, 2 or 3, got {strike!r}")
     i = strike - 1

@@ -1,12 +1,4 @@
-"""Event envelope — `log/events_inbox.jsonl` (p3-recon-spec.md §4.7) + the
-audit ordering invariant (sim finding 10, load-bearing): for `audit_log.jsonl`,
-seq order == append order == wall-clock order == causal order. A single
-writer gets this for free at write time, but nothing validated it — the
-review pass in recon-SIM found two real timestamp regressions this would
-have caught. `check_ordering` is the ~1-line enforcement the finding asked
-for, with a documented tiebreak for same-instant commits (the simulation hit
-two of those).
-"""
+"""Audit event records and the sequence/timestamp ordering invariant."""
 
 from __future__ import annotations
 
@@ -16,6 +8,8 @@ from typing import Optional
 
 @dataclass
 class Event:
+    """One user or button event with its optional case and proposal context."""
+
     event_id: str
     ts: str
     source: str  # "chat" | "button"
@@ -46,11 +40,7 @@ class OrderingViolation(ValueError):
 
 def check_ordering(prev_ts: Optional[str], prev_seq: Optional[int],
                     new_ts: str, new_seq: int) -> None:
-    """Enforced at every audit_log.jsonl append. Tiebreak: same-instant
-    commits (new_ts == prev_ts) are allowed as long as seq still strictly
-    increases — the simulation's review pass hit two same-instant commits
-    (seq 53/54) that are legitimate, not a violation, precisely because seq
-    ordering (not wall-clock alone) is the actual invariant being protected."""
+    """Reject non-increasing sequence numbers or a timestamp regression."""
     if prev_seq is not None and new_seq <= prev_seq:
         raise OrderingViolation(f"seq must strictly increase: {new_seq} after {prev_seq}")
     if prev_ts is not None and new_ts < prev_ts:

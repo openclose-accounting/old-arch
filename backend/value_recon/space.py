@@ -1,10 +1,10 @@
-"""space.py — `plusminus-range` (`reAct.md` § 9.5) / "Space-based consideration
-range" (`recon-crux.md` § 3): everything on the OTHER side a row could
-plausibly pair with, at its current strike.
+"""Find plausible matches on the other side of a relationship.
+
+The search narrows with each retry strike, using exact-key and date limits.
 
 `space()` returns candidate DESCRIPTORS — id plus live-match status — not
 full transaction records. A caller that needs a candidate's actual columns
-already has another way to get them (`get-row`, T8) or already holds the
+already has another way to get them (`get-row`) or already holds the
 record it passed in as a candidate; duplicating that content here would be a
 second copy of the row disagreeing the moment either one changes.
 """
@@ -34,7 +34,7 @@ def space(row: dict, strike: int, other_side_rows: list[dict], params: dict,
     lo = d - _dt.timedelta(days=days_before)
     hi = d + _dt.timedelta(days=days_after)
 
-    # The wall (recon-crux § 3): different exact_key is excluded outright,
+    # The exact-key limit excludes different keys outright,
     # never widened by strike.
     inside_wall = []
     for cand in other_side_rows:

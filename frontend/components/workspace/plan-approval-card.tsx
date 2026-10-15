@@ -10,7 +10,8 @@ import type { QuestionRow, ReconPlanEntry } from "@/lib/types";
 // standing between a plan and a worker actually running.
 //
 // Approve and amend are the SAME write — a chat turn with `answers_question`
-// set and `verdict` alongside it (D4, R-66 — recorded, never inferred), through
+// set and a verdict alongside it. The backend records the verdict; it is never
+// inferred from the answer text. The card sends both through
 // the same `sendTurn` server action the composer uses, because that is how
 // every question on this case is answered. A second mutation path just for
 // plans would mean two ways for a user's words to reach the model, only one

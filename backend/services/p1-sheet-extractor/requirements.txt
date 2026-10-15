@@ -1,5 +1,3 @@
 openpyxl>=3.1
-# No SDK for the model call: `_call_openai` is a plain urllib POST to
-# /chat/completions, so the OPENAI_* settings in .env are all p1 needs. The
-# `anthropic` package was required only by the `anthropic` backend, which nothing
-# selects any more — install it yourself if you deliberately want that path.
+# No extra provider SDK is required. P1 uses the same OpenAI provider contract as
+# the agent harness, with a small urllib JSON request for its structured response.

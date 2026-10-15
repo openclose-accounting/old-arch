@@ -1,9 +1,7 @@
-"""Hypothesis records + hints — `snapshot/hypotheses.json` +
-`log/hypotheses_history.jsonl` (p3-recon-spec.md §4.6). `hints[]` is the sim
-finding-1 addition: design.md §5 never named a home for hints even though
-notes2 defines them as core session state — they live here, top-level,
-alongside hypotheses, because both are "executable memory" (code runs
-test_spec / enforces suppression, never re-read by a human to take effect).
+"""Hypothesis and hint records stored in the case snapshot and history log.
+
+Hints are stored at the top level alongside hypotheses so the application
+can use them as part of its working state.
 """
 
 from __future__ import annotations
@@ -17,6 +15,8 @@ HINT_KINDS = ("suppressive", "additive", "parametric")
 
 @dataclass
 class SupportSample:
+    """One dated support result retained in hypothesis history."""
+
     at: str
     support: str
     days: object = None  # list[str] | str ("partial, mid-run")
@@ -24,6 +24,8 @@ class SupportSample:
 
 @dataclass
 class Hypothesis:
+    """A proposed, code-testable explanation with support and use history."""
+
     id: str
     statement: str
     test_spec: str  # must be runnable by code — the harness executes it
@@ -41,8 +43,7 @@ class Hypothesis:
             raise ValueError(f"unknown hypothesis status {self.status!r}")
 
     def support_count(self) -> int:
-        """Parses the latest 'k/n' support sample's k, for the >=2 commit
-        rule (design.md 'Memory subsystem')."""
+        """Return the numerator from the latest `k/n` support sample."""
         if not self.support_history:
             return 0
         latest = self.support_history[-1].support
@@ -66,6 +67,8 @@ class Hypothesis:
 
 @dataclass
 class Hint:
+    """A scoped human or learned instruction available to later runs."""
+
     id: str
     kind: str
     text: str
@@ -96,9 +99,11 @@ class Hint:
 
 
 def commit_if_supported(hyp: Hypothesis, *, min_support: int = 2) -> bool:
-    """pending -> active at support >= 2 (design.md 'Memory subsystem').
-    Code validates and commits; the LLM only proposes. Returns whether a
-    transition happened."""
+    """Activate a pending hypothesis when its support meets `min_support`.
+
+    Code checks and applies the transition; the model only proposes it.
+    Return whether a transition occurred.
+    """
     if hyp.status == "pending" and hyp.support_count() >= min_support:
         hyp.status = "active"
         return True

@@ -11,10 +11,8 @@ tenant. Moving it was the fix, and this module is the single reader — `seed_de
 the case-creation route both come through here rather than each joining its own path
 onto a repo root it computed differently.
 
-A `tie_catalogue/` of abstract tie types sat beside the registry and was loaded the same
-way. It is gone (`archive/backend/tie-catalogue/`): it was snapshotted into
-`case_metadata` and read by nothing, and reconciliation is not a finite list of named tie
-types to enumerate.
+A catalogue of fixed tie types once sat beside the registry. The current code does not
+read it; reconciliation settings are supplied by each relationship.
 
 The version IS the filename. That keeps "which registry produced this case" answerable
 from the `registry_version` column alone, with no lookup table: `acct-1.0` is
@@ -26,6 +24,7 @@ ran against.
 from __future__ import annotations
 
 import json
+import os
 from functools import lru_cache
 from pathlib import Path
 
@@ -35,6 +34,55 @@ REGISTRY_DIR = HERE / "registry"
 # Every field `case_metadata` snapshots from config. Named here so the creation path
 # cannot quietly drift from `seed_dev.build_case_metadata`.
 REGISTRY_FIELDS = ("registry_version", "measures")
+
+# Non-secret runtime defaults. Keep deployment secrets in environment variables,
+# but keep provider choice and safety limits in code so every caller uses one
+# predictable OpenAI path instead of inventing its own endpoint/model settings.
+OPENAI_BASE_URL = "https://api.openai.com/v1"
+OPENAI_MODEL = os.environ.get("OPENAI_MODEL", "gpt-6-luna")
+OPENAI_TIMEOUT_SECONDS = 300.0
+OPENAI_RETRIES = 6
+OPENAI_BACKOFF_BASE_SECONDS = 2.0
+OPENAI_BACKOFF_CAP_SECONDS = 60.0
+REDUCTO_TIMEOUT_SECONDS = 180.0
+P1_SNAPSHOT_CHAR_CAP = 20_000
+P1_SNAPSHOT_MERGE_CAP = 40
+
+# PDF extraction is selected in one place. Deterministic extraction is the
+# safe local/test default; production can opt into Reducto explicitly by
+# setting REDUCTO_API_KEY or OPEN_CLOSE_PDF_EXTRACTION_ENGINE=reducto.
+PDF_EXTRACTION_ENGINE = "deterministic"
+
+
+def pdf_extraction_engine() -> str:
+    """Return the explicit PDF provider without silently hiding failures."""
+    configured = os.environ.get("OPEN_CLOSE_PDF_EXTRACTION_ENGINE", "").strip().lower()
+    if configured:
+        if configured not in {"deterministic", "reducto", "vlm", "fireworks", "auto"}:
+            raise ConfigError(f"unsupported PDF extraction engine: {configured!r}")
+        return configured
+    return "reducto" if os.environ.get("REDUCTO_API_KEY") else PDF_EXTRACTION_ENGINE
+
+
+def read_env_file(path: str | Path) -> dict[str, str]:
+    """Read simple KEY=VALUE configuration without adding a dotenv dependency."""
+    env_path = Path(path)
+    if not env_path.exists():
+        return {}
+    values: dict[str, str] = {}
+    for raw in env_path.read_text().splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        values[key.strip()] = value.strip().strip('"').strip("'")
+    return values
+
+
+def load_repo_env(path: str | Path) -> None:
+    """Load a repository environment file without overriding real env values."""
+    for key, value in read_env_file(path).items():
+        os.environ.setdefault(key, value)
 
 
 class ConfigError(Exception):

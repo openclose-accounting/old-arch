@@ -1,4 +1,4 @@
-"""Fixture-driven tests — mirror the p2a2-design.md "Edge cases" checklist,
+"""Fixture-driven tests for case preparation edge cases,
 plus end-to-end golden checks against the two real case fixtures (using the
 p1 output already committed under cases/<case_id>/p1/).
 

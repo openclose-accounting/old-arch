@@ -1,4 +1,4 @@
-"""routing.py — the contract `notes/routing.md` specifies, enforced.
+"""Tests for the organization database routing rules.
 
 Run: `python3 -m pytest backend/store/tests/test_routing.py -q`
 
@@ -48,8 +48,14 @@ LOCAL = {"sslmode": "disable", "channel_binding": "disable"}
 
 def _docker_available() -> bool:
     try:
-        return subprocess.run(["docker", "info"], capture_output=True).returncode == 0
-    except FileNotFoundError:
+        # Docker Desktop can be installed while its engine is stopped.  This
+        # check runs at module import time, so an unbounded `docker info` would
+        # freeze pytest collection rather than turn the real-Postgres suite
+        # into the intended explicit skip.
+        return subprocess.run(
+            ["docker", "info"], capture_output=True, timeout=5
+        ).returncode == 0
+    except (FileNotFoundError, subprocess.TimeoutExpired, OSError):
         return False
 
 
@@ -140,7 +146,7 @@ def router(seeded: str):
 
 
 # ---------------------------------------------------------------------------
-# fail closed — T-09. Every one of these is a refusal, never a degraded mode.
+# fail closed —. Every one of these is a refusal, never a degraded mode.
 # ---------------------------------------------------------------------------
 
 
@@ -175,7 +181,7 @@ def test_pending_database_refused(router: Router):
 
 
 def test_schema_behind_refused(seeded: str):
-    """T-11: a fan-out migration can partially fail. Serving an organization whose schema
+    """: a fan-out migration can partially fail. Serving an organization whose schema
     is behind the code produces wrong answers rather than errors, so refusing is
     the only safe reading."""
     r = Router(seeded, **LOCAL, required_schema_version="002_later")
@@ -258,7 +264,7 @@ def test_two_organizations_land_in_two_databases(router: Router):
 
 def test_a_write_is_invisible_to_the_other_organization(router: Router):
     """Separate databases, so a table in one is not merely filtered out of the
-    other — it does not exist there. That is the difference T-01 buys over a
+    other — it does not exist there. That is the difference buys over a
     shared database with row-level security."""
     import psycopg
 
@@ -274,14 +280,14 @@ def test_a_write_is_invisible_to_the_other_organization(router: Router):
 
 
 def test_clerk_org_is_the_routing_key(router: Router):
-    """T-04: the Clerk organization is the entire integration surface. Swapping
+    """: the Clerk organization is the entire integration surface. Swapping
     auth providers means repointing this one column."""
     assert router.resolve_organization("org_alpha").organization_id == "organization-alpha"
     assert router.resolve_organization("org_beta").organization_id == "organization-beta"
 
 
 # ---------------------------------------------------------------------------
-# pools — T-08, T-12
+# pools —, T-12
 # ---------------------------------------------------------------------------
 
 
@@ -292,7 +298,7 @@ def test_pool_is_reused_for_the_same_organization(router: Router):
 
 
 def test_pools_are_lru_evicted_at_the_ceiling(seeded: str):
-    """T-08: N pools sized for one project will exhaust that project's
+    """: N pools sized for one project will exhaust that project's
     connection limit. The working set is organizations active right now, not organizations that
     exist — so the registry is bounded."""
     r = Router(seeded, **LOCAL, max_pools=2)
@@ -317,7 +323,7 @@ def test_pools_are_lru_evicted_at_the_ceiling(seeded: str):
 
 
 def test_store_for_defaults_to_postgres_never_to_files(router: Router):
-    """`agent-task.md § How to execute` rule 2: no fallback. Quietly returning a
+    """` § How to execute` rule 2: no fallback. Quietly returning a
     JsonStore because the Postgres adapter is missing is exactly the silent
     degradation an audit product cannot afford.
 

@@ -17,11 +17,9 @@ import { cn } from "@/lib/utils";
 // A client component because two things here are live: the composer, and the
 // reply arriving in chunks. Everything else on the page is server-rendered.
 
-// `reAct.md` measures ~200 chunks in ten seconds for one reply, so this polls
-// fast while a reply is open and stops entirely when none is. Polling rather
-// than LISTEN/NOTIFY is forced: `routing.md` T-05 rules that mechanism out on
-// Neon (scale-to-zero kills listeners; pooled connections have no session
-// features). See spec2 F-03 — SSE is the other candidate.
+// The pane checks for new reply chunks while a reply is open and stops polling
+// when the reply is complete. This uses the existing HTTP endpoint; live event
+// streaming is not implemented here.
 const STREAM_POLL_MS = 700;
 
 function ReferenceChips({
@@ -137,7 +135,9 @@ function useTick(active: boolean) {
 // it counts up against "now"; once a reply lands, it freezes at
 // `reply.created_at - turn.created_at`, which is fixed forever after.
 function ResponseTimer({ chat }: { chat: ChatResponse | null }) {
-  useTick(!!chat?.working);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  useTick(!!chat?.working && mounted);
 
   if (!chat) return null;
   const lastUserTurn = chat.turns.findLast((t) => t.type === "user");
@@ -146,11 +146,16 @@ function ResponseTimer({ chat }: { chat: ChatResponse | null }) {
   const startedAt = new Date(lastUserTurn.created_at).getTime();
 
   if (chat.working) {
-    const elapsedSec = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
+    // The first render must match SSR. Date.now() is only read after mount;
+    // otherwise the dev overlay reports a hydration mismatch on every active
+    // response.
+    const elapsedSec = mounted
+      ? Math.max(0, Math.floor((Date.now() - startedAt) / 1000))
+      : null;
     return (
       <p className="flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
         <Clock className="size-3" />
-        Responding {elapsedSec}s
+        Responding {elapsedSec === null ? "…" : `${elapsedSec}s`}
       </p>
     );
   }
@@ -324,9 +329,15 @@ export function ChatPane({
           rows={2}
           className="resize-none rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
         />
-        <Button type="submit" size="sm" disabled={!sessionId || pending || !text.trim()}>
-          {pending ? "Sending…" : "Send"}
-        </Button>
+        {inFlight ? (
+          <Button type="button" size="sm" variant="outline" onClick={stop} disabled={stopping}>
+            {stopping ? "Stopping…" : "Stop"}
+          </Button>
+        ) : (
+          <Button type="submit" size="sm" disabled={!sessionId || pending || !text.trim()}>
+            {pending ? "Sending…" : "Send"}
+          </Button>
+        )}
       </form>
     </div>
   );

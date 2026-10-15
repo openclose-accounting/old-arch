@@ -1,5 +1,5 @@
-// Every sub-surface of the workspace is a URL parameter, not a route
-// (spec2.md § Principles). These are the only writers of that state — a pane
+// Each workspace pane is selected by a URL parameter, not a separate route.
+// These are the only writers of that state — a pane
 // that owns its selection in component state is one that cannot be linked to
 // or shared.
 //
@@ -27,8 +27,7 @@
 //   grid      "0" collapses Case Data's File View (it defaults to open)
 //   autonav   "0" turns off hover-scroll between All Transactions and File View
 //
-// The old p3/p4 params (pattern, column, tie, grid_file, grid_tab, tie_status,
-// recon_file) went with their components — see archive/frontend/lib/.
+// Parameters used only by removed matching-board screens are no longer read.
 
 export type QueryParams = Record<string, string | undefined>;
 

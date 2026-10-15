@@ -2,7 +2,7 @@
 
 Three things, not two:
 
-1. `users` in the TENANT database (`table2.md` B1). Not an auth table — it
+1. `users` in the TENANT database (`organization.sql` B1). Not an auth table — it
    keeps the rows `by_user_id` points at in step with the identity provider.
    Without it, a name changed in Clerk never reaches the database, and a
    second member invited to an organization has no row for any

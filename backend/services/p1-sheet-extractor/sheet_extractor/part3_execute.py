@@ -797,7 +797,11 @@ def _run_table(t: TableSchema, store: CellStore,
     # fix: MBB's 671-row block vanished, leaving only 68 rows). So: compute the
     # span with row 1 still in the set, then drop the header-row ADDRESS only
     # from `declared` — the list that actually becomes output rows below.
-    raw_declared = [a for a in t.data_rows if _ADDR_OK(a)]
+    raw_declared = list(dict.fromkeys(a for a in t.data_rows if _ADDR_OK(a)))
+    if len(raw_declared) < sum(1 for a in t.data_rows if _ADDR_OK(a)):
+        warnings.append(
+            "duplicate data_row address(es) were deduplicated before execution"
+        )
     declared_set = {split_addr(a)[1] for a in raw_declared}
     touched = _span_rows(declared_set, blocks)
     # A row that IS this table's own header row cannot simultaneously be a row

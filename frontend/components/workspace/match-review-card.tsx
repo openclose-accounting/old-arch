@@ -16,8 +16,8 @@ import type {
   TransactionDetail,
 } from "@/lib/types";
 
-// agent-recon made these matches itself in Phase 3 (`recon-crux.md` § 5) —
-// every one of them carries `review: "pending"` until a human looks at it.
+// The reconciliation process proposes these matches. Each one stays pending
+// until a person reviews it.
 // This card is that look: one relationship's pending matches, Accept/Reject
 // per match. The question closes itself (`run.py`'s `_handle_event_turn`)
 // once nothing on the relationship is left pending — there is no "done"
@@ -90,6 +90,7 @@ function MatchCard({
 
   const lhs = match.members.filter((m) => m.side === "lhs");
   const rhs = match.members.filter((m) => m.side === "rhs");
+  const evidence = normalizeEvidence(match.evidence);
 
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-border p-3">
@@ -118,9 +119,9 @@ function MatchCard({
         </div>
       </div>
 
-      {match.evidence.length > 0 && (
+      {evidence.length > 0 && (
         <p className="text-xs text-muted-foreground">
-          evidence: {match.evidence.join(", ")}
+          evidence: {evidence.join(", ")}
         </p>
       )}
       {match.runner_up && (
@@ -150,6 +151,16 @@ function MatchCard({
       {error && <p className="text-xs text-destructive">{error}</p>}
     </div>
   );
+}
+
+function normalizeEvidence(value: unknown): string[] {
+  if (Array.isArray(value)) return value.map(String);
+  if (typeof value !== "string") return [];
+  const trimmed = value.trim();
+  if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
+    return trimmed.slice(1, -1).split(",").map((item) => item.trim()).filter(Boolean);
+  }
+  return trimmed ? [trimmed] : [];
 }
 
 function FlagRow({

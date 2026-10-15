@@ -2,18 +2,22 @@
 
 No paths, cursors, file handles or `Path` objects appear in any signature.
 `since` is a **seq**, not a byte offset, which is what keeps this
-implementable on SQL later (`notes/agent-task.md` ①.2).
+implementable by a SQL-backed adapter.
 """
 
 from __future__ import annotations
 
-from typing import Any, Callable, Protocol, runtime_checkable
+from typing import Any, Callable, Protocol, Sequence, runtime_checkable
 
 from .refs import Reference
 
 
 class StoreError(Exception):
     """Base for every store-level failure."""
+
+
+class FileDeletionConflict(StoreError):
+    """A file cannot be deleted without invalidating durable case history."""
 
 
 class NotFound(StoreError):
@@ -38,6 +42,8 @@ class UnknownArtifact(KeyError):
 
 @runtime_checkable
 class Store(Protocol):
+    """Storage operations shared by the JSON and Postgres adapters."""
+
     def read(self, artifact: str, *, case_id: str, id: str | None = None,
              session: str | None = None, thread: str | None = None,
              since: int = 0) -> Any:
@@ -54,6 +60,16 @@ class Store(Protocol):
 
     def list_ids(self, artifact: str, *, case_id: str,
                  session: str | None = None, thread: str | None = None) -> list[str]:
+        """List record IDs within the artifact's case/session/thread scope."""
+        ...
+
+    def read_many(self, artifact: str, ids: Sequence[str], *, case_id: str,
+                  session: str | None = None, thread: str | None = None) -> list[Any]:
+        """Read multiple records in one store operation, preserving id order.
+
+        Missing records are omitted. This is intentionally a batch primitive:
+        callers that need strict completeness can compare the returned ids.
+        """
         ...
 
     def list_threads(self, *, case_id: str, session: str) -> list[str]:
@@ -68,6 +84,19 @@ class Store(Protocol):
     def write(self, artifact: str, record: dict, *, case_id: str, by_entity: str,
               id: str | None = None, session: str | None = None,
               thread: str | None = None) -> Reference:
+        """Validate and persist one record, returning its typed reference."""
+        ...
+
+    def replace_file_transactions(self, *, case_id: str, file_id: str,
+                                   records: list[dict],
+                                   by_entity: str = "system") -> None:
+        """Replace one source file's transaction rows without touching others.
+
+        `case_all_transactions` is exposed as one logical case document but is
+        exploded into rows in Postgres.  A normal singleton write therefore
+        cannot be used when another file's rows already participate in a
+        reconciliation foreign key.
+        """
         ...
 
     def append(self, artifact: str, entry: dict, *, case_id: str, by_entity: str,
@@ -77,7 +106,7 @@ class Store(Protocol):
         ...
 
     def claim_turn(self, *, case_id: str, session: str, turn_id: str,
-                   by_thread: str) -> bool:
+                   by_thread: str, lease_seconds: int = 300) -> bool:
         """Mark a turn handled, and say whether THIS caller is the one that did.
 
         A compare-and-set, not a flag write. The disk original was a
@@ -87,8 +116,49 @@ class Store(Protocol):
         schema to prevent. Returns False when someone else already holds it.
 
         The one mutation in an otherwise append-only log, and it is deliberate:
-        the claim is state about a turn, not another event in the stream.
+        the claim is state about a turn, not another event in the stream. A
+        stale claim may be recovered after `lease_seconds` so a worker crash
+        does not strand the turn forever.
         """
+        ...
+
+    def request_stop(self, *, case_id: str, session: str, turn_id: str,
+                     requested_by: str) -> None:
+        """Request cancellation of one in-flight user turn.
+
+        The request is durable and scoped to the exact turn so a late worker
+        cannot accidentally stop a newer message in the same session.
+        """
+        ...
+
+    def is_stop_requested(self, *, case_id: str, session: str,
+                          turn_id: str) -> bool:
+        """Return whether cancellation was requested for this exact turn."""
+        ...
+
+    def clear_stop_request(self, *, case_id: str, session: str,
+                           turn_id: str) -> None:
+        """Mark a stop request handled without deleting its audit state."""
+        ...
+
+    def create_workflow_job(self, *, case_id: str, record: dict,
+                            by_entity: str = "system") -> bool:
+        """Insert one workflow job if its idempotent identity is new."""
+        ...
+
+    def claim_workflow_job(self, *, case_id: str, job_id: str,
+                           lease_owner: str, lease_seconds: int = 300) -> bool:
+        """Atomically claim queued/retryable or expired work."""
+        ...
+
+    def update_workflow_job(self, *, case_id: str, job_id: str,
+                            patch: dict, lease_owner: str | None = None) -> bool:
+        """Update a job, optionally only while owned by the lease holder."""
+        ...
+
+    def create_document_review_event(self, *, case_id: str, record: dict,
+                                    by_entity: str = "human") -> bool:
+        """Insert one review event, ignoring an already-used idempotency key."""
         ...
 
     def reset(self, *, case_id: str, level: str) -> None:
@@ -102,4 +172,5 @@ class Store(Protocol):
     def subscribe(self, fn: Callable[[str, "Reference | None"], None], *,
                   artifact: str | None = None, case_id: str | None = None,
                   thread: str | None = None) -> None:
+        """Register a callback for matching record changes in this Store."""
         ...

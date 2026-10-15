@@ -1,10 +1,10 @@
 """refs.py — Reference, the closed ref_type list, and the resolver registry.
 
-`Reference` is frozen because `notes/database.md` is explicit that it must be
+`Reference` is frozen so its identity fields cannot be changed after creation.
 "comparable and hashable as a unit" — which is also why `ref_id` stays a
 delimited string (`file-001!Sheet1!AL`) rather than becoming a nested object.
 
-`RESOLVERS` ships empty here and is populated in ④ by the read tools, so the
+`RESOLVERS` ships empty here and is populated in by the read tools, so the
 read-tool set and the resolver registry are the same object rather than two
 lists that can disagree. `test_every_ref_type_has_a_resolver` is what holds
 that closed.
@@ -41,7 +41,7 @@ class Reference:
 
 # Exactly these 18. The literal list is repeated in the test on purpose: two
 # copies that must be edited together is the mechanism, not an oversight.
-# `transaction-group` -> `file-relationship` (T13): the value pipeline (T1/T2)
+# `transaction-group` became `file-relationship`: the value pipeline
 # removed `transaction_group` outright; a task's `produced[]` and a
 # `match_review` question's `blocks[]` both name a relationship instead.
 REF_TYPES: tuple[str, ...] = (
@@ -54,7 +54,7 @@ REF_TYPES: tuple[str, ...] = (
 # there is nothing to fetch, and they are exempt from the closure test.
 TAG_TYPES: tuple[str, ...] = ("date", "tender", "measure")
 
-# ref_type -> callable(ref, store=..., ctx=...) -> record. Populated in ④.
+# ref_type -> callable(ref, store=..., ctx=...) -> record. Populated in.
 RESOLVERS: dict[str, Callable[..., Any]] = {}
 
 

@@ -1,18 +1,7 @@
-"""intent.py — the `intent-classifier`, the router ABOVE the orchestrator.
+"""Route each user turn to an open-question answer, new request, or status path.
 
-Not a CLI flag, and **not the orch's job** (`reAct.md § 2.2`). Given a turn it
-answers one question: *is this an answer to an open question, or a new ask?*
-
-**Code decides first; the LLM is called only when code genuinely cannot.** The
-deterministic cases are the majority and must not cost a call:
-
-    explicit `answer <q-id>`            -> bind            no LLM
-    zero open questions on the case     -> new query       no LLM
-    exactly one open question           -> classify        LLM
-    >1 open question, free text         -> classify + ask  LLM
-
-**Ambiguity resolves to asking, never to guessing.** A misrouted answer
-corrupts a thread's evidence and is invisible afterwards.
+Deterministic cases avoid model calls. Ambiguous answers route to clarification,
+not a guessed question binding.
 """
 
 from __future__ import annotations
@@ -26,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "agents"))
 
 import llm_client  # noqa: E402
+import re
 
 CLASSIFY_TOOL = {
     "type": "function",
@@ -60,7 +50,9 @@ low confidence — a misrouted answer is worse than an extra clarification.
 
 @dataclass(frozen=True)
 class Routing:
-    intent: str                  # "answer" | "new_query" | "ambiguous" | "pleasantry"
+    """Classification result and whether the decision used an LLM call."""
+
+    intent: str                  # "answer" | "new_query" | "status" | "ambiguous" | "pleasantry"
     question_id: str | None = None
     used_llm: bool = False
     reason: str = ""
@@ -79,26 +71,34 @@ _PLEASANTRIES = frozenset({
     "bye", "goodbye", "see you",
 })
 
+_STATUS_PATTERNS = tuple(re.compile(pattern) for pattern in (
+    r"\bwhat(?:'s| is)\s+(?:done|left|remaining)\b",
+    r"\bwhat(?:'s| is)\s+(?:the\s+)?(?:current\s+)?(?:case\s+)?status\b",
+    r"\bwhat\s+remains\b",
+    r"\b(?:case|workflow)\s+status\b",
+    r"\bstatus\s+(?:of|for)\b",
+    r"\b(?:show|tell)\s+me\s+(?:the\s+)?(?:status|progress)\b",
+    r"\b(?:are|is)\s+(?:we|this)\s+(?:done|finished|complete)\b",
+    r"\bwhere\s+are\s+we\b",
+    r"\bhow\s+far\s+along\b",
+))
+
 
 def is_pleasantry(text: str) -> bool:
-    """True when the turn asks for nothing at all.
-
-    Why this exists: the orchestrator has no no-op path. `"hi"` was classified
-    `new_query`, which opened a thread, planned gaps, and drafted a reply — and the
-    critic then correctly rejected that reply as invented, because the user had asked
-    nothing to evidence it against. The loop burned its whole round budget and emitted
-    nothing, so a greeting looked exactly like a hung product.
-
-    The critic was right and the draft was wrong; what was missing is the recognition
-    that some turns have no work in them. Answering "hi" with "hi" is the honest
-    response, and it needs no gate, no recon and no evidence.
-    """
+    """Return true for a normalized greeting or thanks with no requested work."""
     t = " ".join(text.lower().split()).strip(" .!,?")
     return bool(t) and t in _PLEASANTRIES
 
 
+def is_status_query(text: str) -> bool:
+    """Recognize read-only progress questions without spending an LLM call."""
+    normalized = " ".join(text.lower().split())
+    return any(pattern.search(normalized) for pattern in _STATUS_PATTERNS)
+
+
 def classify(store, case_id: str, *, text: str, explicit_question_id: str | None = None,
              session: str = "session-1") -> Routing:
+    """Route a turn deterministically where possible; clarify ambiguous answers."""
     if explicit_question_id:
         return Routing("answer", explicit_question_id, False, "explicit --answer")
 
@@ -106,6 +106,13 @@ def classify(store, case_id: str, *, text: str, explicit_question_id: str | None
     # binding it to an open question would corrupt that question's evidence.
     if is_pleasantry(text):
         return Routing("pleasantry", None, False, "the turn asks for nothing")
+
+    # Status is a code-owned projection of persisted state. It must win over
+    # open-question classification: asking what remains is not an answer to a
+    # question, and routing it through the agent made simple status requests
+    # spend the complete round and critic budget.
+    if is_status_query(text):
+        return Routing("status", None, False, "code-owned progress query")
 
     open_qs = [
         store.read("questions", case_id=case_id, id=q)
@@ -168,6 +175,12 @@ def thread_for(store, case_id: str, routing: Routing, turn_id: str, *,
                        if (g.get("blocked_on") or {}).get("ref_id") == routing.question_id]
             if blocked:
                 return t
-        if origin:
+        # `questions.session_id` identifies the conversation, not the
+        # originating orchestration thread. Returning it here produced values
+        # such as `session-1` in `llm_calls.thread` and `orch_activity.thread`,
+        # which are constrained to the `turn-###` domain in Postgres. If the
+        # blocked-thread scan above did not find a resumable state, this is a
+        # new turn and must receive its own valid thread key.
+        if origin and origin.startswith("turn-"):
             return origin
     return turn_id

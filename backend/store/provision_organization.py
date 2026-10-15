@@ -1,6 +1,6 @@
 """provision_organization.py — onboard an accounting organization: its own Postgres project.
 
-Implements `notes/routing.md § Onboarding an organization` (T-13). Ordering is the whole
+Implements ` § Onboarding an organization` (). Ordering is the whole
 point, so it is enforced rather than documented:
 
     1. create the Neon project
@@ -39,8 +39,12 @@ from pathlib import Path
 import psycopg
 from psycopg.rows import dict_row
 
+from contracts.config import read_env_file
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_REGION = "aws-us-east-1"          # routing.md T-07 — worker is co-located
+if str(REPO_ROOT / "backend") not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT / "backend"))
+DEFAULT_REGION = "aws-us-east-1"          # — worker is co-located
 _ORGANIZATION_ID_RE = re.compile(r"^organization-[a-z0-9][a-z0-9-]{0,40}$")
 
 
@@ -61,15 +65,7 @@ class ProvisioningError(Exception):
 
 def _load_env() -> dict[str, str]:
     """Read .env without a dependency. Values may contain '=' (DSNs do)."""
-    env: dict[str, str] = {}
-    path = REPO_ROOT / ".env"
-    if path.exists():
-        for line in path.read_text().splitlines():
-            line = line.strip()
-            if line and not line.startswith("#") and "=" in line:
-                k, v = line.split("=", 1)
-                env[k.strip()] = v.strip()
-    return {**env, **os.environ}
+    return {**read_env_file(REPO_ROOT / ".env"), **os.environ}
 
 
 def _control_dsn(env: dict[str, str]) -> str:
@@ -97,7 +93,7 @@ def _neonctl(*args: str) -> dict:
 
 def credential_ref_for(organization_id: str) -> str:
     """organization-alpha -> ORGANIZATION_ALPHA_DB_PASSWORD. The NAME of the secret; the value
-    never reaches the control plane (routing.md T-03)."""
+    never reaches the control plane ()."""
     return organization_id.replace("-", "_").upper() + "_DB_PASSWORD"
 
 
@@ -115,7 +111,7 @@ def create_organization(
     neon_org_id: str | None = None,
     on_progress: Callable[[int, str], None] | None = None,
 ) -> dict:
-    """The five ordered steps of `routing.md § Onboarding an organization`.
+    """The five ordered steps of ` § Onboarding an organization`.
 
     Extracted from what was `cmd_create`'s body so the same code path serves both
     the CLI and the `/onboarding` route — one implementation of an ordering whose
@@ -125,7 +121,7 @@ def create_organization(
     Returns the provisioning facts **including the password**, because deciding
     where a secret goes is not this function's call: the CLI prints it for a human
     to file, `onboarding.py` hands it to a secret writer. Neither puts it in the
-    control plane (T-03), and this function never logs it.
+    control plane (), and this function never logs it.
     """
     def progress(step: int, msg: str) -> None:
         if on_progress:

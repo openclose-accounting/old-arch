@@ -4,6 +4,7 @@ import { auth, currentUser } from "@clerk/nextjs/server";
 import { WaitingRoom } from "@/components/organizations/waiting-room";
 import { getOnboardingStatus } from "@/lib/api/onboarding";
 import { safeNext, withNext } from "@/lib/auth/next-path";
+import { localMode } from "@/lib/local-development";
 
 // Where a session lands with an active Clerk organization that has no
 // database yet — reached from `/select-organization` right after Clerk's own
@@ -19,6 +20,7 @@ export default async function OrganizationsPage({
   searchParams: Promise<{ next?: string | string[] }>;
 }) {
   const next = safeNext((await searchParams).next);
+  if (localMode) redirect(next);
   const { userId, orgId } = await auth();
   if (!userId) redirect(`/sign-in?redirect_url=${encodeURIComponent(withNext("/organizations", next))}`);
   if (!orgId) redirect(withNext("/select-organization", next));

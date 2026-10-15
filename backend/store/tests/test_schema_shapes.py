@@ -8,7 +8,7 @@ docstring). This file is the one place those schemas are checked, with the `json
 package standing in for `pg_jsonschema`.
 
 Each schema is pulled straight out of `001_init.sql` — the applied migration, not
-`table2.md` — by domain name, with the same `$json$ ... $json$` extraction
+`organization.sql` — by domain name, with the same `$json$ ... $json$` extraction
 `test_migrations.py` already uses.
 """
 
@@ -61,7 +61,7 @@ def _mutate_to_break(record):
 
 
 CASES = {
-    # recon-crux.md / database.md B2 — `recon_data` example.
+    # Example matching result stored in `recon_data`.
     "recon_data_j_arithmetic_done": {
         "lhs_total": 500.00, "rhs_total": 500.00, "delta": 0.00,
         "note": "485.00 receipt + 15.00 fee row",
@@ -69,7 +69,7 @@ CASES = {
     "recon_data_j_runner_up": {
         "ids": ["9e21d4a0"], "why": "same amount, 9 days later, different payer",
     },
-    # `file_relationship.params` — every Phase 0 key (recon-crux.md).
+    # `file_relationship.params` contains every matching-rule setting.
     "file_relationship_j_params": {
         "columns": {
             "amount": {"file-003": ["Credit", "-Debit"], "file-005": "Total"},
@@ -99,7 +99,7 @@ CASES = {
                     "payment analysis and the acquirer statement for February.",
         "steps": [{"plan_id": "plan-01", "why": "…why this check, and why here in the order"}],
     },
-    # `reAct.md` § 10.3 — a submit gate carrying `blocked_on`.
+    # A submit gate carrying `blocked_on`.
     "recon_agent_submitTo_orch_j_gate": {
         "passed": True,
         "blocked_on": {"ref_type": "question", "ref_id": "q-01"},
